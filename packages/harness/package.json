@@ -9,7 +9,7 @@
     "harness",
     "pi"
   ],
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "AGPL-3.0-only",
   "bin": {
     "chealt-harness": "./bin/chealt-harness.js"
   },

@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "description": "The pi coding agent's durable harness and shared development tooling",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "AGPL-3.0-only",
   "workspaces": [
     "packages/*"
   ],

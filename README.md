@@ -44,4 +44,4 @@ Each package has its own workflow:
 
 ## License
 
-Proprietary. All rights reserved. See [LICENSE](LICENSE).
+Licensed under the [GNU Affero General Public License v3.0 only](LICENSE).
