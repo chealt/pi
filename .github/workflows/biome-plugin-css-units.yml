@@ -38,6 +38,7 @@ jobs:
               - "package.json"
               - "bun.lock"
               - ".gitignore"
+              - "LICENSE"
               - ".github/workflows/biome-plugin-css-units.yml"
 
   check:

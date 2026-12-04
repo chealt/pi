@@ -3,6 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "description": "Shared lint and format configuration for the pi monorepo (oxlint, oxfmt, Biome, rumdl)",
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "lint": "oxlint -c oxlint.json --no-error-on-unmatched-pattern . && biome lint --config-path=. . && rumdl check --deny-config-warnings --config .rumdl.toml .",
     "format": "oxfmt -c .oxfmtrc.json --ignore-path ../../.gitignore .",

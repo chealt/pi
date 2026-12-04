@@ -44,4 +44,4 @@ Each package has its own workflow:
 
 ## License
 
-MIT
+Proprietary. All rights reserved. See [LICENSE](LICENSE).

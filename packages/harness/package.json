@@ -9,6 +9,7 @@
     "harness",
     "pi"
   ],
+  "license": "SEE LICENSE IN LICENSE",
   "bin": {
     "chealt-harness": "./bin/chealt-harness.js"
   },

@@ -39,6 +39,7 @@ jobs:
               - "package.json"
               - "bun.lock"
               - ".gitignore"
+              - "LICENSE"
               - ".github/workflows/harness.yml"
 
   check:
