@@ -36,6 +36,16 @@
         "@earendil-works/pi-ai": "1.8.0",
       },
     },
+    "packages/issue-agent": {
+      "name": "@chealt/issue-agent",
+      "version": "0.1.0",
+      "dependencies": {
+        "@chealt/harness": "workspace:*",
+      },
+      "devDependencies": {
+        "@chealt/dev-config": "workspace:*",
+      },
+    },
     "packages/pi-config": {
       "name": "@chealt/pi-config",
       "version": "0.1.0",
@@ -117,6 +127,8 @@
     "@chealt/dev-config": ["@chealt/dev-config@workspace:packages/dev-config"],
 
     "@chealt/harness": ["@chealt/harness@workspace:packages/harness"],
+
+    "@chealt/issue-agent": ["@chealt/issue-agent@workspace:packages/issue-agent"],
 
     "@chealt/pi-config": ["@chealt/pi-config@workspace:packages/pi-config"],
 

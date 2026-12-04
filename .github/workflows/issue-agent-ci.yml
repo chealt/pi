@@ -1,0 +1,85 @@
+name: Issue agent package
+
+# Everything packages/issue-agent needs from CI: its lint, formatting and unit
+# tests. It runs for every push and pull request so the required checks always
+# report. When nothing it depends on changed, the checks skip their steps and
+# pass in seconds.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: Detect issue agent changes
+    runs-on: ubuntu-latest
+    outputs:
+      issue_agent: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.issue_agent == 'true' }}
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name != 'workflow_dispatch'
+
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        if: github.event_name != 'workflow_dispatch'
+        id: filter
+        with:
+          filters: |
+            issue_agent:
+              - "packages/issue-agent/**"
+              - "packages/harness/**"
+              - "packages/dev-config/**"
+              - "packages/biome-plugin-css-units/**"
+              - "package.json"
+              - "bun.lock"
+              - ".gitignore"
+              - "LICENSE"
+              - ".github/workflows/issue-agent-ci.yml"
+
+  check:
+    needs: changes
+    if: ${{ !cancelled() }}
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Lint issue agent
+            script: lint
+          - name: Check issue agent formatting
+            script: format:check
+          - name: Test issue agent
+            script: test
+    steps:
+      - name: Check change detection
+        if: needs.changes.result != 'success'
+        run: |
+          echo "::error::Change detection failed."
+          exit 1
+
+      - name: Nothing to check
+        if: needs.changes.outputs.issue_agent != 'true'
+        run: echo "No issue agent changes; skipping." >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@v7
+        if: needs.changes.outputs.issue_agent == 'true'
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: needs.changes.outputs.issue_agent == 'true'
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        if: needs.changes.outputs.issue_agent == 'true'
+        run: bun install --frozen-lockfile
+
+      - name: ${{ matrix.name }}
+        if: needs.changes.outputs.issue_agent == 'true'
+        working-directory: packages/issue-agent
+        run: bun run ${{ matrix.script }}

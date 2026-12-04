@@ -5,15 +5,18 @@ for this repository.
 
 ## Packages
 
-| Package                                    | Contents                                                      |
-| ------------------------------------------ | ------------------------------------------------------------- |
-| [`packages/harness`](packages/harness)     | `@chealt/harness`: a durable session store and harness for pi |
-| [`packages/pi-config`](packages/pi-config) | `@chealt/pi-config`: the pi extensions, prompts and settings  |
-| `packages/dev-config`                      | Shared oxlint, oxfmt, Biome and rumdl configuration           |
-| `packages/biome-plugin-css-units`          | Biome GritQL plugin used by the shared Biome configuration    |
+| Package                                        | Contents                                                      |
+| ---------------------------------------------- | ------------------------------------------------------------- |
+| [`packages/harness`](packages/harness)         | `@chealt/harness`: a durable session store and harness for pi |
+| [`packages/issue-agent`](packages/issue-agent) | `@chealt/issue-agent`: deliver an issue or split it           |
+| [`packages/pi-config`](packages/pi-config)     | `@chealt/pi-config`: the pi extensions, prompts and settings  |
+| `packages/dev-config`                          | Shared oxlint, oxfmt, Biome and rumdl configuration           |
+| `packages/biome-plugin-css-units`              | Biome GritQL plugin used by the shared Biome configuration    |
 
 The harness is documented in
-[packages/harness/README.md](packages/harness/README.md).
+[packages/harness/README.md](packages/harness/README.md). The issue
+workflow is documented in
+[packages/issue-agent/README.md](packages/issue-agent/README.md).
 
 ## Development
 
@@ -32,12 +35,22 @@ Run the harness:
 bun run start "Explain the Worker's rate limiting"
 ```
 
+Run the issue agent on one issue:
+
+```sh
+GITHUB_REPOSITORY=chealt/pi ISSUE_NUMBER=42 bun run issue-agent
+```
+
 ## CI
 
 Each package has its own workflow:
 
 - `.github/workflows/harness.yml` — lint, formatting and unit tests for
   `packages/harness`
+- `.github/workflows/issue-agent-ci.yml` — lint, formatting and unit tests
+  for `packages/issue-agent`
+- `.github/workflows/issue-agent.yml` — the issue workflow itself, which
+  runs on `issues.opened`
 - `.github/workflows/pi-config.yml` — lint and formatting for
   `packages/pi-config`
 - `.github/workflows/dev-config.yml` — lint and formatting for
