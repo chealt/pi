@@ -1,0 +1,30 @@
+{
+  "name": "@chealt/issue-agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A GitHub issue workflow on the pi durable harness: deliver an issue in five minutes or split it into sub-issues",
+  "keywords": [
+    "coding-agent",
+    "github",
+    "issue",
+    "pi"
+  ],
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": "./index.js"
+  },
+  "scripts": {
+    "start": "bun bin/issue-agent.js",
+    "test": "bun test",
+    "lint": "oxlint -c ../dev-config/oxlint.json .",
+    "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore .",
+    "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --check ."
+  },
+  "dependencies": {
+    "@chealt/harness": "workspace:*"
+  },
+  "devDependencies": {
+    "@chealt/dev-config": "workspace:*"
+  }
+}

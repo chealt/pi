@@ -38,5 +38,8 @@ playwright-results.json
 *.sqlite-shm
 *.sqlite-wal
 
+# Issue agent plan and result files
+.pi/issue-agent/
+
 # Markdown linter cache
 .rumdl_cache/

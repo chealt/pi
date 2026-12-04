@@ -1,0 +1,124 @@
+name: Issue agent
+
+# Every new issue gets one five-minute attempt on the durable harness. If the
+# agent delivers it, it opens a pull request. If not, it splits the issue into
+# sub-issues; opening those runs this same workflow, one level deeper.
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Issue number
+        required: true
+        type: string
+
+permissions:
+  actions: write
+  contents: write
+  issues: write
+  pull-requests: write
+
+# One run per issue. Sub-issues have their own numbers, so they do not queue
+# behind their parent.
+concurrency:
+  group: issue-agent-${{ github.event.issue.number || inputs.issue }}
+  cancel-in-progress: false
+
+jobs:
+  deliver:
+    name: Deliver or split issue #${{ github.event.issue.number || inputs.issue }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    # `artisan` issues are for a human, not the agent.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      !contains(github.event.issue.labels.*.name, 'artisan')
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The agent commits and pushes a branch.
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Configure git
+        run: |
+          git config user.name "pi issue agent"
+          git config user.email "pi-issue-agent@users.noreply.github.com"
+
+      # A rerun restores the SQLite transcript, so the durable harness repairs
+      # an interrupted tool call and continues instead of starting over.
+      - name: Restore durable harness state
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.pi/agent/harness
+            .pi/issue-agent
+          key: issue-agent-${{ github.event.issue.number || inputs.issue }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            issue-agent-${{ github.event.issue.number || inputs.issue }}-
+
+      # A PAT's issue creation fires issues.opened by itself. The workflow's
+      # GITHUB_TOKEN does not trigger workflows, so the driver dispatches each
+      # sub-issue explicitly when no PAT is configured.
+      - name: Choose the GitHub token
+        id: token
+        env:
+          ISSUE_AGENT_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
+        run: |
+          if [ -n "$ISSUE_AGENT_TOKEN" ]; then
+            echo "dispatch=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "dispatch=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Write pi credentials
+        env:
+          PI_AUTH_JSON: ${{ secrets.PI_AUTH_JSON }}
+          RADIUS_API_KEY: ${{ secrets.RADIUS_API_KEY }}
+        run: |
+          mkdir -p "$HOME/.pi/agent"
+          if [ -n "$PI_AUTH_JSON" ]; then
+            printf '%s' "$PI_AUTH_JSON" > "$HOME/.pi/agent/auth.json"
+          elif [ -n "$RADIUS_API_KEY" ]; then
+            node -e '
+              const fs = require("node:fs");
+              const path = process.env.HOME + "/.pi/agent/auth.json";
+              fs.writeFileSync(path, JSON.stringify({
+                radius: { type: "api_key", key: process.env.RADIUS_API_KEY }
+              }));
+            '
+          else
+            echo "::error::Set the PI_AUTH_JSON or RADIUS_API_KEY repository secret."
+            exit 1
+          fi
+          chmod 600 "$HOME/.pi/agent/auth.json"
+
+      - name: Run the issue agent
+        env:
+          GH_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue }}
+          ISSUE_AGENT_CWD: ${{ github.workspace }}
+          ISSUE_AGENT_BUDGET_SECONDS: "300"
+          ISSUE_AGENT_WARNING_SECONDS: "30"
+          ISSUE_AGENT_MAX_DEPTH: "3"
+          ISSUE_AGENT_DISPATCH_SUB_ISSUES: ${{ steps.token.outputs.dispatch }}
+        run: bun run issue-agent
+
+      - name: Save durable harness state
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.pi/agent/harness
+            .pi/issue-agent
+          key: issue-agent-${{ github.event.issue.number || inputs.issue }}-${{ github.run_id }}-${{ github.run_attempt }}
