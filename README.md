@@ -33,8 +33,14 @@ bun run start "Explain the Worker's rate limiting"
 
 ## CI
 
-`.github/workflows/ci.yml` runs lint, formatting checks and the harness's
-unit tests on every push and pull request.
+Each package has its own workflow:
+
+- `.github/workflows/harness.yml` — lint, formatting and unit tests for
+  `packages/harness`
+- `.github/workflows/dev-config.yml` — lint and formatting for
+  `packages/dev-config`, plus workspace formatting and Markdown lint
+- `.github/workflows/biome-plugin-css-units.yml` — formatting for
+  `packages/biome-plugin-css-units`
 
 ## License
 

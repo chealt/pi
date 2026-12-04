@@ -6,5 +6,9 @@
   "files": [
     "biome-manifest.json",
     "*.grit"
-  ]
+  ],
+  "scripts": {
+    "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore .",
+    "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --check ."
+  }
 }
