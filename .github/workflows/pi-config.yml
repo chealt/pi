@@ -1,0 +1,86 @@
+name: Pi config
+
+# Everything packages/pi-config needs from CI: its lint and formatting. It
+# runs for every push and pull request so the required checks always report.
+# When nothing it depends on changed, the checks skip their steps and pass.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# A newer commit on a pull request makes older runs pointless, so cancel them.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: Detect pi config changes
+    runs-on: ubuntu-latest
+    outputs:
+      pi_config: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.pi_config == 'true' }}
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name != 'workflow_dispatch'
+
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        if: github.event_name != 'workflow_dispatch'
+        id: filter
+        with:
+          # The package, its shared configuration, and the project settings
+          # that load it.
+          filters: |
+            pi_config:
+              - "packages/pi-config/**"
+              - "packages/dev-config/**"
+              - "packages/biome-plugin-css-units/**"
+              - ".pi/**"
+              - "package.json"
+              - "bun.lock"
+              - ".gitignore"
+              - "LICENSE"
+              - ".github/workflows/pi-config.yml"
+
+  check:
+    needs: changes
+    if: ${{ !cancelled() }}
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Lint pi config
+            script: lint
+          - name: Check pi config formatting
+            script: format:check
+    steps:
+      # A skipped check counts as passed, so fail if change detection failed.
+      - name: Check change detection
+        if: needs.changes.result != 'success'
+        run: |
+          echo "::error::Change detection failed."
+          exit 1
+
+      - name: Nothing to check
+        if: needs.changes.outputs.pi_config != 'true'
+        run: echo "No pi config changes; skipping." >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@v7
+        if: needs.changes.outputs.pi_config == 'true'
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: needs.changes.outputs.pi_config == 'true'
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        if: needs.changes.outputs.pi_config == 'true'
+        run: bun install --frozen-lockfile
+
+      - name: ${{ matrix.name }}
+        if: needs.changes.outputs.pi_config == 'true'
+        working-directory: packages/pi-config
+        run: bun run ${{ matrix.script }}

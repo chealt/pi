@@ -36,6 +36,16 @@
         "@earendil-works/pi-ai": "1.8.0",
       },
     },
+    "packages/pi-config": {
+      "name": "@chealt/pi-config",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@chealt/dev-config": "workspace:*",
+      },
+      "peerDependencies": {
+        "@earendil-works/pi-coding-agent": "*",
+      },
+    },
   },
   "packages": {
     "@anthropic-ai/sdk": ["@anthropic-ai/sdk@0.129.0", "", { "dependencies": { "json-schema-to-ts": "^3.1.1", "standardwebhooks": "^1.0.0" }, "peerDependencies": { "zod": "^3.25.0 || ^4.0.0" }, "optionalPeers": ["zod"], "bin": { "anthropic-ai-sdk": "bin/cli" } }, "sha512-MH7LB20kNpGLUpPTe2OG5XvL/KhX8HUO9XyBaFjgFk6TLS4Xjt0VPIuMKywe7POKKPslX+QxSlVok9e+8kG5Nw=="],
@@ -107,6 +117,8 @@
     "@chealt/dev-config": ["@chealt/dev-config@workspace:packages/dev-config"],
 
     "@chealt/harness": ["@chealt/harness@workspace:packages/harness"],
+
+    "@chealt/pi-config": ["@chealt/pi-config@workspace:packages/pi-config"],
 
     "@earendil-works/pi-agent-core": ["@earendil-works/pi-agent-core@1.8.0", "", { "dependencies": { "@earendil-works/pi-ai": "1.8.0", "@earendil-works/pi-schema": "1.8.0" } }, "sha512-IPhSF+FRO3aM8A2ClvPeCI69Ysdws9LjZGPSlE6ynn4wFpuovaxT2ANZtELUffpAUn6eOrBT9YOioLiW73I0OQ=="],
 
