@@ -16,7 +16,7 @@
     "format:check": "oxfmt -c packages/dev-config/.oxfmtrc.json --check .",
     "format:md": "oxfmt -c packages/dev-config/.oxfmtrc.json \"**/*.md\"",
     "format:md:check": "oxfmt -c packages/dev-config/.oxfmtrc.json --check \"**/*.md\"",
-    "issue-agent": "bun packages/issue-agent/bin/issue-agent.js"
+    "issue-agent": "bun packages/issue-agent/src/cli.js"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",

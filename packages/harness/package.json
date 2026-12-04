@@ -11,7 +11,7 @@
   ],
   "license": "AGPL-3.0-only",
   "bin": {
-    "chealt-harness": "./bin/chealt-harness.js"
+    "chealt-harness": "./src/cli.js"
   },
   "type": "module",
   "exports": {
@@ -25,7 +25,7 @@
     "lint": "oxlint -c ../dev-config/oxlint.json .",
     "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore .",
     "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --check .",
-    "start": "bun bin/chealt-harness.js --cwd ../.."
+    "start": "bun src/cli.js --cwd ../.."
   },
   "dependencies": {
     "@earendil-works/pi-coding-agent": "1.8.0"
