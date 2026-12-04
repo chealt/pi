@@ -15,7 +15,7 @@
     ".": "./index.js"
   },
   "scripts": {
-    "start": "bun bin/issue-agent.js",
+    "start": "bun src/cli.js",
     "test": "bun test",
     "lint": "oxlint -c ../dev-config/oxlint.json .",
     "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore .",
