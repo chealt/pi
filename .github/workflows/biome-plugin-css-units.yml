@@ -1,0 +1,76 @@
+name: Biome plugin CSS units
+
+# Everything packages/biome-plugin-css-units needs from CI. It is a small
+# package, so formatting is the only check it has of its own. It runs for
+# every push and pull request so the required checks always report. When
+# nothing it depends on changed, the checks skip their steps and pass.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# A newer commit on a pull request makes older runs pointless, so cancel them.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: Detect Biome plugin changes
+    runs-on: ubuntu-latest
+    outputs:
+      biome_plugin: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.biome_plugin == 'true' }}
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name != 'workflow_dispatch'
+
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        if: github.event_name != 'workflow_dispatch'
+        id: filter
+        with:
+          # The plugin and the shared configuration it is formatted with.
+          filters: |
+            biome_plugin:
+              - "packages/biome-plugin-css-units/**"
+              - "packages/dev-config/**"
+              - "package.json"
+              - "bun.lock"
+              - ".gitignore"
+              - "LICENSE"
+              - ".github/workflows/biome-plugin-css-units.yml"
+
+  check:
+    needs: changes
+    if: ${{ !cancelled() }}
+    name: Check Biome plugin formatting
+    runs-on: ubuntu-latest
+    steps:
+      # A skipped check counts as passed, so fail if change detection failed.
+      - name: Check change detection
+        if: needs.changes.result != 'success'
+        run: |
+          echo "::error::Change detection failed."
+          exit 1
+
+      - name: Nothing to check
+        if: needs.changes.outputs.biome_plugin != 'true'
+        run: echo "No Biome plugin changes; skipping." >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@v7
+        if: needs.changes.outputs.biome_plugin == 'true'
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: needs.changes.outputs.biome_plugin == 'true'
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        if: needs.changes.outputs.biome_plugin == 'true'
+        run: bun install --frozen-lockfile
+
+      - name: Check Biome plugin formatting
+        if: needs.changes.outputs.biome_plugin == 'true'
+        working-directory: packages/biome-plugin-css-units
+        run: bun run format:check

@@ -1,0 +1,15 @@
+{
+  "name": "@chealt/biome-plugin-css-units",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Biome GritQL plugin that rejects disallowed CSS units outside custom property definitions",
+  "license": "AGPL-3.0-only",
+  "files": [
+    "biome-manifest.json",
+    "*.grit"
+  ],
+  "scripts": {
+    "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore .",
+    "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --check ."
+  }
+}

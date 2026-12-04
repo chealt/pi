@@ -1,0 +1,202 @@
+import { describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { ModelRuntime, SettingsManager } from "@earendil-works/pi-coding-agent";
+import {
+  fauxAssistantMessage,
+  fauxProvider,
+  fauxToolCall,
+} from "@earendil-works/pi-ai/providers/faux";
+import { openDurableHarness } from "../index.js";
+
+const temporaryProject = () => {
+  const cwd = mkdtempSync(join(tmpdir(), "harness-project-"));
+  const agentDir = join(cwd, ".agent");
+  mkdirSync(agentDir);
+  return {
+    cwd,
+    agentDir,
+    cleanup: () => rmSync(cwd, { recursive: true, force: true }),
+  };
+};
+
+const harnessOptions = async ({ cwd, agentDir, faux, responses, databasePath }) => {
+  faux.setResponses(responses);
+  const modelRuntime = await ModelRuntime.create({ modelsPath: null });
+  modelRuntime.registerNativeProvider(faux.provider);
+  return {
+    cwd,
+    agentDir,
+    ...(databasePath === undefined ? { storeDirectory: join(cwd, "sessions") } : { databasePath }),
+    modelRuntime,
+    model: faux.getModel(),
+    builtinExtensions: false,
+    resourceLoaderOptions: {
+      noExtensions: true,
+      noSkills: true,
+      noPromptTemplates: true,
+      noThemes: true,
+      noContextFiles: true,
+    },
+    settingsManager: SettingsManager.create(cwd, agentDir, { projectTrusted: false }),
+  };
+};
+
+const lastAssistantText = (sessionManager) => {
+  const messages = sessionManager.buildSessionContext().messages;
+  const assistant = messages.filter((message) => message.role === "assistant").at(-1);
+  return assistant.content
+    .filter((part) => part.type === "text")
+    .map((part) => part.text)
+    .join("");
+};
+
+describe("openDurableHarness", () => {
+  test("answers a prompt and keeps the transcript in the store", async () => {
+    const project = temporaryProject();
+    try {
+      const faux = fauxProvider();
+      const options = await harnessOptions({
+        ...project,
+        faux,
+        responses: [fauxAssistantMessage("hello")],
+      });
+      const harness = await openDurableHarness(options);
+      try {
+        await harness.prompt("hi");
+        expect(lastAssistantText(harness.sessionManager)).toBe("hello");
+        expect(harness.store.read(harness.sessionId).length).toBeGreaterThan(1);
+      } finally {
+        await harness.close();
+      }
+    } finally {
+      project.cleanup();
+    }
+  });
+
+  test("reopens a session with its transcript", async () => {
+    const project = temporaryProject();
+    try {
+      const faux = fauxProvider();
+      const options = await harnessOptions({
+        ...project,
+        faux,
+        responses: [fauxAssistantMessage("hello")],
+      });
+      const first = await openDurableHarness(options);
+      await first.prompt("hi");
+      const sessionId = first.sessionId;
+      const entryCount = first.sessionManager.getEntryCount();
+      await first.close();
+
+      const reopened = await openDurableHarness({ ...options, sessionId });
+      try {
+        expect(reopened.sessionId).toBe(sessionId);
+        expect(reopened.sessionManager.getEntryCount()).toBe(entryCount);
+        expect(lastAssistantText(reopened.sessionManager)).toBe("hello");
+      } finally {
+        await reopened.close();
+      }
+    } finally {
+      project.cleanup();
+    }
+  });
+
+  test("keeps a session in SQLite and reopens it", async () => {
+    const project = temporaryProject();
+    try {
+      const faux = fauxProvider();
+      const databasePath = join(project.cwd, "harness.sqlite");
+      const options = await harnessOptions({
+        ...project,
+        faux,
+        responses: [fauxAssistantMessage("hello")],
+        databasePath,
+      });
+      const first = await openDurableHarness(options);
+      await first.prompt("hi");
+      const sessionId = first.sessionId;
+      await first.close();
+
+      const reopened = await openDurableHarness({ ...options, sessionId });
+      try {
+        expect(reopened.store.path).toBe(databasePath);
+        expect(lastAssistantText(reopened.sessionManager)).toBe("hello");
+      } finally {
+        await reopened.close();
+      }
+    } finally {
+      project.cleanup();
+    }
+  });
+
+  test("repairs an interrupted tool call and continues the run", async () => {
+    const project = temporaryProject();
+    try {
+      const faux = fauxProvider();
+      const options = await harnessOptions({
+        ...project,
+        faux,
+        responses: [fauxAssistantMessage("done")],
+      });
+      const first = await openDurableHarness(options);
+      first.sessionManager.appendMessage({
+        role: "user",
+        content: [{ type: "text", text: "read the file" }],
+        timestamp: Date.now(),
+      });
+      first.sessionManager.appendMessage(
+        fauxAssistantMessage(fauxToolCall("read", { path: "README.md" }), {
+          stopReason: "toolUse",
+        })
+      );
+      const sessionId = first.sessionId;
+      await first.close();
+
+      const reopened = await openDurableHarness({ ...options, sessionId });
+      try {
+        const result = await reopened.resume();
+
+        expect(result.resumed).toBe(true);
+        expect(result.repaired).toHaveLength(1);
+        expect(result.repaired[0].toolName).toBe("read");
+        const results = reopened.sessionManager
+          .getBranch()
+          .filter((entry) => entry.type === "message")
+          .map((entry) => entry.message)
+          .filter((message) => message.role === "toolResult");
+        expect(results).toHaveLength(1);
+        expect(results[0].isError).toBe(true);
+        expect(lastAssistantText(reopened.sessionManager)).toBe("done");
+      } finally {
+        await reopened.close();
+      }
+    } finally {
+      project.cleanup();
+    }
+  });
+
+  test("does not resume a finished session", async () => {
+    const project = temporaryProject();
+    try {
+      const faux = fauxProvider();
+      const options = await harnessOptions({
+        ...project,
+        faux,
+        responses: [fauxAssistantMessage("hello")],
+      });
+      const harness = await openDurableHarness(options);
+      try {
+        await harness.prompt("hi");
+        const result = await harness.resume();
+        expect(result.resumed).toBe(false);
+        expect(result.repaired).toEqual([]);
+      } finally {
+        await harness.close();
+      }
+    } finally {
+      project.cleanup();
+    }
+  });
+});

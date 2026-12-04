@@ -1,0 +1,31 @@
+{
+  "name": "@chealt/pi-config",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The pi coding agent's extensions and settings for working on this repository, as a pi package",
+  "keywords": [
+    "pi-package"
+  ],
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "lint": "oxlint -c ../dev-config/oxlint.json extensions",
+    "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore .",
+    "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --check ."
+  },
+  "devDependencies": {
+    "@chealt/dev-config": "workspace:*"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "pi": {
+    "extensions": [
+      "./extensions/*/index.ts"
+    ],
+    "prompts": [
+      "./prompts/*.md"
+    ],
+    "changelogPath": ""
+  }
+}

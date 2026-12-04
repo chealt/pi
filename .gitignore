@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Bun
+bun.lockb
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Environment
+.env
+.env.local
+.env.*.local
+.dev.vars
+
+# Test output
+coverage/
+test-results/
+playwright-report/
+playwright-results.json
+
+# Local harness data
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+
+# Markdown linter cache
+.rumdl_cache/

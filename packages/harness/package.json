@@ -1,0 +1,37 @@
+{
+  "name": "@chealt/harness",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A durable harness for pi's coding agent: sessions, model turns and tool calls survive a crash",
+  "keywords": [
+    "coding-agent",
+    "durable",
+    "harness",
+    "pi"
+  ],
+  "license": "AGPL-3.0-only",
+  "bin": {
+    "chealt-harness": "./bin/chealt-harness.js"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./store": "./src/store.js",
+    "./sqlite-store": "./src/sqlite-store.js",
+    "./manager": "./src/durable-session-manager.js"
+  },
+  "scripts": {
+    "test": "bun test",
+    "lint": "oxlint -c ../dev-config/oxlint.json .",
+    "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore .",
+    "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --check .",
+    "start": "bun bin/chealt-harness.js --cwd ../.."
+  },
+  "dependencies": {
+    "@earendil-works/pi-coding-agent": "1.8.0"
+  },
+  "devDependencies": {
+    "@chealt/dev-config": "workspace:*",
+    "@earendil-works/pi-ai": "1.8.0"
+  }
+}
