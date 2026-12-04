@@ -1,0 +1,68 @@
+{
+  "$schema": "../../node_modules/oxlint/configuration_schema.json",
+  "env": {
+    "browser": true,
+    "es2024": true
+  },
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "import"],
+  "rules": {
+    "curly": "error",
+    "no-console": [
+      "warn",
+      {
+        "allow": ["warn", "error"]
+      }
+    ],
+    "no-debugger": "error",
+    "no-dupe-keys": "error",
+    "no-duplicate-imports": "error",
+    "no-empty": "warn",
+    "no-self-assign": "error",
+    "no-unreachable": "error",
+    "no-unsafe-negation": "error",
+    "no-unused-vars": "error",
+    "typescript/triple-slash-reference": "off",
+    "use-isnan": "error",
+    "valid-typeof": "error",
+    "func-style": ["error", "expression"],
+    "import/exports-last": "error",
+    "import/group-exports": "error"
+  },
+  "overrides": [
+    {
+      "files": ["**/public/sw.js"],
+      "env": {
+        "serviceworker": true
+      }
+    },
+    {
+      "files": ["**/packages/worker/**", "**/scripts/**"],
+      "rules": {
+        "no-console": "off"
+      }
+    },
+    {
+      "files": ["**/src/pages/**/*.astro"],
+      "rules": {
+        "import/exports-last": "off",
+        "import/group-exports": "off"
+      }
+    },
+    {
+      "files": ["**/tests/*.spec.js"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@playwright/test",
+                "message": "Import test and expect from ./fixtures/test.js: it checks each test's page with axe."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,176 @@
+# @chealt/harness
+
+A durable harness for pi's coding agent.
+
+It is the default pi coding agent — the same tools, extensions, skills,
+prompt templates, themes, `AGENTS.md` discovery, settings, model runtime
+and compaction — on a SQLite database that survives a crash. Every entry
+the agent acts on is committed before the next step, and a restart can
+reopen the transcript, fill in the tool calls it interrupted, and keep
+going.
+
+## Why
+
+The default harness appends a session's entries to a JSONL file as it
+goes, but without an fsync, and a process that dies in the middle of a
+turn leaves an assistant message with a tool call and no tool result,
+which the model protocol does not accept. This package closes that gap:
+
+- `DurableSessionManager` commits each entry to a `SessionStore` before
+  returning, rather than trusting the OS to flush it.
+- `SqliteSessionStore` (the default) keeps the transcript in one SQLite
+  database, in WAL mode with `synchronous = FULL`, so a commit that
+  returns is on disk.
+- `JsonlSessionStore` is an alternative: one line per entry, fsynced, and
+  a torn last line is ignored on read.
+- `repairInterruptedToolCalls` appends an error result for every tool call
+  a restart interrupted, before the agent builds its context, so the run
+  can continue and verify a change whose outcome is unknown.
+
+## Use
+
+```js
+import { openDurableHarness } from "@chealt/harness";
+
+const harness = await openDurableHarness({ cwd: process.cwd() });
+try {
+  await harness.prompt("Find the flaky test in packages/app");
+  console.log(harness.sessionId);
+} finally {
+  await harness.close();
+}
+```
+
+Continue the session later:
+
+```js
+const harness = await openDurableHarness({
+  cwd: process.cwd(),
+  sessionId: "0198f3c2-...",
+  resume: true,
+});
+```
+
+`resume()` repairs interrupted tool calls and continues a run whose last
+message is a user or tool result. It does nothing when the run finished.
+It continues the agent loop directly, so a provider error during the
+resumed turn is thrown to the caller instead of being retried.
+
+### Options
+
+| Option                        | Meaning                                                    |
+| ----------------------------- | ---------------------------------------------------------- |
+| `cwd`                         | Project directory (default: `process.cwd()`)               |
+| `agentDir`                    | Agent directory (default: `getAgentDir()`)                 |
+| `store`                       | A `SessionStore`; overrides both paths below               |
+| `databasePath`                | SQLite file (default: `<agentDir>/harness/harness.sqlite`) |
+| `storeDirectory`              | JSONL directory, instead of SQLite                         |
+| `sessionId`                   | Continue this session                                      |
+| `entries`                     | Load these entries instead of reading the store            |
+| `resume`                      | Resume as soon as the harness opens                        |
+| `approve`                     | Trust project resources; otherwise the saved trust wins    |
+| `settingsManager`             | A `SettingsManager`                                        |
+| `modelRuntime`                | A `ModelRuntime`                                           |
+| `model`                       | A `Model`                                                  |
+| `modelId`                     | A model id, or `provider/model`                            |
+| `thinkingLevel`               | Thinking level for the session                             |
+| `scopedModels`                | Models the session may switch between                      |
+| `tools`                       | Allowlist of tool names                                    |
+| `excludeTools`                | Tool names to leave out                                    |
+| `noTools`                     | Start with no tools                                        |
+| `customTools`                 | Extra tool definitions                                     |
+| `extensionFactories`          | Inline extensions, added after the built-ins               |
+| `extensionFlagValues`         | Values for extension `--flag` options                      |
+| `builtinExtensions`           | `false` to skip codemode, tool search and MCP              |
+| `resourceLoaderOptions`       | Passed to `DefaultResourceLoader`                          |
+| `resourceLoaderReloadOptions` | Passed to `resourceLoader.reload()`                        |
+| `modelRuntimeSignal`          | Signal for the model runtime's network calls               |
+| `sessionStartEvent`           | The event `bindExtensions()` emits                         |
+| `bindings`                    | UI context, abort and shutdown handlers, error listener    |
+| `mode`                        | Extension mode: `print` (default), `tui`, `rpc`, `json`    |
+
+The returned object has `session`, `sessionManager`, `store`, `services`,
+`sessionId`, `modelFallbackMessage`, `prompt()`, `resume()` and `close()`.
+
+### Stores
+
+`SqliteSessionStore` (the default), `JsonlSessionStore` and
+`MemorySessionStore` are included. A store is an object with:
+
+- `read(id)` — the entries in append order, or `undefined`
+- `write(id, entries)` — replace a session
+- `append(id, entry)` — commit one entry before returning
+- `list()` — the session ids
+- `close()` — release resources
+
+The manager calls `append()` for every entry, so an implementation that
+returns before the entry is durable is not a durable store.
+
+The default database is `<agentDir>/harness/harness.sqlite`, which is
+`~/.pi/agent/harness/harness.sqlite`. Pass `databasePath` or `--db` to
+move it, or `storeDirectory`/`--store` to use JSONL instead.
+
+## CLI
+
+```sh
+bun run --cwd packages/harness start "Explain the Worker's rate limiting"
+bun run --cwd packages/harness start --session 0198f3c2-... --resume
+```
+
+The `start` script points the harness at the repository root. Pass
+`--cwd <dir>` to run it on another project.
+
+With no prompt, `start` opens an interactive session: type a prompt,
+`/exit` or Ctrl-D to leave. With a prompt, it runs one turn and exits.
+The assistant's text streams to standard output and the session id goes to
+standard error. `--store`, `--session`, `--resume`, `--approve`, `--model`,
+`--thinking`, `--agent-dir` and `--cwd` are the options.
+
+## Feature parity
+
+| Default harness feature                          | Here                              |
+| ------------------------------------------------ | --------------------------------- |
+| Built-in tools (`read`, `bash`, `edit`, `write`) | Yes                               |
+| Extensions, skills, prompt templates, themes     | Yes                               |
+| `AGENTS.md` and other context files              | Yes                               |
+| Global and project settings, project trust       | Yes                               |
+| Model runtime, `auth.json`, `models.json`        | Yes                               |
+| Extension providers and virtual models           | Yes (e.g. model fallback)         |
+| Compaction, retries, steering, follow-ups        | Yes                               |
+| `codemode`, `tool_search`, MCP                   | Yes, as built-in extensions       |
+| TUI, RPC and JSON front ends                     | Session and `mode` only           |
+| `llama.cpp` provider, login, update              | No                                |
+| pi's own JSONL session files                     | SQLite by default; JSONL optional |
+
+The harness calls the same SDK entry points as the `pi` CLI:
+
+- `createAgentSessionServices` loads extensions, skills, prompt templates,
+  themes, `AGENTS.md` and settings, registers extension providers and
+  virtual models, and refreshes the model runtime.
+- `createAgentSessionFromServices` builds the same `AgentSession`, tools,
+  compaction, retries, steering and follow-up queues.
+- `codemode`, `tool_search` and MCP are loaded as built-in extensions, as
+  the CLI loads them.
+
+That means the repository's `packages/pi-config` (model fallback and
+handoff), its prompts, `.pi/settings.json`, and the built-in tools all work
+unchanged.
+
+Not included, because they are layers above the session rather than the
+session itself:
+
+- The terminal UI, RPC mode and JSON mode as a complete CLI. The harness
+  exposes `mode` and the `AgentSession`, so a front end can be built on it.
+- The `llama.cpp` built-in provider, `pi` login and update commands, and
+  the CLI's model-pattern resolution. Use `modelId` or pass a `Model`.
+- pi's own JSONL session files. The store uses the same format, but the
+  default harness does not read this package's store and vice versa.
+
+## Testing
+
+```sh
+cd packages/harness && bun test
+```
+
+The tests use pi's faux provider, so they need no credentials and no
+network.

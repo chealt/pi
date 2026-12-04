@@ -1,0 +1,30 @@
+{
+  "name": "@chealt/pi",
+  "version": "0.0.1",
+  "private": true,
+  "description": "The pi coding agent's durable harness and shared development tooling",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "start": "bun run --cwd packages/harness start",
+    "test": "bun run --cwd packages/harness test",
+    "lint": "bun run --cwd packages/harness lint && bun run --cwd packages/dev-config lint && bun run lint:md",
+    "lint:md": "rumdl check --deny-config-warnings --config packages/dev-config/.rumdl.toml .",
+    "format": "oxfmt -c packages/dev-config/.oxfmtrc.json .",
+    "format:check": "oxfmt -c packages/dev-config/.oxfmtrc.json --check .",
+    "format:md": "oxfmt -c packages/dev-config/.oxfmtrc.json \"**/*.md\"",
+    "format:md:check": "oxfmt -c packages/dev-config/.oxfmtrc.json --check \"**/*.md\""
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.95.0",
+    "rumdl": "^0.3.4"
+  },
+  "engines": {
+    "bun": ">=1.4.4",
+    "node": ">=26.0.0"
+  },
+  "packageManager": "bun@1.4.5"
+}

@@ -1,0 +1,11 @@
+# rumdl - Markdown linter (markdownlint-compatible rules)
+# https://rumdl.dev
+
+[global]
+line-length = 80
+respect-gitignore = true
+
+# pi prompt templates start with front matter and the prompt itself, not a
+# heading.
+[per-file-ignores]
+"packages/pi-config/prompts/*.md" = ["MD041"]

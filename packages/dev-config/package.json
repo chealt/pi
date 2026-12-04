@@ -1,0 +1,14 @@
+{
+  "name": "@chealt/dev-config",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Shared lint and format configuration for the pi monorepo (oxlint, oxfmt, Biome, rumdl)",
+  "scripts": {
+    "lint": "oxlint -c oxlint.json --no-error-on-unmatched-pattern . && biome lint --config-path=. . && rumdl check --deny-config-warnings --config .rumdl.toml .",
+    "format": "oxfmt -c .oxfmtrc.json --ignore-path ../../.gitignore .",
+    "format:check": "oxfmt -c .oxfmtrc.json --ignore-path ../../.gitignore --check ."
+  },
+  "dependencies": {
+    "@chealt/biome-plugin-css-units": "workspace:*"
+  }
+}
