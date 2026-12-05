@@ -5,7 +5,9 @@ name: Issue agent
 # sub-issues; opening those runs this same workflow, one level deeper.
 on:
   issues:
-    types: [opened]
+    # Removing `agent:blocked` is the documented retry, so it must start a run
+    # too.
+    types: [opened, unlabeled]
   workflow_dispatch:
     inputs:
       issue:
@@ -30,10 +32,15 @@ jobs:
     name: Deliver or split issue #${{ github.event.issue.number || inputs.issue }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
-    # `artisan` issues are for a human, not the agent.
+    # `artisan` issues are for a human, not the agent. Other unlabeled events
+    # (removing `bug`, `model:*`, and so on) are ignored.
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      !contains(github.event.issue.labels.*.name, 'artisan')
+      (github.event.action == 'opened' &&
+      !contains(github.event.issue.labels.*.name, 'artisan')) ||
+      (github.event.action == 'unlabeled' &&
+      github.event.label.name == 'agent:blocked' &&
+      !contains(github.event.issue.labels.*.name, 'artisan'))
     steps:
       - uses: actions/checkout@v7
         with:
