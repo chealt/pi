@@ -1,9 +1,9 @@
 name: Harness
 
-# Everything packages/harness needs from CI: its lint, formatting and unit
-# tests. It runs for every push and pull request so the required checks
-# always report. When nothing the harness depends on changed, the checks
-# skip their steps and pass in seconds.
+# Everything packages/harness needs from CI: its lint, formatting, unit tests
+# and releases. It runs for every push and pull request so the required checks
+# always report. When nothing the harness depends on changed, the checks skip
+# their steps and pass in seconds.
 on:
   push:
     branches: [main]
@@ -12,6 +12,7 @@ on:
   workflow_dispatch:
 
 # A newer commit on a pull request makes older runs pointless, so cancel them.
+# Main runs finish so release runs cannot overlap.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -85,3 +86,53 @@ jobs:
         if: needs.changes.outputs.harness == 'true'
         working-directory: packages/harness
         run: bun run ${{ matrix.script }}
+
+  release-please:
+    name: Release pull request and GitHub release
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      released: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
+    steps:
+      # release-please keeps a release pull request for packages/harness up to
+      # date on main. Merging it bumps packages/harness/package.json, writes
+      # packages/harness/CHANGELOG.md, tags the release and creates the GitHub
+      # release.
+      - uses: googleapis/release-please-action@v4
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  publish:
+    name: Publish @chealt/harness to npm
+    needs: release-please
+    if: needs.release-please.outputs.released == 'true'
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release-please.outputs.tag }}
+
+      # Node 24 ships npm 11.5.1+, which exchanges the OIDC token for a
+      # short-lived npm credential. Do not configure an npm registry token.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      # workspace:* is a Bun/pnpm specifier, not something npm publishes.
+      - name: Drop workspace-only dev dependencies
+        working-directory: packages/harness
+        run: npm pkg delete devDependencies
+
+      - name: Publish with provenance
+        working-directory: packages/harness
+        run: npm publish --provenance --access public

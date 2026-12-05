@@ -54,7 +54,7 @@ not a paragraph above the line that needs them.
 ## Releasing
 
 `@chealt/harness` is published to npm by
-`.github/workflows/release.yml` using npm trusted publishing. No npm token is
+`.github/workflows/harness.yml` using npm trusted publishing. No npm token is
 stored in the repository.
 
 The workflow uses [release-please](https://github.com/googleapis/release-please)
@@ -70,7 +70,7 @@ GitHub release. The same workflow then checks out the tag and runs
    publishing**, and add a GitHub Actions publisher:
    - Organization: `chealt`
    - Repository: `pi`
-   - Workflow filename: `release.yml`
+   - Workflow filename: `harness.yml`
    - Environment: `npm`
 2. In the GitHub repository, create an environment named `npm` (Settings →
    Environments). Add protection rules if desired; the publish job uses this
@@ -87,10 +87,13 @@ the `id-token: write` permission for OIDC. It must not set `NPM_TOKEN`.
 
 ## CI
 
-Each package has its own workflow:
+Each package has its own workflows. A workflow belongs to the package it
+checks or releases, never to a task shared across packages, and a package's
+release work stays in the workflow that already checks it:
 
 - `.github/workflows/harness.yml` — lint, formatting and unit tests for
-  `packages/harness`
+  `packages/harness`, plus its release pull requests, changelog, GitHub
+  releases and npm publish
 - `.github/workflows/issue-agent-ci.yml` — lint, formatting and unit tests
   for `packages/issue-agent`
 - `.github/workflows/issue-agent.yml` — the issue workflow itself, which
@@ -102,8 +105,6 @@ Each package has its own workflow:
   `packages/dev-config`, plus workspace formatting and Markdown lint
 - `.github/workflows/biome-plugin-css-units.yml` — formatting for
   `packages/biome-plugin-css-units`
-- `.github/workflows/release.yml` — release pull requests, changelog,
-  GitHub releases and the npm publish
 
 ## License
 
