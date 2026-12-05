@@ -69,16 +69,32 @@ release. There is no release pull request.
 
 ### One-time setup
 
-1. On npm, open the `@chealt/harness` package settings, choose **Trusted
+1. After merging this workflow, publish the first version once. npm only
+   allows a trusted publisher for a package that already exists, so the
+   release job skips until `@chealt/harness` is on the registry. From `main`:
+
+   ```sh
+   cd packages/harness
+   npm publish --access public --no-provenance
+   git tag v0.1.0
+   git push origin v0.1.0
+   ```
+
+   The tag gives semantic-release the version to start from. This is the only
+   publish that does not use trusted publishing.
+
+2. On npm, open the `@chealt/harness` package settings, choose **Trusted
    publishing**, and add a GitHub Actions publisher:
    - Organization: `chealt`
    - Repository: `pi`
    - Workflow filename: `harness.yml`
    - Environment: `npm`
-2. In the GitHub repository, create an environment named `npm` (Settings →
+
+3. In the GitHub repository, create an environment named `npm` (Settings →
    Environments). Add protection rules if desired; the release job uses this
    environment.
-3. If `main` is protected, allow the release job to push the changelog and
+
+4. If `main` is protected, allow the release job to push the changelog and
    version commit and to create tags.
 
 The release job needs npm CLI 11.5.1 or newer, which the `engines.node`
