@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
-import { openDurableHarness } from "../index.js";
+import { createHarnessLogger, openDurableHarness } from "../index.js";
 
 const USAGE = `Usage: chealt-harness [options] [prompt]
 
@@ -98,19 +98,11 @@ const runInteractive = async (harness) => {
       } catch (error) {
         console.error(error instanceof Error ? error.message : error);
       }
-      process.stdout.write("\n");
     }
   } finally {
     readline.close();
   }
 };
-
-const streamText = (session) =>
-  session.subscribe((event) => {
-    if (event.type === "message_update" && event.assistantMessageEvent.type === "text_delta") {
-      process.stdout.write(event.assistantMessageEvent.delta);
-    }
-  });
 
 const main = async () => {
   const parsed = parseArguments(process.argv.slice(2));
@@ -128,6 +120,7 @@ const main = async () => {
     process.exitCode = 1;
     return;
   }
+  const logger = createHarnessLogger();
   const harness = await openDurableHarness({
     cwd: resolve(parsed.cwd ?? process.cwd()),
     agentDir: parsed["agent-dir"],
@@ -138,24 +131,19 @@ const main = async () => {
     modelId: parsed.model,
     thinkingLevel: parsed.thinking,
     mode: "print",
+    logger,
   });
-  const unsubscribe = streamText(harness.session);
   try {
     process.stderr.write(`session ${harness.sessionId}\n`);
     if (parsed.resume === true) {
-      const result = await harness.resume();
-      if (result.repaired.length > 0) {
-        process.stderr.write(`repaired ${result.repaired.length} interrupted tool call(s)\n`);
-      }
+      await harness.resume();
     }
     if (interactive) {
       await runInteractive(harness);
     } else if (prompt !== "") {
       await harness.prompt(prompt);
-      process.stdout.write("\n");
     }
   } finally {
-    unsubscribe();
     await harness.close();
   }
 };

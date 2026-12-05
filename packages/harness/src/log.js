@@ -1,4 +1,4 @@
-const PREFIX = "[issue-agent]";
+const PREFIX = "[harness]";
 const MAX_SUMMARY_LENGTH = 200;
 const MAX_ERROR_LENGTH = 500;
 
@@ -37,14 +37,21 @@ const formatDuration = (durationMs) =>
   typeof durationMs === "number" ? ` (${(durationMs / 1000).toFixed(1)}s)` : "";
 
 /**
- * Print a readable, line-oriented trace of an issue agent run.
+ * Print a readable, line-oriented trace of a durable harness session.
  *
- * The GitHub workflow log is the only place a maintainer can watch the
- * agent, so every phase and every tool call gets a `[issue-agent]` line.
- * Assistant text streams between those lines instead of being buffered
- * until the end of the run.
+ * Progress goes to stdout; warnings and failures go to stderr. Assistant
+ * text streams as it is produced, so a caller can pipe stdout and still see
+ * the same trace a maintainer sees in a CI log.
+ *
+ * Pass the logger to `openDurableHarness({ logger })` to subscribe it to the
+ * session events. `log`, `warn` and `error` are available for caller-specific
+ * phases such as a workflow's plan or delivery decisions.
  */
-const createIssueAgentLogger = ({ write = (text) => process.stdout.write(text) } = {}) => {
+const createHarnessLogger = ({
+  prefix = PREFIX,
+  write = (text) => process.stdout.write(text),
+  writeError = (text) => process.stderr.write(text),
+} = {}) => {
   let textOpen = false;
 
   const endText = () => {
@@ -56,7 +63,17 @@ const createIssueAgentLogger = ({ write = (text) => process.stdout.write(text) }
 
   const log = (message) => {
     endText();
-    write(`${PREFIX} ${message}\n`);
+    write(`${prefix} ${message}\n`);
+  };
+
+  const warn = (message) => {
+    endText();
+    writeError(`${prefix} warning: ${message}\n`);
+  };
+
+  const error = (message) => {
+    endText();
+    writeError(`${prefix} error: ${message}\n`);
   };
 
   const event = (sessionEvent) => {
@@ -70,7 +87,7 @@ const createIssueAgentLogger = ({ write = (text) => process.stdout.write(text) }
           break;
         }
         if (!textOpen) {
-          write(`${PREFIX} assistant> `);
+          write(`${prefix} assistant> `);
           textOpen = true;
         }
         write(update.delta);
@@ -82,10 +99,12 @@ const createIssueAgentLogger = ({ write = (text) => process.stdout.write(text) }
           break;
         }
         endText();
-        if (message.stopReason === "error" || message.stopReason === "aborted") {
-          log(
-            `assistant stopped: ${message.stopReason}${message.errorMessage ? `: ${oneLine(message.errorMessage)}` : ""}`
+        if (message.stopReason === "error") {
+          error(
+            `assistant stopped: error${message.errorMessage ? `: ${oneLine(message.errorMessage)}` : ""}`
           );
+        } else if (message.stopReason === "aborted") {
+          warn("assistant stopped: aborted");
         }
         break;
       }
@@ -95,38 +114,56 @@ const createIssueAgentLogger = ({ write = (text) => process.stdout.write(text) }
         break;
       }
       case "tool_execution_end": {
-        const status = sessionEvent.isError ? "failed" : "done";
-        const error = sessionEvent.isError ? summarizeError(sessionEvent.result) : "";
-        log(
-          `tool ${sessionEvent.toolName} ${status}${formatDuration(sessionEvent.durationMs)}${error === "" ? "" : `: ${error}`}`
-        );
+        const duration = formatDuration(sessionEvent.durationMs);
+        if (sessionEvent.isError) {
+          const errorText = summarizeError(sessionEvent.result);
+          error(
+            `tool ${sessionEvent.toolName} failed${duration}${errorText === "" ? "" : `: ${errorText}`}`
+          );
+        } else {
+          log(`tool ${sessionEvent.toolName} done${duration}`);
+        }
         break;
       }
       case "auto_retry_start":
-        log(
+        warn(
           `retrying after an error (attempt ${sessionEvent.attempt}/${sessionEvent.maxAttempts}): ${oneLine(sessionEvent.errorMessage)}`
         );
         break;
       case "auto_retry_end":
-        log(
-          sessionEvent.success
-            ? `retry succeeded (attempt ${sessionEvent.attempt})`
-            : `retry failed (attempt ${sessionEvent.attempt}): ${oneLine(sessionEvent.finalError ?? "unknown error")}`
+        if (sessionEvent.success) {
+          log(`retry succeeded (attempt ${sessionEvent.attempt})`);
+        } else {
+          error(
+            `retry failed (attempt ${sessionEvent.attempt}): ${oneLine(sessionEvent.finalError ?? "unknown error")}`
+          );
+        }
+        break;
+      case "summarization_retry_scheduled":
+        warn(
+          `retrying summarization (attempt ${sessionEvent.attempt}/${sessionEvent.maxAttempts}): ${oneLine(sessionEvent.errorMessage)}`
         );
+        break;
+      case "summarization_retry_finished":
+        log("summarization retry finished");
         break;
       case "compaction_start":
         log(`compacting the session (${sessionEvent.reason})`);
         break;
       case "compaction_end":
-        log(
-          sessionEvent.errorMessage === undefined
-            ? `compaction finished (${sessionEvent.reason})`
-            : `compaction failed (${sessionEvent.reason}): ${oneLine(sessionEvent.errorMessage)}`
-        );
+        if (sessionEvent.errorMessage !== undefined) {
+          error(
+            `compaction failed (${sessionEvent.reason}): ${oneLine(sessionEvent.errorMessage)}`
+          );
+        } else if (sessionEvent.aborted) {
+          warn(`compaction aborted (${sessionEvent.reason})`);
+        } else {
+          log(`compaction finished (${sessionEvent.reason})`);
+        }
         break;
       case "agent_settled":
         if (sessionEvent.aborted) {
-          log("agent run aborted");
+          warn("agent run aborted");
         }
         break;
       default:
@@ -134,12 +171,12 @@ const createIssueAgentLogger = ({ write = (text) => process.stdout.write(text) }
     }
   };
 
-  return { log, event, end: endText };
+  return { log, warn, error, event, end: endText };
 };
 
 export {
   PREFIX,
-  createIssueAgentLogger,
+  createHarnessLogger,
   formatDuration,
   oneLine,
   summarizeArguments,

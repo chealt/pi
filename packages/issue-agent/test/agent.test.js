@@ -2,8 +2,14 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runIssueAgent } from "../src/agent.js";
+import { runIssueAgent as runIssueAgentFromModule } from "../src/agent.js";
 import { markerFor } from "../src/plan.js";
+
+const runIssueAgent = (options) =>
+  runIssueAgentFromModule({
+    logger: { log: () => {}, warn: () => {}, error: () => {} },
+    ...options,
+  });
 
 const issue = (overrides = {}) => ({
   number: 7,

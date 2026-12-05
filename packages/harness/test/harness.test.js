@@ -75,6 +75,38 @@ describe("openDurableHarness", () => {
     }
   });
 
+  test("subscribes a logger to the session and closes it", async () => {
+    const project = temporaryProject();
+    try {
+      const faux = fauxProvider();
+      const options = await harnessOptions({
+        ...project,
+        faux,
+        responses: [fauxAssistantMessage("hello")],
+      });
+      const events = [];
+      const logs = [];
+      const logger = {
+        log: (message) => logs.push(message),
+        event: (event) => events.push(event),
+        end: () => logs.push("ended"),
+      };
+      const harness = await openDurableHarness({ ...options, logger });
+      try {
+        await harness.prompt("hi");
+      } finally {
+        await harness.close();
+      }
+
+      expect(logs[0]).toStartWith("opening session ");
+      expect(logs).toContain("ended");
+      expect(events.some((event) => event.type === "agent_start")).toBe(true);
+      expect(events.some((event) => event.type === "message_update")).toBe(true);
+    } finally {
+      project.cleanup();
+    }
+  });
+
   test("reopens a session with its transcript", async () => {
     const project = temporaryProject();
     try {

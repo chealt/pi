@@ -88,6 +88,7 @@ resumed turn is thrown to the caller instead of being retried.
 | `sessionStartEvent`           | The event `bindExtensions()` emits                         |
 | `bindings`                    | UI context, abort and shutdown handlers, error listener    |
 | `mode`                        | Extension mode: `print` (default), `tui`, `rpc`, `json`    |
+| `logger`                      | A trace logger from `createHarnessLogger()`                |
 
 The returned object has `session`, `sessionManager`, `store`, `services`,
 `sessionId`, `modelFallbackMessage`, `prompt()`, `resume()` and `close()`.
@@ -122,9 +123,40 @@ The `start` script points the harness at the repository root. Pass
 
 With no prompt, `start` opens an interactive session: type a prompt,
 `/exit` or Ctrl-D to leave. With a prompt, it runs one turn and exits.
-The assistant's text streams to standard output and the session id goes to
-standard error. `--store`, `--session`, `--resume`, `--approve`, `--model`,
-`--thinking`, `--agent-dir` and `--cwd` are the options.
+The assistant's text and the progress trace stream to standard output;
+warnings, failures and the session id go to standard error. `--store`,
+`--session`, `--resume`, `--approve`, `--model`, `--thinking`,
+`--agent-dir` and `--cwd` are the options.
+
+## Logging
+
+`createHarnessLogger()` turns session events into a readable,
+line-oriented trace. Pass it as the `logger` option:
+
+```js
+import { createHarnessLogger, openDurableHarness } from "@chealt/harness";
+
+const logger = createHarnessLogger();
+const harness = await openDurableHarness({ cwd: process.cwd(), logger });
+try {
+  await harness.prompt("Find the flaky test");
+} finally {
+  await harness.close();
+}
+```
+
+The harness subscribes the logger to `session.subscribe()` and
+unsubscribes it on `close()`. Progress goes to stdout: the session id,
+assistant text, tool calls with their command or path, and compaction and
+retry outcomes. Warnings and failures go to stderr: retry starts, failed
+tool calls, assistant errors, aborted runs and failed compaction. Every
+line starts with `[harness]`; pass `prefix` to change it.
+
+`log()`, `warn()` and `error()` are available for caller-specific phases,
+and `write`/`writeError` replace the default stdout/stderr writers. This
+is the same logger the CLI uses, and a front end such as
+[`@chealt/issue-agent`](../issue-agent/README.md) can reuse it with its
+own prefix.
 
 ## Feature parity
 

@@ -18,7 +18,8 @@
     ".": "./index.js",
     "./store": "./src/store.js",
     "./sqlite-store": "./src/sqlite-store.js",
-    "./manager": "./src/durable-session-manager.js"
+    "./manager": "./src/durable-session-manager.js",
+    "./log": "./src/log.js"
   },
   "scripts": {
     "test": "bun test",

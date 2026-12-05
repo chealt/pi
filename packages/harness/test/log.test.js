@@ -1,16 +1,21 @@
 import { describe, expect, test } from "bun:test";
 import {
-  createIssueAgentLogger,
+  createHarnessLogger,
   formatDuration,
   summarizeArguments,
   summarizeError,
   truncate,
 } from "../src/log.js";
 
-const createLogger = () => {
+const createLogger = (options = {}) => {
   const output = [];
-  const logger = createIssueAgentLogger({ write: (text) => output.push(text) });
-  return { output, logger };
+  const errors = [];
+  const logger = createHarnessLogger({
+    write: (text) => output.push(text),
+    writeError: (text) => errors.push(text),
+    ...options,
+  });
+  return { errors, output, logger };
 };
 
 const textDelta = (delta) => ({
@@ -18,14 +23,14 @@ const textDelta = (delta) => ({
   assistantMessageEvent: { type: "text_delta", delta },
 });
 
-describe("issue agent log summaries", () => {
+describe("harness log summaries", () => {
   test("summarizes a bash command on one line", () => {
     expect(summarizeArguments({ command: "bun  test\n --watch" })).toBe("bun test --watch");
   });
 
   test("summarizes a file path", () => {
-    expect(summarizeArguments({ path: "packages/issue-agent/src/agent.js" })).toBe(
-      "packages/issue-agent/src/agent.js"
+    expect(summarizeArguments({ path: "packages/harness/src/harness.js" })).toBe(
+      "packages/harness/src/harness.js"
     );
   });
 
@@ -50,9 +55,9 @@ describe("issue agent log summaries", () => {
   });
 });
 
-describe("createIssueAgentLogger", () => {
+describe("createHarnessLogger", () => {
   test("streams assistant text and separates tool lines", () => {
-    const { output, logger } = createLogger();
+    const { errors, output, logger } = createLogger();
     logger.event(textDelta("I will run the tests."));
     logger.event({ type: "tool_execution_start", toolName: "bash", args: { command: "bun test" } });
     logger.event({
@@ -65,16 +70,17 @@ describe("createIssueAgentLogger", () => {
 
     expect(output.join("")).toBe(
       [
-        "[issue-agent] assistant> I will run the tests.",
-        "[issue-agent] tool bash: bun test",
-        "[issue-agent] tool bash done (1.2s)",
+        "[harness] assistant> I will run the tests.",
+        "[harness] tool bash: bun test",
+        "[harness] tool bash done (1.2s)",
         "",
       ].join("\n")
     );
+    expect(errors.join("")).toBe("");
   });
 
-  test("logs a failed tool call with the error text", () => {
-    const { output, logger } = createLogger();
+  test("logs a failed tool call to stderr with the error text", () => {
+    const { errors, output, logger } = createLogger();
     logger.event({
       type: "tool_execution_end",
       toolName: "bash",
@@ -82,11 +88,12 @@ describe("createIssueAgentLogger", () => {
       result: { content: [{ type: "text", text: "exit code 1" }] },
     });
 
-    expect(output.join("")).toContain("[issue-agent] tool bash failed: exit code 1");
+    expect(output.join("")).toBe("");
+    expect(errors.join("")).toContain("[harness] error: tool bash failed: exit code 1");
   });
 
-  test("logs retries, compaction and aborts", () => {
-    const { output, logger } = createLogger();
+  test("logs retries, compaction and aborts to the right stream", () => {
+    const { errors, output, logger } = createLogger();
     logger.event({
       type: "auto_retry_start",
       attempt: 1,
@@ -99,20 +106,35 @@ describe("createIssueAgentLogger", () => {
     logger.event({ type: "agent_settled", aborted: true });
 
     const text = output.join("");
-    expect(text).toContain("retrying after an error (attempt 1/3): rate limited");
     expect(text).toContain("retry succeeded (attempt 1)");
     expect(text).toContain("compacting the session (threshold)");
     expect(text).toContain("compaction finished (threshold)");
-    expect(text).toContain("agent run aborted");
+
+    const errorText = errors.join("");
+    expect(errorText).toContain(
+      "[harness] warning: retrying after an error (attempt 1/3): rate limited"
+    );
+    expect(errorText).toContain("[harness] warning: agent run aborted");
   });
 
   test("flushes open assistant text before a log line", () => {
-    const { output, logger } = createLogger();
+    const { output, logger } = createLogger({ prefix: "[issue-agent]" });
     logger.event(textDelta("partial"));
     logger.log("blocked: no plan");
 
     expect(output.join("")).toBe(
       "[issue-agent] assistant> partial\n[issue-agent] blocked: no plan\n"
+    );
+  });
+
+  test("writes warnings and errors to stderr", () => {
+    const { errors, output, logger } = createLogger();
+    logger.warn("the budget is almost gone");
+    logger.error("the run failed");
+
+    expect(output.join("")).toBe("");
+    expect(errors.join("")).toBe(
+      "[harness] warning: the budget is almost gone\n[harness] error: the run failed\n"
     );
   });
 });

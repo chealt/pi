@@ -43,14 +43,16 @@ writing the result file still counts as delivered.
 
 ## Logs
 
-The workflow log is the agent's live trace. Every phase starts with an
-`[issue-agent]` line: the issue and depth, the session and model, the
-prompt and budget, the plan decision and the final outcome. Assistant
-text streams as it is produced, and every tool call gets one line with
-its command or file path, followed by `done` or `failed` and the error
-text. Retries, compaction, the warning steer and the deadline abort are
-logged too, so a run that stalls or times out is obvious without
-downloading the durable session.
+The workflow log is the agent's live trace. It uses the harness
+[`createHarnessLogger`](../harness/README.md#logging) with the
+`[issue-agent]` prefix. Every phase starts with an `[issue-agent]` line:
+the issue and depth, the session and model, the prompt and budget, the
+plan decision and the final outcome. Assistant text streams as it is
+produced, and every tool call gets one line with its command or file
+path, followed by `done` or `failed`. Progress goes to stdout; warnings
+and failures go to stderr. Retries, compaction, the warning steer and
+the deadline abort are logged too, so a run that stalls or times out is
+obvious without downloading the durable session.
 
 ## Labels
 

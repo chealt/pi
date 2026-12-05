@@ -1,8 +1,7 @@
 import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { openDurableHarness } from "@chealt/harness";
+import { createHarnessLogger, openDurableHarness } from "@chealt/harness";
 import { createGitHub } from "./github.js";
-import { createIssueAgentLogger } from "./log.js";
 import {
   buildContinuationPrompt,
   buildPrompt,
@@ -135,7 +134,7 @@ const runIssueAgent = async (options) => {
     throw new Error("runIssueAgent needs an issue with a number");
   }
 
-  const logger = providedLogger ?? createIssueAgentLogger();
+  const logger = providedLogger ?? createHarnessLogger({ prefix: "[issue-agent]" });
   if (labelNames(issue.labels).includes("artisan")) {
     logger.log("skipped: the issue is labelled artisan");
     return { action: "skipped", reason: "the issue is labelled artisan" };
@@ -151,7 +150,7 @@ const runIssueAgent = async (options) => {
 
   if (depth >= maxDepth) {
     const reason = `the issue is at split depth ${depth}, and the maximum is ${maxDepth}`;
-    logger.log(`blocked: ${reason}`);
+    logger.error(`blocked: ${reason}`);
     await blockIssue({ github, issue, blockedLabel, reason });
     return { action: "blocked", reason };
   }
@@ -194,9 +193,6 @@ const runIssueAgent = async (options) => {
   const deadline = startedAt + budgetMs;
   const sessionId = sessionIdFor(repo, issue.number);
   const selectedModel = modelId ?? modelFromLabels(issue.labels);
-  logger.log(
-    `opening session ${sessionId}${selectedModel === undefined ? "" : ` with model ${selectedModel}`}`
-  );
   const harness = await openHarness({
     cwd,
     sessionId,
@@ -205,10 +201,9 @@ const runIssueAgent = async (options) => {
     mode: "print",
     modelId: selectedModel,
     thinkingLevel,
+    logger,
   });
   const { session } = harness;
-  const unsubscribe =
-    typeof session.subscribe === "function" ? session.subscribe(logger.event) : () => {};
 
   let runError;
   const abort = async () => {
@@ -221,7 +216,7 @@ const runIssueAgent = async (options) => {
   const warningAt = deadline - Math.min(warningMs, Math.floor(budgetMs / 2));
   const warningTimer = setTimeout(
     () => {
-      logger.log("warning: asking the agent to stop and wrap up");
+      logger.warn("asking the agent to stop and wrap up");
       session.steer(buildWarningPrompt()).catch(() => {});
     },
     Math.max(0, warningAt - now())
@@ -274,7 +269,9 @@ const runIssueAgent = async (options) => {
               budgetSeconds: Math.round(budgetMs / 1000),
               depth,
             });
-      logger.log(`running the agent with a ${Math.round(budgetMs / 1000)}s budget`);
+      logger.log(
+        `running the agent${selectedModel === undefined ? "" : ` with model ${selectedModel}`} and a ${Math.round(budgetMs / 1000)}s budget`
+      );
       try {
         await harness.prompt(prompt);
       } catch (error) {
@@ -285,8 +282,6 @@ const runIssueAgent = async (options) => {
     clearTimeout(warningTimer);
     clearTimeout(deadlineTimer);
     clearInterval(planTimer);
-    unsubscribe();
-    logger.end();
     await harness.close();
   }
 
@@ -339,7 +334,7 @@ const runIssueAgent = async (options) => {
     runError === undefined
       ? "the agent finished without recording a plan or a result"
       : `the agent failed: ${errorMessage(runError)}`;
-  logger.log(`blocked: ${reason}`);
+  logger.error(`blocked: ${reason}`);
   await blockIssue({ github, issue, blockedLabel, reason });
   return { action: "error", reason };
 };

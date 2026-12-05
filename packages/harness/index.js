@@ -4,6 +4,7 @@ export {
   openDurableHarness,
 } from "./src/harness.js";
 export { DurableSessionManager } from "./src/durable-session-manager.js";
+export { PREFIX, createHarnessLogger } from "./src/log.js";
 export {
   INTERRUPTED_TOOL_RESULT,
   interruptedToolCalls,
