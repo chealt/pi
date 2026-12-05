@@ -16,10 +16,7 @@ on:
         type: string
 
 permissions:
-  actions: write
-  contents: write
-  issues: write
-  pull-requests: write
+  contents: read
 
 # One run per issue. Sub-issues have their own numbers, so they do not queue
 # behind their parent.
@@ -44,7 +41,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           # The agent commits and pushes a branch.
-          token: ${{ secrets.ISSUE_AGENT_TOKEN || github.token }}
+          token: ${{ secrets.ISSUE_AGENT_TOKEN }}
           fetch-depth: 0
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -71,18 +68,13 @@ jobs:
           restore-keys: |
             issue-agent-${{ github.event.issue.number || inputs.issue }}-
 
-      # A PAT's issue creation fires issues.opened by itself. The workflow's
-      # GITHUB_TOKEN does not trigger workflows, so the driver dispatches each
-      # sub-issue explicitly when no PAT is configured.
-      - name: Choose the GitHub token
-        id: token
+      - name: Require the issue agent token
         env:
           ISSUE_AGENT_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
         run: |
-          if [ -n "$ISSUE_AGENT_TOKEN" ]; then
-            echo "dispatch=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "dispatch=true" >> "$GITHUB_OUTPUT"
+          if [ -z "$ISSUE_AGENT_TOKEN" ]; then
+            echo "::error::Set the ISSUE_AGENT_TOKEN repository secret: a fine-grained PAT with contents, issues, pull-requests and workflows write."
+            exit 1
           fi
 
       - name: Write pi credentials
@@ -109,15 +101,14 @@ jobs:
 
       - name: Run the issue agent
         env:
-          GH_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN || secrets.GITHUB_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue }}
           ISSUE_AGENT_CWD: ${{ github.workspace }}
           ISSUE_AGENT_BUDGET_SECONDS: "300"
           ISSUE_AGENT_WARNING_SECONDS: "30"
           ISSUE_AGENT_MAX_DEPTH: "3"
-          ISSUE_AGENT_DISPATCH_SUB_ISSUES: ${{ steps.token.outputs.dispatch }}
         run: bun run issue-agent
 
       - name: Save durable harness state

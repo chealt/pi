@@ -68,34 +68,23 @@ repository secret with pi credentials:
   key, which is what the repository's `fallback/auto` model chain uses; or
 - `PI_AUTH_JSON` — a complete `auth.json` object, for another provider.
 
-It also uses the workflow's `GITHUB_TOKEN` with `actions`, `contents`,
-`issues` and `pull-requests` write permission.
+It also needs an `ISSUE_AGENT_TOKEN` secret, and fails before the agent
+starts when it is missing: a fine-grained PAT with contents, issues,
+pull-requests and workflows write, scoped to the repository. The
+workflow's `GITHUB_TOKEN` is not a substitute. It cannot be granted
+`workflows`, so once the agent edits `.github/workflows/*` GitHub rejects
+the push with `refusing to allow a GitHub App to create or update
+workflow ... without workflows permission` (classic PATs say `without
+workflow scope`), the agent blocks the issue, and the work stays on the
+runner. A GitHub App installation token needs the same `Workflows`
+repository permission, and the App must be re-approved on the repository
+after granting it.
 
-GitHub does not start workflows for events caused by `GITHUB_TOKEN`, so
-sub-issues created with it would not trigger this workflow on their own.
-The workflow handles that by dispatching each sub-issue explicitly with
-`gh workflow run`, which is exempt from the restriction. If you set an
-`ISSUE_AGENT_TOKEN` secret (a fine-grained PAT with issues, contents,
-pull-requests and workflows write), the normal `issues.opened` event does
-the job and the explicit dispatch is turned off. Commits pushed with
-`GITHUB_TOKEN` do not trigger other workflows; the issue workflow does
-not depend on them.
-
-`workflows: write` is easy to miss and only matters once the agent edits
-`.github/workflows/*`: without it GitHub rejects the push with
-`refusing to allow a GitHub App to create or update workflow ... without
-workflows permission` (classic PATs say `without workflow scope`), the
-agent blocks the issue, and the work stays on the runner. A GitHub App
-installation token needs the same `Workflows` repository permission, and
-the App must be re-approved on the repository after granting it.
-
-The secret is passed to `actions/checkout` as `token:` for a reason.
-Checkout persists its token as git's credential, and that is what the
-agent's `git push` uses; `GH_TOKEN` only reaches the `gh` CLI. Setting
-the secret without handing it to checkout leaves git authenticated with
-the workflow's `GITHUB_TOKEN`, which can never be granted `workflows`,
-so every push that touches a workflow file fails no matter what the PAT
-allows.
+The PAT reaches git through `actions/checkout`'s `token:`, which persists
+it as git's credential; `GH_TOKEN` only reaches the `gh` CLI. Pushes and
+issues made with a PAT trigger workflows normally, so sub-issues are
+picked up by their own `issues.opened` event and the driver's explicit
+`ISSUE_AGENT_DISPATCH_SUB_ISSUES` fallback stays off.
 
 ## Options
 
