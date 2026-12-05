@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  buildContinuationPrompt,
   buildPrompt,
   issueDepth,
   issueParent,
@@ -110,5 +111,18 @@ describe("prompts", () => {
     expect(prompt).toContain("/tmp/7.plan.json");
     expect(prompt).toContain("/tmp/7.result.json");
     expect(prompt).toContain("2030-01-01T00:00:00.000Z");
+    expect(prompt).toContain("Do not add `Co-authored-by` trailers to commits or pull requests.");
+  });
+
+  test("tell a continuation not to add attribution", () => {
+    const prompt = buildContinuationPrompt({
+      issue: { number: 7, title: "Fix it", body: "It is broken", labels: [] },
+      repo: "chealt/pi",
+      planPath: "/tmp/7.plan.json",
+      resultPath: "/tmp/7.result.json",
+      deadline: new Date("2030-01-01T00:00:00.000Z"),
+      budgetSeconds: 300,
+    });
+    expect(prompt).toContain("Do not add `Co-authored-by` trailers to commits or pull requests.");
   });
 });

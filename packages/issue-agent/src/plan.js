@@ -2,6 +2,8 @@ const MARKER_PATTERN = /<!--\s*pi-issue-agent\s+(\{[\s\S]*?\})\s*-->/;
 const MAX_SUBTASKS = 8;
 const MAX_BODY_LENGTH = 20_000;
 
+const NO_ATTRIBUTION_RULE = "Do not add `Co-authored-by` trailers to commits or pull requests.";
+
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 
 const truncate = (text, length) =>
@@ -169,6 +171,7 @@ Protocol:
 4. If the issue is unclear and needs a human decision, write {"status":"blocked","reason":"..."} to ${resultPath} and stop.
 
 Rules:
+- ${NO_ATTRIBUTION_RULE}
 - Do not create sub-issues yourself. The driver creates them from your plan.
 - Do not merge the pull request.
 - Do not commit the plan or result files.
@@ -187,7 +190,7 @@ const buildContinuationPrompt = ({
 
 A plan already exists at ${planPath} with decision "deliver". Continue from that plan and deliver the issue in a pull request. The hard deadline is ${deadline.toISOString()}.
 
-If the plan is no longer valid, rewrite it. If you cannot finish in the remaining ${budgetSeconds} seconds, write the plan with decision "split" and 2-6 sub-issues, then stop. When you open the pull request, write {"status":"delivered","pr":"<URL>"} to ${resultPath}. Do not create sub-issues yourself and do not merge the pull request.`;
+If the plan is no longer valid, rewrite it. If you cannot finish in the remaining ${budgetSeconds} seconds, write the plan with decision "split" and 2-6 sub-issues, then stop. When you open the pull request, write {"status":"delivered","pr":"<URL>"} to ${resultPath}. ${NO_ATTRIBUTION_RULE} Do not create sub-issues yourself and do not merge the pull request.`;
 
 const buildWarningPrompt = () =>
   'You are almost out of time. Stop editing now. If you have a deliverable pull request, write the result file. Otherwise write the plan with decision "split" and 2-6 sub-issues. Do not start new work.';
