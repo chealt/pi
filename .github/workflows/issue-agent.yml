@@ -43,12 +43,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # The agent commits and pushes a branch. Checkout persists this token
-          # as git's credential, so `git push` uses it — GH_TOKEN below only
-          # affects the gh CLI. It must be the PAT when one is configured: the
-          # workflow's own GITHUB_TOKEN cannot be granted the `workflows`
-          # permission, so a push that edits .github/workflows/* is rejected
-          # with "refusing to allow a GitHub App to create or update workflow".
+          # The agent commits and pushes a branch.
           token: ${{ secrets.ISSUE_AGENT_TOKEN || github.token }}
           fetch-depth: 0
 
@@ -79,9 +74,6 @@ jobs:
       # A PAT's issue creation fires issues.opened by itself. The workflow's
       # GITHUB_TOKEN does not trigger workflows, so the driver dispatches each
       # sub-issue explicitly when no PAT is configured.
-      #
-      # The PAT also has to reach git itself, which is why the checkout step
-      # above receives it; the token chosen here is only for the gh CLI.
       - name: Choose the GitHub token
         id: token
         env:

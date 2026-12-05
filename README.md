@@ -41,6 +41,16 @@ Run the issue agent on one issue:
 GITHUB_REPOSITORY=chealt/pi ISSUE_NUMBER=42 bun run issue-agent
 ```
 
+### Comments
+
+Comment only what the code cannot say: a workaround, a GitHub quirk, the
+reason the obvious implementation is wrong. Say _why_, never _what_ the
+next line does — that belongs in a name, a test, or this README. Past a
+couple of lines it is documentation, so move it into the package README
+and leave a pointer at most. This applies to everyone, including the
+issue agent: the workarounds it discovers are worth a README paragraph,
+not a paragraph above the line that needs them.
+
 ## CI
 
 Each package has its own workflow:
