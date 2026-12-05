@@ -51,6 +51,40 @@ and leave a pointer at most. This applies to everyone, including the
 issue agent: the workarounds it discovers are worth a README paragraph,
 not a paragraph above the line that needs them.
 
+## Releasing
+
+`@chealt/harness` is published to npm by
+`.github/workflows/release.yml` using npm trusted publishing. No npm token is
+stored in the repository.
+
+The workflow uses [release-please](https://github.com/googleapis/release-please)
+to keep a release pull request up to date on `main`. The pull request bumps
+`packages/harness/package.json`, writes `packages/harness/CHANGELOG.md` from
+conventional commits, and, when merged, tags the release and creates the
+GitHub release. The same workflow then checks out the tag and runs
+`npm publish --provenance --access public` in `packages/harness`.
+
+### One-time setup
+
+1. On npm, open the `@chealt/harness` package settings, choose **Trusted
+   publishing**, and add a GitHub Actions publisher:
+   - Organization: `chealt`
+   - Repository: `pi`
+   - Workflow filename: `release.yml`
+   - Environment: `npm`
+2. In the GitHub repository, create an environment named `npm` (Settings →
+   Environments). Add protection rules if desired; the publish job uses this
+   environment.
+3. Ensure GitHub Actions may create pull requests (Settings → Actions →
+   General → Workflow permissions).
+
+After that, merge the release pull request that release-please opens. The
+merge creates the release and publishes the new version. Ordinary merges to
+`main` only update the release pull request.
+
+The publish job needs npm CLI 11.5.1 or newer, which Node 24 provides, and
+the `id-token: write` permission for OIDC. It must not set `NPM_TOKEN`.
+
 ## CI
 
 Each package has its own workflow:
@@ -68,6 +102,8 @@ Each package has its own workflow:
   `packages/dev-config`, plus workspace formatting and Markdown lint
 - `.github/workflows/biome-plugin-css-units.yml` — formatting for
   `packages/biome-plugin-css-units`
+- `.github/workflows/release.yml` — release pull requests, changelog,
+  GitHub releases and the npm publish
 
 ## License
 

@@ -1,0 +1,62 @@
+name: Release
+
+# release-please keeps a release pull request up to date on main. Merging it
+# bumps packages/harness/package.json, writes packages/harness/CHANGELOG.md,
+# tags the release and creates the GitHub release. The publish job then ships
+# that tag to npm with trusted publishing (OIDC), so no npm token is stored.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+# Release runs must not overlap; a second run could create the same tag.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Release pull request and GitHub release
+    runs-on: ubuntu-latest
+    outputs:
+      released: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@v4
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  publish:
+    name: Publish @chealt/harness to npm
+    needs: release-please
+    if: needs.release-please.outputs.released == 'true'
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release-please.outputs.tag }}
+
+      # Node 24 ships npm 11.5.1+, which exchanges the OIDC token for a
+      # short-lived npm credential. Do not configure an npm registry token.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      # workspace:* is a Bun/pnpm specifier, not something npm publishes.
+      - name: Drop workspace-only dev dependencies
+        working-directory: packages/harness
+        run: npm pkg delete devDependencies
+
+      - name: Publish with provenance
+        working-directory: packages/harness
+        run: npm publish --provenance --access public
