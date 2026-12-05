@@ -302,6 +302,66 @@ describe("runIssueAgent", () => {
     expect(github.calls.labels[0].label).toBe("agent:blocked");
   });
 
+  test("retries a blocked issue after its blocked label is removed", async () => {
+    await withResultDirectory(async (directory) => {
+      writeFileSync(
+        join(directory, "7.result.json"),
+        JSON.stringify({ status: "blocked", reason: "the agent failed" })
+      );
+      writeFileSync(
+        join(directory, "7.plan.json"),
+        JSON.stringify({ decision: "deliver", subtasks: [] })
+      );
+      const github = createFakeGitHub();
+      const harness = createHarness({
+        onPrompt: () => {
+          writeFileSync(
+            join(directory, "7.plan.json"),
+            JSON.stringify({
+              decision: "split",
+              subtasks: [{ title: "Retry work", body: "Try again" }],
+            })
+          );
+        },
+      });
+
+      const result = await runIssueAgent({
+        issue: issue({ labels: [] }),
+        repo: "chealt/pi",
+        resultDirectory: directory,
+        github,
+        openHarness: harness.harness,
+      });
+
+      expect(result.action).toBe("split");
+      expect(harness.options).toHaveLength(1);
+      expect(github.calls.created[0].title).toBe("Retry work");
+    });
+  });
+
+  test("does not rerun a blocked issue while its blocked label remains", async () => {
+    await withResultDirectory(async (directory) => {
+      writeFileSync(
+        join(directory, "7.result.json"),
+        JSON.stringify({ status: "blocked", reason: "the agent failed" })
+      );
+      const github = createFakeGitHub();
+      const opened = [];
+      const result = await runIssueAgent({
+        issue: issue({ labels: ["agent:blocked"] }),
+        repo: "chealt/pi",
+        resultDirectory: directory,
+        github,
+        openHarness: async (options) => {
+          opened.push(options);
+        },
+      });
+
+      expect(result.action).toBe("blocked");
+      expect(opened).toHaveLength(0);
+    });
+  });
+
   test("does not run again when the restored result is delivered", async () => {
     await withResultDirectory(async (directory) => {
       writeFileSync(

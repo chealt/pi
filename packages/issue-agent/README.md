@@ -2,7 +2,8 @@
 
 A GitHub issue workflow on top of the
 [pi durable harness](../harness/README.md). Opening an issue starts one
-agent run with a five-minute budget:
+agent run with a five-minute budget. Removing an `agent:blocked` label
+starts a fresh attempt at the same issue:
 
 - if the issue can be delivered in that time, the agent opens a pull
   request and the workflow comments its URL on the issue;
@@ -47,6 +48,10 @@ writing the result file still counts as delivered.
 | `artisan`       | The agent does not pick the issue up at all.         |
 | `model:<id>`    | Use that model instead of the repository default.    |
 | `agent:blocked` | Added by the driver when it cannot deliver or split. |
+
+Removing `agent:blocked` triggers the workflow again. The driver forgets
+the restored blocked result, so the new run starts over instead of
+immediately re-blocking the issue.
 
 `model:` accepts anything the harness accepts: a model id such as
 `cheap`, or `provider/model` such as `radius/claude-opus-5-5`. Without the

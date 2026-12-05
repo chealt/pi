@@ -50,7 +50,8 @@ Each package has its own workflow:
 - `.github/workflows/issue-agent-ci.yml` — lint, formatting and unit tests
   for `packages/issue-agent`
 - `.github/workflows/issue-agent.yml` — the issue workflow itself, which
-  runs on `issues.opened`
+  runs on `issues.opened`, and on `issues.unlabeled` when `agent:blocked`
+  is removed
 - `.github/workflows/pi-config.yml` — lint and formatting for
   `packages/pi-config`
 - `.github/workflows/dev-config.yml` — lint and formatting for
