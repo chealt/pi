@@ -127,4 +127,4 @@ jobs:
         working-directory: packages/harness
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npx --no-install semantic-release
+        run: bunx --no-install semantic-release
