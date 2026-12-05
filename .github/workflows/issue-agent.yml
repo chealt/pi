@@ -36,11 +36,10 @@ jobs:
     # (removing `bug`, `model:*`, and so on) are ignored.
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event.action == 'opened' &&
-      !contains(github.event.issue.labels.*.name, 'artisan')) ||
+      (!contains(github.event.issue.labels.*.name, 'artisan') &&
+      (github.event.action == 'opened' ||
       (github.event.action == 'unlabeled' &&
-      github.event.label.name == 'agent:blocked' &&
-      !contains(github.event.issue.labels.*.name, 'artisan'))
+      github.event.label.name == 'agent:blocked')))
     steps:
       - uses: actions/checkout@v7
         with:
