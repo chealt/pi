@@ -151,8 +151,16 @@ const runIssueAgent = async (options) => {
   }
 
   // A rerun can find the previous run's outcome in the restored workspace.
-  const previousPlan = parsePlan(readJson(planPath));
-  const previousResult = parseResult(readJson(resultPath));
+  let previousPlan = parsePlan(readJson(planPath));
+  let previousResult = parseResult(readJson(resultPath));
+  // Removing the blocked label is the documented retry. Forget the restored
+  // blocked outcome so the agent runs again instead of re-blocking.
+  if (previousResult?.status === "blocked" && !labelNames(issue.labels).includes(blockedLabel)) {
+    rmSync(planPath, { force: true });
+    rmSync(resultPath, { force: true });
+    previousPlan = undefined;
+    previousResult = undefined;
+  }
   if (previousResult?.status === "delivered") {
     await deliverIssue({ github, issue, pr: previousResult.pr });
     return { action: "delivered", pr: previousResult.pr };
