@@ -87,40 +87,26 @@ jobs:
         working-directory: packages/harness
         run: bun run ${{ matrix.script }}
 
-  release-please:
-    name: Release pull request and GitHub release
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
-    outputs:
-      released: ${{ steps.release.outputs.release_created }}
-      tag: ${{ steps.release.outputs.tag_name }}
-    steps:
-      # release-please keeps a release pull request for packages/harness up to
-      # date on main. Merging it bumps packages/harness/package.json, writes
-      # packages/harness/CHANGELOG.md, tags the release and creates the GitHub
-      # release.
-      - uses: googleapis/release-please-action@v4
-        id: release
-        with:
-          config-file: release-please-config.json
-          manifest-file: .release-please-manifest.json
-
-  publish:
-    name: Publish @chealt/harness to npm
-    needs: release-please
-    if: needs.release-please.outputs.released == 'true'
+  release:
+    name: Release @chealt/harness
+    needs: check
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: npm
     permissions:
-      contents: read
+      contents: write
+      issues: write
+      pull-requests: write
       id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.release-please.outputs.tag }}
+          fetch-depth: 0
+          fetch-tags: true
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
 
       # The Node version in package.json ships npm 11.5.1+, which exchanges the
       # OIDC token for a short-lived npm credential. Do not configure an npm
@@ -129,11 +115,16 @@ jobs:
         with:
           node-version-file: package.json
 
-      # workspace:* is a Bun/pnpm specifier, not something npm publishes.
-      - name: Drop workspace-only dev dependencies
-        working-directory: packages/harness
-        run: npm pkg delete devDependencies
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
 
-      - name: Publish with provenance
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Release
         working-directory: packages/harness
-        run: npm publish --provenance --access public
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx --no-install semantic-release

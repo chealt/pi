@@ -57,12 +57,15 @@ not a paragraph above the line that needs them.
 `.github/workflows/harness.yml` using npm trusted publishing. No npm token is
 stored in the repository.
 
-The workflow uses [release-please](https://github.com/googleapis/release-please)
-to keep a release pull request up to date on `main`. The pull request bumps
-`packages/harness/package.json`, writes `packages/harness/CHANGELOG.md` from
-conventional commits, and, when merged, tags the release and creates the
-GitHub release. The same workflow then checks out the tag and runs
-`npm publish --provenance --access public` in `packages/harness`.
+Every push to `main` is a release candidate. Once the harness lint, formatting
+and tests pass, the release job runs
+[semantic-release](https://semantic-release.gitbook.io/semantic-release/) if
+commits since the last release changed `packages/harness`. It determines the
+next version from conventional commits, writes
+`packages/harness/CHANGELOG.md`, commits the changelog and version bump, tags
+the release, creates the GitHub release and publishes with provenance. Feature
+and fix commits follow SemVer; every other commit type produces a patch
+release. There is no release pull request.
 
 ### One-time setup
 
@@ -73,16 +76,12 @@ GitHub release. The same workflow then checks out the tag and runs
    - Workflow filename: `harness.yml`
    - Environment: `npm`
 2. In the GitHub repository, create an environment named `npm` (Settings →
-   Environments). Add protection rules if desired; the publish job uses this
+   Environments). Add protection rules if desired; the release job uses this
    environment.
-3. Ensure GitHub Actions may create pull requests (Settings → Actions →
-   General → Workflow permissions).
+3. If `main` is protected, allow the release job to push the changelog and
+   version commit and to create tags.
 
-After that, merge the release pull request that release-please opens. The
-merge creates the release and publishes the new version. Ordinary merges to
-`main` only update the release pull request.
-
-The publish job needs npm CLI 11.5.1 or newer, which the `engines.node`
+The release job needs npm CLI 11.5.1 or newer, which the `engines.node`
 version in `package.json` provides, and the `id-token: write` permission for
 OIDC. It must not set `NPM_TOKEN`.
 
@@ -93,8 +92,8 @@ checks or releases, never to a task shared across packages, and a package's
 release work stays in the workflow that already checks it:
 
 - `.github/workflows/harness.yml` — lint, formatting and unit tests for
-  `packages/harness`, plus its release pull requests, changelog, GitHub
-  releases and npm publish
+  `packages/harness`, plus its automatic releases, changelog, GitHub releases
+  and npm publish
 - `.github/workflows/issue-agent-ci.yml` — lint, formatting and unit tests
   for `packages/issue-agent`
 - `.github/workflows/issue-agent.yml` — the issue workflow itself, which
