@@ -75,6 +75,7 @@ const builtinExtensionFactories = (options) => {
 const openDurableHarness = async (options = {}) => {
   const cwd = options.cwd ?? process.cwd();
   const agentDir = options.agentDir ?? getAgentDir();
+  const logger = options.logger;
   const store = createStore(options, agentDir);
   const sessionManager = new DurableSessionManager({
     cwd,
@@ -82,9 +83,13 @@ const openDurableHarness = async (options = {}) => {
     sessionId: options.sessionId,
     entries: options.entries,
   });
+  logger?.log?.(`opening session ${sessionManager.getSessionId()}`);
   // Repair before the agent builds its context from the manager, so the
   // repaired result is part of the transcript the run continues from.
   let pendingRepair = repairInterruptedToolCalls(sessionManager);
+  if (pendingRepair.length > 0) {
+    logger?.log?.(`repaired ${pendingRepair.length} interrupted tool call(s)`);
+  }
   const trustStore = new ProjectTrustStore(agentDir);
   const projectTrusted = options.approve ?? trustStore.get(cwd) ?? false;
   const settingsManager =
@@ -121,6 +126,8 @@ const openDurableHarness = async (options = {}) => {
   });
   const session = created.session;
   await session.bindExtensions({ mode: options.mode ?? "print", ...options.bindings });
+  const unsubscribeLogger =
+    logger?.event === undefined ? undefined : session.subscribe(logger.event);
 
   let resuming;
   const resume = () => {
@@ -136,6 +143,7 @@ const openDurableHarness = async (options = {}) => {
       if (session.isStreaming) {
         await session.waitForIdle();
       }
+      logger?.log?.("resuming the interrupted run");
       await session.agent.continue();
       await session.agent.waitForIdle();
       return { repaired, resumed: true };
@@ -147,6 +155,8 @@ const openDurableHarness = async (options = {}) => {
 
   const close = async () => {
     await resuming;
+    unsubscribeLogger?.();
+    logger?.end?.();
     session.dispose();
     store.close?.();
   };

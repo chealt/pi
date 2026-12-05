@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { openDurableHarness } from "@chealt/harness";
+import { createHarnessLogger, openDurableHarness } from "@chealt/harness";
 import { createGitHub } from "./github.js";
 import {
   buildContinuationPrompt,
@@ -122,6 +122,7 @@ const runIssueAgent = async (options) => {
     thinkingLevel,
     openHarness = openDurableHarness,
     github: providedGitHub,
+    logger: providedLogger,
     now = Date.now,
     env = process.env,
   } = options;
@@ -133,12 +134,15 @@ const runIssueAgent = async (options) => {
     throw new Error("runIssueAgent needs an issue with a number");
   }
 
+  const logger = providedLogger ?? createHarnessLogger({ prefix: "[issue-agent]" });
   if (labelNames(issue.labels).includes("artisan")) {
+    logger.log("skipped: the issue is labelled artisan");
     return { action: "skipped", reason: "the issue is labelled artisan" };
   }
 
   const github = providedGitHub ?? createGitHub({ repo, cwd, env });
   const depth = issueDepth(issue.body);
+  logger.log(`issue #${issue.number} in ${repo} (depth ${depth})`);
   const resultDirectoryPath = resolve(resultDirectory);
   mkdirSync(resultDirectoryPath, { recursive: true });
   const planPath = join(resultDirectoryPath, `${issue.number}.plan.json`);
@@ -146,6 +150,7 @@ const runIssueAgent = async (options) => {
 
   if (depth >= maxDepth) {
     const reason = `the issue is at split depth ${depth}, and the maximum is ${maxDepth}`;
+    logger.error(`blocked: ${reason}`);
     await blockIssue({ github, issue, blockedLabel, reason });
     return { action: "blocked", reason };
   }
@@ -162,14 +167,17 @@ const runIssueAgent = async (options) => {
     previousResult = undefined;
   }
   if (previousResult?.status === "delivered") {
+    logger.log(`already delivered in ${previousResult.pr || "an earlier run"}`);
     await deliverIssue({ github, issue, pr: previousResult.pr });
     return { action: "delivered", pr: previousResult.pr };
   }
   if (previousResult?.status === "blocked") {
+    logger.log(`already blocked: ${previousResult.reason}`);
     await blockIssue({ github, issue, blockedLabel, reason: previousResult.reason });
     return { action: "blocked", reason: previousResult.reason };
   }
   if (previousPlan?.decision === "split" || previousResult?.status === "split") {
+    logger.log("continuing a split plan from an earlier run");
     return splitIssue({
       github,
       issue,
@@ -193,6 +201,7 @@ const runIssueAgent = async (options) => {
     mode: "print",
     modelId: selectedModel,
     thinkingLevel,
+    logger,
   });
   const { session } = harness;
 
@@ -207,6 +216,7 @@ const runIssueAgent = async (options) => {
   const warningAt = deadline - Math.min(warningMs, Math.floor(budgetMs / 2));
   const warningTimer = setTimeout(
     () => {
+      logger.warn("asking the agent to stop and wrap up");
       session.steer(buildWarningPrompt()).catch(() => {});
     },
     Math.max(0, warningAt - now())
@@ -219,6 +229,7 @@ const runIssueAgent = async (options) => {
   );
   const planTimer = setInterval(() => {
     if (parsePlan(readJson(planPath))?.decision === "split") {
+      logger.log("plan decision is split; stopping the agent");
       void abort();
     }
   }, PLAN_POLL_MS);
@@ -258,6 +269,9 @@ const runIssueAgent = async (options) => {
               budgetSeconds: Math.round(budgetMs / 1000),
               depth,
             });
+      logger.log(
+        `running the agent${selectedModel === undefined ? "" : ` with model ${selectedModel}`} and a ${Math.round(budgetMs / 1000)}s budget`
+      );
       try {
         await harness.prompt(prompt);
       } catch (error) {
@@ -275,14 +289,17 @@ const runIssueAgent = async (options) => {
   const result = parseResult(readJson(resultPath)) ?? previousResult;
 
   if (result?.status === "delivered") {
+    logger.log(`delivered in ${result.pr || "an unrecorded pull request"}`);
     await deliverIssue({ github, issue, pr: result.pr });
     return { action: "delivered", pr: result.pr };
   }
   if (result?.status === "blocked") {
+    logger.log(`blocked: ${result.reason}`);
     await blockIssue({ github, issue, blockedLabel, reason: result.reason });
     return { action: "blocked", reason: result.reason };
   }
   if (plan?.decision === "split" || result?.status === "split") {
+    logger.log("splitting the issue into sub-issues");
     return splitIssue({
       github,
       issue,
@@ -297,9 +314,11 @@ const runIssueAgent = async (options) => {
     // The agent may have opened the pull request without writing the result.
     const pullRequest = await github.findPullRequest(`agent/issue-${issue.number}`);
     if (pullRequest !== undefined) {
+      logger.log(`delivered in ${pullRequest.url}`);
       await deliverIssue({ github, issue, pr: pullRequest.url });
       return { action: "delivered", pr: pullRequest.url };
     }
+    logger.log("no pull request was opened; splitting the issue into sub-issues");
     return splitIssue({
       github,
       issue,
@@ -315,6 +334,7 @@ const runIssueAgent = async (options) => {
     runError === undefined
       ? "the agent finished without recording a plan or a result"
       : `the agent failed: ${errorMessage(runError)}`;
+  logger.error(`blocked: ${reason}`);
   await blockIssue({ github, issue, blockedLabel, reason });
   return { action: "error", reason };
 };
