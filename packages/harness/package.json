@@ -41,7 +41,8 @@
     "lint": "oxlint -c ../dev-config/oxlint.json .",
     "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore .",
     "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --check .",
-    "start": "bun src/cli.js --cwd ../.."
+    "start": "bun src/cli.js --cwd ../..",
+    "release": "semantic-release"
   },
   "dependencies": {
     "@earendil-works/pi-coding-agent": "1.8.0"
