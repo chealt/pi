@@ -82,8 +82,9 @@ After that, merge the release pull request that release-please opens. The
 merge creates the release and publishes the new version. Ordinary merges to
 `main` only update the release pull request.
 
-The publish job needs npm CLI 11.5.1 or newer, which Node 24 provides, and
-the `id-token: write` permission for OIDC. It must not set `NPM_TOKEN`.
+The publish job needs npm CLI 11.5.1 or newer, which the `engines.node`
+version in `package.json` provides, and the `id-token: write` permission for
+OIDC. It must not set `NPM_TOKEN`.
 
 ## CI
 

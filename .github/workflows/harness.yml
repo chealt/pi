@@ -122,11 +122,12 @@ jobs:
         with:
           ref: ${{ needs.release-please.outputs.tag }}
 
-      # Node 24 ships npm 11.5.1+, which exchanges the OIDC token for a
-      # short-lived npm credential. Do not configure an npm registry token.
+      # The Node version in package.json ships npm 11.5.1+, which exchanges the
+      # OIDC token for a short-lived npm credential. Do not configure an npm
+      # registry token.
       - uses: actions/setup-node@v4
         with:
-          node-version: "24"
+          node-version-file: package.json
 
       # workspace:* is a Bun/pnpm specifier, not something npm publishes.
       - name: Drop workspace-only dev dependencies
