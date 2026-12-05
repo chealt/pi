@@ -51,12 +51,64 @@ and leave a pointer at most. This applies to everyone, including the
 issue agent: the workarounds it discovers are worth a README paragraph,
 not a paragraph above the line that needs them.
 
+## Releasing
+
+`@chealt/harness` is published to npm by
+`.github/workflows/harness.yml` using npm trusted publishing. No npm token is
+stored in the repository.
+
+Every push to `main` is a release candidate. Once the harness lint, formatting
+and tests pass, the release job runs
+[semantic-release](https://semantic-release.gitbook.io/semantic-release/) if
+commits since the last release changed `packages/harness`. It determines the
+next version from conventional commits, writes
+`packages/harness/CHANGELOG.md`, commits the changelog and version bump, tags
+the release, creates the GitHub release and publishes with provenance. Feature
+and fix commits follow SemVer; every other commit type produces a patch
+release. There is no release pull request.
+
+### One-time setup
+
+1. After merging this workflow, publish the first version once. npm only
+   allows a trusted publisher for a package that already exists. From `main`:
+
+   ```sh
+   cd packages/harness
+   npm publish --access public --no-provenance
+   git tag v0.1.0
+   git push origin v0.1.0
+   ```
+
+   The tag gives semantic-release the version to start from. This is the only
+   publish that does not use trusted publishing.
+
+2. On npm, open the `@chealt/harness` package settings, choose **Trusted
+   publishing**, and add a GitHub Actions publisher:
+   - Organization: `chealt`
+   - Repository: `pi`
+   - Workflow filename: `harness.yml`
+   - Environment: `npm`
+
+3. In the GitHub repository, create an environment named `npm` (Settings →
+   Environments). Add protection rules if desired; the release job uses this
+   environment.
+
+4. If `main` is protected, allow the release job to push the changelog and
+   version commit and to create tags.
+
+The release job needs npm CLI 11.5.1 or newer, which the `engines.node`
+version in `package.json` provides, and the `id-token: write` permission for
+OIDC. It must not set `NPM_TOKEN`.
+
 ## CI
 
-Each package has its own workflow:
+Each package has its own workflows. A workflow belongs to the package it
+checks or releases, never to a task shared across packages, and a package's
+release work stays in the workflow that already checks it:
 
 - `.github/workflows/harness.yml` — lint, formatting and unit tests for
-  `packages/harness`
+  `packages/harness`, plus its automatic releases, changelog, GitHub releases
+  and npm publish
 - `.github/workflows/issue-agent-ci.yml` — lint, formatting and unit tests
   for `packages/issue-agent`
 - `.github/workflows/issue-agent.yml` — the issue workflow itself, which

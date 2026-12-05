@@ -9,6 +9,12 @@ the agent acts on is committed before the next step, and a restart can
 reopen the transcript, fill in the tool calls it interrupted, and keep
 going.
 
+## Install
+
+```sh
+npm install @chealt/harness
+```
+
 ## Why
 
 The default harness appends a session's entries to a JSONL file as it

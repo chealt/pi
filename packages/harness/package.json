@@ -1,7 +1,6 @@
 {
   "name": "@chealt/harness",
   "version": "0.1.0",
-  "private": true,
   "description": "A durable harness for pi's coding agent: sessions, model turns and tool calls survive a crash",
   "keywords": [
     "coding-agent",
@@ -9,10 +8,23 @@
     "harness",
     "pi"
   ],
-  "license": "AGPL-3.0-only",
-  "bin": {
-    "chealt-harness": "./src/cli.js"
+  "homepage": "https://github.com/chealt/pi/tree/main/packages/harness#readme",
+  "bugs": {
+    "url": "https://github.com/chealt/pi/issues"
   },
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chealt/pi.git",
+    "directory": "packages/harness"
+  },
+  "bin": {
+    "chealt-harness": "src/cli.js"
+  },
+  "files": [
+    "index.js",
+    "src/"
+  ],
   "type": "module",
   "exports": {
     ".": "./index.js",
@@ -20,18 +32,27 @@
     "./sqlite-store": "./src/sqlite-store.js",
     "./manager": "./src/durable-session-manager.js"
   },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
     "test": "bun test",
     "lint": "oxlint -c ../dev-config/oxlint.json .",
     "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore .",
     "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --check .",
-    "start": "bun src/cli.js --cwd ../.."
+    "start": "bun src/cli.js --cwd ../..",
+    "release": "semantic-release"
   },
   "dependencies": {
     "@earendil-works/pi-coding-agent": "1.8.0"
   },
   "devDependencies": {
     "@chealt/dev-config": "workspace:*",
-    "@earendil-works/pi-ai": "1.8.0"
+    "@earendil-works/pi-ai": "1.8.0",
+    "@semantic-release/changelog": "^7.0.0",
+    "@semantic-release/git": "^11.0.1",
+    "semantic-release": "25.0.9",
+    "semantic-release-monorepo": "^8.0.2"
   }
 }
