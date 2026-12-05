@@ -70,8 +70,7 @@ release. There is no release pull request.
 ### One-time setup
 
 1. After merging this workflow, publish the first version once. npm only
-   allows a trusted publisher for a package that already exists, so the
-   release job skips until `@chealt/harness` is on the registry. From `main`:
+   allows a trusted publisher for a package that already exists. From `main`:
 
    ```sh
    cd packages/harness

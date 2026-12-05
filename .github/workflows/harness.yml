@@ -123,23 +123,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      # npm only allows a trusted publisher for a package that already exists,
-      # so the first version has to be published and tagged manually.
-      - name: Check the package exists on npm
-        id: package
-        run: |
-          if output=$(npm view @chealt/harness version 2>&1); then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-          elif grep -q "E404" <<<"$output"; then
-            echo "exists=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::@chealt/harness is not on npm yet. Publish the first version and push its v* tag to bootstrap releases."
-          else
-            echo "$output"
-            exit 1
-          fi
-
       - name: Release
-        if: steps.package.outputs.exists == 'true'
         working-directory: packages/harness
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
