@@ -67,10 +67,10 @@ the restored blocked result, so the new run starts over instead of
 immediately re-blocking the issue.
 
 `model:` accepts anything the harness accepts: a model id such as
-`radius/deepseek-v4.1-flash`, or `provider/model` such as `radius/claude-opus-5-5`. Without the
-label the harness uses the repository's default model and thinking level.
-`ISSUE_AGENT_MODEL` and `ISSUE_AGENT_THINKING` override both for an
-operator.
+`radius/deepseek-v4.1-flash`, or `provider/model` such as
+`radius/claude-opus-5-5`. Without the label the harness uses the
+repository's default model and thinking level. `ISSUE_AGENT_MODEL` and
+`ISSUE_AGENT_THINKING` override both for an operator.
 
 ## Setup
 
