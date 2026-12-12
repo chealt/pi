@@ -11,8 +11,7 @@
     {
       "binding": "DB",
       "database_name": "harness-cloud",
-      // Replace with the id from `wrangler d1 create harness-cloud` (#22).
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "ac420f3a-38b9-4e8f-ad4c-fd32acc5e350",
       "migrations_dir": "migrations",
     },
   ],
@@ -24,7 +23,7 @@
     // "org:login" pairs: the login reads sessions synced from the org's repositories.
     "ORG_MEMBERS": "",
     "OIDC_AUDIENCE": "chealt-harness-sync",
-    "GITHUB_CLIENT_ID": "",
+    "GITHUB_CLIENT_ID": "Ov23li9bbBkUCPrVW3i4",
   },
   // Secrets (wrangler secret put, or .dev.vars locally):
   // SESSION_SECRET, GITHUB_CLIENT_SECRET.

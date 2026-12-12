@@ -11,7 +11,8 @@ UI through the same read API as
 - A D1 database (`migrations/`) indexes sessions per owner for listing and
   search, and holds API tokens and device-code logins.
 
-It is private: it is deployed, not published. Deploys come with #22.
+It is private: it is deployed, not published, at
+<https://chealt-harness-cloud.chealt.workers.dev> (see [Deploy](#deploy)).
 
 ## API
 
@@ -61,6 +62,29 @@ Bindings and variables are in [`wrangler.jsonc`](wrangler.jsonc). Secrets:
 `SESSION_SECRET` (signs cookies) and `GITHUB_CLIENT_SECRET` (with
 `GITHUB_CLIENT_ID` from a GitHub OAuth app whose callback is
 `<origin>/auth/github/callback`).
+
+## Deploy
+
+The [Deploy harness-cloud](../../.github/workflows/harness-cloud-deploy.yml)
+workflow runs on pushes to `main` that touch this package or its
+dependencies, and on demand. It runs the tests, applies the D1 migrations
+remotely, then runs `wrangler deploy`. It needs:
+
+- the `CLOUDFLARE_API_TOKEN` secret: a scoped API token with
+  **Workers Scripts: Edit** and **D1: Edit** on the account;
+- the `CLOUDFLARE_ACCOUNT_ID` repository variable.
+
+The GitHub OAuth app's callback is
+`https://chealt-harness-cloud.chealt.workers.dev/auth/github/callback`.
+Secrets are set once by hand with `wrangler secret put` and survive deploys.
+
+Workflows that sync read the server from the `CHEALT_SYNC_URL` repository
+variable and sign in with GitHub OIDC (`id-token: write`). To sync locally:
+
+```sh
+CHEALT_SYNC_URL=https://chealt-harness-cloud.chealt.workers.dev \
+  bunx chealt-harness-sync login
+```
 
 ## Develop
 
