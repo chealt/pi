@@ -11,9 +11,11 @@ Biome lints the CSS with the shared configuration in
 `packages/dev-config/biome.json` (`bun run lint` in a package that has
 CSS). In component CSS (`src/components/**/*.css`) it rejects hex colors
 and, through `@chealt/biome-plugin-css-units`, `px` outside custom property
-definitions.
+definitions. The [CSS sustainability check][check] reviews every pull
+request that changes CSS against these guidelines.
 
 [stylelint]: https://github.com/stylelint/stylelint-config-standard
+[check]: ../.github/css-sustainability-check.md
 [ev-maps]: https://github.com/chealt/ev-maps/blob/main/docs/CSS_GUIDELINES.md
 
 ## Where Styles Go
