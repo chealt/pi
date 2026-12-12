@@ -91,6 +91,24 @@ describe("custom elements", () => {
     expect(textarea.value).toBe("draft");
   });
 
+  test("a posting prompt input aborts once", async () => {
+    const element = await mount(PromptInput, { action: "/s", running: true }, "pi-prompt-input");
+    const events = [];
+    element.addEventListener("pi-prompt", () => events.push("prompt"));
+    element.addEventListener("pi-abort", () => events.push("abort"));
+    element.querySelector("[data-action=abort]").click();
+    expect(events).toEqual(["abort"]);
+  });
+
+  test("linked session list sets the link of added sessions", async () => {
+    const element = await mount(SessionList, { sessions: [], basePath: "/s/" }, "pi-session-list");
+    element.addSession({ id: "a b" });
+    element.select("a b");
+    const link = element.querySelector("a.item");
+    expect(link.getAttribute("href")).toBe("/s/a%20b");
+    expect(link.getAttribute("aria-current")).toBe("page");
+  });
+
   test("tool picker reports the checked tools", async () => {
     const element = await mount(
       ToolPicker,

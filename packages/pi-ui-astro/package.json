@@ -1,0 +1,34 @@
+{
+  "name": "@chealt/pi-ui-astro",
+  "version": "0.0.1",
+  "private": true,
+  "description": "The pi durable harness UI: an Astro SSR app on @chealt/pi-ui-components",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "build:cloudflare": "PI_UI_ADAPTER=cloudflare astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "astro build && bun test",
+    "lint": "oxlint -c ../dev-config/oxlint.json . && biome lint --config-path=../dev-config .",
+    "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore .",
+    "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --check ."
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^15.0.0",
+    "@astrojs/node": "^11.2.0",
+    "@chealt/pi-ui-components": "workspace:*",
+    "astro": "^7.5.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@chealt/dev-config": "workspace:*",
+    "@chealt/harness-server": "workspace:*",
+    "@chealt/harness-store": "workspace:*",
+    "@earendil-works/pi-ai": "1.8.0",
+    "@earendil-works/pi-coding-agent": "1.8.0",
+    "typescript": "^6.0.0"
+  }
+}

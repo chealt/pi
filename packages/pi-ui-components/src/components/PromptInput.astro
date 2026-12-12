@@ -7,8 +7,15 @@ interface Props {
   running?: boolean;
   disabled?: boolean;
   placeholder?: string;
+  /**
+   * Where the form posts before the element takes over, so sending and
+   * aborting work without JavaScript. The post has `intent` (`prompt` or
+   * `abort`) and `text`. Without it the form only works through the element.
+   */
+  action?: string;
 }
-const { running = false, disabled = false, placeholder = "Ask pi…" } = Astro.props;
+const { running = false, disabled = false, placeholder = "Ask pi…", action } = Astro.props;
+const posts = action !== undefined;
 ---
 
 <pi-prompt-input
@@ -16,7 +23,7 @@ const { running = false, disabled = false, placeholder = "Ask pi…" } = Astro.p
   running={running || undefined}
   disabled={disabled || undefined}
 >
-  <form class="form stack">
+  <form class="form stack" method={posts ? "post" : undefined} action={action}>
     <label class="label stack">
       <span class="caption">Prompt</span>
       <textarea
@@ -28,10 +35,23 @@ const { running = false, disabled = false, placeholder = "Ask pi…" } = Astro.p
       ></textarea>
     </label>
     <div class="actions row">
-      <button type="button" class="abort" data-action="abort" hidden={!running}>
+      <button
+        type={posts ? "submit" : "button"}
+        class="abort"
+        data-action="abort"
+        name={posts ? "intent" : undefined}
+        value={posts ? "abort" : undefined}
+        hidden={!running}
+      >
         Abort
       </button>
-      <button type="submit" class="send" disabled={running || disabled}>
+      <button
+        type="submit"
+        class="send"
+        name={posts ? "intent" : undefined}
+        value={posts ? "prompt" : undefined}
+        disabled={running || disabled}
+      >
         Send
       </button>
     </div>
