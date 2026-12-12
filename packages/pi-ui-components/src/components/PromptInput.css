@@ -1,0 +1,11 @@
+.prompt-input {
+  .textarea {
+    box-sizing: border-box;
+    inline-size: 100%;
+    resize: vertical;
+  }
+
+  .actions {
+    justify-content: flex-end;
+  }
+}

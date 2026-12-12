@@ -1,5 +1,7 @@
 ---
 /** Tool choice from `GET /tools`; without a `value`, the default tools are checked. */
+import "./global.css";
+
 interface Props {
   tools?: { name: string; description?: string; default?: boolean }[];
   value?: string[];
@@ -9,10 +11,10 @@ const { tools = [], value, disabled = false } = Astro.props;
 const active = new Set(value ?? tools.filter((tool) => tool.default).map((tool) => tool.name));
 ---
 
-<pi-tool-picker>
-  <fieldset class="pi-picker pi-tool-picker" disabled={disabled}>
-    <legend class="pi-picker__label">Tools</legend>
-    <ul>
+<pi-tool-picker class="tool-picker">
+  <fieldset class="field stack tight card" disabled={disabled}>
+    <legend class="caption">Tools</legend>
+    <ul class="options unstyled-list stack tight">
       {tools.map((tool) => (
         <li>
           <label title={tool.description}>

@@ -1,6 +1,8 @@
 ---
-/** Sessions with their status; `<pi-session-list>` handles selection. */
+/** Sessions with their status; `<pi-session-list class="session-list">` handles selection. */
 import Session from "./Session.astro";
+import "./global.css";
+import "./SessionList.css";
 
 interface Props {
   sessions?: { id: string; title?: string; status?: "running" | "finished" | "interrupted" }[];
@@ -9,11 +11,11 @@ interface Props {
 const { sessions = [], selected } = Astro.props;
 ---
 
-<pi-session-list>
-  <p class="pi-session-list__empty" hidden={sessions.length > 0}>
+<pi-session-list class="session-list">
+  <p class="empty caption" hidden={sessions.length > 0}>
     No sessions yet.
   </p>
-  <ul class="pi-session-list">
+  <ul class="list unstyled-list stack">
     {sessions.map((session) => (
       <Session session={session} selected={session.id === selected} />
     ))}

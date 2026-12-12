@@ -83,9 +83,18 @@ stored token. `deviceLogin()` is the same flow as a library function.
 
 On GitHub Actions without a token, the CLI exchanges the workflow's OIDC
 token for a sync token (`githubActionsToken`); give the job
-`permissions: id-token: write` and allow the repository on the server. The
-issue agent workflow pushes its runs this way when the `CHEALT_SYNC_URL`
-repository variable is set. On Cloudflare, pass a service binding's `fetch`
-to `createSyncClient`.
+`permissions: id-token: write` and allow the repository on the server.
+
+## Automatic sync
+
+`chealt-harness` (and `openDurableHarness` from `@chealt/harness-cli`)
+pushes its session after every prompt and before closing whenever
+`resolveSyncClient()` finds a server: `CHEALT_SYNC_URL` or the URL `login`
+stored, with `CHEALT_SYNC_TOKEN`, the stored token or the GitHub Actions
+OIDC token. `CHEALT_SYNC=off` (or `chealt-harness --no-sync`) turns it off.
+The issue agent and the CSS sustainability check sync their runs this way
+when the `CHEALT_SYNC_URL` repository variable is set.
+
+On Cloudflare, pass a service binding's `fetch` to `createSyncClient`.
 
 The server is [`@chealt/harness-cloud`](../harness-cloud/README.md).

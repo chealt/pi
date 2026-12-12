@@ -29,7 +29,6 @@ or `{ type: "tool", …ToolCall props }`. A tool call `status` is `pending`,
 ```astro
 ---
 import SessionList from "@chealt/pi-ui-components/SessionList.astro";
-import "@chealt/pi-ui-components/styles.css";
 const sessions = await client.listSessions();
 ---
 <SessionList sessions={sessions} />
@@ -56,10 +55,12 @@ Elements never fetch; wire them to the client below.
 
 ## Styles
 
-Import `@chealt/pi-ui-components/styles.css` and theme with the custom
-properties it defines (`--pi-fg`, `--pi-bg`, `--pi-accent`, `--pi-running`,
-`--pi-error`, `--pi-radius`, `--pi-gap`, …). The defaults follow the system
-colours.
+Each component imports its own co-located CSS and the shared
+[`global.css`](src/components/global.css), which holds the design tokens
+(`--color-text`, `--color-accent`, `--spacing-sm`, `--radius`, …). Colors
+use `light-dark()`, so they follow the system theme; `data-theme="light"`
+or `data-theme="dark"` on `<html>` forces one. The CSS follows the
+[CSS guidelines](../../docs/CSS_GUIDELINES.md).
 
 ## Client
 

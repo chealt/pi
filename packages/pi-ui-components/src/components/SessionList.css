@@ -1,0 +1,13 @@
+.session-list {
+  .item {
+    justify-content: space-between;
+    inline-size: 100%;
+    background: var(--color-background);
+    text-align: start;
+    cursor: pointer;
+
+    &[aria-current="true"] {
+      border-color: var(--color-accent);
+    }
+  }
+}

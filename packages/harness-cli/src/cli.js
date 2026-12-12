@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { createHarnessLogger, openDurableHarness } from "../index.js";
@@ -23,12 +23,19 @@ Options:
                       then <agent dir>/harness.json)
   --agent-dir <dir>   Agent directory (default: ~/.pi/agent)
   --cwd <dir>         Project directory (default: the current one)
+  --output <file>     Write the last assistant reply to this file
+  --no-sync           Do not push the session to the sync server
   --help              Show this help
 
 With no prompt, starts an interactive session when standard input is a
 terminal, and otherwise reads one prompt from standard input. A prompt
 and --resume in the same run continue the interrupted run and then send
 the prompt.
+
+The session is pushed to the cloud sync server after every prompt when one
+is configured: CHEALT_SYNC_URL (with CHEALT_SYNC_TOKEN, the token
+\`chealt-harness-sync login\` stored, or on GitHub Actions the workflow's
+OIDC token). Sync failures are logged and never fail the run.
 
 The model, thinking level and tools are recorded with the session, so
 --session and --resume reopen with them; flags given then override them.
@@ -45,6 +52,7 @@ const VALUE_FLAGS = new Set([
   "--config",
   "--agent-dir",
   "--cwd",
+  "--output",
 ]);
 
 const parseArguments = (argv) => {
@@ -56,6 +64,8 @@ const parseArguments = (argv) => {
       parsed.help = true;
     } else if (argument === "--resume") {
       parsed.resume = true;
+    } else if (argument === "--no-sync") {
+      parsed.sync = false;
     } else if (argument === "--approve") {
       parsed.approve = true;
     } else if (VALUE_FLAGS.has(argument)) {
@@ -98,6 +108,15 @@ const readPrompt = (parsed) => {
     return "";
   }
   return readFileSync(0, "utf8").trim();
+};
+
+const lastAssistantText = (harness) => {
+  const messages = harness.sessionManager.buildSessionContext().messages;
+  const assistant = messages.findLast((message) => message.role === "assistant");
+  return (assistant?.content ?? [])
+    .filter((part) => part.type === "text")
+    .map((part) => part.text)
+    .join("");
 };
 
 const runInteractive = async (harness) => {
@@ -158,6 +177,7 @@ const main = async () => {
     config: { tools: toolsFlags(parsed) },
     configPath: parsed.config,
     mode: "print",
+    sync: parsed.sync,
     logger,
   });
   try {
@@ -169,6 +189,9 @@ const main = async () => {
       await runInteractive(harness);
     } else if (prompt !== "") {
       await harness.prompt(prompt);
+    }
+    if (parsed.output !== undefined) {
+      writeFileSync(parsed.output, `${lastAssistantText(harness)}\n`);
     }
   } finally {
     await harness.close();

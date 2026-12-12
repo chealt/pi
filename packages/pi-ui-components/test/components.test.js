@@ -11,7 +11,7 @@ import { render } from "./render.js";
 
 const parse = async (component, props) => parseHtml(await render(component, props));
 
-const visibleStatus = (root) => root.querySelector(".pi-status > :not([hidden])").textContent;
+const visibleStatus = (root) => root.querySelector(".status-label > :not([hidden])").textContent;
 
 describe("Astro components", () => {
   test("escape text", async () => {
@@ -29,13 +29,13 @@ describe("Astro components", () => {
         { id: "b", title: "Bug fix", status: "interrupted" },
       ],
     });
-    const items = html.querySelectorAll(".pi-session-list > li");
+    const items = html.querySelectorAll(".list > li");
     expect(visibleStatus(items[0])).toBe("Running");
     expect(items[1].querySelector("button").getAttribute("aria-current")).toBe("true");
-    expect(items[1].querySelector(".pi-session-list__title").textContent).toBe("Bug fix");
-    expect(html.querySelector(".pi-session-list__empty").hidden).toBe(true);
+    expect(items[1].querySelector(".title").textContent).toBe("Bug fix");
+    expect(html.querySelector(".empty").hidden).toBe(true);
     const empty = await parse(SessionList, { sessions: [] });
-    expect(empty.querySelector(".pi-session-list__empty").hidden).toBe(false);
+    expect(empty.querySelector(".empty").hidden).toBe(false);
   });
 
   test("transcript renders text, collapsible thinking and tool calls", async () => {
@@ -53,10 +53,10 @@ describe("Astro components", () => {
         },
       ],
     });
-    const [user, assistant] = html.querySelectorAll(".pi-transcript > li");
+    const [user, assistant] = html.querySelectorAll(".messages > li");
     expect(user.getAttribute("aria-busy")).toBeNull();
     expect(assistant.getAttribute("aria-busy")).toBe("true");
-    expect(assistant.querySelector(".pi-transcript__thinking").open).toBe(false);
+    expect(assistant.querySelector(".thinking").open).toBe(false);
     expect(assistant.querySelector("pi-tool-call").dataset.status).toBe("done");
     expect(html.querySelectorAll("pi-transcript > template").length).toBe(5);
   });
@@ -64,12 +64,13 @@ describe("Astro components", () => {
   test("tool call shows pending, result and error", async () => {
     const pending = await parse(ToolCall, { name: "bash", arguments: { cmd: "ls" } });
     expect(visibleStatus(pending)).toBe("Running");
-    expect(pending.querySelector(".pi-tool-call__output").hidden).toBe(true);
+    expect(pending.querySelector(".output").hidden).toBe(true);
     const done = await parse(ToolCall, { name: "bash", status: "done", result: { ok: true } });
     expect(done.querySelector("[data-kind=result]").textContent).toContain('"ok": true');
     const failed = await parse(ToolCall, { name: "bash", status: "error", error: "boom" });
     expect(failed.querySelector("details").open).toBe(true);
     expect(failed.querySelector("[data-kind=error]").textContent).toBe("boom");
+    expect(failed.querySelector(".output").classList.contains("error")).toBe(true);
   });
 
   test("prompt input shows abort only while running", async () => {

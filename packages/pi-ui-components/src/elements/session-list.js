@@ -27,17 +27,17 @@ class PiSessionList extends PiElement {
   }
 
   setStatus(id, status) {
-    showStatus(this.#item(id).querySelector(".pi-status"), status);
+    showStatus(this.#item(id).querySelector(".status-label"), status);
   }
 
   /** Adds a session at the top of the list and returns its item. */
   addSession({ id, title, status = "running" }) {
     const item = this.cloneTemplate("session");
     item.dataset.sessionId = id;
-    item.querySelector(".pi-session-list__title").textContent = title ?? id;
-    showStatus(item.querySelector(".pi-status"), status);
-    this.querySelector(".pi-session-list").prepend(item);
-    this.querySelector(".pi-session-list__empty").hidden = true;
+    item.querySelector(".title").textContent = title ?? id;
+    showStatus(item.querySelector(".status-label"), status);
+    this.querySelector(".list").prepend(item);
+    this.querySelector(".empty").hidden = true;
     return item;
   }
 

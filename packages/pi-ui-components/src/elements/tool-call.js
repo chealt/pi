@@ -14,8 +14,8 @@ class PiToolCall extends PiElement {
     if (id !== undefined) {
       this.dataset.toolCallId = id;
     }
-    this.querySelector(".pi-tool-call__name").textContent = name;
-    this.querySelector(".pi-tool-call__arguments").textContent = formatValue(args);
+    this.querySelector(".name").textContent = name;
+    this.querySelector(".arguments").textContent = formatValue(args);
   }
 
   setResult(result) {
@@ -28,9 +28,10 @@ class PiToolCall extends PiElement {
 
   #finish(status, value) {
     this.dataset.status = status;
-    showStatus(this.querySelector(".pi-status"), status);
-    const output = this.querySelector(".pi-tool-call__output");
+    showStatus(this.querySelector(".status-label"), status);
+    const output = this.querySelector(".output");
     output.dataset.kind = status === "error" ? "error" : "result";
+    output.classList.toggle("error", status === "error");
     output.textContent = formatValue(value);
     output.hidden = false;
     if (status === "error") {

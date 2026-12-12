@@ -1,0 +1,15 @@
+.status-label {
+  &[data-status="running"],
+  &[data-status="pending"] {
+    color: var(--color-running);
+  }
+
+  &[data-status="done"] {
+    color: var(--color-success);
+  }
+
+  &[data-status="interrupted"],
+  &[data-status="error"] {
+    color: var(--color-error);
+  }
+}

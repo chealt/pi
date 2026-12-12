@@ -1,6 +1,7 @@
 ---
 /** Thinking level choice. */
 import { THINKING_LEVELS } from "../labels.js";
+import "./global.css";
 
 interface Props {
   levels?: string[];
@@ -10,9 +11,9 @@ interface Props {
 const { levels = THINKING_LEVELS, value, disabled = false } = Astro.props;
 ---
 
-<pi-thinking-picker>
-  <label class="pi-picker">
-    <span class="pi-picker__label">Thinking</span>
+<pi-thinking-picker class="thinking-picker">
+  <label class="field stack tight">
+    <span class="caption">Thinking</span>
     <select name="thinking" disabled={disabled}>
       <option value="" selected={!value}>
         Default

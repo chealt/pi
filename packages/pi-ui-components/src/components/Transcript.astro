@@ -1,10 +1,12 @@
 ---
 /**
  * The messages of a session. While `streaming`, the last message is marked
- * as being written. The templates let `<pi-transcript>` add streamed content.
+ * as being written. The templates let `<pi-transcript class="transcript">` add streamed content.
  */
 import Block from "./Block.astro";
 import Message from "./Message.astro";
+import "./global.css";
+import "./Transcript.css";
 
 interface Props {
   messages?: { role: "user" | "assistant"; blocks?: any[] }[];
@@ -13,8 +15,8 @@ interface Props {
 const { messages = [], streaming = false } = Astro.props;
 ---
 
-<pi-transcript>
-  <ol class="pi-transcript" aria-live="polite">
+<pi-transcript class="transcript">
+  <ol class="messages unstyled-list stack" aria-live="polite">
     {messages.map((message, index) => (
       <Message message={message} streaming={streaming && index === messages.length - 1} />
     ))}

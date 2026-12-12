@@ -1,5 +1,7 @@
 ---
 /** Model choice from `GET /models`; models without credentials are disabled. */
+import "./global.css";
+
 interface Props {
   models?: { id: string; name: string; provider: string; available?: boolean }[];
   value?: string;
@@ -8,9 +10,9 @@ interface Props {
 const { models = [], value, disabled = false } = Astro.props;
 ---
 
-<pi-model-picker>
-  <label class="pi-picker">
-    <span class="pi-picker__label">Model</span>
+<pi-model-picker class="model-picker">
+  <label class="field stack tight">
+    <span class="caption">Model</span>
     <select name="model" disabled={disabled}>
       <option value="" selected={!value}>
         Default

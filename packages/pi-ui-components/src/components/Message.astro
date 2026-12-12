@@ -2,6 +2,7 @@
 /** A user or assistant message in a transcript. */
 import { ROLE_LABELS } from "../labels.js";
 import Block from "./Block.astro";
+import "./global.css";
 
 interface Props {
   message: { role: "user" | "assistant"; blocks?: any[] };
@@ -11,11 +12,11 @@ const { message, streaming = false } = Astro.props;
 ---
 
 <li
-  class={`pi-transcript__message pi-transcript__message--${message.role}`}
+  class={`message stack ${message.role}${message.role === "user" ? " surface" : ""}`}
   aria-busy={streaming ? "true" : undefined}
 >
-  <span class="pi-transcript__role">{ROLE_LABELS[message.role] ?? message.role}</span>
-  <div class="pi-transcript__blocks">
+  <span class="role caption">{ROLE_LABELS[message.role] ?? message.role}</span>
+  <div class="blocks stack">
     {(message.blocks ?? []).map((block) => (
       <Block block={block} />
     ))}

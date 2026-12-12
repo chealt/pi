@@ -1,0 +1,148 @@
+# Asks an LLM whether a pull request's CSS follows docs/CSS_GUIDELINES.md:
+# no repeated rules (one base rule or utility instead), no over-specific
+# selectors, CSS variables for values, CSS in the right place. Runs the durable harness only
+# when CSS (or the check itself) changes. Biome lints what's
+# mechanical; this is what needs reading the code base. Its report is one
+# comment on the pull request, updated on every push; the check fails when
+# the pull request's CSS needs a change. The prompt:
+# .github/css-sustainability-check.md.
+name: CSS sustainability check
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+  # Exchanged with the sync server for a short-lived sync token.
+  id-token: write
+
+concurrency:
+  group: css-sustainability-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check the CSS sustainability
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Runs on every pull request, so the check can be required: when the
+      # pull request changes no CSS (or this check), the job passes without running
+      # the harness.
+      - name: Find the changes to check
+        id: changes
+        shell: bash
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          if git diff --name-only "$BASE...HEAD" | grep -qE '(\.css$|^docs/CSS_GUIDELINES\.md$|^\.github/css-sustainability-check\.md$|^\.github/workflows/css-sustainability-check\.yml$)'; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "relevant=false" >> "$GITHUB_OUTPUT"
+            echo "No changes to check."
+          fi
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: steps.changes.outputs.relevant == 'true'
+        with:
+          bun-version-file: package.json
+
+      - uses: actions/setup-node@v7
+        if: steps.changes.outputs.relevant == 'true'
+        with:
+          node-version-file: package.json
+
+      # The repository's durable harness (chealt-harness), on the pi version
+      # bun.lock pins, so the check upgrades with the rest of the repository.
+      - name: Install dependencies
+        if: steps.changes.outputs.relevant == 'true'
+        run: bun install --frozen-lockfile
+
+      - name: Write pi credentials
+        if: steps.changes.outputs.relevant == 'true'
+        env:
+          RADIUS_API_KEY: ${{ secrets.RADIUS_API_KEY }}
+        run: |
+          mkdir -p "$HOME/.pi/agent"
+          node -e '
+            const fs = require("node:fs");
+            fs.writeFileSync(process.env.HOME + "/.pi/agent/auth.json", JSON.stringify({
+              radius: { type: "api_key", key: process.env.RADIUS_API_KEY }
+            }));
+          '
+          chmod 600 "$HOME/.pi/agent/auth.json"
+
+      # What the pull request changed.
+      - name: Describe the pull request
+        if: steps.changes.outputs.relevant == 'true'
+        shell: bash
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          {
+            cat .github/css-sustainability-check.md
+            printf '\n## Changed files\n\n```\n'
+            git diff --name-status "$BASE...HEAD"
+            # The diff, up to 60 KB: enough for the imports and paths a pull
+            # request changes, and the prompt stays one argument under
+            # Linux's 128 KB limit. Through a file: piping into head would
+            # fail the step (pipefail) when head stops reading.
+            printf '```\n\n## Diff\n\n```diff\n'
+            git diff --unified=2 "$BASE...HEAD" > "$RUNNER_TEMP/pr.diff"
+            head -c 60000 "$RUNNER_TEMP/pr.diff"
+            printf '\n```\n'
+          } > "$RUNNER_TEMP/prompt.md"
+
+      # The model through Radius, with the organization's key; only tools
+      # that read (no bash: the diff is in the prompt), and without
+      # --approve, so nothing of the repository's own pi setup (.pi) runs.
+      # The session is stored for this run only, and pushed to the cloud
+      # sync server when the CHEALT_SYNC_URL repository variable is set.
+      - name: Check the CSS with the harness
+        if: steps.changes.outputs.relevant == 'true'
+        shell: bash
+        env:
+          CHEALT_SYNC_URL: ${{ vars.CHEALT_SYNC_URL }}
+        run: >-
+          bun packages/harness-cli/src/cli.js
+          --store "$RUNNER_TEMP/harness"
+          --model "radius/deepseek-v4.1-flash"
+          --tools read,grep,find,ls
+          --output "$RUNNER_TEMP/report.md"
+          < "$RUNNER_TEMP/prompt.md"
+
+      # One comment, found by its marker and updated, so pushes don't pile
+      # comments up.
+      - name: Comment the report
+        if: steps.changes.outputs.relevant == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          MARKER: <!-- css-sustainability-check -->
+        run: |
+          {
+            printf '%s\n### CSS sustainability check\n\n' "$MARKER"
+            cat "$RUNNER_TEMP/report.md"
+            printf '\n\n<sub>By chealt-harness (radius/deepseek-v4.1-flash) with .github/css-sustainability-check.md, for %s.</sub>\n' "${{ github.event.pull_request.head.sha }}"
+          } > "$RUNNER_TEMP/comment.md"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.body | startswith(\"$MARKER\")) | .id" | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@"$RUNNER_TEMP/comment.md" >/dev/null
+          else
+            gh pr comment "$PR" --body-file "$RUNNER_TEMP/comment.md"
+          fi
+
+      - name: Fail when the CSS needs a change
+        if: steps.changes.outputs.relevant == 'true'
+        shell: bash
+        run: |
+          verdict=$(grep -E '^VERDICT: ' "$RUNNER_TEMP/report.md" | tail -n 1)
+          echo "$verdict"
+          [ "$verdict" = "VERDICT: OK" ]
