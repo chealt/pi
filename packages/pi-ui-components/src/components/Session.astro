@@ -1,0 +1,19 @@
+---
+/** One session in a session list. */
+import { SESSION_STATUS } from "../labels.js";
+import Status from "./Status.astro";
+
+interface Props {
+  session: { id: string; title?: string; status?: "running" | "finished" | "interrupted" };
+  selected?: boolean;
+}
+const { session, selected = false } = Astro.props;
+const status = session.status && SESSION_STATUS[session.status] ? session.status : "finished";
+---
+
+<li data-session-id={session.id}>
+  <button type="button" class="pi-session-list__item" aria-current={selected ? "true" : undefined}>
+    <span class="pi-session-list__title">{session.title ?? session.id}</span>
+    <Status labels={SESSION_STATUS} status={status} />
+  </button>
+</li>

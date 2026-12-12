@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { createHarnessClient, HarnessApiError } from "../src/client.js";
 
 class FakeEventSource extends EventTarget {

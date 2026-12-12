@@ -1,0 +1,28 @@
+---
+/** Sessions with their status; `<pi-session-list>` handles selection. */
+import Session from "./Session.astro";
+
+interface Props {
+  sessions?: { id: string; title?: string; status?: "running" | "finished" | "interrupted" }[];
+  selected?: string;
+}
+const { sessions = [], selected } = Astro.props;
+---
+
+<pi-session-list>
+  <p class="pi-session-list__empty" hidden={sessions.length > 0}>
+    No sessions yet.
+  </p>
+  <ul class="pi-session-list">
+    {sessions.map((session) => (
+      <Session session={session} selected={session.id === selected} />
+    ))}
+  </ul>
+  <template data-template="session">
+    <Session session={{ id: "" }} />
+  </template>
+</pi-session-list>
+
+<script>
+  import "../elements/session-list.js";
+</script>

@@ -1,50 +1,58 @@
 # @chealt/pi-ui-components
 
-Framework-free custom elements for the pi durable harness UI, in plain
-JavaScript and CSS. Each element has a pure render function
-(data → HTML string) that also runs on the server, so Astro
-(`@chealt/pi-ui-astro`) can render real markup and the element adopts it on
-the client without re-rendering.
+Astro components and custom elements for the pi durable harness UI.
+Astro renders all the HTML; the custom elements, in plain JavaScript with
+no framework, add behaviour to that markup and never render HTML
+themselves.
 
-## Elements
+## Components
 
-| Element                | Data                                              | Events                             |
-| ---------------------- | ------------------------------------------------- | ---------------------------------- |
-| `<pi-session-list>`    | `{ sessions: [{ id, title, status }], selected }` | `pi-select-session` `{ id }`       |
-| `<pi-transcript>`      | `{ messages: [{ role, blocks }], streaming }`     |                                    |
-| `<pi-tool-call>`       | `{ name, arguments, status, result, error }`      |                                    |
-| `<pi-prompt-input>`    | `{ running, disabled, placeholder }`              | `pi-prompt` `{ text }`, `pi-abort` |
-| `<pi-model-picker>`    | `{ models, value, disabled }` (`GET /models`)     | `pi-config-change` `{ model }`     |
-| `<pi-thinking-picker>` | `{ value, levels, disabled }`                     | `pi-config-change` `{ thinking }`  |
-| `<pi-tool-picker>`     | `{ tools, value, disabled }` (`GET /tools`)       | `pi-config-change` `{ tools }`     |
+Import them by path, e.g. `@chealt/pi-ui-components/SessionList.astro`.
+Each renders its custom element with the markup inside, and a `<script>`
+that registers the element.
+
+| Component              | Props                                            | Element                | Events                             |
+| ---------------------- | ------------------------------------------------ | ---------------------- | ---------------------------------- |
+| `SessionList.astro`    | `sessions: [{ id, title, status }]`, `selected`  | `<pi-session-list>`    | `pi-select-session` `{ id }`       |
+| `Transcript.astro`     | `messages: [{ role, blocks }]`, `streaming`      | `<pi-transcript>`      |                                    |
+| `ToolCall.astro`       | `name`, `arguments`, `status`, `result`, `error` | `<pi-tool-call>`       |                                    |
+| `PromptInput.astro`    | `running`, `disabled`, `placeholder`             | `<pi-prompt-input>`    | `pi-prompt` `{ text }`, `pi-abort` |
+| `ModelPicker.astro`    | `models` (`GET /models`), `value`, `disabled`    | `<pi-model-picker>`    | `pi-config-change` `{ model }`     |
+| `ThinkingPicker.astro` | `levels`, `value`, `disabled`                    | `<pi-thinking-picker>` | `pi-config-change` `{ thinking }`  |
+| `ToolPicker.astro`     | `tools` (`GET /tools`), `value`, `disabled`      | `<pi-tool-picker>`     | `pi-config-change` `{ tools }`     |
 
 A session `status` is `running`, `finished` or `interrupted`. A transcript
 block is `{ type: "text", text }`, `{ type: "thinking", text }` (collapsible)
-or `{ type: "tool", …tool call data }`. A tool call `status` is `pending`,
+or `{ type: "tool", …ToolCall props }`. A tool call `status` is `pending`,
 `done` or `error`.
-
-Elements never fetch: set `element.data` (or `element.update(changes)`) and
-listen for their events, which bubble.
-
-## Server-side rendering
-
-Every element has `render…(data)`, which returns its inner HTML, and
-`…Html(data)`, which returns the whole element with its data in
-`data-state`:
 
 ```astro
 ---
-import { sessionListHtml } from "@chealt/pi-ui-components";
+import SessionList from "@chealt/pi-ui-components/SessionList.astro";
+import "@chealt/pi-ui-components/styles.css";
 const sessions = await client.listSessions();
 ---
-<Fragment set:html={sessionListHtml({ sessions })} />
-<script>
-  import "@chealt/pi-ui-components/define";
-</script>
+<SessionList sessions={sessions} />
 ```
 
-On connect, an element with `data-state` takes its data from it and keeps
-the markup as it is; one without renders from its `data`.
+## Live updates
+
+The elements update the server-rendered markup in place. New content is
+cloned from `<template>`s that the Astro components render inside the
+element, so even streamed content comes from Astro markup:
+
+- `<pi-transcript>`: `addMessage(role)`, `appendText(delta)`,
+  `appendThinking(delta)`, `addToolCall({ id, name, arguments })`,
+  `toolCall(id)` and `setStreaming(streaming)`.
+- `<pi-tool-call>`: `setCall({ id, name, arguments })`, `setResult(result)`
+  and `setError(error)`.
+- `<pi-session-list>`: `addSession({ id, title, status })`,
+  `setStatus(id, status)` and `select(id)`.
+- `<pi-prompt-input>`: `running` and `disabled`.
+- Pickers: `value`.
+
+The element classes are exported from `@chealt/pi-ui-components/elements`.
+Elements never fetch; wire them to the client below.
 
 ## Styles
 

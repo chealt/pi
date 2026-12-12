@@ -1,0 +1,37 @@
+---
+/** A tool call: name, arguments, and the result or error once it finishes. */
+import { formatValue, TOOL_STATUS } from "../labels.js";
+import Status from "./Status.astro";
+
+interface Props {
+  id?: string;
+  name: string;
+  arguments?: unknown;
+  status?: "pending" | "done" | "error";
+  result?: unknown;
+  error?: unknown;
+}
+const { id, name, arguments: args = {}, result, error } = Astro.props;
+const status =
+  Astro.props.status && TOOL_STATUS[Astro.props.status] ? Astro.props.status : "pending";
+const failed = status === "error";
+---
+
+<pi-tool-call data-status={status} data-tool-call-id={id}>
+  <details class="pi-tool-call" open={failed}>
+    <summary>
+      <span class="pi-tool-call__name">{name}</span>
+      <Status labels={TOOL_STATUS} status={status} />
+    </summary>
+    <pre class="pi-tool-call__arguments">{formatValue(args)}</pre>
+    <pre
+      class="pi-tool-call__output"
+      data-kind={failed ? "error" : "result"}
+      hidden={status === "pending"}
+    >{status === "pending" ? "" : formatValue(failed ? (error ?? result) : result)}</pre>
+  </details>
+</pi-tool-call>
+
+<script>
+  import "../elements/tool-call.js";
+</script>

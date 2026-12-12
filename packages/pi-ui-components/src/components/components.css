@@ -57,20 +57,20 @@
   cursor: pointer;
 }
 
-.pi-session-list__item--selected {
+.pi-session-list__item[aria-current="true"] {
   border-color: var(--pi-accent);
 }
 
-.pi-session-list__status {
+.pi-session-list .pi-status {
   font-size: 0.875em;
   color: var(--pi-muted);
 }
 
-.pi-session-list__status--running {
+.pi-session-list .pi-status[data-status="running"] {
   color: var(--pi-running);
 }
 
-.pi-session-list__status--interrupted {
+.pi-session-list .pi-status[data-status="interrupted"] {
   color: var(--pi-error);
 }
 
@@ -87,7 +87,7 @@
   background: var(--pi-surface);
 }
 
-.pi-transcript__message--streaming .pi-transcript__text:last-child::after {
+.pi-transcript__message[aria-busy="true"] .pi-transcript__text:last-child::after {
   content: "▍";
   animation: pi-blink 1s steps(2) infinite;
 }
@@ -120,24 +120,24 @@
   font-family: var(--pi-mono);
 }
 
-.pi-tool-call__status {
+.pi-tool-call .pi-status {
   font-size: 0.875em;
   color: var(--pi-muted);
 }
 
-.pi-tool-call--pending .pi-tool-call__status {
+pi-tool-call[data-status="pending"] .pi-status {
   color: var(--pi-running);
 }
 
-.pi-tool-call--done .pi-tool-call__status {
+pi-tool-call[data-status="done"] .pi-status {
   color: var(--pi-finished);
 }
 
-.pi-tool-call--error {
+pi-tool-call[data-status="error"] .pi-tool-call {
   border-color: var(--pi-error);
 }
 
-.pi-tool-call--error .pi-tool-call__status,
+pi-tool-call[data-status="error"] .pi-status,
 .pi-tool-call__output[data-kind="error"] {
   color: var(--pi-error);
 }
@@ -189,7 +189,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pi-transcript__message--streaming .pi-transcript__text:last-child::after {
+  .pi-transcript__message[aria-busy="true"] .pi-transcript__text:last-child::after {
     animation: none;
   }
 }

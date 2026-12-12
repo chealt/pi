@@ -1,0 +1,30 @@
+---
+/** A multi-line prompt with send and abort; see `<pi-prompt-input>`. */
+interface Props {
+  running?: boolean;
+  disabled?: boolean;
+  placeholder?: string;
+}
+const { running = false, disabled = false, placeholder = "Ask pi…" } = Astro.props;
+---
+
+<pi-prompt-input running={running || undefined} disabled={disabled || undefined}>
+  <form class="pi-prompt-input">
+    <label class="pi-prompt-input__label">
+      <span>Prompt</span>
+      <textarea name="text" rows="3" placeholder={placeholder} disabled={disabled}></textarea>
+    </label>
+    <div class="pi-prompt-input__actions">
+      <button type="button" class="pi-prompt-input__abort" data-action="abort" hidden={!running}>
+        Abort
+      </button>
+      <button type="submit" class="pi-prompt-input__send" disabled={running || disabled}>
+        Send
+      </button>
+    </div>
+  </form>
+</pi-prompt-input>
+
+<script>
+  import "../elements/prompt-input.js";
+</script>

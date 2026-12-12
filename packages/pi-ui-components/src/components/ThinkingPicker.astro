@@ -1,0 +1,31 @@
+---
+/** Thinking level choice. */
+import { THINKING_LEVELS } from "../labels.js";
+
+interface Props {
+  levels?: string[];
+  value?: string;
+  disabled?: boolean;
+}
+const { levels = THINKING_LEVELS, value, disabled = false } = Astro.props;
+---
+
+<pi-thinking-picker>
+  <label class="pi-picker">
+    <span class="pi-picker__label">Thinking</span>
+    <select name="thinking" disabled={disabled}>
+      <option value="" selected={!value}>
+        Default
+      </option>
+      {levels.map((level) => (
+        <option value={level} selected={level === value}>
+          {level}
+        </option>
+      ))}
+    </select>
+  </label>
+</pi-thinking-picker>
+
+<script>
+  import "../elements/pickers.js";
+</script>

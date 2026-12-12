@@ -1,8 +1,9 @@
 {
   "name": "@chealt/pi-ui-components",
   "version": "0.1.0",
-  "description": "Framework-free custom elements for the pi durable harness UI, with server-side render functions and a harness API client",
+  "description": "Astro components and custom elements for the pi durable harness UI, with a harness API client",
   "keywords": [
+    "astro-component",
     "coding-agent",
     "custom-elements",
     "harness",
@@ -25,11 +26,12 @@
   ],
   "type": "module",
   "sideEffects": [
-    "./src/define.js"
+    "./src/elements/*.js"
   ],
   "exports": {
     ".": "./index.js",
-    "./define": "./src/define.js",
+    "./*.astro": "./src/components/*.astro",
+    "./elements": "./src/elements/index.js",
     "./client": "./src/client.js",
     "./styles.css": "./src/components/components.css"
   },
@@ -38,13 +40,18 @@
     "provenance": true
   },
   "scripts": {
-    "test": "bun test",
+    "test": "vitest run",
     "lint": "oxlint -c ../dev-config/oxlint.json . && biome lint --config-path=../dev-config .",
     "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore .",
     "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --check ."
   },
   "devDependencies": {
     "@chealt/dev-config": "workspace:*",
-    "@happy-dom/global-registrator": "^21.0.4"
+    "astro": "^7.5.1",
+    "happy-dom": "^21.0.4",
+    "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "astro": "^7.5.1"
   }
 }

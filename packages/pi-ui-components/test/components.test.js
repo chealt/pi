@@ -1,0 +1,107 @@
+import { describe, expect, test } from "vitest";
+import ModelPicker from "../src/components/ModelPicker.astro";
+import PromptInput from "../src/components/PromptInput.astro";
+import SessionList from "../src/components/SessionList.astro";
+import ThinkingPicker from "../src/components/ThinkingPicker.astro";
+import ToolCall from "../src/components/ToolCall.astro";
+import ToolPicker from "../src/components/ToolPicker.astro";
+import Transcript from "../src/components/Transcript.astro";
+import { parse as parseHtml } from "./dom.js";
+import { render } from "./render.js";
+
+const parse = async (component, props) => parseHtml(await render(component, props));
+
+const visibleStatus = (root) => root.querySelector(".pi-status > :not([hidden])").textContent;
+
+describe("Astro components", () => {
+  test("escape text", async () => {
+    const html = await render(Transcript, {
+      messages: [{ role: "user", blocks: [{ type: "text", text: "<b>hi</b>" }] }],
+    });
+    expect(html).toContain("&lt;b&gt;hi&lt;/b&gt;");
+  });
+
+  test("session list shows statuses and the selection", async () => {
+    const html = await parse(SessionList, {
+      selected: "b",
+      sessions: [
+        { id: "a", status: "running" },
+        { id: "b", title: "Bug fix", status: "interrupted" },
+      ],
+    });
+    const items = html.querySelectorAll(".pi-session-list > li");
+    expect(visibleStatus(items[0])).toBe("Running");
+    expect(items[1].querySelector("button").getAttribute("aria-current")).toBe("true");
+    expect(items[1].querySelector(".pi-session-list__title").textContent).toBe("Bug fix");
+    expect(html.querySelector(".pi-session-list__empty").hidden).toBe(true);
+    const empty = await parse(SessionList, { sessions: [] });
+    expect(empty.querySelector(".pi-session-list__empty").hidden).toBe(false);
+  });
+
+  test("transcript renders text, collapsible thinking and tool calls", async () => {
+    const html = await parse(Transcript, {
+      streaming: true,
+      messages: [
+        { role: "user", blocks: [{ type: "text", text: "Hi" }] },
+        {
+          role: "assistant",
+          blocks: [
+            { type: "thinking", text: "Hmm" },
+            { type: "tool", name: "read", arguments: { path: "a" }, status: "done", result: "ok" },
+            { type: "text", text: "Hel" },
+          ],
+        },
+      ],
+    });
+    const [user, assistant] = html.querySelectorAll(".pi-transcript > li");
+    expect(user.getAttribute("aria-busy")).toBeNull();
+    expect(assistant.getAttribute("aria-busy")).toBe("true");
+    expect(assistant.querySelector(".pi-transcript__thinking").open).toBe(false);
+    expect(assistant.querySelector("pi-tool-call").dataset.status).toBe("done");
+    expect(html.querySelectorAll("pi-transcript > template").length).toBe(5);
+  });
+
+  test("tool call shows pending, result and error", async () => {
+    const pending = await parse(ToolCall, { name: "bash", arguments: { cmd: "ls" } });
+    expect(visibleStatus(pending)).toBe("Running");
+    expect(pending.querySelector(".pi-tool-call__output").hidden).toBe(true);
+    const done = await parse(ToolCall, { name: "bash", status: "done", result: { ok: true } });
+    expect(done.querySelector("[data-kind=result]").textContent).toContain('"ok": true');
+    const failed = await parse(ToolCall, { name: "bash", status: "error", error: "boom" });
+    expect(failed.querySelector("details").open).toBe(true);
+    expect(failed.querySelector("[data-kind=error]").textContent).toBe("boom");
+  });
+
+  test("prompt input shows abort only while running", async () => {
+    const idle = await parse(PromptInput);
+    expect(idle.querySelector("[data-action=abort]").hidden).toBe(true);
+    expect(idle.querySelector("pi-prompt-input").hasAttribute("running")).toBe(false);
+    const running = await parse(PromptInput, { running: true });
+    expect(running.querySelector("pi-prompt-input").hasAttribute("running")).toBe(true);
+    expect(running.querySelector("[data-action=abort]").hidden).toBe(false);
+    expect(running.querySelector("[type=submit]").disabled).toBe(true);
+  });
+
+  test("pickers select the current value", async () => {
+    const models = await parse(ModelPicker, {
+      value: "a/x",
+      models: [
+        { id: "a/x", name: "X", provider: "a", available: true },
+        { id: "b/y", name: "Y", provider: "b", available: false },
+      ],
+    });
+    expect(models.querySelector("option[selected]").value).toBe("a/x");
+    expect(models.querySelector('option[value="b/y"]').disabled).toBe(true);
+    const thinking = await parse(ThinkingPicker, { value: "high" });
+    expect(thinking.querySelector("option[selected]").value).toBe("high");
+    const tools = await parse(ToolPicker, {
+      tools: [
+        { name: "read", default: true },
+        { name: "bash", default: false },
+      ],
+    });
+    expect([...tools.querySelectorAll("input[checked]")].map((input) => input.value)).toEqual([
+      "read",
+    ]);
+  });
+});
