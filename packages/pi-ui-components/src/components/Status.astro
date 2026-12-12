@@ -1,5 +1,8 @@
 ---
 /** A status label; the elements switch it with `showStatus`. */
+import "./global.css";
+import "./Status.css";
+
 interface Props {
   labels: Record<string, string>;
   status: string;
@@ -7,7 +10,7 @@ interface Props {
 const { labels, status } = Astro.props;
 ---
 
-<span class="pi-status" data-status={status}>
+<span class="status-label" data-status={status}>
   {Object.entries(labels).map(([value, label]) => (
     <span data-when={value} hidden={value !== status}>
       {label}

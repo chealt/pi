@@ -1,0 +1,28 @@
+.tool-call {
+  padding: var(--pi-spacing-sm);
+  border: var(--pi-border);
+  border-radius: var(--pi-radius);
+
+  &[data-status="error"] {
+    border-color: var(--pi-color-error);
+  }
+
+  .name {
+    font-family: var(--pi-font-family-mono);
+  }
+
+  .code {
+    margin-block: var(--pi-spacing-sm) 0;
+    padding: var(--pi-spacing-sm);
+    border-radius: var(--pi-radius);
+    background: var(--pi-color-surface);
+    font-family: var(--pi-font-family-mono);
+    font-size: var(--pi-font-size-sm);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+
+    &.error {
+      color: var(--pi-color-error);
+    }
+  }
+}

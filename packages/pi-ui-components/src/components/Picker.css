@@ -1,0 +1,18 @@
+.picker {
+  .field {
+    display: grid;
+    gap: var(--pi-spacing-xs);
+  }
+
+  &.tools .field {
+    margin: 0;
+    padding: var(--pi-spacing-sm);
+    border: var(--pi-border);
+    border-radius: var(--pi-radius);
+  }
+
+  .options {
+    display: grid;
+    gap: var(--pi-spacing-xs);
+  }
+}

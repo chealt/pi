@@ -14,7 +14,7 @@ const mount = async (component, props, tag) => {
   return document.querySelector(tag);
 };
 
-const visibleStatus = (root) => root.querySelector(".pi-status > :not([hidden])").textContent;
+const visibleStatus = (root) => root.querySelector(".status-label > :not([hidden])").textContent;
 
 describe("custom elements", () => {
   test("enhance the server markup without replacing it", async () => {
@@ -32,9 +32,9 @@ describe("custom elements", () => {
   test("session list adds sessions and updates statuses", async () => {
     const element = await mount(SessionList, { sessions: [] }, "pi-session-list");
     element.addSession({ id: "new", title: "New" });
-    expect(element.querySelector(".pi-session-list__empty").hidden).toBe(true);
+    expect(element.querySelector(".empty").hidden).toBe(true);
     const item = element.querySelector('[data-session-id="new"]');
-    expect(item.querySelector(".pi-session-list__title").textContent).toBe("New");
+    expect(item.querySelector(".title").textContent).toBe("New");
     expect(visibleStatus(item)).toBe("Running");
     element.setStatus("new", "interrupted");
     expect(visibleStatus(item)).toBe("Interrupted");
@@ -53,17 +53,18 @@ describe("custom elements", () => {
     const call = element.addToolCall({ id: "t1", name: "read", arguments: { path: "a" } });
     element.appendText("Hel");
     element.appendText("lo");
-    const message = element.querySelectorAll(".pi-transcript > li")[1];
+    const message = element.querySelectorAll(".messages > li")[1];
     expect(message.getAttribute("aria-busy")).toBe("true");
-    expect(message.querySelector(".pi-transcript__thinking p").textContent).toBe("Let me look");
-    expect(message.querySelector(".pi-transcript__text").textContent).toBe("Hello");
-    expect(call.querySelector(".pi-tool-call__name").textContent).toBe("read");
+    expect(message.querySelector(".thinking p").textContent).toBe("Let me look");
+    expect(message.querySelector(".text").textContent).toBe("Hello");
+    expect(call.querySelector(".name").textContent).toBe("read");
     expect(visibleStatus(call)).toBe("Running");
 
     element.toolCall("t1").setError("boom");
     expect(call.dataset.status).toBe("error");
     expect(call.querySelector("details").open).toBe(true);
     expect(call.querySelector("[data-kind=error]").textContent).toBe("boom");
+    expect(call.querySelector(".output").classList.contains("error")).toBe(true);
     element.setStreaming(false);
     expect(message.hasAttribute("aria-busy")).toBe(false);
   });

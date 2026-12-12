@@ -8,9 +8,9 @@ interface Props {
 const { block } = Astro.props;
 ---
 
-{block.type === "text" && <p class="pi-transcript__text">{block.text}</p>}
+{block.type === "text" && <p class="text">{block.text}</p>}
 {block.type === "thinking" && (
-  <details class="pi-transcript__thinking">
+  <details class="thinking">
     <summary>Thinking</summary>
     <p>{block.text}</p>
   </details>

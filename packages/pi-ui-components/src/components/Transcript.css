@@ -1,0 +1,53 @@
+.transcript {
+  .messages {
+    display: grid;
+    gap: var(--pi-spacing-sm);
+  }
+
+  .message {
+    display: grid;
+    gap: var(--pi-spacing-sm);
+    padding: var(--pi-spacing-sm);
+    border-radius: var(--pi-radius);
+
+    &.user {
+      background: var(--pi-color-surface);
+    }
+  }
+
+  .role {
+    font-weight: var(--pi-font-weight-bold);
+  }
+
+  .blocks {
+    display: grid;
+    gap: var(--pi-spacing-sm);
+  }
+
+  .text {
+    margin: 0;
+    white-space: pre-wrap;
+  }
+
+  .message[aria-busy="true"] .text:last-child::after {
+    content: "▍";
+    animation: pi-blink var(--pi-duration-blink) steps(2) infinite;
+  }
+
+  .thinking {
+    color: var(--pi-color-text-muted);
+    font-style: italic;
+  }
+}
+
+@keyframes pi-blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .transcript .message[aria-busy="true"] .text:last-child::after {
+    animation: none;
+  }
+}

@@ -12,8 +12,8 @@ const status = session.status && SESSION_STATUS[session.status] ? session.status
 ---
 
 <li data-session-id={session.id}>
-  <button type="button" class="pi-session-list__item" aria-current={selected ? "true" : undefined}>
-    <span class="pi-session-list__title">{session.title ?? session.id}</span>
+  <button type="button" class="item" aria-current={selected ? "true" : undefined}>
+    <span class="title">{session.title ?? session.id}</span>
     <Status labels={SESSION_STATUS} status={status} />
   </button>
 </li>

@@ -9,7 +9,7 @@ class PiTranscript extends PiElement {
   static tag = "pi-transcript";
 
   get #list() {
-    return this.querySelector(".pi-transcript");
+    return this.querySelector(".messages");
   }
 
   get #lastMessage() {
@@ -35,12 +35,12 @@ class PiTranscript extends PiElement {
 
   /** Appends text to the last message's last text block. */
   appendText(delta) {
-    this.#lastBlock("text", ".pi-transcript__text").append(delta);
+    this.#lastBlock("text", ".text").append(delta);
   }
 
   /** Appends text to the last message's last thinking block. */
   appendThinking(delta) {
-    this.#lastBlock("thinking", ".pi-transcript__thinking").querySelector("p").append(delta);
+    this.#lastBlock("thinking", ".thinking").querySelector("p").append(delta);
   }
 
   /** Appends a pending tool call to the last message and returns it. */
@@ -59,9 +59,7 @@ class PiTranscript extends PiElement {
   }
 
   #blocks() {
-    return (this.#lastMessage ?? this.addMessage("assistant")).querySelector(
-      ".pi-transcript__blocks"
-    );
+    return (this.#lastMessage ?? this.addMessage("assistant")).querySelector(".blocks");
   }
 
   #lastBlock(type, selector) {

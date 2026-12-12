@@ -26,14 +26,15 @@
   ],
   "type": "module",
   "sideEffects": [
-    "./src/elements/*.js"
+    "./src/elements/*.js",
+    "*.css"
   ],
   "exports": {
     ".": "./index.js",
     "./*.astro": "./src/components/*.astro",
     "./elements": "./src/elements/index.js",
     "./client": "./src/client.js",
-    "./styles.css": "./src/components/components.css"
+    "./global.css": "./src/components/global.css"
   },
   "publishConfig": {
     "access": "public",

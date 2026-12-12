@@ -8,7 +8,7 @@
 // Outside the browser there is no HTMLElement; the classes only need to exist.
 const Base = globalThis.HTMLElement ?? class {};
 
-/** Shows the label of `status` in a `.pi-status` element. */
+/** Shows the label of `status` in a `.status-label` element. */
 const showStatus = (statusElement, status) => {
   statusElement.dataset.status = status;
   for (const label of statusElement.children) {
