@@ -1,12 +1,10 @@
 # Testing Guidelines
 
 How to write tests in this repository so they give confidence without
-being slow or brittle. They are adapted from the
-[ev-maps testing guidelines][ev-maps] and follow the
+being slow or brittle. They follow the
 [Testing Library guiding principles][principles]: the more your tests
 resemble the way the code is used, the more confidence they give you.
 
-[ev-maps]: https://github.com/chealt/ev-maps/blob/main/docs/TESTING_GUIDELINES.md
 [principles]: https://testing-library.com/docs/guiding-principles
 
 There are two kinds of tests:
