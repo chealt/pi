@@ -23,16 +23,15 @@ machine, e.g. to swap one link's provider. Credentials stay in
 `~/.pi/agent/auth.json`, never here.
 
 - **handoff** (`extensions/handoff`): starts a fresh session for the next
-  task. The agent calls its `handoff` tool when a task is done and the next
-  is unrelated, with a brief; once it's idle, pi asks to start the new
-  session (one key) and sends it the brief. `/handoff [brief]` does it by
-  hand. The new session keeps the current model (provider and id, so
-  `fallback/auto` stays `fallback/auto`) and thinking level instead of
-  falling back to the default. A bare "continue" (or "next", "go on")
-  makes the agent check the pull request once instead of sleeping or polling CI: merged, it hands
-  off to the next issue; failed, it fixes CI; running, it says so and
-  stops. A short session sends less history with each request, so it costs
-  less.
+  task. The agent calls its `handoff` tool when a task is done and the next is
+  unrelated, with a brief; once it's idle, pi asks to start the new session
+  (one key) and sends it the brief. `/handoff [brief]` does it by hand. The
+  new session keeps the current model (provider and id, so `fallback/auto`
+  stays `fallback/auto`) and thinking level instead of falling back to the
+  default. A bare "continue" (or "next", "go on") makes the agent check the
+  pull request once instead of sleeping or polling CI: merged, it hands off to
+  the next issue; failed, it fixes CI; running, it says so and stops. A short
+  session sends less history with each request, so it costs less.
 
 If you had the extension installed personally (`~/.pi/agent/extensions/`),
 remove that copy: both would register `fallback/auto`.
