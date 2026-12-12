@@ -7,7 +7,8 @@ on:
   issues:
     # Removing `agent:blocked` is the documented retry, so it must start a run
     # too.
-    types: [opened, unlabeled]
+    # Closing a sub-issue closes its parent once every sibling is closed.
+    types: [opened, unlabeled, closed]
   workflow_dispatch:
     inputs:
       issue:
@@ -25,6 +26,34 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  close-parents:
+    name: Close completed parents of issue #${{ github.event.issue.number }}
+    if: github.event_name == 'issues' && github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # GITHUB_TOKEN closes the parent without triggering this workflow
+      # again; the driver walks up every level itself.
+      - name: Close completed parents
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_AGENT_MODE: close-parents
+        run: bun run issue-agent
+
   deliver:
     name: Deliver or split issue #${{ github.event.issue.number || inputs.issue }}
     runs-on: ubuntu-latest
@@ -35,12 +64,14 @@ jobs:
       id-token: write
     # `artisan` issues are for a human, not the agent. Other unlabeled events
     # (removing `bug`, `model:*`, and so on) are ignored.
+    # Closed issues are never delivered again.
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (!contains(github.event.issue.labels.*.name, 'artisan') &&
+      (github.event.issue.state == 'open' &&
+      !contains(github.event.issue.labels.*.name, 'artisan') &&
       (github.event.action == 'opened' ||
       (github.event.action == 'unlabeled' &&
-      github.event.label.name == 'agent:blocked')))
+      github.event.label.name == 'agent:blocked'))))
     steps:
       - uses: actions/checkout@v7
         with:

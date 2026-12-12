@@ -86,6 +86,11 @@ describe("plans and results", () => {
       pr: "",
       reason: "unclear",
     });
+    expect(parseResult({ status: "done", reason: "already on main" })).toEqual({
+      status: "done",
+      pr: "",
+      reason: "already on main",
+    });
     expect(parseResult({ status: "nope" })).toBeUndefined();
   });
 });

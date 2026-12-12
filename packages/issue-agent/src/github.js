@@ -52,6 +52,44 @@ const createGitHub = ({ repo, run = defaultRun, cwd, env } = {}) => {
     await gh(["issue", "edit", String(number), "--repo", repo, "--add-label", name]);
   };
 
+  const removeLabel = async (number, name) => {
+    try {
+      await gh(["issue", "edit", String(number), "--repo", repo, "--remove-label", name]);
+    } catch {
+      // The issue may not carry the label.
+    }
+  };
+
+  const closeIssue = async (number, comment) => {
+    const args = ["issue", "close", String(number), "--repo", repo, "--reason", "completed"];
+    if (comment !== undefined) {
+      args.push("--comment", comment);
+    }
+    await gh(args);
+  };
+
+  /** State, body and comments of an issue, for deciding whether its sub-issues are all done. */
+  const issueStatus = async (number) => {
+    const stdout = await gh([
+      "issue",
+      "view",
+      String(number),
+      "--repo",
+      repo,
+      "--json",
+      "number,state,stateReason,body,labels,comments",
+    ]);
+    const issue = JSON.parse(stdout);
+    return {
+      number: issue.number,
+      state: String(issue.state ?? "").toLowerCase(),
+      stateReason: String(issue.stateReason ?? "").toLowerCase(),
+      body: issue.body ?? "",
+      labels: (issue.labels ?? []).map((label) => label.name ?? label),
+      comments: (issue.comments ?? []).map((comment) => comment.body ?? ""),
+    };
+  };
+
   const createSubIssue = async ({ title, body, labels = [] }) => {
     const args = ["issue", "create", "--repo", repo, "--title", title, "--body", body];
     for (const label of labels) {
@@ -94,7 +132,7 @@ const createGitHub = ({ repo, run = defaultRun, cwd, env } = {}) => {
       "--repo",
       repo,
       "--json",
-      "number,title,body,labels,author,url",
+      "number,title,body,labels,author,url,state",
     ]);
     const issue = JSON.parse(stdout);
     return {
@@ -104,16 +142,20 @@ const createGitHub = ({ repo, run = defaultRun, cwd, env } = {}) => {
       labels: (issue.labels ?? []).map((label) => label.name ?? label),
       author: issue.author?.login,
       url: issue.url,
+      state: String(issue.state ?? "open").toLowerCase(),
     };
   };
 
   return {
     addLabel,
+    closeIssue,
     commentIssue,
     createSubIssue,
     dispatchWorkflow,
     ensureLabel,
     findPullRequest,
+    issueStatus,
+    removeLabel,
     viewIssue,
   };
 };

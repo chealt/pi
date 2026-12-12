@@ -84,7 +84,10 @@ const parsePlan = (value) => {
 const parseResult = (value) => {
   if (
     !isObject(value) ||
-    (value.status !== "delivered" && value.status !== "blocked" && value.status !== "split")
+    (value.status !== "delivered" &&
+      value.status !== "done" &&
+      value.status !== "blocked" &&
+      value.status !== "split")
   ) {
     return undefined;
   }
@@ -168,7 +171,9 @@ Protocol:
 
 3. If you cannot finish, stop editing and immediately write the plan with decision "split" and the sub-issues. A partial change is not delivered.
 
-4. If the issue is unclear and needs a human decision, write {"status":"blocked","reason":"..."} to ${resultPath} and stop.
+4. If the issue is already done on the default branch (for example a merged pull request implemented it, or nothing is left to change), do not open a pull request. Write {"status":"done","reason":"what already delivers it","pr":"<URL of the pull request that delivered it, if any>"} to ${resultPath} and stop. The driver closes the issue.
+
+5. If the issue is unclear and needs a human decision, write {"status":"blocked","reason":"..."} to ${resultPath} and stop.
 
 Rules:
 - ${NO_ATTRIBUTION_RULE}
@@ -190,10 +195,24 @@ const buildContinuationPrompt = ({
 
 A plan already exists at ${planPath} with decision "deliver". Continue from that plan and deliver the issue in a pull request. The hard deadline is ${deadline.toISOString()}.
 
-If the plan is no longer valid, rewrite it. If you cannot finish in the remaining ${budgetSeconds} seconds, write the plan with decision "split" and 2-6 sub-issues, then stop. When you open the pull request, write {"status":"delivered","pr":"<URL>"} to ${resultPath}. ${NO_ATTRIBUTION_RULE} Do not create sub-issues yourself and do not merge the pull request.`;
+If the plan is no longer valid, rewrite it. If you cannot finish in the remaining ${budgetSeconds} seconds, write the plan with decision "split" and 2-6 sub-issues, then stop. When you open the pull request, write {"status":"delivered","pr":"<URL>"} to ${resultPath}. If the issue is already done on the default branch, write {"status":"done","reason":"...","pr":"<URL, if any>"} instead. ${NO_ATTRIBUTION_RULE} Do not create sub-issues yourself and do not merge the pull request.`;
 
 const buildWarningPrompt = () =>
   'You are almost out of time. Stop editing now. If you have a deliverable pull request, write the result file. Otherwise write the plan with decision "split" and 2-6 sub-issues. Do not start new work.';
+
+/** Issue numbers listed in the driver's "Split into" comments on a parent issue. */
+const subIssueNumbers = (comments) => {
+  const numbers = new Set();
+  for (const comment of comments ?? []) {
+    if (typeof comment !== "string" || !comment.startsWith("Split into ")) {
+      continue;
+    }
+    for (const match of comment.matchAll(/\/issues\/(\d+)/g)) {
+      numbers.add(Number(match[1]));
+    }
+  }
+  return [...numbers];
+};
 
 const subIssueBody = ({ body, parent, depth }) =>
   [body.trim(), `Parent: #${parent}`, markerFor({ parent, depth })].filter(Boolean).join("\n\n");
@@ -213,4 +232,5 @@ export {
   parseResult,
   sessionIdFor,
   subIssueBody,
+  subIssueNumbers,
 };

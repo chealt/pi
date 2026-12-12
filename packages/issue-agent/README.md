@@ -36,6 +36,14 @@ The prompt gives the agent a protocol:
    `deliver` but no pull request exists, it splits using the fallback
    sub-issues. If there is no plan at all, it blocks the issue with a
    comment.
+4. If the work is already on the default branch, the agent writes
+   `{"status":"done","reason":"…","pr":"<url>"}` and the driver closes
+   the issue as completed instead of blocking it.
+
+A delivered or done issue loses its `agent:blocked` label. Closed issues
+are never picked up again. When a sub-issue closes, the workflow closes
+its parent once every sub-issue in the parent's "Split into" comment is
+closed as completed, and walks up every level the same way.
 
 The driver also looks for an open `agent/issue-<number>` pull request
 before splitting, so an agent that opened the PR but timed out while
