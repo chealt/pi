@@ -1,0 +1,79 @@
+# @chealt/harness-sync
+
+Pushes the [pi durable harness](../harness/README.md)'s sessions to the
+cloud sync server (#24) and pulls them back, from macOS, GitHub Actions and
+Cloudflare. It uses only `fetch`, so it runs under Bun, Node and Workers.
+Local durability never depends on the network: sync runs after entries are
+committed and never blocks the agent loop.
+
+## Protocol
+
+A session is an append-only log: the header at sequence 0, then one entry
+per sequence (its index in the log). The server acknowledges a prefix of the
+log; `sequence` is that prefix's length. All requests are JSON and carry
+`Authorization: Bearer <token>`.
+
+| Request                                       | Response                                            |
+| --------------------------------------------- | --------------------------------------------------- |
+| `GET /v1/sync/sessions/:id`                   | `{ sequence, lastEntryId, metadata }`, `404` if new |
+| `POST /v1/sync/sessions/:id/entries`          | `{ sequence }`                                      |
+| `GET /v1/sync/sessions/:id/entries?from=<n>`  | `{ from, entries, sequence, metadata }` (a page)    |
+| `POST /v1/auth/github-actions` with `{token}` | `{ token, expiresAt }`                              |
+
+A push sends `{ from, entries, metadata }`; `entries[i]` has sequence
+`from + i`. Entries the server already has must match (same `type` and
+`id`) and are ignored, so replays are no-ops. A different entry at the same
+sequence is `409 { code: "conflict" }`; a `from` past the server's sequence
+is `409 { code: "gap", sequence }`.
+
+`metadata` is `{ cwd, origin, model, thinkingLevel, tools, status }`, where
+`origin` is `{ runtime: "local" | "github-actions" | "cloudflare", host,
+repo?, runId? }`.
+
+`createMemorySyncServer()` is the in-memory reference implementation, used
+as the fake server in tests.
+
+## Use it
+
+```js
+import { createSyncClient, detectOrigin, startContinuousSync } from "@chealt/harness-sync";
+
+const client = createSyncClient({
+  url: "https://sync.example.com",
+  token: () => getToken(),
+  origin: detectOrigin(process.env, { host: "my-mac" }),
+});
+
+// One-shot: push what the server has not acknowledged.
+await client.pushStore(store);
+
+// Continuous: push after commits, debounced, with backoff on failures.
+// `store` is an `ObservableSessionStore` from @chealt/harness-server.
+const sync = startContinuousSync({ client, store, onError: console.error });
+await sync.stop();
+
+// Pull a session to resume it here.
+await client.pull("session-id", localStore);
+```
+
+The push is resumable: it asks the server for its sequence and sends the
+rest in batches, so a push interrupted mid-way picks up on the next run. A
+session that diverged from the server's copy (another harness wrote a
+session with the same id) is rejected with a `SyncError` whose `code` is
+`conflict`, and nothing is overwritten.
+
+## CLI
+
+```sh
+export CHEALT_SYNC_URL=https://sync.example.com CHEALT_SYNC_TOKEN=...
+chealt-harness-sync push
+chealt-harness-sync pull <session-id>
+```
+
+On GitHub Actions without `CHEALT_SYNC_TOKEN`, the CLI exchanges the
+workflow's OIDC token for a sync token (`githubActionsToken`); give the job
+`permissions: id-token: write`. On Cloudflare, pass a service binding's
+`fetch` to `createSyncClient`.
+
+Device-code login for local use, and syncing the issue agent's runs, land
+with the cloud server (#24), which issues the tokens.

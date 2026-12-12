@@ -108,6 +108,25 @@
         "semantic-release-monorepo": "^8.0.2",
       },
     },
+    "packages/harness-sync": {
+      "name": "@chealt/harness-sync",
+      "version": "0.1.0",
+      "bin": {
+        "chealt-harness-sync": "src/cli.js",
+      },
+      "dependencies": {
+        "@chealt/harness-store": "workspace:*",
+        "@earendil-works/pi-coding-agent": "1.8.0",
+      },
+      "devDependencies": {
+        "@chealt/dev-config": "workspace:*",
+        "@chealt/harness-server": "workspace:*",
+        "@semantic-release/changelog": "^7.0.0",
+        "@semantic-release/git": "^11.0.1",
+        "semantic-release": "25.0.9",
+        "semantic-release-monorepo": "^8.0.2",
+      },
+    },
     "packages/issue-agent": {
       "name": "@chealt/issue-agent",
       "version": "0.1.0",
@@ -219,6 +238,8 @@
     "@chealt/harness-server": ["@chealt/harness-server@workspace:packages/harness-server"],
 
     "@chealt/harness-store": ["@chealt/harness-store@workspace:packages/harness-store"],
+
+    "@chealt/harness-sync": ["@chealt/harness-sync@workspace:packages/harness-sync"],
 
     "@chealt/issue-agent": ["@chealt/issue-agent@workspace:packages/issue-agent"],
 
