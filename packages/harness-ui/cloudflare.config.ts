@@ -2,7 +2,7 @@ import { bindings, defineConfig } from "@cloudflare/config/public";
 
 /**
  * The `chealt-harness-ui` Worker, built by `bun run build:cloudflare` and
- * deployed by `.github/workflows/harness-ui-deploy.yml`. It reads sessions
+ * deployed by the `deploy` job of `.github/workflows/harness-ui.yml`. It reads sessions
  * from harness-cloud through the `HARNESS` service binding, as the user
  * signed in with harness-cloud's cookie on this origin.
  */

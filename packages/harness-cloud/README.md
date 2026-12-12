@@ -71,10 +71,11 @@ secret), with the callback `<UI_ORIGIN>/auth/github/callback`.
 
 ## Deploy
 
-The [Deploy harness-cloud](../../.github/workflows/harness-cloud-deploy.yml)
-workflow runs on pushes to `main` that touch this package or its
-dependencies, and on demand. It runs the tests, applies the D1 migrations
-remotely, then runs `wrangler deploy`. It needs:
+The `deploy` job of the package's
+[workflow](../../.github/workflows/harness-cloud.yml) runs on pushes to
+`main` that touch this package or its dependencies, and on demand, once its
+checks pass. It applies the D1 migrations remotely, then runs
+`wrangler deploy`. It needs:
 
 - the `CLOUDFLARE_API_TOKEN` secret: a scoped API token with
   **Workers Scripts: Edit** and **D1: Edit** on the account;

@@ -70,9 +70,9 @@ The app has no components of its own; anything reusable belongs in
 `bun run build:cloudflare` builds the Worker described in
 [`cloudflare.config.ts`](cloudflare.config.ts) with `@astrojs/cloudflare`
 into `.cloudflare/output`, and `bun run deploy` deploys that build with
-`cf deploy --prebuilt`. The
-[Deploy harness-ui](../../.github/workflows/harness-ui-deploy.yml) workflow
-does both on pushes to `main` that touch the app or its components, with
+`cf deploy --prebuilt`. The `deploy` job of the package's
+[workflow](../../.github/workflows/harness-ui.yml) does both on pushes to
+`main` that touch the app or its dependencies, once its checks pass, with
 the `CLOUDFLARE_API_TOKEN` secret and `CLOUDFLARE_ACCOUNT_ID` variable
 harness-cloud deploys with.
 
