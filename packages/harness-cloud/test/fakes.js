@@ -1,5 +1,5 @@
 import { Database } from "bun:sqlite";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { createCloudHandler } from "../src/handler.js";
 import { SessionObject } from "../src/session-object.js";
 
@@ -25,7 +25,12 @@ const sqlStorage = () => {
 /** A D1 binding on an in-memory SQLite database with the migrations applied. */
 const d1 = () => {
   const db = new Database(":memory:");
-  db.exec(readFileSync(new URL("../migrations/0001_init.sql", import.meta.url), "utf8"));
+  const dir = new URL("../migrations/", import.meta.url);
+  for (const file of readdirSync(dir)
+    .filter((name) => name.endsWith(".sql"))
+    .sort()) {
+    db.exec(readFileSync(new URL(file, dir), "utf8"));
+  }
   const statement = (query, params = []) => ({
     bind: (...values) => statement(query, values),
     first: async () => db.query(query).get(...params) ?? null,

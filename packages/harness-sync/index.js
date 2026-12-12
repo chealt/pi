@@ -5,10 +5,13 @@ export {
   resolveSyncClient,
   resolveSyncConfig,
 } from "./src/config.js";
+export { IDENTITY_PATH, generateIdentity, loadOrCreateIdentity } from "./src/identity.js";
 export { deviceLogin } from "./src/login.js";
 export { createMemorySyncServer } from "./src/memory-server.js";
 export { detectOrigin, githubActionsToken } from "./src/origin.js";
 export {
+  ACCESS_KINDS,
+  ACCESS_PREFIX,
   PREKEY_PREFIX,
   PROTOCOL_VERSION,
   SYNC_PREFIX,

@@ -426,3 +426,71 @@ describe("read API", () => {
     await reader.cancel();
   });
 });
+
+describe("prekey bundles", () => {
+  const bundle = (oneTime = 2) => ({
+    deviceId: "laptop",
+    identityKey: "identity-pub",
+    signedPrekey: { keyId: 1, publicKey: "signed-pub", signature: "sig" },
+    oneTimePrekeys: Array.from({ length: oneTime }, (_, n) => ({
+      keyId: n + 1,
+      publicKey: `otk-${n + 1}`,
+    })),
+  });
+  const publish = (cloud, token, body) =>
+    cloud.fetch(
+      new Request(`${BASE}/v1/prekeys`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          ...(token === undefined ? {} : { authorization: `Bearer ${token}` }),
+        },
+        body: JSON.stringify(body),
+      })
+    );
+
+  test("publishes the caller's device bundle", async () => {
+    const cloud = createTestCloud();
+    const token = await loginToken(cloud, "alice");
+    const response = await publish(cloud, token, bundle());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ deviceId: "laptop", oneTimePrekeys: 2 });
+    expect((await publish(cloud, token, { deviceId: "laptop" })).status).toBe(400);
+  });
+
+  test("fetching consumes one one-time prekey until they run out", async () => {
+    const cloud = createTestCloud();
+    await publish(cloud, await loginToken(cloud, "alice"), bundle(2));
+    const bob = await loginToken(cloud, "bob");
+    const fetched = [];
+    for (let n = 0; n < 3; n++) {
+      const response = await get(cloud, "/v1/prekeys/alice", bob);
+      expect(response.status).toBe(200);
+      fetched.push(await response.json());
+    }
+    expect(fetched[0]).toEqual({
+      owner: "github:alice",
+      devices: [
+        {
+          deviceId: "laptop",
+          identityKey: "identity-pub",
+          signedPrekey: { keyId: 1, publicKey: "signed-pub", signature: "sig" },
+          oneTimePrekey: { keyId: "1", publicKey: "otk-1" },
+        },
+      ],
+    });
+    expect(fetched[1].devices[0].oneTimePrekey).toEqual({ keyId: "2", publicKey: "otk-2" });
+    expect(fetched[2].devices[0].oneTimePrekey).toBeNull();
+    expect(fetched[2].devices[0].signedPrekey.publicKey).toBe("signed-pub");
+    expect((await get(cloud, "/v1/prekeys/carol", bob)).status).toBe(404);
+  });
+
+  test("rejects unauthenticated requests", async () => {
+    const cloud = createTestCloud();
+    await publish(cloud, await loginToken(cloud, "alice"), bundle(1));
+    expect((await publish(cloud, undefined, bundle())).status).toBe(401);
+    expect((await get(cloud, "/v1/prekeys/alice")).status).toBe(401);
+    const response = await get(cloud, "/v1/prekeys/alice", await loginToken(cloud, "bob"));
+    expect((await response.json()).devices[0].oneTimePrekey).not.toBeNull();
+  });
+});

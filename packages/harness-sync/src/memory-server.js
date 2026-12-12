@@ -1,5 +1,7 @@
 import { SESSION_ID_PATTERN } from "@chealt/harness-store/interface";
 import {
+  ACCESS_KINDS,
+  ACCESS_PREFIX,
   KEY_ID_PATTERN,
   PREKEY_PREFIX,
   SYNC_PREFIX,
@@ -75,6 +77,51 @@ const createMemorySyncServer = ({ token, pageSize = 500 } = {}) => {
     });
   };
 
+  // snapshotId -> Map<"kind:id", { snapshotId, recipientId | groupId, ciphertext }>
+  const access = new Map();
+
+  const handleAccess = async (request, url) => {
+    const parts = url.pathname
+      .slice(ACCESS_PREFIX.length + 1)
+      .split("/")
+      .map(decodeURIComponent);
+    const [snapshotId, kind, targetId, ...rest] = parts;
+    if (!SESSION_ID_PATTERN.test(snapshotId ?? "") || rest.length > 0) {
+      return json(404, { error: "not found" });
+    }
+    const entries = access.get(snapshotId);
+    if (kind === undefined) {
+      if (request.method !== "GET") {
+        return json(405, { error: "method not allowed" });
+      }
+      return json(200, { entries: [...(entries?.values() ?? [])] });
+    }
+    const field = Object.hasOwn(ACCESS_KINDS, kind) ? ACCESS_KINDS[kind] : undefined;
+    if (field === undefined || !SESSION_ID_PATTERN.test(targetId ?? "")) {
+      return json(404, { error: "not found" });
+    }
+    const key = `${kind}:${targetId}`;
+    if (request.method === "PUT") {
+      const body = await request.json().catch(() => undefined);
+      if (typeof body?.ciphertext !== "string" || body.ciphertext.length === 0) {
+        return json(400, { error: "expected { ciphertext }" });
+      }
+      const stored = { snapshotId, [field]: targetId, ciphertext: body.ciphertext };
+      const map = entries ?? new Map();
+      map.set(key, stored);
+      access.set(snapshotId, map);
+      return json(200, stored);
+    }
+    if (request.method === "DELETE") {
+      const deleted = entries?.delete(key) ?? false;
+      if (entries?.size === 0) {
+        access.delete(snapshotId);
+      }
+      return json(200, { deleted });
+    }
+    return json(405, { error: "method not allowed" });
+  };
+
   const fetch = async (request) => {
     if (token !== undefined && request.headers.get("authorization") !== `Bearer ${token}`) {
       return json(401, { error: "unauthorized" });
@@ -82,6 +129,9 @@ const createMemorySyncServer = ({ token, pageSize = 500 } = {}) => {
     const url = new URL(request.url);
     if (url.pathname.startsWith(`${PREKEY_PREFIX}/`)) {
       return handlePrekeys(request, url);
+    }
+    if (url.pathname.startsWith(`${ACCESS_PREFIX}/`)) {
+      return handleAccess(request, url);
     }
     if (!url.pathname.startsWith(`${SYNC_PREFIX}/`)) {
       return json(404, { error: "not found" });
@@ -140,7 +190,7 @@ const createMemorySyncServer = ({ token, pageSize = 500 } = {}) => {
     return json(405, { error: "method not allowed" });
   };
 
-  return { fetch, sessions, prekeys };
+  return { fetch, sessions, prekeys, access };
 };
 
 export { createMemorySyncServer };

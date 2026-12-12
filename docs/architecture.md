@@ -53,6 +53,110 @@ Authentication:
 - Cloudflare: service binding.
 - UI users: GitHub OAuth (or Cloudflare Access).
 
+## End-to-end encryption and sharing (design)
+
+Status: design only (#42, parent #41). Nothing here is implemented yet.
+
+Goal: the snapshots that `harness-sync` pushes to `harness-cloud` are
+end-to-end encrypted with the Signal protocol
+(`@signalapp/libsignal-client`). The server stores and relays ciphertext,
+public keys and routing metadata only. It never sees plaintext entries or
+private keys, and it cannot decrypt anything it stores.
+
+### Identities
+
+- **Account.** An account is the principal that cloud auth already
+  establishes (`packages/harness-cloud/src/auth.js`): a GitHub user (OAuth
+  cookie or device-code login), or a GitHub Actions repository (OIDC claims
+  checked by `createOidcVerifier` and `repositoryAllowed`). The account id is
+  stable (GitHub user id, or `repo:<owner>/<repo>`); it becomes the Signal
+  _service id_.
+- **Device.** Each place that runs the harness (a Mac, a Cloudflare
+  deployment, a CI runner) is a Signal device with its own device id under
+  its account. On first login the device generates a Curve25519 identity key
+  pair and a registration id with libsignal, and keeps the private half
+  locally: in the agent directory on macOS, in Durable Object storage on
+  Cloudflare, and in a repository secret for GitHub Actions (CI runners are
+  short-lived, so one long-lived device per repository is restored from the
+  secret instead of minting a new identity each run).
+- **Binding auth to identity.** Cloud auth proves who uploads a key; it does
+  not vouch for the key's contents. A device registers with
+  `PUT /v1/keys/devices/:deviceId` under its bearer token; the server records
+  `(accountId, deviceId) → identity public key` and refuses to change an
+  identity key for an existing device without a re-registration that the
+  account's other devices are told about. Peers pin identity keys on first
+  use and show a safety number (libsignal fingerprint) for out-of-band
+  verification; a changed key blocks sharing until it is accepted.
+
+### Prekey bundles
+
+Each device publishes a signed prekey, a Kyber (PQXDH) last-resort prekey
+and a batch of one-time prekeys, all signed by its identity key:
+
+- `PUT  /v1/keys/devices/:deviceId/prekeys` uploads or tops up the batch.
+- `GET  /v1/keys/accounts/:accountId` returns one bundle per device of that
+  account and consumes one one-time prekey from each.
+
+The server only stores these public keys. Devices rotate the signed prekey
+periodically and refill one-time prekeys when the server reports a low
+count.
+
+### Encrypting snapshots
+
+Entries stay plaintext in the local store; encryption happens in
+`harness-sync` just before upload and decryption just after pull.
+
+- Each session has a random symmetric **session key** (AES-256-GCM). Every
+  entry is encrypted with it, with the session id and sequence as associated
+  data, so the server cannot reorder or move entries between sessions.
+- The sync protocol is unchanged in shape: the server still sees the
+  sequence number and entry `id`/`type` needed for replay and conflict
+  checks, plus an opaque `ciphertext` field. `metadata` that the UI needs
+  for listing (title, timestamps) is encrypted the same way; only the origin
+  and sequence stay in the clear.
+- The session key itself is never uploaded in the clear. It is distributed to
+  readers through Signal, as below, and wrapped for the owner's own devices
+  the same way.
+
+### 1:1 sharing
+
+To share a session with one account, the owner's device fetches the
+recipient's bundles, runs X3DH/PQXDH with libsignal to start a Signal
+session with each recipient device (and each of the owner's other devices),
+and sends the session key as a Signal message. Messages go through a mailbox
+on the server, `POST /v1/messages/:accountId/:deviceId`, which stores the
+ciphertext until the device fetches and deletes it. Later key rotations
+reuse the established Double Ratchet sessions.
+
+### Group sharing
+
+For a session shared with many readers (a team, or every device of an
+account), the owner uses Signal **sender keys**: it creates a
+`SenderKeyDistributionMessage` for the group, delivers it to every member
+device over their 1:1 Signal sessions, and then encrypts session-key
+updates once with the sender key instead of once per device. The group
+membership list is kept by the clients; the server stores only the group id
+and the set of mailboxes to fan out to.
+
+Removing a member rotates the session key and the sender key and
+redistributes both to the remaining members. Entries written after the
+rotation are unreadable to the removed member; entries they already pulled
+cannot be revoked.
+
+### What the server stores
+
+| Stored                                  | Form                                |
+| --------------------------------------- | ----------------------------------- |
+| Accounts and devices                    | ids, from cloud auth                |
+| Identity keys, signed and one-time keys | public keys only                    |
+| Session entries and metadata            | ciphertext, sequence, id, type      |
+| Mailbox messages (key distribution)     | Signal ciphertext, deleted on fetch |
+| Group fan-out lists                     | group id → device mailboxes         |
+
+Private keys, session keys and plaintext entries never leave devices. The
+browser UI becomes a device too: it registers its own identity, and renders
+only what it can decrypt locally.
+
 ## Order of work
 
 1. #16 Split the harness into runtime-agnostic packages.

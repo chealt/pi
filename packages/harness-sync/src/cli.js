@@ -7,6 +7,7 @@ import { JsonlSessionStore, SqliteSessionStore } from "@chealt/harness-store";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { createSyncClient } from "./client.js";
 import { SYNC_CREDENTIALS_PATH, readSyncCredentials, resolveSyncConfig } from "./config.js";
+import { loadOrCreateDeviceKeys } from "./device-keys.js";
 import { deviceLogin } from "./login.js";
 import { detectOrigin } from "./origin.js";
 
@@ -72,6 +73,7 @@ if (command === "login") {
     mkdirSync(dirname(credentialsPath), { recursive: true });
     writeFileSync(credentialsPath, `${JSON.stringify({ url, token }, null, 2)}\n`, { mode: 0o600 });
     chmodSync(credentialsPath, 0o600);
+    loadOrCreateDeviceKeys(agentDir);
     console.warn(`Signed in; the token is in ${credentialsPath}`);
     process.exit(0);
   } catch (error) {

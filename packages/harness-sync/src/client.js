@@ -1,5 +1,5 @@
 import { assertSessionId } from "@chealt/harness-store/interface";
-import { SYNC_PREFIX, sameEntry, sessionMetadata } from "./protocol.js";
+import { ACCESS_PREFIX, SYNC_PREFIX, sameEntry, sessionMetadata } from "./protocol.js";
 
 const DEFAULT_BATCH_SIZE = 200;
 
@@ -190,7 +190,68 @@ const createSyncClient = ({
     return { sequence: remote.length, pulled: remote.length - local.length };
   };
 
-  return { status, push, pushStore, pull };
+  const accessPath = (snapshotId) => `${ACCESS_PREFIX}/${encodeURIComponent(snapshotId)}`;
+
+  /** The `recipients/<id>` or `groups/<id>` path of an access-list target. */
+  const targetPath = (snapshotId, { recipientId, groupId }) => {
+    assertSessionId(snapshotId);
+    if ((recipientId === undefined) === (groupId === undefined)) {
+      throw new TypeError("An access entry needs exactly one of recipientId or groupId");
+    }
+    const kind = recipientId === undefined ? "groups" : "recipients";
+    const id = recipientId ?? groupId;
+    assertSessionId(id);
+    return `${accessPath(snapshotId)}/${kind}/${encodeURIComponent(id)}`;
+  };
+
+  /**
+   * Store an access-list entry: `ciphertext` is the snapshot key already
+   * wrapped for `recipientId` or `groupId`. Only the ciphertext is sent.
+   */
+  const putAccessEntry = async ({ snapshotId, recipientId, groupId, ciphertext }) => {
+    if (typeof ciphertext !== "string" || ciphertext.length === 0) {
+      throw new TypeError("putAccessEntry needs a non-empty ciphertext string");
+    }
+    const { response, body } = await request(targetPath(snapshotId, { recipientId, groupId }), {
+      method: "PUT",
+      body: { ciphertext },
+    });
+    if (!response.ok) {
+      throw fail(snapshotId, response, body);
+    }
+    return body;
+  };
+
+  /** The access-list entries of a snapshot. */
+  const listAccessEntries = async (snapshotId) => {
+    assertSessionId(snapshotId);
+    const { response, body } = await request(accessPath(snapshotId));
+    if (!response.ok) {
+      throw fail(snapshotId, response, body);
+    }
+    return body.entries ?? [];
+  };
+
+  /** Remove an access-list entry. Resolves to whether one was removed. */
+  const deleteAccessEntry = async ({ snapshotId, recipientId, groupId }) => {
+    const { response, body } = await request(targetPath(snapshotId, { recipientId, groupId }), {
+      method: "DELETE",
+    });
+    if (!response.ok) {
+      throw fail(snapshotId, response, body);
+    }
+    return body.deleted === true;
+  };
+
+  return {
+    status,
+    push,
+    pushStore,
+    pull,
+    putAccessEntry,
+    listAccessEntries,
+    deleteAccessEntry,
+  };
 };
 
 export { SyncError, createSyncClient };
