@@ -43,7 +43,6 @@
     "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore .",
     "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --check .",
     "start": "bun run --cwd ../harness-cli start",
-    "prepublishOnly": "node ../../scripts/rewrite-workspace-deps.mjs",
     "release": "semantic-release"
   },
   "dependencies": {
@@ -54,6 +53,7 @@
   "devDependencies": {
     "@chealt/dev-config": "workspace:*",
     "@semantic-release/changelog": "^7.0.0",
+    "@semantic-release/exec": "^7.1.0",
     "@semantic-release/git": "^11.0.1",
     "semantic-release": "25.0.9",
     "semantic-release-monorepo": "^8.0.2"

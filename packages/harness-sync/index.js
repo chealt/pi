@@ -8,7 +8,7 @@ export {
 export { IDENTITY_PATH, generateIdentity, loadOrCreateIdentity } from "./src/identity.js";
 export { deviceLogin } from "./src/login.js";
 export { createMemorySyncServer } from "./src/memory-server.js";
-export { detectOrigin, githubActionsToken } from "./src/origin.js";
+export { detectOrigin, githubActionsToken, githubOidcToken } from "./src/origin.js";
 export {
   ACCESS_KINDS,
   ACCESS_PREFIX,

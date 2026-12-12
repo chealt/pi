@@ -20,6 +20,8 @@
     "ALLOWED_REPOSITORIES": "chealt/*",
     // GitHub logins that may sign in; empty allows anyone.
     "ALLOWED_USERS": "",
+    // "owner/repo[@repository_owner_id]=owner" pairs; when set, unmapped repositories are rejected.
+    "REPOSITORY_OWNERS": "",
     // "org:login" pairs: the login reads sessions synced from the org's repositories.
     "ORG_MEMBERS": "",
     "OIDC_AUDIENCE": "chealt-harness-sync",

@@ -1,0 +1,144 @@
+name: Harness core
+
+# Everything packages/harness-core needs from CI: its lint, formatting, unit
+# tests and npm releases. It runs for every push and pull request so the
+# required checks always report. When nothing it depends on changed, the
+# checks skip their steps and pass in seconds.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# A newer commit on a pull request makes older runs pointless, so cancel them.
+# Main runs finish so release runs cannot overlap.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: Detect harness-core changes
+    runs-on: ubuntu-latest
+    outputs:
+      harness_core: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.harness_core == 'true' }}
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name != 'workflow_dispatch'
+
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        if: github.event_name != 'workflow_dispatch'
+        id: filter
+        with:
+          # The package and the workspace packages it depends on, directly or
+          # transitively, and the shared configuration.
+          filters: |
+            harness_core:
+              - "packages/harness-core/**"
+              - "packages/harness-store/**"
+              - "packages/dev-config/**"
+              - "packages/biome-plugin-css-units/**"
+              - "package.json"
+              - "bun.lock"
+              - ".gitignore"
+              - "LICENSE"
+              - ".github/workflows/harness-core.yml"
+
+  check:
+    needs: changes
+    if: ${{ !cancelled() }}
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Lint harness-core
+            script: lint
+          - name: Check formatting harness-core
+            script: format:check
+          - name: Test harness-core
+            script: test
+    steps:
+      # A skipped check counts as passed, so fail if change detection failed.
+      - name: Check change detection
+        if: needs.changes.result != 'success'
+        run: |
+          echo "::error::Change detection failed."
+          exit 1
+
+      - name: Nothing to check
+        if: needs.changes.outputs.harness_core != 'true'
+        run: echo "No harness-core changes; skipping." >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@v7
+        if: needs.changes.outputs.harness_core == 'true'
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: needs.changes.outputs.harness_core == 'true'
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        if: needs.changes.outputs.harness_core == 'true'
+        run: bun install --frozen-lockfile
+
+      - name: ${{ matrix.name }}
+        if: needs.changes.outputs.harness_core == 'true'
+        working-directory: packages/harness-core
+        run: bun run ${{ matrix.script }}
+
+  release:
+    name: Release @chealt/harness-core
+    needs: check
+    # Held back until #73: @chealt/harness-core depends on
+    # @chealt/harness-store through `workspace:*`, which `npm publish` does
+    # not rewrite. Release @chealt/harness-store first.
+    if: false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      id-token: write
+    steps:
+      # The release commits the changelog and version to main, which the main
+      # ruleset only lets its bypass actors do. GITHUB_TOKEN cannot be one, so
+      # git pushes over SSH with a deploy key that is on the bypass list. The
+      # private key lives in the npm environment.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      # The Node version in package.json ships npm 11.5.1+, which exchanges the
+      # OIDC token for a short-lived npm credential. Do not configure an npm
+      # registry token.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --filter @chealt/harness-core
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Release
+        working-directory: packages/harness-core
+        env:
+          # GitHub releases and comments use the API with GITHUB_TOKEN.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # semantic-release pushes to this URL, not to the checkout's remote.
+        # An SSH URL makes it push with the deploy key; the HTTPS URL in
+        # package.json would push with GITHUB_TOKEN, which the ruleset blocks.
+        run: bun run release --repository-url git@github.com:chealt/pi.git

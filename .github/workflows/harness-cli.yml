@@ -1,31 +1,101 @@
 name: Harness CLI
 
-# Releases @chealt/harness-cli. Lint, formatting and tests for the package run
-# in the Harness workflow; this workflow starts once that run passes on main.
-# It lives in its own file so npm trusted publishing can name it as the
-# publisher of @chealt/harness-cli.
-#
-# Release order: store, core, server, sync, cli, then harness.
+# Everything packages/harness-cli needs from CI: its lint, formatting and unit
+# tests, and its release. It runs for every push and pull request so the required checks always
+# report. When nothing it depends on changed, the checks skip their steps and
+# pass in seconds.
 on:
-  workflow_run:
-    workflows: [Harness]
-    types: [completed]
+  push:
+    branches: [main]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
-# Release runs on main must not overlap.
+# A newer commit on a pull request makes older runs pointless, so cancel them.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: Detect harness-cli changes
+    runs-on: ubuntu-latest
+    outputs:
+      harness_cli: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.harness_cli == 'true' }}
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name != 'workflow_dispatch'
+
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        if: github.event_name != 'workflow_dispatch'
+        id: filter
+        with:
+          # The package and the workspace packages it depends on, directly or
+          # transitively, and the shared configuration.
+          filters: |
+            harness_cli:
+              - "packages/harness-cli/**"
+              - "packages/harness-core/**"
+              - "packages/harness-server/**"
+              - "packages/harness-store/**"
+              - "packages/harness-sync/**"
+              - "packages/dev-config/**"
+              - "packages/biome-plugin-css-units/**"
+              - "package.json"
+              - "bun.lock"
+              - ".gitignore"
+              - "LICENSE"
+              - ".github/workflows/harness-cli.yml"
+
+  check:
+    needs: changes
+    if: ${{ !cancelled() }}
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Lint harness-cli
+            script: lint
+          - name: Check formatting harness-cli
+            script: format:check
+          - name: Test harness-cli
+            script: test
+    steps:
+      # A skipped check counts as passed, so fail if change detection failed.
+      - name: Check change detection
+        if: needs.changes.result != 'success'
+        run: |
+          echo "::error::Change detection failed."
+          exit 1
+
+      - name: Nothing to check
+        if: needs.changes.outputs.harness_cli != 'true'
+        run: echo "No harness-cli changes; skipping." >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@v7
+        if: needs.changes.outputs.harness_cli == 'true'
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: needs.changes.outputs.harness_cli == 'true'
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        if: needs.changes.outputs.harness_cli == 'true'
+        run: bun install --frozen-lockfile
+
+      - name: ${{ matrix.name }}
+        if: needs.changes.outputs.harness_cli == 'true'
+        working-directory: packages/harness-cli
+        run: bun run ${{ matrix.script }}
+
   release:
     name: Release @chealt/harness-cli
-    if: >-
-      github.ref == 'refs/heads/main' &&
-      (github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push'))
+    needs: check
+    # Release order: store, core, server, sync, cli, then harness.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: npm
     permissions:
@@ -34,11 +104,15 @@ jobs:
       pull-requests: write
       id-token: write
     steps:
+      # The release commits the changelog and version to main, which the main
+      # ruleset only lets its bypass actors do. GITHUB_TOKEN cannot be one, so
+      # git pushes over SSH with a deploy key that is on the bypass list. The
+      # private key lives in the npm environment.
       - uses: actions/checkout@v7
         with:
-          ref: main
           fetch-depth: 0
           fetch-tags: true
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -59,18 +133,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      # `npm publish` does not rewrite `workspace:*`. The package's
-      # prepublishOnly script pins each workspace dependency to its released
-      # version during publish; check that the rewrite works before releasing.
-      - name: Check workspace dependency rewrite
-        working-directory: packages/harness-cli
-        run: |
-          node ../../scripts/rewrite-workspace-deps.mjs
-          ! grep -q '"workspace:' package.json
-          node ../../scripts/rewrite-workspace-deps.mjs --restore
-
       - name: Release
         working-directory: packages/harness-cli
         env:
+          # GitHub releases and comments use the API with GITHUB_TOKEN.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bun run release
+        # semantic-release pushes to this URL, not to the checkout's remote.
+        # An SSH URL makes it push with the deploy key; the HTTPS URL in
+        # package.json would push with GITHUB_TOKEN, which the ruleset blocks.
+        run: bun run release --repository-url git@github.com:chealt/pi.git

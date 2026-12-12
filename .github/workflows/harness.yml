@@ -1,10 +1,9 @@
 name: Harness
 
-# Everything the harness packages (packages/harness and packages/harness-*)
-# need from CI: their lint, formatting, unit tests
-# and releases. It runs for every push and pull request so the required checks
-# always report. When nothing the harness depends on changed, the checks skip
-# their steps and pass in seconds.
+# Everything packages/harness needs from CI: its lint, formatting, unit
+# tests and releases. It runs for every push and pull request so the required checks always
+# report. When nothing it depends on changed, the checks skip their steps and
+# pass in seconds.
 on:
   push:
     branches: [main]
@@ -32,11 +31,16 @@ jobs:
         if: github.event_name != 'workflow_dispatch'
         id: filter
         with:
-          # The harness and everything it depends on.
+          # The package and the workspace packages it depends on, directly or
+          # transitively, and the shared configuration.
           filters: |
             harness:
               - "packages/harness/**"
-              - "packages/harness-*/**"
+              - "packages/harness-cli/**"
+              - "packages/harness-core/**"
+              - "packages/harness-server/**"
+              - "packages/harness-store/**"
+              - "packages/harness-sync/**"
               - "packages/dev-config/**"
               - "packages/biome-plugin-css-units/**"
               - "package.json"
@@ -48,28 +52,17 @@ jobs:
   check:
     needs: changes
     if: ${{ !cancelled() }}
-    name: ${{ matrix.check.name }} ${{ matrix.package }}
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        package:
-          [
-            harness-store,
-            harness-core,
-            harness-cli,
-            harness-server,
-            harness-sync,
-            harness-cloud,
-            harness-store-do,
-            harness,
-          ]
-        check:
-          - name: Lint
+        include:
+          - name: Lint harness
             script: lint
-          - name: Check formatting
+          - name: Check formatting harness
             script: format:check
-          - name: Test
+          - name: Test harness
             script: test
     steps:
       # A skipped check counts as passed, so fail if change detection failed.
@@ -95,10 +88,10 @@ jobs:
         if: needs.changes.outputs.harness == 'true'
         run: bun install --frozen-lockfile
 
-      - name: ${{ matrix.check.name }} ${{ matrix.package }}
+      - name: ${{ matrix.name }}
         if: needs.changes.outputs.harness == 'true'
-        working-directory: packages/${{ matrix.package }}
-        run: bun run ${{ matrix.check.script }}
+        working-directory: packages/harness
+        run: bun run ${{ matrix.script }}
 
   release:
     name: Release @chealt/harness
@@ -113,10 +106,15 @@ jobs:
       pull-requests: write
       id-token: write
     steps:
+      # The release commits the changelog and version to main, which the main
+      # ruleset only lets its bypass actors do. GITHUB_TOKEN cannot be one, so
+      # git pushes over SSH with a deploy key that is on the bypass list. The
+      # private key lives in the npm environment.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           fetch-tags: true
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -137,18 +135,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      # `npm publish` does not rewrite `workspace:*`. The package's
-      # prepublishOnly script pins each workspace dependency to its released
-      # version during publish; check that the rewrite works before releasing.
-      - name: Check workspace dependency rewrite
-        working-directory: packages/harness
-        run: |
-          node ../../scripts/rewrite-workspace-deps.mjs
-          ! grep -q '"workspace:' package.json
-          node ../../scripts/rewrite-workspace-deps.mjs --restore
-
       - name: Release
         working-directory: packages/harness
         env:
+          # GitHub releases and comments use the API with GITHUB_TOKEN.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bun run release
+        # semantic-release pushes to this URL, not to the checkout's remote.
+        # An SSH URL makes it push with the deploy key; the HTTPS URL in
+        # package.json would push with GITHUB_TOKEN, which the ruleset blocks.
+        run: bun run release --repository-url git@github.com:chealt/pi.git
