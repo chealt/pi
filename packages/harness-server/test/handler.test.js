@@ -139,6 +139,17 @@ describe("createHarnessHandler", () => {
     expect(list.body.map((item) => item.id)).toEqual([id]);
   });
 
+  test("creates a session with the id the caller picks", async () => {
+    const { handler, store } = await setup();
+    const created = await request(handler, "POST", "/sessions", { id: "chosen-1" });
+    expect(created.status).toBe(201);
+    expect(created.body.id).toBe("chosen-1");
+    expect(store.read("chosen-1")[0]).toMatchObject({ type: "session", id: "chosen-1" });
+    expect((await request(handler, "POST", "/sessions", { id: "chosen-1" })).status).toBe(409);
+    expect((await request(handler, "POST", "/sessions", { id: "../x" })).status).toBe(400);
+    expect((await request(handler, "POST", "/sessions", { id: 7 })).status).toBe(400);
+  });
+
   test("changes the config between turns and rejects bad config", async () => {
     const { handler, provider } = await setup();
     const { body } = await request(handler, "POST", "/sessions", {});

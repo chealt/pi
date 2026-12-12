@@ -53,18 +53,18 @@ store.
 
 All bodies are JSON.
 
-| Route                        | Does                                                                    |
-| ---------------------------- | ----------------------------------------------------------------------- |
-| `GET /sessions`              | Lists the sessions in the store                                         |
-| `POST /sessions`             | Creates a session from `{ cwd, model, thinking, tools }` (all optional) |
-| `GET /sessions/:id`          | `{ id, cwd, config, running, needsResume, entries }`                    |
-| `PATCH /sessions/:id/config` | Changes `{ model, thinking, tools }` between turns; returns the config  |
-| `POST /sessions/:id/prompt`  | Starts a run with `{ text }`; returns `202`                             |
-| `POST /sessions/:id/resume`  | Resumes an interrupted run; returns `202`                               |
-| `POST /sessions/:id/abort`   | Aborts the current run                                                  |
-| `GET /sessions/:id/events`   | Server-sent events for the session                                      |
-| `GET /models`                | Chat models, with `available` when they have credentials                |
-| `GET /tools`                 | Tools, with `default` for the ones active without a tools config        |
+| Route                        | Does                                                                        |
+| ---------------------------- | --------------------------------------------------------------------------- |
+| `GET /sessions`              | Lists the sessions in the store                                             |
+| `POST /sessions`             | Creates a session from `{ id, cwd, model, thinking, tools }` (all optional) |
+| `GET /sessions/:id`          | `{ id, cwd, config, running, needsResume, entries }`                        |
+| `PATCH /sessions/:id/config` | Changes `{ model, thinking, tools }` between turns; returns the config      |
+| `POST /sessions/:id/prompt`  | Starts a run with `{ text }`; returns `202`                                 |
+| `POST /sessions/:id/resume`  | Resumes an interrupted run; returns `202`                                   |
+| `POST /sessions/:id/abort`   | Aborts the current run                                                      |
+| `GET /sessions/:id/events`   | Server-sent events for the session                                          |
+| `GET /models`                | Chat models, with `available` when they have credentials                    |
+| `GET /tools`                 | Tools, with `default` for the ones active without a tools config            |
 
 A run that is already going answers `409`; invalid config answers `400`.
 A session the server has not opened yet is opened from the store on first

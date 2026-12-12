@@ -1,0 +1,29 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "chealt-harness",
+  "main": "src/main.js",
+  "compatibility_date": "2026-05-01",
+  // pi needs Node's APIs; `nodejs_compat` also exposes vars and secrets as
+  // `process.env`, where pi looks for API keys.
+  "compatibility_flags": ["nodejs_compat"],
+  // pi reads `import.meta.url` when it loads; bundled Workers have none.
+  "define": { "import.meta.url": "\"file:///bundle/worker.js\"" },
+  "durable_objects": {
+    "bindings": [{ "name": "HARNESS", "class_name": "Harness" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Harness"] }],
+  "services": [
+    // Sessions sync to harness-cloud through this binding when
+    // HARNESS_SYNC_TOKEN is set.
+    { "binding": "HARNESS_CLOUD", "service": "chealt-harness-cloud" },
+  ],
+  "vars": {
+    // provider/model, e.g. "anthropic/claude-sonnet-4-5".
+    "HARNESS_MODEL": "",
+    // Tools sessions may use, comma-separated. Empty: none.
+    "HARNESS_TOOLS": "",
+  },
+  // Secrets (wrangler secret put, or .dev.vars locally):
+  // HARNESS_TOKEN (the API's bearer token), HARNESS_SYNC_TOKEN (a
+  // harness-cloud API token), and the model provider's API key.
+}

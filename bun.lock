@@ -121,6 +121,23 @@
         "semantic-release-monorepo": "^8.0.2",
       },
     },
+    "packages/harness-store-do": {
+      "name": "@chealt/harness-store-do",
+      "version": "0.1.0",
+      "dependencies": {
+        "@chealt/harness-core": "workspace:*",
+        "@chealt/harness-server": "workspace:*",
+        "@chealt/harness-store": "workspace:*",
+        "@chealt/harness-sync": "workspace:*",
+      },
+      "devDependencies": {
+        "@chealt/dev-config": "workspace:*",
+        "@earendil-works/pi-ai": "1.8.0",
+        "@earendil-works/pi-coding-agent": "1.8.0",
+        "miniflare": "5.20261208.1",
+        "wrangler": "^4.173.1",
+      },
+    },
     "packages/harness-sync": {
       "name": "@chealt/harness-sync",
       "version": "0.1.0",
@@ -253,6 +270,8 @@
     "@chealt/harness-server": ["@chealt/harness-server@workspace:packages/harness-server"],
 
     "@chealt/harness-store": ["@chealt/harness-store@workspace:packages/harness-store"],
+
+    "@chealt/harness-store-do": ["@chealt/harness-store-do@workspace:packages/harness-store-do"],
 
     "@chealt/harness-sync": ["@chealt/harness-sync@workspace:packages/harness-sync"],
 

@@ -1,0 +1,38 @@
+{
+  "name": "@chealt/harness-store-do",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Run the pi durable harness on Cloudflare: a SessionStore on Durable Object SQLite and a Durable Object per session",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chealt/pi.git",
+    "directory": "packages/harness-store-do"
+  },
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./store": "./src/store.js",
+    "./worker": "./src/main.js"
+  },
+  "scripts": {
+    "test": "bun test",
+    "lint": "oxlint -c ../dev-config/oxlint.json .",
+    "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore .",
+    "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --check ."
+  },
+  "dependencies": {
+    "@chealt/harness-core": "workspace:*",
+    "@chealt/harness-server": "workspace:*",
+    "@chealt/harness-store": "workspace:*",
+    "@chealt/harness-sync": "workspace:*"
+  },
+  "devDependencies": {
+    "@chealt/dev-config": "workspace:*",
+    "@earendil-works/pi-ai": "1.8.0",
+    "@earendil-works/pi-coding-agent": "1.8.0",
+    "miniflare": "5.20261208.1",
+    "wrangler": "^4.173.1"
+  }
+}
