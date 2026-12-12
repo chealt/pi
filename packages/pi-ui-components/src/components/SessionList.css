@@ -1,25 +1,25 @@
 .session-list {
   .list {
     display: grid;
-    gap: var(--pi-spacing-sm);
+    gap: var(--spacing-sm);
   }
 
   .item {
     display: flex;
     justify-content: space-between;
-    gap: var(--pi-spacing-sm);
+    gap: var(--spacing-sm);
     inline-size: 100%;
-    padding: var(--pi-spacing-sm);
-    border: var(--pi-border);
-    border-radius: var(--pi-radius);
-    background: var(--pi-color-background);
+    padding: var(--spacing-sm);
+    border: var(--border);
+    border-radius: var(--radius);
+    background: var(--color-background);
     color: inherit;
     font: inherit;
     text-align: start;
     cursor: pointer;
 
     &[aria-current="true"] {
-      border-color: var(--pi-color-accent);
+      border-color: var(--color-accent);
     }
   }
 }

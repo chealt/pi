@@ -1,27 +1,27 @@
 .transcript {
   .messages {
     display: grid;
-    gap: var(--pi-spacing-sm);
+    gap: var(--spacing-sm);
   }
 
   .message {
     display: grid;
-    gap: var(--pi-spacing-sm);
-    padding: var(--pi-spacing-sm);
-    border-radius: var(--pi-radius);
+    gap: var(--spacing-sm);
+    padding: var(--spacing-sm);
+    border-radius: var(--radius);
 
     &.user {
-      background: var(--pi-color-surface);
+      background: var(--color-surface);
     }
   }
 
   .role {
-    font-weight: var(--pi-font-weight-bold);
+    font-weight: var(--font-weight-bold);
   }
 
   .blocks {
     display: grid;
-    gap: var(--pi-spacing-sm);
+    gap: var(--spacing-sm);
   }
 
   .text {
@@ -31,11 +31,11 @@
 
   .message[aria-busy="true"] .text:last-child::after {
     content: "▍";
-    animation: pi-blink var(--pi-duration-blink) steps(2) infinite;
+    animation: pi-blink var(--duration-blink) steps(2) infinite;
   }
 
   .thinking {
-    color: var(--pi-color-text-muted);
+    color: var(--color-text-muted);
     font-style: italic;
   }
 }

@@ -32,20 +32,21 @@ definitions.
 
 ## Themes
 
-The UI supports a light and a dark theme. An app can set `data-theme="light"`
-or `data-theme="dark"` on `<html>`; no attribute means "follow the system".
+The UI supports a light and a dark theme. Setting `data-theme="light"` or
+`data-theme="dark"` on `<html>` picks one; no attribute means "follow the
+system".
 
 - Define every color token once in `global.css` with both values, using
   `light-dark(light, dark)`. `color-scheme` on `:root` picks the value, so
   components never need theme-specific selectors.
-- Use semantic tokens in components (`--pi-color-surface`,
-  `--pi-color-text`, `--pi-color-error`) so both themes work without extra
+- Use semantic tokens in components (`--color-surface`,
+  `--color-text`, `--color-error`) so both themes work without extra
   CSS.
 - Write colors as `oklch()` (or another function), not hex.
 
 ```css
 :root {
-  --pi-color-surface: light-dark(oklch(100% 0 0), oklch(21% 0.04 265));
+  --color-surface: light-dark(oklch(100% 0 0), oklch(21% 0.04 265));
 }
 ```
 
@@ -53,15 +54,13 @@ or `data-theme="dark"` on `<html>`; no attribute means "follow the system".
 
 - Take colors, spacing, font sizes and weights, radii, borders, durations
   and z-indexes from the variables in `global.css`
-  (`var(--pi-spacing-md)`, not `1rem`). Add a variable when a value is used
+  (`var(--spacing-md)`, not `1rem`). Add a variable when a value is used
   twice or carries meaning; don't add one per component.
-- Prefix every variable with `--pi-`, so the components don't clash with
-  the variables of the app that uses them.
-- Keep z-indexes to a scale in `global.css` (`--pi-z-dropdown`,
-  `--pi-z-modal`, …), so layers don't escalate to `z-index: 9999`.
+- Keep z-indexes to a scale in `global.css` (`--z-dropdown`,
+  `--z-modal`, …), so layers don't escalate to `z-index: 9999`.
 - Use relative units: `rem` for sizes and type, so the user's font size is
   respected. `px` is only for hairlines such as borders, and only in a
-  variable (`--pi-border-width: 1px`).
+  variable (`--border-width: 1px`).
 
 ```css
 /* ❌ Bad */
@@ -72,8 +71,8 @@ or `data-theme="dark"` on `<html>`; no attribute means "follow the system".
 
 /* ✅ Good */
 .card {
-  padding: var(--pi-spacing-sm);
-  color: var(--pi-color-text-muted);
+  padding: var(--spacing-sm);
+  color: var(--color-text-muted);
 }
 ```
 
@@ -110,12 +109,12 @@ instead:
 ```css
 .session-list {
   .title {
-    font-weight: var(--pi-font-weight-bold);
+    font-weight: var(--font-weight-bold);
   }
 
   .item {
     &.active {
-      border-color: var(--pi-color-accent);
+      border-color: var(--color-accent);
     }
   }
 }

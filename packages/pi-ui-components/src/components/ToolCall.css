@@ -1,28 +1,28 @@
 .tool-call {
-  padding: var(--pi-spacing-sm);
-  border: var(--pi-border);
-  border-radius: var(--pi-radius);
+  padding: var(--spacing-sm);
+  border: var(--border);
+  border-radius: var(--radius);
 
   &[data-status="error"] {
-    border-color: var(--pi-color-error);
+    border-color: var(--color-error);
   }
 
   .name {
-    font-family: var(--pi-font-family-mono);
+    font-family: var(--font-family-mono);
   }
 
   .code {
-    margin-block: var(--pi-spacing-sm) 0;
-    padding: var(--pi-spacing-sm);
-    border-radius: var(--pi-radius);
-    background: var(--pi-color-surface);
-    font-family: var(--pi-font-family-mono);
-    font-size: var(--pi-font-size-sm);
+    margin-block: var(--spacing-sm) 0;
+    padding: var(--spacing-sm);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-sm);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 
     &.error {
-      color: var(--pi-color-error);
+      color: var(--color-error);
     }
   }
 }

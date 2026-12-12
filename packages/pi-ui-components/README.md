@@ -56,13 +56,11 @@ Elements never fetch; wire them to the client below.
 ## Styles
 
 Each component imports its own co-located CSS and the shared
-`global.css`, so a page gets exactly the styles it uses. Theme them by
-overriding the `--pi-` variables in
-[`global.css`](src/components/global.css) (`--pi-color-text`,
-`--pi-color-accent`, `--pi-color-error`, `--pi-spacing-sm`, `--pi-radius`,
-…). Colors use `light-dark()`, so they follow the system theme; set
-`data-theme="light"` or `data-theme="dark"` on `<html>` to force one. The
-CSS follows the [CSS guidelines](../../docs/CSS_GUIDELINES.md).
+[`global.css`](src/components/global.css), which holds the design tokens
+(`--color-text`, `--color-accent`, `--spacing-sm`, `--radius`, …). Colors
+use `light-dark()`, so they follow the system theme; `data-theme="light"`
+or `data-theme="dark"` on `<html>` forces one. The CSS follows the
+[CSS guidelines](../../docs/CSS_GUIDELINES.md).
 
 ## Client
 

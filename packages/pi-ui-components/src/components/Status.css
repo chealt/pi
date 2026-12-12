@@ -1,18 +1,18 @@
 .status-label {
-  font-size: var(--pi-font-size-sm);
-  color: var(--pi-color-text-muted);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
 
   &[data-status="running"],
   &[data-status="pending"] {
-    color: var(--pi-color-running);
+    color: var(--color-running);
   }
 
   &[data-status="done"] {
-    color: var(--pi-color-success);
+    color: var(--color-success);
   }
 
   &[data-status="interrupted"],
   &[data-status="error"] {
-    color: var(--pi-color-error);
+    color: var(--color-error);
   }
 }

@@ -2,7 +2,7 @@
   .form,
   .label {
     display: grid;
-    gap: var(--pi-spacing-sm);
+    gap: var(--spacing-sm);
   }
 
   .textarea {
@@ -15,6 +15,6 @@
   .actions {
     display: flex;
     justify-content: flex-end;
-    gap: var(--pi-spacing-sm);
+    gap: var(--spacing-sm);
   }
 }
