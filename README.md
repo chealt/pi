@@ -88,6 +88,18 @@ release. There is no release pull request.
    - Repository: `pi`
    - Workflow filename: `harness.yml`
    - Environment: `npm`
+   - Allowed actions: enable **npm publish**. Staged publishing alone is not
+     enough because semantic-release runs `npm publish`.
+
+   The same configuration can be created from the CLI:
+
+   ```sh
+   npm trust github @chealt/harness \
+     --file harness.yml \
+     --repo chealt/pi \
+     --env npm \
+     --allow-publish
+   ```
 
 3. In the GitHub repository, create an environment named `npm` (Settings →
    Environments). Add protection rules if desired; the release job uses this
