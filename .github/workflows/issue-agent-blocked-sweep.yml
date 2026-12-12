@@ -3,13 +3,14 @@ name: Issue agent blocked sweep
 # `agent:blocked` means "the issue agent stopped and a human should look".
 # The label goes stale when the issue moves on without the agent: it is
 # closed, labelled `artisan`, or delivered by an `agent/issue-<number>` pull
-# request that is open or merged. This sweep removes the stale labels.
+# request that is open or merged. This sweep removes the stale labels after
+# every push to main, when merged work is most likely to have unblocked one.
 #
 # It uses GITHUB_TOKEN on purpose: a label removed with GITHUB_TOKEN does not
 # trigger `issues.unlabeled`, so the sweep never starts an issue agent retry.
 on:
-  schedule:
-    - cron: "17 * * * *"
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
