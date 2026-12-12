@@ -1,6 +1,10 @@
-/* One column on small screens; the session list beside the page on wider ones. */
+/*
+ * The app's page styles: the shell (one column on small screens, the
+ * session list beside the page on wider ones) and the few classes the
+ * pages share (.notice, .config). Reusable component styles belong in
+ * pi-ui-components.
+ */
 .app {
-  box-sizing: border-box;
   display: grid;
   gap: var(--spacing-sm);
   min-block-size: 100dvh;
