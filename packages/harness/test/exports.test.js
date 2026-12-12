@@ -9,20 +9,29 @@ import * as store from "@chealt/harness/store";
 describe("@chealt/harness", () => {
   test("keeps its public exports", () => {
     expect(Object.keys(harness).sort()).toEqual([
+      "AGENT_CONFIG_PATH",
       "DEFAULT_DATABASE_PATH",
       "DEFAULT_STORE_DIRECTORY",
       "DurableSessionManager",
+      "HARNESS_CONFIG_ENTRY",
       "INTERRUPTED_TOOL_RESULT",
       "JsonlSessionStore",
       "MemorySessionStore",
       "PREFIX",
+      "PROJECT_CONFIG_PATH",
       "SqliteSessionStore",
+      "THINKING_LEVELS",
       "assertSessionId",
       "createHarnessLogger",
+      "filterToolNames",
       "interruptedToolCalls",
+      "loadHarnessConfig",
+      "mergeHarnessConfig",
       "needsResume",
       "openDurableHarness",
+      "persistedToolsConfig",
       "repairInterruptedToolCalls",
+      "validateHarnessConfig",
     ]);
   });
 

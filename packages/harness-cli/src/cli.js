@@ -17,6 +17,10 @@ Options:
   --approve           Trust the project's extensions and settings
   --model <id>        Model id, or provider/model
   --thinking <level>  off, minimal, low, medium, high, xhigh or max
+  --tools <a,b>       Only activate these tools
+  --no-tools <a,b>    Do not activate these tools
+  --config <path>     Harness config file (default: .pi/harness.json,
+                      then <agent dir>/harness.json)
   --agent-dir <dir>   Agent directory (default: ~/.pi/agent)
   --cwd <dir>         Project directory (default: the current one)
   --help              Show this help
@@ -25,6 +29,9 @@ With no prompt, starts an interactive session when standard input is a
 terminal, and otherwise reads one prompt from standard input. A prompt
 and --resume in the same run continue the interrupted run and then send
 the prompt.
+
+The model, thinking level and tools are recorded with the session, so
+--session and --resume reopen with them; flags given then override them.
 `;
 
 const VALUE_FLAGS = new Set([
@@ -33,6 +40,9 @@ const VALUE_FLAGS = new Set([
   "--session",
   "--model",
   "--thinking",
+  "--tools",
+  "--no-tools",
+  "--config",
   "--agent-dir",
   "--cwd",
 ]);
@@ -63,6 +73,21 @@ const parseArguments = (argv) => {
   }
   parsed.prompt = positional.join(" ");
   return parsed;
+};
+
+const splitList = (value) =>
+  value === undefined
+    ? undefined
+    : value
+        .split(",")
+        .map((name) => name.trim())
+        .filter((name) => name !== "");
+
+const toolsFlags = (parsed) => {
+  if (parsed.tools === undefined && parsed["no-tools"] === undefined) {
+    return undefined;
+  }
+  return { allow: splitList(parsed.tools), deny: splitList(parsed["no-tools"]) };
 };
 
 const readPrompt = (parsed) => {
@@ -130,6 +155,8 @@ const main = async () => {
     approve: parsed.approve,
     modelId: parsed.model,
     thinkingLevel: parsed.thinking,
+    config: { tools: toolsFlags(parsed) },
+    configPath: parsed.config,
     mode: "print",
     logger,
   });
