@@ -1,0 +1,64 @@
+name: Issue agent blocked sweep
+
+# `agent:blocked` means "the issue agent stopped and a human should look".
+# The label goes stale when the issue moves on without the agent: it is
+# closed, labelled `artisan`, or delivered by an `agent/issue-<number>` pull
+# request that is open or merged. This sweep removes the stale labels.
+#
+# It uses GITHUB_TOKEN on purpose: a label removed with GITHUB_TOKEN does not
+# trigger `issues.unlabeled`, so the sweep never starts an issue agent retry.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: issue-agent-blocked-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    name: Remove stale agent:blocked labels
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Remove stale labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          LABEL: agent:blocked
+        run: |
+          set -euo pipefail
+          removed=0
+          while IFS=$'\t' read -r number state labels; do
+            [ -n "$number" ] || continue
+            reason=""
+            if [ "$state" != "OPEN" ]; then
+              reason="the issue is closed"
+            elif printf '%s\n' "$labels" | tr ',' '\n' | grep -qx artisan; then
+              reason="the issue is labelled artisan"
+            else
+              pr=$(gh pr list --head "agent/issue-$number" --state all \
+                --json url,state \
+                --jq '[.[] | select(.state == "OPEN" or .state == "MERGED")][0].url // ""')
+              if [ -n "$pr" ]; then
+                reason="it is delivered in $pr"
+              fi
+            fi
+            if [ -n "$reason" ]; then
+              echo "#$number: removing $LABEL, $reason"
+              gh issue edit "$number" --remove-label "$LABEL" >/dev/null
+              echo "- #$number: $reason" >> "$GITHUB_STEP_SUMMARY"
+              removed=$((removed + 1))
+            else
+              echo "#$number: still blocked"
+            fi
+          done < <(gh issue list --label "$LABEL" --state all --limit 1000 \
+            --json number,state,labels \
+            --jq '.[] | [.number, .state, ([.labels[].name] | join(","))] | @tsv')
+          echo "Removed $LABEL from $removed issue(s)." >> "$GITHUB_STEP_SUMMARY"
