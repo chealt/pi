@@ -2,7 +2,8 @@ name: UI
 
 # Everything the UI packages (packages/pi-ui-components and
 # packages/pi-ui-astro) need from CI: lint, formatting, unit tests, and the
-# app's type check and builds for both adapters. It runs for every push and
+# app's type check and builds for both adapters, and the release of
+# @chealt/pi-ui-components to npm. It runs for every push and
 # pull request so the required checks always report. When nothing the UI
 # depends on changed, the checks skip their steps and pass in seconds.
 on:
@@ -100,3 +101,46 @@ jobs:
         if: needs.changes.outputs.ui == 'true'
         working-directory: packages/${{ matrix.package }}
         run: bun run ${{ matrix.script }}
+
+  release:
+    name: Release @chealt/pi-ui-components
+    needs: check
+    # pi-ui-astro is private and is never published.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      # The Node version in package.json ships npm 11.5.1+, which exchanges the
+      # OIDC token for a short-lived npm credential (npm trusted publishing).
+      # Do not configure an npm registry token.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --filter @chealt/pi-ui-components
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Release
+        working-directory: packages/pi-ui-components
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bun run release
