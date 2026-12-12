@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { join } from "node:path";
 import { createSyncClient } from "./client.js";
-import { detectOrigin, githubActionsToken } from "./origin.js";
+import { detectOrigin, githubActionsToken, githubOidcToken, usesGithubOidc } from "./origin.js";
 
 /** Where `chealt-harness-sync login` stores `{ url, token }`, under the agent dir. */
 const SYNC_CREDENTIALS_PATH = "harness/sync.json";
@@ -20,7 +20,10 @@ const readSyncCredentials = (agentDir) => {
  * there is none. The URL is `url`, `$CHEALT_SYNC_URL` or the one `login`
  * stored; the token is `$CHEALT_SYNC_TOKEN`, the stored one (for the same
  * URL), or on GitHub Actions the workflow's OIDC token exchanged with the
- * server. `$CHEALT_SYNC=off` disables sync.
+ * server. With `$CHEALT_SYNC_AUTH=github-oidc` the workflow's OIDC ID token
+ * (audience `$CHEALT_SYNC_OIDC_AUDIENCE`, default `harness-cloud`) is sent
+ * as the Bearer token directly, refreshed near expiry; no stored secret.
+ * `$CHEALT_SYNC=off` disables sync.
  */
 const resolveSyncConfig = ({ agentDir, env = process.env, url } = {}) => {
   if (env.CHEALT_SYNC === "off" || env.CHEALT_SYNC === "0" || env.CHEALT_SYNC === "false") {
@@ -30,6 +33,12 @@ const resolveSyncConfig = ({ agentDir, env = process.env, url } = {}) => {
   const serverUrl = url ?? (env.CHEALT_SYNC_URL || undefined) ?? saved.url;
   if (!serverUrl) {
     return undefined;
+  }
+  if (usesGithubOidc(env)) {
+    return {
+      url: serverUrl,
+      token: githubOidcToken({ env, audience: env.CHEALT_SYNC_OIDC_AUDIENCE || undefined }),
+    };
   }
   const token =
     env.CHEALT_SYNC_TOKEN ||

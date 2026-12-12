@@ -68,4 +68,54 @@ const githubActionsToken = ({
   };
 };
 
-export { detectOrigin, githubActionsToken };
+/** The `exp` claim of a JWT in milliseconds, or `undefined`. */
+const jwtExpiry = (jwt) => {
+  try {
+    const payload = String(jwt).split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const { exp } = JSON.parse(atob(payload));
+    return typeof exp === "number" ? exp * 1000 : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * A token provider that sends the workflow's GitHub OIDC ID token itself as
+ * the Bearer token (no exchange, no stored secret). The server verifies it
+ * against GitHub's JWKS for `audience`. Cached until a minute before its
+ * `exp`, then requested again.
+ */
+const githubOidcToken = ({
+  env,
+  audience = "harness-cloud",
+  fetch: fetchImpl = globalThis.fetch,
+}) => {
+  let cached;
+  return async () => {
+    if (cached !== undefined && cached.expiresAt - 60_000 > Date.now()) {
+      return cached.token;
+    }
+    const requestUrl = env.ACTIONS_ID_TOKEN_REQUEST_URL;
+    const requestToken = env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
+    if (!requestUrl || !requestToken) {
+      throw new Error("No GitHub Actions OIDC token: the job needs `permissions: id-token: write`");
+    }
+    const separator = requestUrl.includes("?") ? "&" : "?";
+    const response = await fetchImpl(
+      `${requestUrl}${separator}audience=${encodeURIComponent(audience)}`,
+      { headers: { authorization: `bearer ${requestToken}` } }
+    );
+    if (!response.ok) {
+      throw new Error(`GitHub refused the OIDC token request (${response.status})`);
+    }
+    const { value } = await response.json();
+    cached = { token: value, expiresAt: jwtExpiry(value) ?? Date.now() + 300_000 };
+    return value;
+  };
+};
+
+/** Whether `env` selects direct GitHub OIDC auth (`$CHEALT_SYNC_AUTH=github-oidc`). */
+const usesGithubOidc = (env = {}) =>
+  env.CHEALT_SYNC_AUTH === "github-oidc" || env.CHEALT_SYNC_AUTH === "oidc";
+
+export { detectOrigin, githubActionsToken, githubOidcToken, usesGithubOidc };
