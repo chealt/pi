@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { appendFileSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { JsonlSessionStore, MemorySessionStore, assertSessionId } from "../src/store.js";
+import { JsonlSessionStore, MemorySessionStore, assertSessionId } from "../index.js";
 
 const header = (id) => ({
   type: "session",

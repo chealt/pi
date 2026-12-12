@@ -1,0 +1,54 @@
+{
+  "name": "@chealt/harness-core",
+  "version": "0.1.0",
+  "description": "The runtime-agnostic core of the pi durable harness: durable session manager, repair and openDurableHarness",
+  "keywords": [
+    "coding-agent",
+    "durable",
+    "harness",
+    "pi"
+  ],
+  "homepage": "https://github.com/chealt/pi/tree/main/packages/harness-core#readme",
+  "bugs": {
+    "url": "https://github.com/chealt/pi/issues"
+  },
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chealt/pi.git",
+    "directory": "packages/harness-core"
+  },
+  "files": [
+    "index.js",
+    "src/"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./manager": "./src/durable-session-manager.js",
+    "./repair": "./src/repair.js"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "test": "bun test",
+    "lint": "oxlint -c ../dev-config/oxlint.json .",
+    "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore .",
+    "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --check .",
+    "release": "semantic-release"
+  },
+  "dependencies": {
+    "@chealt/harness-store": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.8.0"
+  },
+  "devDependencies": {
+    "@chealt/dev-config": "workspace:*",
+    "@earendil-works/pi-ai": "1.8.0",
+    "@semantic-release/changelog": "^7.0.0",
+    "@semantic-release/git": "^11.0.1",
+    "semantic-release": "25.0.9",
+    "semantic-release-monorepo": "^8.0.2"
+  }
+}

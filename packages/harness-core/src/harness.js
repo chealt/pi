@@ -1,4 +1,3 @@
-import { join } from "node:path";
 import {
   createAgentSessionFromServices,
   createAgentSessionServices,
@@ -11,11 +10,6 @@ import {
 } from "@earendil-works/pi-coding-agent";
 import { DurableSessionManager } from "./durable-session-manager.js";
 import { needsResume, repairInterruptedToolCalls } from "./repair.js";
-import { SqliteSessionStore } from "./sqlite-store.js";
-import { JsonlSessionStore } from "./store.js";
-
-const DEFAULT_DATABASE_PATH = "harness/harness.sqlite";
-const DEFAULT_STORE_DIRECTORY = "harness/sessions";
 
 const resolveModel = async (modelRuntime, options) => {
   if (options.model !== undefined) {
@@ -42,16 +36,6 @@ const resolveModel = async (modelRuntime, options) => {
   throw new Error(`No model matches "${options.modelId}"`);
 };
 
-const createStore = (options, agentDir) => {
-  if (options.store !== undefined) {
-    return options.store;
-  }
-  if (options.storeDirectory !== undefined) {
-    return new JsonlSessionStore(options.storeDirectory);
-  }
-  return new SqliteSessionStore(options.databasePath ?? join(agentDir, DEFAULT_DATABASE_PATH));
-};
-
 const builtinExtensionFactories = (options) => {
   if (options.builtinExtensions === false) {
     return [];
@@ -71,12 +55,22 @@ const builtinExtensionFactories = (options) => {
  * Pass the `sessionId` a previous harness returned to continue it, and
  * `resume: true` to continue a run that was interrupted. `resume()` can be
  * called explicitly instead.
+ *
+ * This is the runtime-agnostic core: it uses no file system or process APIs
+ * of its own, so `cwd` and a `SessionStore` must be injected. The Node/Bun
+ * defaults (`process.cwd()`, a SQLite or JSONL store) live in
+ * `@chealt/harness-cli` and the `@chealt/harness` umbrella.
  */
 const openDurableHarness = async (options = {}) => {
-  const cwd = options.cwd ?? process.cwd();
+  const { cwd, store } = options;
+  if (typeof cwd !== "string" || cwd === "") {
+    throw new Error("openDurableHarness needs a cwd");
+  }
+  if (store === undefined) {
+    throw new Error("openDurableHarness needs a store");
+  }
   const agentDir = options.agentDir ?? getAgentDir();
   const logger = options.logger;
-  const store = createStore(options, agentDir);
   const sessionManager = new DurableSessionManager({
     cwd,
     store,
@@ -190,4 +184,4 @@ const openDurableHarness = async (options = {}) => {
   };
 };
 
-export { DEFAULT_DATABASE_PATH, DEFAULT_STORE_DIRECTORY, openDurableHarness };
+export { openDurableHarness };

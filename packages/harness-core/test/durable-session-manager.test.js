@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { DurableSessionManager } from "../src/durable-session-manager.js";
-import { MemorySessionStore } from "../src/store.js";
+import { MemorySessionStore } from "@chealt/harness-store/interface";
 
 const cwd = "/tmp/harness-project";
 

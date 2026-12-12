@@ -1,6 +1,7 @@
 name: Harness
 
-# Everything packages/harness needs from CI: its lint, formatting, unit tests
+# Everything the harness packages (packages/harness and packages/harness-*)
+# need from CI: their lint, formatting, unit tests
 # and releases. It runs for every push and pull request so the required checks
 # always report. When nothing the harness depends on changed, the checks skip
 # their steps and pass in seconds.
@@ -35,6 +36,7 @@ jobs:
           filters: |
             harness:
               - "packages/harness/**"
+              - "packages/harness-*/**"
               - "packages/dev-config/**"
               - "packages/biome-plugin-css-units/**"
               - "package.json"
@@ -46,17 +48,18 @@ jobs:
   check:
     needs: changes
     if: ${{ !cancelled() }}
-    name: ${{ matrix.name }}
+    name: ${{ matrix.check.name }} ${{ matrix.package }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: Lint harness
+        package: [harness-store, harness-core, harness-cli, harness]
+        check:
+          - name: Lint
             script: lint
-          - name: Check harness formatting
+          - name: Check formatting
             script: format:check
-          - name: Test harness
+          - name: Test
             script: test
     steps:
       # A skipped check counts as passed, so fail if change detection failed.
@@ -82,15 +85,18 @@ jobs:
         if: needs.changes.outputs.harness == 'true'
         run: bun install --frozen-lockfile
 
-      - name: ${{ matrix.name }}
+      - name: ${{ matrix.check.name }} ${{ matrix.package }}
         if: needs.changes.outputs.harness == 'true'
-        working-directory: packages/harness
-        run: bun run ${{ matrix.script }}
+        working-directory: packages/${{ matrix.package }}
+        run: bun run ${{ matrix.check.script }}
 
   release:
     name: Release @chealt/harness
     needs: check
-    if: github.ref == 'refs/heads/main'
+    # Held back until #22: @chealt/harness now depends on the harness-*
+    # packages through `workspace:*`, which `npm publish` does not rewrite,
+    # and the new packages need their own trusted publishers and tag formats.
+    if: false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: npm
     permissions:

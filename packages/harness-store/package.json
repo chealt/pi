@@ -1,0 +1,52 @@
+{
+  "name": "@chealt/harness-store",
+  "version": "0.1.0",
+  "description": "Durable session stores for the pi harness: the SessionStore interface, SQLite and JSONL",
+  "keywords": [
+    "durable",
+    "harness",
+    "jsonl",
+    "pi",
+    "sqlite"
+  ],
+  "homepage": "https://github.com/chealt/pi/tree/main/packages/harness-store#readme",
+  "bugs": {
+    "url": "https://github.com/chealt/pi/issues"
+  },
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chealt/pi.git",
+    "directory": "packages/harness-store"
+  },
+  "files": [
+    "index.js",
+    "src/"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./interface": "./src/session-store.js",
+    "./jsonl": "./src/jsonl-store.js",
+    "./sqlite": "./src/sqlite-store.js"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "test": "bun test",
+    "lint": "oxlint -c ../dev-config/oxlint.json .",
+    "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore .",
+    "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --check .",
+    "release": "semantic-release"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@chealt/dev-config": "workspace:*",
+    "@semantic-release/changelog": "^7.0.0",
+    "@semantic-release/git": "^11.0.1",
+    "semantic-release": "25.0.9",
+    "semantic-release-monorepo": "^8.0.2"
+  }
+}
