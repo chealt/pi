@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { MemorySessionStore } from "@chealt/harness-store/interface";
 import { createSyncClient, deviceLogin, githubActionsToken } from "@chealt/harness-sync";
-import { COOKIE_NAME, base64url, sign } from "../src/auth.js";
+import { COOKIE_NAME, base64url, sha256, sign } from "../src/auth.js";
 import { createTestCloud } from "./fakes.js";
 
 const BASE = "https://cloud.test";
@@ -349,6 +349,32 @@ describe("GitHub Actions", () => {
     const ok = await exchange(cloud, await jwt({}));
     expect(ok.status).toBe(200);
     expect(Date.parse((await ok.json()).expiresAt)).toBeGreaterThan(Date.now());
+  });
+
+  test("maps repositories to configured owners", async () => {
+    const cloud = createTestCloud({
+      fetch: github,
+      env: {
+        ALLOWED_REPOSITORIES: "chealt/*, other/x",
+        REPOSITORY_OWNERS: "chealt/pi@7=github:alice, chealt/*=github:team",
+      },
+    });
+    const ownerOf = async (claims) => {
+      const response = await exchange(cloud, await jwt(claims));
+      if (response.status !== 200) {
+        return response.status;
+      }
+      const { token } = await response.json();
+      const row = await cloud.env.DB.prepare("SELECT owner FROM tokens WHERE hash = ?")
+        .bind(await sha256(token))
+        .first();
+      return row.owner;
+    };
+    expect(await ownerOf({ repository_owner_id: "7" })).toBe("github:alice");
+    expect(await ownerOf({ repository_owner_id: 8 })).toBe("github:team");
+    expect(await ownerOf({ repository: "chealt/web" })).toBe("github:team");
+    expect(await ownerOf({ repository: "other/x", repository_owner: "other" })).toBe(403);
+    expect(await ownerOf({ repository: "evil/pi" })).toBe(403);
   });
 
   test("short-lived tokens expire", async () => {
