@@ -1,0 +1,90 @@
+# Releasing
+
+The published packages are released to npm by their own workflows using
+npm trusted publishing. No npm token is stored in the repository.
+
+| Package                    | Workflow               | Tag format                     |
+| -------------------------- | ---------------------- | ------------------------------ |
+| `@chealt/harness-store`    | `harness-store.yml`    | `harness-store-v${version}`    |
+| `@chealt/harness-core`     | `harness-core.yml`     | `harness-core-v${version}`     |
+| `@chealt/harness-cli`      | `harness-cli.yml`      | `harness-cli-v${version}`      |
+| `@chealt/harness`          | `harness.yml`          | `v${version}`                  |
+| `@chealt/pi-ui-components` | `pi-ui-components.yml` | `pi-ui-components-v${version}` |
+
+A release job that is held back has `if: false &&` and a comment saying
+why. Release order follows the dependencies: store, core, server, sync,
+cli, then harness.
+
+Every push to `main` is a release candidate. Once the package's lint,
+formatting and tests pass, its release job runs
+[semantic-release](https://semantic-release.gitbook.io/semantic-release/)
+with the package's `.releaserc.json`, if commits since the package's last
+release changed it. It determines the next version from conventional
+commits, writes the package's `CHANGELOG.md`, commits the changelog and
+version bump, tags the release, creates the GitHub release and publishes
+with provenance. Feature and fix commits follow SemVer; every other commit
+type produces a patch release. There is no release pull request.
+
+`npm publish` does not rewrite `workspace:*` dependency ranges. Each
+`.releaserc.json` runs `scripts/rewrite-workspace-deps.mjs` as its
+`publishCmd`, which pins them to the current versions of the workspace
+packages before `@semantic-release/npm` publishes.
+
+## One-time setup
+
+For each new package:
+
+1. Publish the first version once. npm only allows a trusted publisher for
+   a package that already exists. From `main`:
+
+   ```sh
+   cd packages/<package>
+   node ../../scripts/rewrite-workspace-deps.mjs .
+   npm publish --access public --provenance=false
+   git checkout package.json
+   git tag <package>-v0.1.0
+   git push origin <package>-v0.1.0
+   ```
+
+   The tag (in the package's tag format) gives semantic-release the
+   version to start from. This is the only publish that does not use
+   trusted publishing.
+
+2. Add a trusted publisher for the package's workflow, with **npm
+   publish** allowed. Staged publishing alone is not enough because
+   semantic-release runs `npm publish`. This needs npm 11.15+ and 2FA on
+   the account:
+
+   ```sh
+   npm trust github @chealt/<package> \
+     --file <package>.yml \
+     --repo chealt/pi \
+     --env npm \
+     --allow-publish
+   ```
+
+   The same can be set on npm under the package's settings, **Trusted
+   publishing**.
+
+For the repository, once:
+
+1. Create an environment named `npm` (Settings → Environments). Add
+   protection rules if desired; the release jobs use this environment.
+
+2. The `main` ruleset requires pull requests, and `GITHUB_TOKEN` cannot
+   bypass a ruleset, so the release jobs push the changelog and version
+   commit over SSH with a deploy key:
+   - Generate a key pair:
+     `ssh-keygen -t ed25519 -N "" -C "chealt/pi release" -f release-key`.
+   - Add `release-key.pub` as a deploy key with **Allow write access**
+     (Settings → Deploy keys).
+   - Add the contents of `release-key` as the secret `RELEASE_DEPLOY_KEY` in
+     the `npm` environment, then delete both files.
+   - In the `main` ruleset (Settings → Rules → Rulesets), add **Deploy
+     keys** to the bypass list with **Always**. Tags need nothing: the
+     ruleset only covers the default branch.
+   - Limit the `npm` environment's deployment branches to `main`.
+
+The release jobs need npm CLI 11.5.1 or newer, which the `engines.node`
+version in `package.json` provides, and the `id-token: write` permission
+for OIDC. They must not set `NPM_TOKEN`.

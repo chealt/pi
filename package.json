@@ -18,7 +18,8 @@
     "format:md": "oxfmt -c packages/dev-config/.oxfmtrc.json \"**/*.md\"",
     "format:md:check": "oxfmt -c packages/dev-config/.oxfmtrc.json --check \"**/*.md\"",
     "issue-agent": "bun packages/issue-agent/src/cli.js",
-    "test:scripts": "bun test scripts/test"
+    "test:scripts": "bun test scripts/test",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",

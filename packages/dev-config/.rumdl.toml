@@ -4,6 +4,8 @@
 [global]
 line-length = 80
 respect-gitignore = true
+# semantic-release writes the changelogs.
+exclude = ["**/CHANGELOG.md"]
 
 # pi prompt templates start with front matter and the prompt itself, not a
 # heading.
