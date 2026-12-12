@@ -1,0 +1,50 @@
+{
+  "name": "@chealt/pi-ui-components",
+  "version": "0.1.0",
+  "description": "Framework-free custom elements for the pi durable harness UI, with server-side render functions and a harness API client",
+  "keywords": [
+    "coding-agent",
+    "custom-elements",
+    "harness",
+    "pi",
+    "web-components"
+  ],
+  "homepage": "https://github.com/chealt/pi/tree/main/packages/pi-ui-components#readme",
+  "bugs": {
+    "url": "https://github.com/chealt/pi/issues"
+  },
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chealt/pi.git",
+    "directory": "packages/pi-ui-components"
+  },
+  "files": [
+    "index.js",
+    "src/"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "./src/define.js"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./define": "./src/define.js",
+    "./client": "./src/client.js",
+    "./styles.css": "./src/components/components.css"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "test": "bun test",
+    "lint": "oxlint -c ../dev-config/oxlint.json . && biome lint --config-path=../dev-config .",
+    "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore .",
+    "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --check ."
+  },
+  "devDependencies": {
+    "@chealt/dev-config": "workspace:*",
+    "@happy-dom/global-registrator": "^21.0.4"
+  }
+}
