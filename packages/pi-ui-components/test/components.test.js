@@ -83,6 +83,27 @@ describe("Astro components", () => {
     expect(running.querySelector("[type=submit]").disabled).toBe(true);
   });
 
+  test("prompt input can post without JavaScript", async () => {
+    const html = await parse(PromptInput, { action: "/sessions/a", running: true });
+    const form = html.querySelector("form");
+    expect(form.getAttribute("method")).toBe("post");
+    expect(form.getAttribute("action")).toBe("/sessions/a");
+    const abort = html.querySelector("[data-action=abort]");
+    expect([abort.type, abort.name, abort.value]).toEqual(["submit", "intent", "abort"]);
+    expect(html.querySelector(".send").value).toBe("prompt");
+  });
+
+  test("session list can link to sessions", async () => {
+    const html = await parse(SessionList, {
+      sessions: [{ id: "a" }],
+      selected: "a",
+      basePath: "/s/",
+    });
+    const link = html.querySelector(".list a.item");
+    expect(link.getAttribute("href")).toBe("/s/a");
+    expect(link.getAttribute("aria-current")).toBe("page");
+  });
+
   test("pickers select the current value", async () => {
     const models = await parse(ModelPicker, {
       value: "a/x",

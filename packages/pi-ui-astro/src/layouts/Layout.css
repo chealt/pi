@@ -1,0 +1,40 @@
+/*
+ * The app's page styles: the shell (one column on small screens, the
+ * session list beside the page on wider ones) and the few classes the
+ * pages share (.notice, .config). Reusable component styles belong in
+ * pi-ui-components.
+ */
+.app {
+  display: grid;
+  gap: var(--spacing-sm);
+  min-block-size: 100dvh;
+  margin: 0;
+  padding: var(--spacing-sm);
+
+  @media (width >= 48rem) {
+    grid-template-columns: minmax(12rem, 20rem) 1fr;
+  }
+
+  .sidebar,
+  .content {
+    align-content: start;
+  }
+
+  .content {
+    min-inline-size: 0;
+  }
+
+  .home {
+    color: var(--color-accent);
+  }
+
+  .notice {
+    margin: 0;
+    color: var(--color-error);
+  }
+
+  .config {
+    align-items: end;
+    flex-wrap: wrap;
+  }
+}

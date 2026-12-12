@@ -34,6 +34,7 @@
     "./*.astro": "./src/components/*.astro",
     "./elements": "./src/elements/index.js",
     "./client": "./src/client.js",
+    "./live": "./src/live.js",
     "./global.css": "./src/components/global.css"
   },
   "publishConfig": {

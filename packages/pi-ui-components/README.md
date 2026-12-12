@@ -11,15 +11,20 @@ Import them by path, e.g. `@chealt/pi-ui-components/SessionList.astro`.
 Each renders its custom element with the markup inside, and a `<script>`
 that registers the element.
 
-| Component              | Props                                            | Element                | Events                             |
-| ---------------------- | ------------------------------------------------ | ---------------------- | ---------------------------------- |
-| `SessionList.astro`    | `sessions: [{ id, title, status }]`, `selected`  | `<pi-session-list>`    | `pi-select-session` `{ id }`       |
-| `Transcript.astro`     | `messages: [{ role, blocks }]`, `streaming`      | `<pi-transcript>`      |                                    |
-| `ToolCall.astro`       | `name`, `arguments`, `status`, `result`, `error` | `<pi-tool-call>`       |                                    |
-| `PromptInput.astro`    | `running`, `disabled`, `placeholder`             | `<pi-prompt-input>`    | `pi-prompt` `{ text }`, `pi-abort` |
-| `ModelPicker.astro`    | `models` (`GET /models`), `value`, `disabled`    | `<pi-model-picker>`    | `pi-config-change` `{ model }`     |
-| `ThinkingPicker.astro` | `levels`, `value`, `disabled`                    | `<pi-thinking-picker>` | `pi-config-change` `{ thinking }`  |
-| `ToolPicker.astro`     | `tools` (`GET /tools`), `value`, `disabled`      | `<pi-tool-picker>`     | `pi-config-change` `{ tools }`     |
+| Component              | Props                                                       | Element                | Events                             |
+| ---------------------- | ----------------------------------------------------------- | ---------------------- | ---------------------------------- |
+| `SessionList.astro`    | `sessions: [{ id, title, status }]`, `selected`, `basePath` | `<pi-session-list>`    | `pi-select-session` `{ id }`       |
+| `Transcript.astro`     | `messages: [{ role, blocks }]`, `streaming`                 | `<pi-transcript>`      |                                    |
+| `ToolCall.astro`       | `name`, `arguments`, `status`, `result`, `error`            | `<pi-tool-call>`       |                                    |
+| `PromptInput.astro`    | `running`, `disabled`, `placeholder`, `action`              | `<pi-prompt-input>`    | `pi-prompt` `{ text }`, `pi-abort` |
+| `ModelPicker.astro`    | `models` (`GET /models`), `value`, `disabled`               | `<pi-model-picker>`    | `pi-config-change` `{ model }`     |
+| `ThinkingPicker.astro` | `levels`, `value`, `disabled`                               | `<pi-thinking-picker>` | `pi-config-change` `{ thinking }`  |
+| `ToolPicker.astro`     | `tools` (`GET /tools`), `value`, `disabled`                 | `<pi-tool-picker>`     | `pi-config-change` `{ tools }`     |
+
+With a `basePath`, each session in `SessionList` is a link to `basePath` +
+its id, so the list navigates without JavaScript. With an `action`,
+`PromptInput`'s form posts there (`intent` `prompt` or `abort`, and `text`)
+until the element takes over.
 
 A session `status` is `running`, `finished` or `interrupted`. A transcript
 block is `{ type: "text", text }`, `{ type: "thinking", text }` (collapsible)
@@ -84,3 +89,34 @@ It has `listSessions`, `createSession`, `getSession`, `updateConfig`,
 `prompt`, `resume`, `abort`, `listModels`, `listTools` and `subscribe`.
 Failed requests throw a `HarnessApiError` with the `status`. The event
 stream reconnects with backoff and resumes after the last entry it saw.
+
+## Session pages
+
+The main export maps harness data to component props, so a server-rendered
+page and the live updates agree:
+
+- `messagesFromEntries(entries)`: `Transcript` messages from a session's
+  entries, with tool results folded into their calls.
+- `sessionStatus({ running, needsResume })` and `sessionTitle(entries)`.
+- `pickerValues(config)`: picker values from a harness config, and
+  `configUpdate(values)`: the `PATCH /sessions/:id/config` body for them
+  (a tool list becomes `tools.allow`).
+
+`@chealt/pi-ui-components/live` wires a server-rendered page to a session:
+
+```js
+import { connectSession } from "@chealt/pi-ui-components/live";
+
+const connection = connectSession({
+  root: document.body,
+  client,
+  sessionId,
+  lastEventId, // the index of the last entry the page rendered
+  onError: (error) => {},
+});
+```
+
+The elements' `pi-prompt`, `pi-abort` and `pi-config-change` events call the
+client, and the event stream adds entries to `<pi-transcript>`, streams the
+running reply into it, and keeps `<pi-prompt-input>` and the session's
+`<pi-session-list>` item up to date.
