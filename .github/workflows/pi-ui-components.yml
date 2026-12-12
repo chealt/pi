@@ -127,4 +127,7 @@ jobs:
         working-directory: packages/pi-ui-components
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # `npm version` (run by @semantic-release/npm) otherwise also updates
+          # the root workspace and fails on the `workspace:*` ranges.
+          npm_config_workspaces_update: "false"
         run: bun run release

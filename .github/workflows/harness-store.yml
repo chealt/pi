@@ -137,6 +137,9 @@ jobs:
         env:
           # GitHub releases and comments use the API with GITHUB_TOKEN.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # `npm version` (run by @semantic-release/npm) otherwise also updates
+          # the root workspace and fails on the `workspace:*` ranges.
+          npm_config_workspaces_update: "false"
         # semantic-release pushes to this URL, not to the checkout's remote.
         # An SSH URL makes it push with the deploy key; the HTTPS URL in
         # package.json would push with GITHUB_TOKEN, which the ruleset blocks.
