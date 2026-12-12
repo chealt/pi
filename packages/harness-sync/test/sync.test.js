@@ -337,3 +337,82 @@ describe("device login", () => {
     );
   });
 });
+
+describe("access lists", () => {
+  test("puts, lists and deletes ciphertext entries per snapshot", async () => {
+    const { client } = setup();
+    expect(await client.listAccessEntries("snap1")).toEqual([]);
+    expect(
+      await client.putAccessEntry({ snapshotId: "snap1", recipientId: "alice", ciphertext: "c1" })
+    ).toEqual({ snapshotId: "snap1", recipientId: "alice", ciphertext: "c1" });
+    await client.putAccessEntry({ snapshotId: "snap1", groupId: "team", ciphertext: "c2" });
+    await client.putAccessEntry({ snapshotId: "snap2", recipientId: "bob", ciphertext: "c3" });
+    await client.putAccessEntry({ snapshotId: "snap1", recipientId: "alice", ciphertext: "c4" });
+    expect(await client.listAccessEntries("snap1")).toEqual([
+      { snapshotId: "snap1", recipientId: "alice", ciphertext: "c4" },
+      { snapshotId: "snap1", groupId: "team", ciphertext: "c2" },
+    ]);
+    expect(await client.deleteAccessEntry({ snapshotId: "snap1", recipientId: "alice" })).toBe(
+      true
+    );
+    expect(await client.deleteAccessEntry({ snapshotId: "snap1", recipientId: "alice" })).toBe(
+      false
+    );
+    expect(await client.listAccessEntries("snap1")).toEqual([
+      { snapshotId: "snap1", groupId: "team", ciphertext: "c2" },
+    ]);
+    expect(await client.listAccessEntries("snap2")).toHaveLength(1);
+  });
+
+  test("the server stores only the ciphertext", async () => {
+    const { server } = setup();
+    const response = await server.fetch(
+      new Request(`${URL_BASE}/v1/sync/access/snap1/recipients/alice`, {
+        method: "PUT",
+        headers: { authorization: "Bearer secret" },
+        body: JSON.stringify({ ciphertext: "opaque", key: "plaintext-key" }),
+      })
+    );
+    expect(await response.json()).toEqual({
+      snapshotId: "snap1",
+      recipientId: "alice",
+      ciphertext: "opaque",
+    });
+    expect(JSON.stringify([...server.access.get("snap1").values()])).not.toContain("plaintext");
+  });
+
+  test("rejects invalid entries", async () => {
+    const { server, client } = setup();
+    await expect(
+      client.putAccessEntry({
+        snapshotId: "snap1",
+        recipientId: "a",
+        groupId: "g",
+        ciphertext: "c",
+      })
+    ).rejects.toThrow(TypeError);
+    await expect(
+      client.putAccessEntry({ snapshotId: "snap1", recipientId: "a", ciphertext: "" })
+    ).rejects.toThrow(TypeError);
+    const response = await server.fetch(
+      new Request(`${URL_BASE}/v1/sync/access/snap1/groups/g`, {
+        method: "PUT",
+        headers: { authorization: "Bearer secret" },
+        body: JSON.stringify({ ciphertext: 42 }),
+      })
+    );
+    expect(response.status).toBe(400);
+    const unknown = await server.fetch(
+      new Request(`${URL_BASE}/v1/sync/access/snap1/users/g`, {
+        headers: { authorization: "Bearer secret" },
+      })
+    );
+    expect(unknown.status).toBe(404);
+  });
+
+  test("requires the token", async () => {
+    const { server } = setup();
+    const response = await server.fetch(new Request(`${URL_BASE}/v1/sync/access/snap1`));
+    expect(response.status).toBe(401);
+  });
+});

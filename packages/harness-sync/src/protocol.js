@@ -20,12 +20,25 @@
  * - `GET  /v1/sync/sessions/:id/entries?from=<n>` →
  *   `200 { from, entries, sequence, metadata }`. A page may hold fewer
  *   entries than `sequence - from`; the client asks again from the end.
+ * - `GET    /v1/sync/access/:snapshotId` →
+ *   `200 { entries: [{ snapshotId, recipientId | groupId, ciphertext }] }`.
+ * - `PUT    /v1/sync/access/:snapshotId/(recipients|groups)/:id` with
+ *   `{ ciphertext }` → `200 { snapshotId, recipientId | groupId, ciphertext }`.
+ * - `DELETE /v1/sync/access/:snapshotId/(recipients|groups)/:id` →
+ *   `200 { deleted: true | false }`.
+ *   Access-list entries hold a snapshot key wrapped for one recipient or
+ *   group. `ciphertext` is an opaque non-empty string (e.g. base64); the
+ *   server stores and returns it verbatim and never sees plaintext keys.
+ *   Other fields in the body are ignored and not stored.
  * - `POST /v1/auth/github-actions` with `{ token }` (a GitHub Actions OIDC
  *   token) → `200 { token, expiresAt }`, a short-lived sync token.
  */
 
 const PROTOCOL_VERSION = 1;
 const SYNC_PREFIX = "/v1/sync/sessions";
+const ACCESS_PREFIX = "/v1/sync/access";
+/** Path segment for each access-list target kind, and the entry field it fills. */
+const ACCESS_KINDS = { recipients: "recipientId", groups: "groupId" };
 const HARNESS_CONFIG_ENTRY = "chealt-harness-config";
 
 /** How two entries at the same sequence are compared. */
@@ -74,6 +87,8 @@ const sessionMetadata = (entries, origin) => {
 };
 
 export {
+  ACCESS_KINDS,
+  ACCESS_PREFIX,
   HARNESS_CONFIG_ENTRY,
   PROTOCOL_VERSION,
   SYNC_PREFIX,
