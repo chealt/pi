@@ -17,7 +17,10 @@ release work stays in the workflow that already checks it:
   for `packages/issue-agent`
 - `.github/workflows/issue-agent.yml` — the issue workflow itself, which
   runs on `issues.opened`, and on `issues.unlabeled` when `agent:blocked`
-  is removed
+  is removed. Only one run of it goes at a time
+- `.github/workflows/issue-agent-blocked-sweep.yml` — hourly, removes
+  `agent:blocked` from issues that are closed, labelled `artisan`, or
+  delivered by an open or merged `agent/issue-<number>` pull request
 - `.github/workflows/pi-config.yml` — lint and formatting for
   `packages/pi-config`
 - `.github/workflows/dev-config.yml` — lint and formatting for

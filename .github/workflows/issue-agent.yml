@@ -1,5 +1,16 @@
 name: Issue agent
 
+# The Actions list shows what each run is about instead of the triggering
+# event: the issue, its title, and what the run does.
+run-name: >-
+  ${{ github.event_name == 'workflow_dispatch'
+  && format('Issue agent: #{0} (manual run)', inputs.issue)
+  || github.event.action == 'closed'
+  && format('Issue agent: close parents of #{0} {1}', github.event.issue.number, github.event.issue.title)
+  || github.event.action == 'unlabeled'
+  && format('Issue agent: retry #{0} {1}', github.event.issue.number, github.event.issue.title)
+  || format('Issue agent: #{0} {1}', github.event.issue.number, github.event.issue.title) }}
+
 # Every new issue gets one five-minute attempt on the durable harness. If the
 # agent delivers it, it opens a pull request. If not, it splits the issue into
 # sub-issues; opening those runs this same workflow, one level deeper.
@@ -19,10 +30,13 @@ on:
 permissions:
   contents: read
 
-# One run per issue. Sub-issues have their own numbers, so they do not queue
-# behind their parent.
+# One issue agent at a time across the repository, so runs do not race on
+# branches, labels or parent issues. Runs wait instead of cancelling each
+# other. GitHub keeps only one pending run per group, though: when a third
+# run arrives while one runs and one waits, the waiting one is cancelled.
+# Rerun it, or dispatch the workflow for that issue.
 concurrency:
-  group: issue-agent-${{ github.event.issue.number || inputs.issue }}
+  group: issue-agent
   cancel-in-progress: false
 
 jobs:
