@@ -1,5 +1,14 @@
 import { assertSessionId } from "@chealt/harness-store/interface";
-import { ACCESS_PREFIX, SYNC_PREFIX, sameEntry, sessionMetadata } from "./protocol.js";
+import {
+  ACCESS_PREFIX,
+  KEY_ID_PATTERN,
+  PREKEY_PREFIX,
+  SYNC_PREFIX,
+  sameEntry,
+  sessionMetadata,
+  validateFetchedPrekeyBundle,
+  validatePrekeyBundle,
+} from "./protocol.js";
 
 const DEFAULT_BATCH_SIZE = 200;
 
@@ -20,12 +29,14 @@ const trimSlash = (url) => String(url).replace(/\/+$/, "");
  * A sync client for one server. Uses only `fetch`, so it runs under Bun,
  * Node and Workers. `token` is a string or a (possibly async) function that
  * returns one, so short-lived tokens (GitHub Actions OIDC) can be refreshed.
- * Pass a service binding's `fetch` as `fetch` on Cloudflare.
+ * Pass a service binding's `fetch` as `fetch` on Cloudflare. `userId` is the
+ * owner whose prekeys `uploadPrekeys` and `fetchPrekeyBundles` use by default.
  */
 const createSyncClient = ({
   url,
   token,
   origin,
+  userId: ownerId,
   fetch: fetchImpl = globalThis.fetch,
   batchSize = DEFAULT_BATCH_SIZE,
 }) => {
@@ -243,6 +254,66 @@ const createSyncClient = ({
     return body.deleted === true;
   };
 
+  const prekeyUser = (userId) => {
+    const id = userId ?? ownerId;
+    if (typeof id !== "string" || !KEY_ID_PATTERN.test(id)) {
+      throw new TypeError("Prekey requests need a valid userId (pass one to createSyncClient)");
+    }
+    return encodeURIComponent(id);
+  };
+
+  /**
+   * Publish a device's prekey bundle (public keys only), replacing the
+   * device's previous one. Resolves to `{ deviceId, oneTimePrekeys }`, the
+   * number of one-time prekeys stored.
+   */
+  const uploadPrekeys = async ({
+    userId,
+    deviceId,
+    identityKey,
+    signedPrekey,
+    oneTimePrekeys = [],
+  }) => {
+    const bundle = { deviceId, identityKey, signedPrekey, oneTimePrekeys };
+    const error = validatePrekeyBundle(bundle);
+    if (error !== undefined) {
+      throw new TypeError(`uploadPrekeys: ${error}`);
+    }
+    const target = `${PREKEY_PREFIX}/${prekeyUser(userId)}/devices/${encodeURIComponent(deviceId)}`;
+    const { response, body } = await request(target, { method: "PUT", body: bundle });
+    if (!response.ok) {
+      throw fail(deviceId, response, body);
+    }
+    return body;
+  };
+
+  /**
+   * The prekey bundles of every device of `userId` (the owner by default):
+   * `[{ deviceId, identityKey, signedPrekey, oneTimePrekey? }]`. Each fetch
+   * uses up one one-time prekey per device; once they run out a bundle has
+   * only the signed prekey. Resolves to `[]` when the user published none.
+   */
+  const fetchPrekeyBundles = async (userId) => {
+    const { response, body } = await request(`${PREKEY_PREFIX}/${prekeyUser(userId)}`);
+    if (response.status === 404) {
+      return [];
+    }
+    if (!response.ok) {
+      throw fail(userId ?? ownerId, response, body);
+    }
+    const bundles = Array.isArray(body.bundles) ? body.bundles : [];
+    for (const bundle of bundles) {
+      const error = validateFetchedPrekeyBundle(bundle);
+      if (error !== undefined) {
+        throw new SyncError(`Sync server sent an invalid prekey bundle: ${error}`, {
+          code: "http",
+          status: response.status,
+        });
+      }
+    }
+    return bundles;
+  };
+
   return {
     status,
     push,
@@ -251,6 +322,8 @@ const createSyncClient = ({
     putAccessEntry,
     listAccessEntries,
     deleteAccessEntry,
+    uploadPrekeys,
+    fetchPrekeyBundles,
   };
 };
 
