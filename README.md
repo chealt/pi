@@ -18,6 +18,10 @@ The harness is documented in
 workflow is documented in
 [packages/issue-agent/README.md](packages/issue-agent/README.md).
 
+The planned architecture (local, GitHub Actions and Cloudflare runtimes,
+cloud sync, and the UI) and the order of work are in
+[docs/architecture.md](docs/architecture.md).
+
 ## Development
 
 This repository uses [Bun](https://bun.sh) workspaces.
