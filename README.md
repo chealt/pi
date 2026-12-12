@@ -143,17 +143,16 @@ release. There is no release pull request.
 
 4. The `main` ruleset requires pull requests, and `GITHUB_TOKEN` cannot
    bypass a ruleset, so the release job pushes the changelog and version
-   commit as a GitHub App:
-   - Create a GitHub App (organization settings → Developer settings →
-     GitHub Apps) with webhooks off and the repository permissions
-     Contents, Issues and Pull requests set to read and write. Install it
-     on `chealt/pi` only.
-   - In the `npm` environment, add the variable `RELEASE_APP_ID` (the App
-     ID) and the secret `RELEASE_APP_PRIVATE_KEY` (a private key generated
-     for the app).
-   - In the `main` ruleset (Settings → Rules → Rulesets), add the app to
-     the bypass list with **Always**. Tags need nothing: the ruleset only
-     covers the default branch.
+   commit over SSH with a deploy key:
+   - Generate a key pair:
+     `ssh-keygen -t ed25519 -N "" -C "chealt/pi release" -f release-key`.
+   - Add `release-key.pub` as a deploy key with **Allow write access**
+     (Settings → Deploy keys).
+   - Add the contents of `release-key` as the secret `RELEASE_DEPLOY_KEY` in
+     the `npm` environment, then delete both files.
+   - In the `main` ruleset (Settings → Rules → Rulesets), add **Deploy
+     keys** to the bypass list with **Always**. Tags need nothing: the
+     ruleset only covers the default branch.
    - Limit the `npm` environment's deployment branches to `main`.
 
 The release job needs npm CLI 11.5.1 or newer, which the `engines.node`
