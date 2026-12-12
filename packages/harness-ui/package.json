@@ -1,20 +1,21 @@
 {
-  "name": "@chealt/pi-ui-astro",
+  "name": "@chealt/harness-ui",
   "version": "0.0.1",
   "private": true,
-  "description": "The pi durable harness UI: an Astro SSR app on @chealt/pi-ui-components",
+  "description": "The durable harness UI: an Astro SSR app on @chealt/pi-ui-components, run under Bun or deployed as a Cloudflare Worker",
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "build:cloudflare": "PI_UI_ADAPTER=cloudflare astro build",
+    "build:cloudflare": "HARNESS_UI_ADAPTER=cloudflare astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "test": "astro build && bun test",
+    "test": "bun run build:cloudflare && astro build && bun test",
     "lint": "oxlint -c ../dev-config/oxlint.json . && biome lint --config-path=../dev-config .",
     "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --ignore-path ../../.prettierignore .",
-    "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --ignore-path ../../.prettierignore --check ."
+    "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --ignore-path ../../.prettierignore --check .",
+    "deploy": "cf deploy --prebuilt"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.0",
@@ -27,8 +28,11 @@
     "@chealt/dev-config": "workspace:*",
     "@chealt/harness-server": "workspace:*",
     "@chealt/harness-store": "workspace:*",
+    "@cloudflare/config": "^1.1.1",
     "@earendil-works/pi-ai": "1.8.0",
     "@earendil-works/pi-coding-agent": "1.8.0",
+    "cf": "^1.1.0",
+    "miniflare": "5.20261208.1",
     "typescript": "^6.0.0"
   }
 }

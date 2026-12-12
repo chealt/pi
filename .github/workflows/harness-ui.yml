@@ -1,6 +1,6 @@
 name: UI app
 
-# Everything packages/pi-ui-astro needs from CI: its lint, formatting and unit
+# Everything packages/harness-ui needs from CI: its lint, formatting and unit
 # tests. It runs for every push and pull request so the required checks always
 # report. When nothing it depends on changed, the checks skip their steps and
 # pass in seconds.
@@ -18,10 +18,10 @@ concurrency:
 
 jobs:
   changes:
-    name: Detect pi-ui-astro changes
+    name: Detect harness-ui changes
     runs-on: ubuntu-latest
     outputs:
-      pi_ui_astro: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.pi_ui_astro == 'true' }}
+      harness_ui: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.harness_ui == 'true' }}
     steps:
       - uses: actions/checkout@v7
         if: github.event_name != 'workflow_dispatch'
@@ -33,8 +33,8 @@ jobs:
           # The package and the workspace packages it depends on, directly or
           # transitively, and the shared configuration.
           filters: |
-            pi_ui_astro:
-              - "packages/pi-ui-astro/**"
+            harness_ui:
+              - "packages/harness-ui/**"
               - "packages/harness-core/**"
               - "packages/harness-server/**"
               - "packages/harness-store/**"
@@ -45,7 +45,7 @@ jobs:
               - "bun.lock"
               - ".gitignore"
               - "LICENSE"
-              - ".github/workflows/pi-ui-astro.yml"
+              - ".github/workflows/harness-ui.yml"
 
   check:
     needs: changes
@@ -56,16 +56,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: Lint pi-ui-astro
+          - name: Lint harness-ui
             script: lint
-          - name: Check formatting pi-ui-astro
+          - name: Check formatting harness-ui
             script: format:check
           # Builds with the Node adapter and runs the smoke test against it.
-          - name: Test pi-ui-astro
+          - name: Test harness-ui
             script: test
-          - name: Astro check pi-ui-astro
+          - name: Astro check harness-ui
             script: check
-          - name: Build for Cloudflare pi-ui-astro
+          - name: Build for Cloudflare harness-ui
             script: build:cloudflare
     steps:
       # A skipped check counts as passed, so fail if change detection failed.
@@ -76,22 +76,22 @@ jobs:
           exit 1
 
       - name: Nothing to check
-        if: needs.changes.outputs.pi_ui_astro != 'true'
-        run: echo "No pi-ui-astro changes; skipping." >> "$GITHUB_STEP_SUMMARY"
+        if: needs.changes.outputs.harness_ui != 'true'
+        run: echo "No harness-ui changes; skipping." >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/checkout@v7
-        if: needs.changes.outputs.pi_ui_astro == 'true'
+        if: needs.changes.outputs.harness_ui == 'true'
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        if: needs.changes.outputs.pi_ui_astro == 'true'
+        if: needs.changes.outputs.harness_ui == 'true'
         with:
           bun-version-file: package.json
 
       - name: Install dependencies
-        if: needs.changes.outputs.pi_ui_astro == 'true'
+        if: needs.changes.outputs.harness_ui == 'true'
         run: bun install --frozen-lockfile
 
       - name: ${{ matrix.name }}
-        if: needs.changes.outputs.pi_ui_astro == 'true'
-        working-directory: packages/pi-ui-astro
+        if: needs.changes.outputs.harness_ui == 'true'
+        working-directory: packages/harness-ui
         run: bun run ${{ matrix.script }}

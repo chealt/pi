@@ -6,13 +6,15 @@ release work stays in the workflow that already checks it:
 
 - `.github/workflows/<package>.yml` — lint, formatting and unit tests for
   each of `packages/harness`, `packages/harness-*`, `packages/pi-ui-components`
-  and `packages/pi-ui-astro` (which also runs `astro check` and the
+  and `packages/harness-ui` (which also runs `astro check` and the
   Cloudflare build). Each runs only when the package or a workspace package
   it depends on changed. The workflows of published packages also hold
   their release: changelog, GitHub release and npm publish (see
   [Releasing](RELEASING.md))
 - `.github/workflows/harness-cloud-deploy.yml` — deploys
   `packages/harness-cloud` to Cloudflare
+- `.github/workflows/harness-ui-deploy.yml` — deploys `packages/harness-ui`
+  to Cloudflare as the `chealt-harness-ui` Worker
 - `.github/workflows/issue-agent-ci.yml` — lint, formatting and unit tests
   for `packages/issue-agent`
 - `.github/workflows/issue-agent.yml` — the issue workflow itself, which

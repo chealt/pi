@@ -1,0 +1,62 @@
+name: Deploy harness-ui
+
+# Deploys packages/harness-ui (the Cloudflare Worker chealt-harness-ui) from
+# main. It builds the Worker once with the Cloudflare adapter, checks the
+# build with a dry run, then deploys that build with `cf deploy --prebuilt`.
+# The Worker reaches harness-cloud through a service binding, so
+# chealt-harness-cloud must exist first. CLOUDFLARE_API_TOKEN is the scoped
+# token harness-cloud deploys with (Workers Scripts: Edit).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/harness-ui/**"
+      - "packages/pi-ui-components/**"
+      - "bun.lock"
+      - ".github/workflows/harness-ui-deploy.yml"
+  workflow_dispatch:
+
+# Deploys never overlap, and a running one is never cancelled halfway.
+concurrency:
+  group: harness-ui-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy harness-ui
+    runs-on: ubuntu-latest
+    environment:
+      name: harness-ui
+      url: https://chealt-harness-ui.chealt.workers.dev
+    defaults:
+      run:
+        working-directory: packages/harness-ui
+    env:
+      CF_SEND_TELEMETRY: "false"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Test
+        run: bun run test
+
+      - name: Build
+        run: bun run build:cloudflare
+
+      - name: Check the build
+        run: bunx cf deploy --prebuilt --dry-run
+
+      - name: Deploy
+        run: bunx cf deploy --prebuilt
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}

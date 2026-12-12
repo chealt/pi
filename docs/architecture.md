@@ -17,7 +17,7 @@ Cloudflare, and has a UI that runs locally and on Cloudflare.
 | `@chealt/harness-cloud`    | Cloudflare                     | Sync server: auth, one Durable Object per session, read API                     | #24   |
 | `@chealt/harness-store-do` | Cloudflare                     | `SessionStore` on Durable Object SQLite, for running the harness on Cloudflare  | #25   |
 | `@chealt/pi-ui-components` | Browser, SSR                   | Web components with server render functions, plus an API client                 | #19   |
-| `@chealt/pi-ui-astro`      | Bun (Node adapter), Cloudflare | Astro SSR app built on the components                                           | #21   |
+| `@chealt/harness-ui`       | Bun (Node adapter), Cloudflare | Astro SSR app built on the components; deployed as a Worker on harness-cloud    | #96   |
 
 ## Principles
 

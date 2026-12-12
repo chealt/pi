@@ -1,8 +1,9 @@
 // @ts-check
+import { fileURLToPath } from "node:url";
 import { defineConfig, envField } from "astro/config";
 
 /**
- * The adapter comes from `PI_UI_ADAPTER` at build time: `node` (the
+ * The adapter comes from `HARNESS_UI_ADAPTER` at build time: `node` (the
  * default; a standalone server that runs under Bun or Node) or
  * `cloudflare` (a Worker). Nothing else differs between the two.
  *
@@ -11,33 +12,48 @@ import { defineConfig, envField } from "astro/config";
 const adapter = async (name) => {
   if (name === "cloudflare") {
     const { default: cloudflare } = await import("@astrojs/cloudflare");
-    return cloudflare();
+    // No Astro sessions or image transforms: the app uses neither, so the
+    // Worker needs no KV namespace or Images binding.
+    return cloudflare({ imageService: "passthrough" });
   }
   if (name === "node") {
     const { default: node } = await import("@astrojs/node");
     return node({ mode: "standalone" });
   }
-  throw new Error(`PI_UI_ADAPTER must be "node" or "cloudflare", not "${name}"`);
+  throw new Error(`HARNESS_UI_ADAPTER must be "node" or "cloudflare", not "${name}"`);
 };
 
 /**
  * Hosts the Node server answers as: Astro trusts the `Host` header only for
  * these, which form posts' origin check needs. Add more, comma-separated,
- * with `PI_UI_ALLOWED_HOSTS` at build time.
+ * with `HARNESS_UI_ALLOWED_HOSTS` at build time.
  */
 const allowedDomains = [
   "localhost",
   "127.0.0.1",
-  ...(process.env.PI_UI_ALLOWED_HOSTS ?? "").split(","),
+  ...(process.env.HARNESS_UI_ALLOWED_HOSTS ?? "").split(","),
 ]
   .map((hostname) => hostname.trim())
   .filter(Boolean)
   .map((hostname) => ({ hostname }));
 
+const adapterName = process.env.HARNESS_UI_ADAPTER ?? "node";
+
 export default defineConfig({
   output: "server",
+  session: false,
   security: { allowedDomains },
-  adapter: await adapter(process.env.PI_UI_ADAPTER ?? "node"),
+  adapter: await adapter(adapterName),
+  vite: {
+    resolve: {
+      // How the server reaches the harness: the service binding on the Worker.
+      alias: {
+        "#upstream": fileURLToPath(
+          new URL(`./src/lib/upstream.${adapterName}.js`, import.meta.url)
+        ),
+      },
+    },
+  },
   env: {
     // Read at runtime, on the server only: the browser talks to the
     // harness through this app's /api proxy and never sees the token.

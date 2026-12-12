@@ -16,7 +16,7 @@ for this repository.
 | [`packages/harness-cloud`](packages/harness-cloud)       | `@chealt/harness-cloud`: the Cloudflare sync server              |
 | [`packages/harness-store-do`](packages/harness-store-do) | `@chealt/harness-store-do`: the harness on Durable Objects       |
 | [`packages/pi-ui-components`](packages/pi-ui-components) | `@chealt/pi-ui-components`: the UI's components and elements     |
-| [`packages/pi-ui-astro`](packages/pi-ui-astro)           | `@chealt/pi-ui-astro`: the harness UI, an Astro SSR app          |
+| [`packages/harness-ui`](packages/harness-ui)             | `@chealt/harness-ui`: the harness UI, on Bun or as a Worker      |
 | [`packages/issue-agent`](packages/issue-agent)           | `@chealt/issue-agent`: deliver an issue or split it              |
 | [`packages/pi-config`](packages/pi-config)               | `@chealt/pi-config`: the pi extensions, prompts and settings     |
 | `packages/dev-config`                                    | Shared oxlint, oxfmt, Biome and rumdl configuration              |

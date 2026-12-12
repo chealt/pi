@@ -91,6 +91,9 @@ const listOf = (value) =>
  * - `env.DB`: the D1 database (see `migrations/`).
  * - `env.SESSION_SECRET`: signs cookies.
  * - `env.GITHUB_CLIENT_ID`, `env.GITHUB_CLIENT_SECRET`: GitHub OAuth app.
+ * - `env.UI_ORIGIN`, `env.UI_GITHUB_CLIENT_ID`, `env.UI_GITHUB_CLIENT_SECRET`:
+ *   the GitHub OAuth app for requests the UI Worker forwards from its own
+ *   origin (an OAuth app's callback is on one host).
  * - `env.ALLOWED_USERS`: GitHub logins that may sign in (empty: anyone).
  * - `env.ALLOWED_REPOSITORIES`: repositories (`owner/repo`, `owner/*`)
  *   whose GitHub Actions may sync.
@@ -442,8 +445,15 @@ const createCloudHandler = (env, options = {}) => {
   const safeReturn = (value) =>
     typeof value === "string" && value.startsWith("/") && !value.startsWith("//") ? value : "/";
 
+  /** The OAuth app for the origin the login runs on: the UI's or this server's. */
+  const oauthClient = (url) =>
+    env.UI_ORIGIN && url.origin === env.UI_ORIGIN.replace(/\/+$/, "")
+      ? { id: env.UI_GITHUB_CLIENT_ID, secret: env.UI_GITHUB_CLIENT_SECRET }
+      : { id: env.GITHUB_CLIENT_ID, secret: env.GITHUB_CLIENT_SECRET };
+
   const githubLogin = async (url) => {
-    if (!env.GITHUB_CLIENT_ID || !env.SESSION_SECRET) {
+    const client = oauthClient(url);
+    if (!client.id || !env.SESSION_SECRET) {
       throw new HttpError(501, "GitHub login is not configured");
     }
     const state = randomToken();
@@ -453,7 +463,7 @@ const createCloudHandler = (env, options = {}) => {
       { ttlMs: 10 * 60 * 1000, now: now() }
     );
     const authorize = new URL("https://github.com/login/oauth/authorize");
-    authorize.searchParams.set("client_id", env.GITHUB_CLIENT_ID);
+    authorize.searchParams.set("client_id", client.id);
     authorize.searchParams.set("redirect_uri", `${url.origin}/auth/github/callback`);
     authorize.searchParams.set("state", state);
     authorize.searchParams.set("scope", "read:user");
@@ -469,12 +479,13 @@ const createCloudHandler = (env, options = {}) => {
     if (saved === undefined || saved.state !== url.searchParams.get("state")) {
       throw new HttpError(400, "The login state does not match; try again");
     }
+    const client = oauthClient(url);
     const exchange = await fetchImpl("https://github.com/login/oauth/access_token", {
       method: "POST",
       headers: { accept: "application/json", "content-type": "application/json" },
       body: JSON.stringify({
-        client_id: env.GITHUB_CLIENT_ID,
-        client_secret: env.GITHUB_CLIENT_SECRET,
+        client_id: client.id,
+        client_secret: client.secret,
         code: url.searchParams.get("code"),
         redirect_uri: `${url.origin}/auth/github/callback`,
       }),

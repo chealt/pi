@@ -255,6 +255,56 @@ describe("auth", () => {
   });
 });
 
+describe("GitHub OAuth through the UI", () => {
+  test("logins on the UI origin use the UI's OAuth app and callback", async () => {
+    const UI = "https://ui.test";
+    const exchanges = [];
+    const fetch = async (url, init) => {
+      if (String(url).endsWith("/access_token")) {
+        exchanges.push(JSON.parse(init.body));
+        return Response.json({ access_token: "gho" });
+      }
+      return Response.json({ login: "alice" });
+    };
+    const cloud = createTestCloud({
+      env: {
+        GITHUB_CLIENT_ID: "cloud",
+        GITHUB_CLIENT_SECRET: "cloud-secret",
+        UI_ORIGIN: `${UI}/`,
+        UI_GITHUB_CLIENT_ID: "ui",
+        UI_GITHUB_CLIENT_SECRET: "ui-secret",
+      },
+      fetch,
+    });
+    const own = new URL(
+      (await cloud.fetch(new Request(`${BASE}/auth/github/login`))).headers.get("location")
+    );
+    expect(own.searchParams.get("client_id")).toBe("cloud");
+
+    const login = await cloud.fetch(new Request(`${UI}/auth/github/login`));
+    const authorize = new URL(login.headers.get("location"));
+    expect(authorize.searchParams.get("client_id")).toBe("ui");
+    expect(authorize.searchParams.get("redirect_uri")).toBe(`${UI}/auth/github/callback`);
+    const callback = await cloud.fetch(
+      new Request(
+        `${UI}/auth/github/callback?code=c&state=${authorize.searchParams.get("state")}`,
+        {
+          headers: { cookie: login.headers.get("set-cookie").split(";")[0] },
+        }
+      )
+    );
+    expect(callback.status).toBe(302);
+    expect(exchanges).toEqual([
+      {
+        client_id: "ui",
+        client_secret: "ui-secret",
+        code: "c",
+        redirect_uri: `${UI}/auth/github/callback`,
+      },
+    ]);
+  });
+});
+
 describe("GitHub Actions", () => {
   const issuer = "https://token.actions.githubusercontent.com";
   const keyPair = crypto.subtle.generateKey(

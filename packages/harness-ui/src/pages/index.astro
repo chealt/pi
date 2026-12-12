@@ -8,7 +8,7 @@ import Layout from "../layouts/Layout.astro";
 import { harnessClient } from "../lib/harness.js";
 import { configFromForm, listItems } from "../lib/sessions.js";
 
-const client = harnessClient();
+const client = harnessClient(Astro.request);
 let notice: string | undefined;
 
 if (Astro.request.method === "POST") {

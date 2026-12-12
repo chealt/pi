@@ -25,7 +25,7 @@ const harnessFetch = (path, init = {}) =>
   });
 
 const startHarness = async () => {
-  cwd = mkdtempSync(join(tmpdir(), "pi-ui-astro-"));
+  cwd = mkdtempSync(join(tmpdir(), "harness-ui-"));
   const agentDir = join(cwd, ".agent");
   faux = fauxProvider({ models: [{ id: "plain" }] });
   const modelRuntime = await ModelRuntime.create({
@@ -93,7 +93,7 @@ afterAll(async () => {
   rmSync(cwd, { recursive: true, force: true });
 });
 
-describe("pi-ui-astro", () => {
+describe("harness-ui", () => {
   test("renders a session from the harness on the server", async () => {
     faux.setResponses([fauxAssistantMessage("Hello from the fake model")]);
     const created = await (await harnessFetch("/sessions", { method: "POST" })).json();
@@ -158,5 +158,10 @@ describe("pi-ui-astro", () => {
     }
     controller.abort();
     expect(text).toContain("event: entry");
+  });
+
+  test("has no sign-in without harness-cloud", async () => {
+    expect((await fetch(`${appUrl}/auth/github/login`)).status).toBe(404);
+    expect((await fetch(`${appUrl}/device`)).status).toBe(404);
   });
 });

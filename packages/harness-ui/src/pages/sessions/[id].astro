@@ -17,7 +17,7 @@ import { configFromForm, listItems } from "../../lib/sessions.js";
 
 const id = Astro.params.id ?? "";
 const path = `/sessions/${encodeURIComponent(id)}`;
-const client = harnessClient();
+const client = harnessClient(Astro.request);
 let notice: string | undefined;
 
 if (Astro.request.method === "POST") {

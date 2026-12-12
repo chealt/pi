@@ -26,7 +26,11 @@
     "ORG_MEMBERS": "",
     "OIDC_AUDIENCE": "chealt-harness-sync",
     "GITHUB_CLIENT_ID": "Ov23li9bbBkUCPrVW3i4",
+    // The UI Worker forwards sign-in from its own origin; logins there use
+    // this OAuth app (callback <UI_ORIGIN>/auth/github/callback).
+    "UI_ORIGIN": "https://chealt-harness-ui.chealt.workers.dev",
+    "UI_GITHUB_CLIENT_ID": "",
   },
   // Secrets (wrangler secret put, or .dev.vars locally):
-  // SESSION_SECRET, GITHUB_CLIENT_SECRET.
+  // SESSION_SECRET, GITHUB_CLIENT_SECRET, UI_GITHUB_CLIENT_SECRET.
 }

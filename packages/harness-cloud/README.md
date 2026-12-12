@@ -63,6 +63,12 @@ Bindings and variables are in [`wrangler.jsonc`](wrangler.jsonc). Secrets:
 `GITHUB_CLIENT_ID` from a GitHub OAuth app whose callback is
 `<origin>/auth/github/callback`).
 
+The [UI Worker](../harness-ui/README.md#cloudflare) forwards sign-in from
+its own origin through a service binding. A GitHub OAuth app's callback is
+on one host, so logins on `UI_ORIGIN` use a second OAuth app:
+`UI_GITHUB_CLIENT_ID` (a variable) and `UI_GITHUB_CLIENT_SECRET` (a
+secret), with the callback `<UI_ORIGIN>/auth/github/callback`.
+
 ## Deploy
 
 The [Deploy harness-cloud](../../.github/workflows/harness-cloud-deploy.yml)
