@@ -1,6 +1,14 @@
 # @chealt/harness-store
 
-Durable session stores for the [pi durable harness](../harness/README.md).
+Durable session stores for the [pi durable harness](https://www.npmjs.com/package/@chealt/harness).
+
+## Install
+
+```sh
+npm install @chealt/harness-store
+```
+
+## Use
 
 ```js
 import { JsonlSessionStore, MemorySessionStore, SqliteSessionStore } from "@chealt/harness-store";
@@ -25,8 +33,6 @@ A store is an object with:
 An implementation that returns from `append()` before the entry is durable
 is not a durable store.
 
-## Testing
+## Contributing
 
-```sh
-bun run test
-```
+See [DEVELOPMENT.md](https://github.com/chealt/pi/blob/main/packages/harness-store/DEVELOPMENT.md).
