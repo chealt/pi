@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runIssueAgent as runIssueAgentFromModule } from "../src/agent.js";
+import { closeCompletedParents, runIssueAgent as runIssueAgentFromModule } from "../src/agent.js";
 import { markerFor } from "../src/plan.js";
 
 const runIssueAgent = (options) =>
@@ -21,9 +21,24 @@ const issue = (overrides = {}) => ({
 });
 
 const createFakeGitHub = () => {
-  const calls = { comments: [], labels: [], created: [], dispatched: [], ensured: [] };
+  const calls = {
+    comments: [],
+    labels: [],
+    created: [],
+    dispatched: [],
+    ensured: [],
+    closed: [],
+    removed: [],
+  };
   return {
     calls,
+    closeIssue: async (number, comment) => {
+      calls.closed.push({ number, comment });
+    },
+    removeLabel: async (number, label) => {
+      calls.removed.push({ number, label });
+    },
+    issueStatus: async () => undefined,
     addLabel: async (number, label) => {
       calls.labels.push({ number, label });
     },
@@ -389,5 +404,131 @@ describe("runIssueAgent", () => {
       expect(result.action).toBe("delivered");
       expect(opened).toHaveLength(0);
     });
+  });
+
+  test("skips a closed issue", async () => {
+    await withResultDirectory(async (directory) => {
+      const opened = [];
+      const result = await runIssueAgent({
+        issue: issue({ state: "closed" }),
+        repo: "chealt/pi",
+        resultDirectory: directory,
+        github: createFakeGitHub(),
+        openHarness: async (options) => {
+          opened.push(options);
+        },
+      });
+
+      expect(result.action).toBe("skipped");
+      expect(opened).toHaveLength(0);
+    });
+  });
+
+  test("closes an issue that is already done instead of blocking it", async () => {
+    await withResultDirectory(async (directory) => {
+      const github = createFakeGitHub();
+      const harness = createHarness({
+        onPrompt: () => {
+          writeFileSync(
+            join(directory, "7.result.json"),
+            JSON.stringify({
+              status: "done",
+              reason: "PR #5 already did it",
+              pr: "https://github.com/chealt/pi/pull/5",
+            })
+          );
+        },
+      });
+
+      const result = await runIssueAgent({
+        issue: issue({ labels: ["agent:blocked"] }),
+        repo: "chealt/pi",
+        resultDirectory: directory,
+        github,
+        openHarness: harness.harness,
+      });
+
+      expect(result.action).toBe("done");
+      expect(github.calls.closed).toHaveLength(1);
+      expect(github.calls.closed[0].comment).toContain("https://github.com/chealt/pi/pull/5");
+      expect(github.calls.removed).toEqual([{ number: 7, label: "agent:blocked" }]);
+      expect(github.calls.labels).toHaveLength(0);
+    });
+  });
+
+  test("removes the blocked label when it delivers", async () => {
+    await withResultDirectory(async (directory) => {
+      writeFileSync(
+        join(directory, "7.result.json"),
+        JSON.stringify({ status: "delivered", pr: "https://github.com/chealt/pi/pull/9" })
+      );
+      const github = createFakeGitHub();
+      await runIssueAgent({
+        issue: issue({ labels: ["agent:blocked"] }),
+        repo: "chealt/pi",
+        resultDirectory: directory,
+        github,
+        openHarness: async () => {},
+      });
+
+      expect(github.calls.removed).toEqual([{ number: 7, label: "agent:blocked" }]);
+    });
+  });
+});
+
+describe("closeCompletedParents", () => {
+  const status = (number, overrides = {}) => ({
+    number,
+    state: "closed",
+    stateReason: "completed",
+    body: "",
+    labels: [],
+    comments: [],
+    ...overrides,
+  });
+  const splitComment = (numbers) =>
+    `Split into ${numbers.length} sub-issues:\n\n${numbers
+      .map((number) => `- https://github.com/chealt/pi/issues/${number} — task`)
+      .join("\n")}`;
+
+  const githubWith = (issues) => {
+    const github = createFakeGitHub();
+    github.issueStatus = async (number) => issues[number];
+    return github;
+  };
+
+  test("closes every parent whose sub-issues are all delivered", async () => {
+    const github = githubWith({
+      1: status(1, { state: "open", stateReason: "", comments: [splitComment([2, 3])] }),
+      2: status(2, { body: markerFor({ parent: 1, depth: 1 }) }),
+      3: status(3, {
+        state: "open",
+        stateReason: "",
+        labels: ["agent:blocked"],
+        body: markerFor({ parent: 1, depth: 1 }),
+        comments: [splitComment([4])],
+      }),
+      4: status(4, { body: markerFor({ parent: 3, depth: 2 }) }),
+    });
+
+    const notYet = await closeCompletedParents({ github, issueNumber: 2 });
+    expect(notYet.closed).toEqual([]);
+
+    const result = await closeCompletedParents({ github, issueNumber: 4 });
+    // #3 closes; #1 still sees the fake's stale open #3, but the walk
+    // carries #3 as closed.
+    expect(result.closed).toEqual([3, 1]);
+    expect(github.calls.removed).toEqual([{ number: 3, label: "agent:blocked" }]);
+  });
+
+  test("leaves a parent open when a sub-issue was closed as not planned", async () => {
+    const github = githubWith({
+      1: status(1, { state: "open", stateReason: "", comments: [splitComment([2, 3])] }),
+      2: status(2, { body: markerFor({ parent: 1, depth: 1 }) }),
+      3: status(3, { stateReason: "not_planned", body: markerFor({ parent: 1, depth: 1 }) }),
+    });
+
+    const result = await closeCompletedParents({ github, issueNumber: 2 });
+    expect(result.closed).toEqual([]);
   });
 });

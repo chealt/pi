@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { runIssueAgent } from "../src/agent.js";
+import { closeCompletedParents, runIssueAgent } from "../src/agent.js";
 import { createGitHub } from "../src/github.js";
 
 const readJson = (path) => {
@@ -27,6 +27,7 @@ const issueFromEvent = (event) => {
     labels: (issue.labels ?? []).map((label) => label.name ?? label),
     author: issue.user?.login,
     url: issue.html_url,
+    state: issue.state,
   };
 };
 
@@ -59,6 +60,19 @@ const main = async () => {
   }
 
   const cwd = resolve(process.env.ISSUE_AGENT_CWD ?? process.cwd());
+  const blockedLabel = process.env.ISSUE_AGENT_BLOCKED_LABEL ?? "agent:blocked";
+
+  // A closed sub-issue may complete its parent.
+  if (process.env.ISSUE_AGENT_MODE === "close-parents") {
+    const result = await closeCompletedParents({
+      github: createGitHub({ repo, cwd }),
+      issueNumber,
+      blockedLabel,
+      logger: console,
+    });
+    process.stdout.write(`${JSON.stringify(result)}\n`);
+    return;
+  }
   const fromEvent = issueFromEvent(event);
   const issue =
     fromEvent !== undefined && fromEvent.number === issueNumber
@@ -72,7 +86,7 @@ const main = async () => {
     budgetMs: numberFromEnv("ISSUE_AGENT_BUDGET_SECONDS", 300) * 1000,
     warningMs: numberFromEnv("ISSUE_AGENT_WARNING_SECONDS", 30) * 1000,
     maxDepth: numberFromEnv("ISSUE_AGENT_MAX_DEPTH", 3),
-    blockedLabel: process.env.ISSUE_AGENT_BLOCKED_LABEL ?? "agent:blocked",
+    blockedLabel,
     subtaskLabels: (process.env.ISSUE_AGENT_SUBTASK_LABELS ?? "")
       .split(",")
       .map((label) => label.trim())

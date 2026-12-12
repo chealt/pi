@@ -7,12 +7,14 @@ import {
   buildPrompt,
   buildWarningPrompt,
   issueDepth,
+  issueParent,
   labelNames,
   modelFromLabels,
   parsePlan,
   parseResult,
   sessionIdFor,
   subIssueBody,
+  subIssueNumbers,
 } from "./plan.js";
 
 const DEFAULT_BUDGET_MS = 5 * 60 * 1000;
@@ -39,13 +41,88 @@ const blockIssue = async ({ github, issue, blockedLabel, reason }) => {
   );
 };
 
-const deliverIssue = async ({ github, issue, pr }) => {
+const deliverIssue = async ({ github, issue, pr, blockedLabel }) => {
+  // A delivered issue is no longer blocked, even if an earlier run said so.
+  if (labelNames(issue.labels).includes(blockedLabel)) {
+    await github.removeLabel(issue.number, blockedLabel);
+  }
   await github.commentIssue(
     issue.number,
     pr === ""
       ? "Delivered, but the agent did not record the pull request URL. Check the repository's open pull requests."
       : `Delivered in ${pr}.`
   );
+};
+
+/** The work is already on the default branch: close the issue as completed. */
+const completeIssue = async ({ github, issue, pr, reason, blockedLabel }) => {
+  const details = [reason, pr === "" || pr === undefined ? undefined : `Delivered in ${pr}.`]
+    .filter(Boolean)
+    .join("\n\n");
+  // Close before removing the label: removing `agent:blocked` triggers a
+  // retry, which skips a closed issue.
+  await github.closeIssue(
+    issue.number,
+    `The issue agent found this issue already delivered${details === "" ? "." : `:\n\n${details}`}`
+  );
+  if (labelNames(issue.labels).includes(blockedLabel)) {
+    await github.removeLabel(issue.number, blockedLabel);
+  }
+};
+
+/**
+ * Close the parent of a closed sub-issue once every sub-issue the driver
+ * split it into is closed as completed, then do the same one level up.
+ */
+const closeCompletedParents = async ({
+  github,
+  issueNumber,
+  blockedLabel = "agent:blocked",
+  logger = { log: () => {} },
+  maxLevels = 10,
+}) => {
+  const closed = [];
+  let current = await github.issueStatus(issueNumber);
+  for (let level = 0; level < maxLevels; level += 1) {
+    if (current.state !== "closed" || current.stateReason === "not_planned") {
+      break;
+    }
+    const parentNumber = issueParent(current.body);
+    if (parentNumber === undefined) {
+      break;
+    }
+    const parent = await github.issueStatus(parentNumber);
+    if (parent.state === "closed") {
+      break;
+    }
+    const children = subIssueNumbers(parent.comments);
+    if (children.length === 0) {
+      break;
+    }
+    const statuses = await Promise.all(
+      children.map((number) => (number === current.number ? current : github.issueStatus(number)))
+    );
+    const open = statuses.filter(
+      (status) => status.state !== "closed" || status.stateReason === "not_planned"
+    );
+    if (open.length > 0) {
+      logger.log(
+        `#${parentNumber} still has open sub-issues: ${open.map((status) => `#${status.number}`).join(", ")}`
+      );
+      break;
+    }
+    logger.log(`closing #${parentNumber}: every sub-issue is delivered`);
+    await github.closeIssue(
+      parentNumber,
+      `Every sub-issue is delivered: ${children.map((number) => `#${number}`).join(", ")}.`
+    );
+    if (parent.labels.includes(blockedLabel)) {
+      await github.removeLabel(parentNumber, blockedLabel);
+    }
+    closed.push(parentNumber);
+    current = { ...parent, state: "closed", stateReason: "completed" };
+  }
+  return { action: "closed-parents", closed };
 };
 
 const splitIssue = async ({
@@ -140,6 +217,11 @@ const runIssueAgent = async (options) => {
     return { action: "skipped", reason: "the issue is labelled artisan" };
   }
 
+  if (issue.state === "closed") {
+    logger.log("skipped: the issue is closed");
+    return { action: "skipped", reason: "the issue is closed" };
+  }
+
   const github = providedGitHub ?? createGitHub({ repo, cwd, env });
   const depth = issueDepth(issue.body);
   logger.log(`issue #${issue.number} in ${repo} (depth ${depth})`);
@@ -168,8 +250,13 @@ const runIssueAgent = async (options) => {
   }
   if (previousResult?.status === "delivered") {
     logger.log(`already delivered in ${previousResult.pr || "an earlier run"}`);
-    await deliverIssue({ github, issue, pr: previousResult.pr });
+    await deliverIssue({ github, issue, pr: previousResult.pr, blockedLabel });
     return { action: "delivered", pr: previousResult.pr };
+  }
+  if (previousResult?.status === "done") {
+    logger.log("already done on the default branch; closing the issue");
+    await completeIssue({ github, issue, blockedLabel, ...previousResult });
+    return { action: "done", pr: previousResult.pr, reason: previousResult.reason };
   }
   if (previousResult?.status === "blocked") {
     logger.log(`already blocked: ${previousResult.reason}`);
@@ -290,8 +377,13 @@ const runIssueAgent = async (options) => {
 
   if (result?.status === "delivered") {
     logger.log(`delivered in ${result.pr || "an unrecorded pull request"}`);
-    await deliverIssue({ github, issue, pr: result.pr });
+    await deliverIssue({ github, issue, pr: result.pr, blockedLabel });
     return { action: "delivered", pr: result.pr };
+  }
+  if (result?.status === "done") {
+    logger.log("already done on the default branch; closing the issue");
+    await completeIssue({ github, issue, blockedLabel, ...result });
+    return { action: "done", pr: result.pr, reason: result.reason };
   }
   if (result?.status === "blocked") {
     logger.log(`blocked: ${result.reason}`);
@@ -315,7 +407,7 @@ const runIssueAgent = async (options) => {
     const pullRequest = await github.findPullRequest(`agent/issue-${issue.number}`);
     if (pullRequest !== undefined) {
       logger.log(`delivered in ${pullRequest.url}`);
-      await deliverIssue({ github, issue, pr: pullRequest.url });
+      await deliverIssue({ github, issue, pr: pullRequest.url, blockedLabel });
       return { action: "delivered", pr: pullRequest.url };
     }
     logger.log("no pull request was opened; splitting the issue into sub-issues");
@@ -346,4 +438,4 @@ const resetIssueAgent = ({ issueNumber, cwd = process.cwd() }) => {
   rmSync(join(directory, `${issueNumber}.result.json`), { force: true });
 };
 
-export { resetIssueAgent, runIssueAgent };
+export { closeCompletedParents, resetIssueAgent, runIssueAgent };
