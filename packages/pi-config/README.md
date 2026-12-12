@@ -28,8 +28,8 @@ machine, e.g. to swap one link's provider. Credentials stay in
   session (one key) and sends it the brief. `/handoff [brief]` does it by
   hand. The new session keeps the current model (provider and id, so
   `fallback/auto` stays `fallback/auto`) and thinking level instead of
-  falling back to the default. A bare "continue" (or "next", "go on") makes the agent check the
-  pull request once instead of sleeping or polling CI: merged, it hands
+  falling back to the default. A bare "continue" (or "next", "go on")
+  makes the agent check the pull request once instead of sleeping or polling CI: merged, it hands
   off to the next issue; failed, it fixes CI; running, it says so and
   stops. A short session sends less history with each request, so it costs
   less.
