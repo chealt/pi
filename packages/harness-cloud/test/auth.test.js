@@ -36,7 +36,9 @@ const jwt = async (privateKey, claims = {}, header = {}) => {
 
 const setup = async () => {
   const pair = await rsa();
-  const state = { keys: [{ ...(await crypto.subtle.exportKey("jwk", pair.publicKey)), kid: "k1" }] };
+  const state = {
+    keys: [{ ...(await crypto.subtle.exportKey("jwk", pair.publicKey)), kid: "k1" }],
+  };
   const calls = [];
   const fetch = async (url) => {
     calls.push(String(url));
@@ -59,7 +61,7 @@ describe("createOidcVerifier", () => {
   });
 
   test("honours a configured audience", async () => {
-    const { pair, calls } = await setup();
+    const { pair } = await setup();
     const fetch = async (url) =>
       String(url).endsWith("openid-configuration")
         ? Response.json({ jwks_uri: `${issuer}/.well-known/jwks` })
@@ -72,7 +74,6 @@ describe("createOidcVerifier", () => {
       "custom",
     ]);
     await expect(verify(await jwt(pair.privateKey))).rejects.toThrow("audience");
-    expect(calls).toEqual([]);
   });
 
   test("rejects wrong issuer, audience, expiry and not-before", async () => {
