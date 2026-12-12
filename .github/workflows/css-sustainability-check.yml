@@ -55,9 +55,13 @@ jobs:
         with:
           node-version-file: package.json
 
-      - name: Install pi
+      # The repository's pi, the version @chealt/harness-core pins in
+      # bun.lock, so the check upgrades with the rest of the repository.
+      - name: Install dependencies
         if: steps.changes.outputs.relevant == 'true'
-        run: npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0
+        run: |
+          bun install --frozen-lockfile
+          echo "$PWD/packages/harness-core/node_modules/.bin" >> "$GITHUB_PATH"
 
       # What the pull request changed.
       - name: Describe the pull request
