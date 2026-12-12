@@ -8,6 +8,7 @@ import {
   fauxProvider,
   fauxToolCall,
 } from "@earendil-works/pi-ai/providers/faux";
+import { createMemorySyncServer, createSyncClient, resolveSyncConfig } from "@chealt/harness-sync";
 import { openDurableHarness } from "../index.js";
 
 const temporaryProject = () => {
@@ -227,6 +228,89 @@ describe("openDurableHarness", () => {
       } finally {
         await harness.close();
       }
+    } finally {
+      project.cleanup();
+    }
+  });
+});
+
+describe("sync", () => {
+  const syncFetch = (server) => (url, init) => server.fetch(new Request(url, init));
+
+  test("pushes the session to the sync server after a prompt", async () => {
+    const project = temporaryProject();
+    try {
+      const faux = fauxProvider();
+      const options = await harnessOptions({
+        ...project,
+        faux,
+        responses: [fauxAssistantMessage("hi")],
+      });
+      const server = createMemorySyncServer({ token: "secret" });
+      const sync = createSyncClient({
+        url: "https://sync.test",
+        token: "secret",
+        origin: { runtime: "local", host: "test" },
+        fetch: syncFetch(server),
+      });
+      const harness = await openDurableHarness({ ...options, sync });
+      await harness.prompt("hello");
+      const local = harness.store.read(harness.sessionId);
+      const { sequence } = await sync.status(harness.sessionId);
+      expect(sequence).toBe(local.length);
+      await harness.close();
+    } finally {
+      project.cleanup();
+    }
+  });
+
+  test("a failing sync server never fails the run", async () => {
+    const project = temporaryProject();
+    try {
+      const faux = fauxProvider();
+      const options = await harnessOptions({
+        ...project,
+        faux,
+        responses: [fauxAssistantMessage("hi")],
+      });
+      const logged = [];
+      const sync = createSyncClient({
+        url: "https://sync.test",
+        token: "secret",
+        origin: { runtime: "local" },
+        fetch: async () => {
+          throw new Error("offline");
+        },
+      });
+      const harness = await openDurableHarness({
+        ...options,
+        sync,
+        logger: { log: (line) => logged.push(line) },
+      });
+      await harness.prompt("hello");
+      await harness.close();
+      expect(logged.some((line) => line.startsWith("sync failed"))).toBe(true);
+    } finally {
+      project.cleanup();
+    }
+  });
+
+  test("is off without a configured sync server", async () => {
+    const project = temporaryProject();
+    try {
+      expect(resolveSyncConfig({ agentDir: project.agentDir, env: {} })).toBeUndefined();
+      expect(
+        resolveSyncConfig({
+          agentDir: project.agentDir,
+          env: { CHEALT_SYNC_URL: "https://sync.test", CHEALT_SYNC_TOKEN: "t", CHEALT_SYNC: "off" },
+        })
+      ).toBeUndefined();
+      expect(
+        resolveSyncConfig({
+          agentDir: project.agentDir,
+          env: { CHEALT_SYNC_URL: "https://sync.test", CHEALT_SYNC_TOKEN: "t" },
+        })
+      ).toEqual({ url: "https://sync.test", token: "t" });
     } finally {
       project.cleanup();
     }

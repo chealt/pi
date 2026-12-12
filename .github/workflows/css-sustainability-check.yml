@@ -1,6 +1,6 @@
 # Asks an LLM whether a pull request's CSS follows docs/CSS_GUIDELINES.md:
 # no repeated rules (one base rule or utility instead), no over-specific
-# selectors, CSS variables for values, CSS in the right place. Runs pi only
+# selectors, CSS variables for values, CSS in the right place. Runs the durable harness only
 # when CSS (or the check itself) changes. Biome lints what's
 # mechanical; this is what needs reading the code base. Its report is one
 # comment on the pull request, updated on every push; the check fails when
@@ -14,6 +14,8 @@ on:
 permissions:
   contents: read
   pull-requests: write
+  # Exchanged with the sync server for a short-lived sync token.
+  id-token: write
 
 concurrency:
   group: css-sustainability-check-${{ github.event.pull_request.number }}
@@ -31,7 +33,7 @@ jobs:
 
       # Runs on every pull request, so the check can be required: when the
       # pull request changes no CSS (or this check), the job passes without running
-      # pi.
+      # the harness.
       - name: Find the changes to check
         id: changes
         shell: bash
@@ -55,13 +57,25 @@ jobs:
         with:
           node-version-file: package.json
 
-      # The repository's pi, the version @chealt/harness-core pins in
-      # bun.lock, so the check upgrades with the rest of the repository.
+      # The repository's durable harness (chealt-harness), on the pi version
+      # bun.lock pins, so the check upgrades with the rest of the repository.
       - name: Install dependencies
         if: steps.changes.outputs.relevant == 'true'
+        run: bun install --frozen-lockfile
+
+      - name: Write pi credentials
+        if: steps.changes.outputs.relevant == 'true'
+        env:
+          RADIUS_API_KEY: ${{ secrets.RADIUS_API_KEY }}
         run: |
-          bun install --frozen-lockfile
-          echo "$PWD/packages/harness-core/node_modules/.bin" >> "$GITHUB_PATH"
+          mkdir -p "$HOME/.pi/agent"
+          node -e '
+            const fs = require("node:fs");
+            fs.writeFileSync(process.env.HOME + "/.pi/agent/auth.json", JSON.stringify({
+              radius: { type: "api_key", key: process.env.RADIUS_API_KEY }
+            }));
+          '
+          chmod 600 "$HOME/.pi/agent/auth.json"
 
       # What the pull request changed.
       - name: Describe the pull request
@@ -85,19 +99,22 @@ jobs:
           } > "$RUNNER_TEMP/prompt.md"
 
       # The model through Radius, with the organization's key; only tools
-      # that read (no bash: the diff is in the prompt), and --no-approve, so
-      # nothing of the repository's own pi setup (.pi) runs.
-      - name: Check the CSS with pi
+      # that read (no bash: the diff is in the prompt), and without
+      # --approve, so nothing of the repository's own pi setup (.pi) runs.
+      # The session is stored for this run only, and pushed to the cloud
+      # sync server when the CHEALT_SYNC_URL repository variable is set.
+      - name: Check the CSS with the harness
         if: steps.changes.outputs.relevant == 'true'
         shell: bash
         env:
-          RADIUS_API_KEY: ${{ secrets.RADIUS_API_KEY }}
+          CHEALT_SYNC_URL: ${{ vars.CHEALT_SYNC_URL }}
         run: >-
-          pi --print --no-session --no-approve
-          --provider radius --model "deepseek-v4.1-flash"
+          bun packages/harness-cli/src/cli.js
+          --store "$RUNNER_TEMP/harness"
+          --model "radius/deepseek-v4.1-flash"
           --tools read,grep,find,ls
-          "$(cat "$RUNNER_TEMP/prompt.md")"
-          | tee "$RUNNER_TEMP/report.md"
+          --output "$RUNNER_TEMP/report.md"
+          < "$RUNNER_TEMP/prompt.md"
 
       # One comment, found by its marker and updated, so pushes don't pile
       # comments up.
@@ -112,7 +129,7 @@ jobs:
           {
             printf '%s\n### CSS sustainability check\n\n' "$MARKER"
             cat "$RUNNER_TEMP/report.md"
-            printf '\n\n<sub>By pi (radius/deepseek-v4.1-flash) with .github/css-sustainability-check.md, for %s.</sub>\n' "${{ github.event.pull_request.head.sha }}"
+            printf '\n\n<sub>By chealt-harness (radius/deepseek-v4.1-flash) with .github/css-sustainability-check.md, for %s.</sub>\n' "${{ github.event.pull_request.head.sha }}"
           } > "$RUNNER_TEMP/comment.md"
           id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
             --jq ".[] | select(.body | startswith(\"$MARKER\")) | .id" | head -n 1)

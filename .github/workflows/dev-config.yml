@@ -41,7 +41,9 @@ jobs:
               - "bun.lock"
               - ".gitignore"
               - "LICENSE"
-              - ".github/workflows/dev-config.yml"
+              - ".github/workflows/**"
+              - "scripts/**"
+              - "packages/*/package.json"
 
   check:
     needs: changes
@@ -64,6 +66,9 @@ jobs:
           - name: Check workspace formatting
             working-directory: .
             script: format:check
+          - name: Check pi runs through the harness
+            working-directory: .
+            script: lint:harness
     steps:
       # A skipped check counts as passed, so fail if change detection failed.
       - name: Check change detection

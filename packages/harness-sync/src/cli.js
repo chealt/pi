@@ -1,13 +1,14 @@
 #!/usr/bin/env bun
-import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { JsonlSessionStore, SqliteSessionStore } from "@chealt/harness-store";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { createSyncClient } from "./client.js";
+import { SYNC_CREDENTIALS_PATH, readSyncCredentials, resolveSyncConfig } from "./config.js";
 import { deviceLogin } from "./login.js";
-import { detectOrigin, githubActionsToken } from "./origin.js";
+import { detectOrigin } from "./origin.js";
 
 const USAGE = `Usage: chealt-harness-sync <push [id...] | pull <id> | login | logout> [options]
 
@@ -44,15 +45,9 @@ if (
   process.exit(values.help ? 0 : 2);
 }
 
-const credentialsPath = join(getAgentDir(), "harness/sync.json");
-const readCredentials = () => {
-  try {
-    return JSON.parse(readFileSync(credentialsPath, "utf8"));
-  } catch {
-    return {};
-  }
-};
-const saved = readCredentials();
+const agentDir = getAgentDir();
+const credentialsPath = join(agentDir, SYNC_CREDENTIALS_PATH);
+const saved = readSyncCredentials(agentDir);
 
 if (command === "logout") {
   rmSync(credentialsPath, { force: true });
@@ -85,12 +80,11 @@ if (command === "login") {
   }
 }
 
-const token =
-  process.env.CHEALT_SYNC_TOKEN ||
-  (saved.url === url ? saved.token : undefined) ||
-  (process.env.GITHUB_ACTIONS === "true"
-    ? githubActionsToken({ url, env: process.env })
-    : undefined);
+const { token } = resolveSyncConfig({
+  agentDir,
+  env: { ...process.env, CHEALT_SYNC: undefined },
+  url,
+}) ?? { token: undefined };
 
 const store =
   values.sessions === undefined

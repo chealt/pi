@@ -38,10 +38,27 @@ bun run format:check
 bun run test
 ```
 
-Run the harness:
+### Running pi
+
+Everything in this repository that runs pi, locally and in CI, goes
+through the durable harness (`chealt-harness`), not the `pi` CLI, so every
+run is stored durably and pushed to the cloud sync server.
+`bun run lint:harness` fails on a direct `pi` call in a workflow or script.
+
+Set it up once per machine:
 
 ```sh
-bun run start "Explain the Worker's rate limiting"
+bun link --cwd packages/harness-cli   # puts chealt-harness on the PATH
+export CHEALT_SYNC_URL=https://sync.example.com
+bun packages/harness-sync/src/cli.js login
+```
+
+Then use `chealt-harness` where you would use `pi`:
+
+```sh
+chealt-harness                                     # interactive
+chealt-harness "Explain the Worker's rate limiting"
+bun run start "Explain the Worker's rate limiting" # without bun link
 ```
 
 Run the issue agent on one issue:
