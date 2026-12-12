@@ -10,6 +10,8 @@ export { deviceLogin } from "./src/login.js";
 export { createMemorySyncServer } from "./src/memory-server.js";
 export { detectOrigin, githubActionsToken } from "./src/origin.js";
 export {
+  ACCESS_KINDS,
+  ACCESS_PREFIX,
   PROTOCOL_VERSION,
   SYNC_PREFIX,
   sameEntry,
