@@ -53,7 +53,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [harness-store, harness-core, harness-cli, harness]
+        package: [harness-store, harness-core, harness-cli, harness-server, harness]
         check:
           - name: Lint
             script: lint

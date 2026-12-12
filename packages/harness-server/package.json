@@ -1,0 +1,59 @@
+{
+  "name": "@chealt/harness-server",
+  "version": "0.1.0",
+  "description": "HTTP + server-sent events API for the pi durable harness, as a runtime-agnostic fetch handler",
+  "keywords": [
+    "coding-agent",
+    "durable",
+    "harness",
+    "pi",
+    "server-sent-events"
+  ],
+  "homepage": "https://github.com/chealt/pi/tree/main/packages/harness-server#readme",
+  "bugs": {
+    "url": "https://github.com/chealt/pi/issues"
+  },
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chealt/pi.git",
+    "directory": "packages/harness-server"
+  },
+  "bin": {
+    "chealt-harness-server": "src/cli.js"
+  },
+  "files": [
+    "index.js",
+    "src/"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./bun": "./src/bun.js"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "start": "bun src/cli.js --cwd ../..",
+    "test": "bun test",
+    "lint": "oxlint -c ../dev-config/oxlint.json .",
+    "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore .",
+    "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --check .",
+    "release": "semantic-release"
+  },
+  "dependencies": {
+    "@chealt/harness-core": "workspace:*",
+    "@chealt/harness-store": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.8.0"
+  },
+  "devDependencies": {
+    "@chealt/dev-config": "workspace:*",
+    "@earendil-works/pi-ai": "1.8.0",
+    "@semantic-release/changelog": "^7.0.0",
+    "@semantic-release/git": "^11.0.1",
+    "semantic-release": "25.0.9",
+    "semantic-release-monorepo": "^8.0.2"
+  }
+}
