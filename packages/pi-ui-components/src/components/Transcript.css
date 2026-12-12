@@ -1,27 +1,15 @@
 .transcript {
-  .messages {
-    display: grid;
-    gap: var(--spacing-sm);
-  }
-
   .message {
-    display: grid;
-    gap: var(--spacing-sm);
     padding: var(--spacing-sm);
-    border-radius: var(--radius);
 
     &.user {
+      border-radius: var(--radius);
       background: var(--color-surface);
     }
   }
 
   .role {
     font-weight: var(--font-weight-bold);
-  }
-
-  .blocks {
-    display: grid;
-    gap: var(--spacing-sm);
   }
 
   .text {

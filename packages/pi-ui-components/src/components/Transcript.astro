@@ -16,7 +16,7 @@ const { messages = [], streaming = false } = Astro.props;
 ---
 
 <pi-transcript class="transcript">
-  <ol class="messages unstyled-list" aria-live="polite">
+  <ol class="messages unstyled-list stack" aria-live="polite">
     {messages.map((message, index) => (
       <Message message={message} streaming={streaming && index === messages.length - 1} />
     ))}

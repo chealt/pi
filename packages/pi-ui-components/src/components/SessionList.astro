@@ -15,7 +15,7 @@ const { sessions = [], selected } = Astro.props;
   <p class="empty caption" hidden={sessions.length > 0}>
     No sessions yet.
   </p>
-  <ul class="list unstyled-list">
+  <ul class="list unstyled-list stack">
     {sessions.map((session) => (
       <Session session={session} selected={session.id === selected} />
     ))}

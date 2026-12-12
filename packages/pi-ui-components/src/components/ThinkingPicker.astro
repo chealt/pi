@@ -13,7 +13,7 @@ const { levels = THINKING_LEVELS, value, disabled = false } = Astro.props;
 ---
 
 <pi-thinking-picker class="picker">
-  <label class="field">
+  <label class="field stack tight">
     <span class="caption">Thinking</span>
     <select name="thinking" disabled={disabled}>
       <option value="" selected={!value}>

@@ -1,17 +1,9 @@
 .session-list {
-  .list {
-    display: grid;
-    gap: var(--spacing-sm);
-  }
-
   .item {
     display: flex;
     justify-content: space-between;
     gap: var(--spacing-sm);
     inline-size: 100%;
-    padding: var(--spacing-sm);
-    border: var(--border);
-    border-radius: var(--radius);
     background: var(--color-background);
     color: inherit;
     font: inherit;
