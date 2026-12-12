@@ -21,17 +21,18 @@ The sync endpoints implement the protocol in
 `createMemorySyncServer` does: replays are no-ops, a diverging entry is
 `409 conflict` and a push past the end is `409 gap`.
 
-| Request                                                                | Who                                   |
-| ---------------------------------------------------------------------- | ------------------------------------- |
-| `GET/POST /v1/sync/sessions/:id[/entries]`                             | an API token                          |
-| `GET /sessions[?q=&limit=]`                                            | a token or a user cookie              |
-| `GET /sessions/:id`                                                    | a token or a user cookie              |
-| `GET /sessions/:id/events` (SSE)                                       | a token (`?token=`) or a cookie       |
-| `POST /v1/auth/github-actions` `{token}`                               | a GitHub Actions OIDC token           |
-| `POST /v1/auth/device`, `/v1/auth/device/token`                        | the CLI's device-code login           |
-| `GET/POST /device`                                                     | a signed-in user approves a code      |
-| `GET /auth/github/login`, `/auth/github/callback`, `POST /auth/logout` | GitHub OAuth                          |
-| `GET /v1/tokens`, `DELETE /v1/tokens/:id`                              | a user lists and revokes their tokens |
+| Request                                                                | Who                                    |
+| ---------------------------------------------------------------------- | -------------------------------------- |
+| `GET/POST /v1/sync/sessions/:id[/entries]`                             | an API token                           |
+| `GET /sessions[?q=&limit=]`                                            | a token or a user cookie               |
+| `GET /sessions/:id`                                                    | a token or a user cookie               |
+| `GET /sessions/:id/events` (SSE)                                       | a token (`?token=`) or a cookie        |
+| `POST /v1/auth/github-actions` `{token}`                               | a GitHub Actions OIDC token            |
+| `POST /v1/auth/device`, `/v1/auth/device/token`                        | the CLI's device-code login            |
+| `POST /v1/auth/handoff` `{code}`                                       | the UI, after a sign-in returned to it |
+| `GET/POST /device`                                                     | a signed-in user approves a code       |
+| `GET /auth/github/login`, `/auth/github/callback`, `POST /auth/logout` | GitHub OAuth                           |
+| `GET /v1/tokens`, `DELETE /v1/tokens/:id`                              | a user lists and revokes their tokens  |
 
 The read API is read-only: `GET /sessions/:id` answers like
 `harness-server` (`id`, `cwd`, `config`, `running`, `needsResume`,
@@ -63,11 +64,12 @@ Bindings and variables are in [`wrangler.jsonc`](wrangler.jsonc). Secrets:
 `GITHUB_CLIENT_ID` from a GitHub OAuth app whose callback is
 `<origin>/auth/github/callback`).
 
-The [UI Worker](../harness-ui/README.md#cloudflare) forwards sign-in from
-its own origin through a service binding. A GitHub OAuth app's callback is
-on one host, so logins on `UI_ORIGIN` use a second OAuth app:
-`UI_GITHUB_CLIENT_ID` (a variable) and `UI_GITHUB_CLIENT_SECRET` (a
-secret), with the callback `<UI_ORIGIN>/auth/github/callback`.
+`UI_ORIGIN` is the [UI Worker](../harness-ui/README.md#cloudflare)'s
+origin. A GitHub sign-in may return to a URL there (and nowhere else off
+this origin), with a single-use code appended that expires in a minute. The
+UI exchanges it through its service binding at `POST /v1/auth/handoff` for
+`{ session, maxAge }`, the value of the session cookie, and sets that
+cookie on its own origin. So both use the one OAuth app.
 
 ## Deploy
 

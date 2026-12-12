@@ -27,19 +27,11 @@ const harnessCloud = async (request) => {
     cookie: request.headers.get("cookie"),
     authorization: request.headers.get("authorization"),
   });
-  if (url.pathname === "/auth/github/login") {
-    return new Response(null, {
-      status: 302,
-      headers: {
-        location: `https://github.com/login/oauth/authorize?redirect_uri=${url.origin}/auth/github/callback`,
-        "set-cookie": "chealt_oauth=state; Path=/auth/github; HttpOnly; Secure",
-      },
-    });
-  }
-  if (url.pathname === "/device") {
-    return new Response("<h1>Approve a CLI login</h1>", {
-      headers: { "content-type": "text/html" },
-    });
+  if (url.pathname === "/v1/auth/handoff") {
+    const { code } = await request.json();
+    return code === "good"
+      ? Response.json({ session: "signed-alice", maxAge: 60 })
+      : Response.json({ error: "Unknown or expired sign-in code" }, { status: 400 });
   }
   if (request.headers.get("cookie") !== SESSION) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
@@ -101,24 +93,49 @@ describe("the harness-ui Worker", () => {
     }
   });
 
-  test("sends a user who is not signed in to GitHub sign-in", async () => {
+  test("sends a user who is not signed in to sign in", async () => {
     const response = await get("/sessions/s1?x=1");
     expect(response.status).toBe(302);
     expect(response.headers.get("location")).toBe(
-      `/auth/github/login?return=${encodeURIComponent("/sessions/s1?x=1")}`
+      `/auth/login?return=${encodeURIComponent("/sessions/s1?x=1")}`
     );
   });
 
-  test("forwards sign-in to harness-cloud on the UI's origin", async () => {
-    seen.length = 0;
-    const login = await get("/auth/github/login?return=/");
+  test("signs in on harness-cloud and takes the session over with a code", async () => {
+    const login = await get("/auth/login?return=%2Fsessions%2Fs1");
     expect(login.status).toBe(302);
-    expect(login.headers.get("location")).toContain(`redirect_uri=${UI}/auth/github/callback`);
-    expect(login.headers.get("set-cookie")).toContain("chealt_oauth=state");
-    expect(seen[0].url).toBe(`${UI}/auth/github/login?return=/`);
+    const target = new URL(login.headers.get("location"));
+    expect(`${target.origin}${target.pathname}`).toBe(
+      "https://chealt-harness-cloud.test/auth/github/login"
+    );
+    const back = new URL(target.searchParams.get("return"));
+    expect(`${back.origin}${back.pathname}`).toBe(`${UI}/auth/handoff`);
+    expect(back.searchParams.get("return")).toBe("/sessions/s1");
 
-    const device = await get("/device");
-    expect(await device.text()).toContain("Approve a CLI login");
+    back.searchParams.set("code", "good");
+    const handoff = await get(back.pathname + back.search);
+    expect(handoff.status).toBe(302);
+    expect(handoff.headers.get("location")).toBe("/sessions/s1");
+    const cookie = handoff.headers.get("set-cookie");
+    expect(cookie).toContain(SESSION);
+    expect(cookie).toContain("HttpOnly");
+    expect((await get("/sessions/s1", { cookie: SESSION })).status).toBe(200);
+
+    expect((await get("/auth/handoff?code=bad")).status).toBe(400);
+    const offsite = await get("/auth/handoff?code=good&return=%2F%2Fevil.test");
+    expect(offsite.headers.get("location")).toBe("/");
+  });
+
+  test("signs out", async () => {
+    const response = await fetch(`${UI}/auth/logout`, {
+      method: "POST",
+      headers: { cookie: SESSION, origin: UI },
+      redirect: "manual",
+    });
+    expect(response.status).toBe(303);
+    expect(response.headers.get("set-cookie")).toMatch(
+      /^chealt_session=deleted;.*Expires=Thu, 01 Jan 1970/
+    );
   });
 
   test("proxies the API as the signed-in user", async () => {

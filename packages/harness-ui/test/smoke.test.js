@@ -161,7 +161,7 @@ describe("harness-ui", () => {
   });
 
   test("has no sign-in without harness-cloud", async () => {
-    expect((await fetch(`${appUrl}/auth/github/login`)).status).toBe(404);
-    expect((await fetch(`${appUrl}/device`)).status).toBe(404);
+    expect((await fetch(`${appUrl}/auth/login`, { redirect: "manual" })).status).toBe(404);
+    expect((await fetch(`${appUrl}/auth/handoff?code=x`, { redirect: "manual" })).status).toBe(404);
   });
 });

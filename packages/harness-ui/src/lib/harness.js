@@ -42,4 +42,4 @@ const harnessFetch =
 const harnessClient = (request) =>
   createHarnessClient({ ...harnessConfig(), fetch: harnessFetch(request) });
 
-export { harnessClient, harnessConfig, harnessFetch, viaBinding };
+export { SESSION_COOKIE, harnessClient, harnessConfig, harnessFetch, viaBinding };

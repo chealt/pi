@@ -18,6 +18,7 @@ import {
 const DEVICE_CODE_TTL_MS = 15 * 60 * 1000;
 const DEVICE_POLL_SECONDS = 5;
 const STATE_COOKIE = "chealt_oauth";
+const HANDOFF_TTL_MS = 60 * 1000;
 const USER_CODE_ALPHABET = "BCDFGHJKLMNPQRSTVWXZ";
 
 class HttpError extends Error {
@@ -91,9 +92,10 @@ const listOf = (value) =>
  * - `env.DB`: the D1 database (see `migrations/`).
  * - `env.SESSION_SECRET`: signs cookies.
  * - `env.GITHUB_CLIENT_ID`, `env.GITHUB_CLIENT_SECRET`: GitHub OAuth app.
- * - `env.UI_ORIGIN`, `env.UI_GITHUB_CLIENT_ID`, `env.UI_GITHUB_CLIENT_SECRET`:
- *   the GitHub OAuth app for requests the UI Worker forwards from its own
- *   origin (an OAuth app's callback is on one host).
+ * - `env.UI_ORIGIN`: the UI Worker's origin. A GitHub sign-in may return
+ *   there, with a single-use code the UI exchanges for the session at
+ *   `POST /v1/auth/handoff`, so the UI signs users in with this server's
+ *   OAuth app.
  * - `env.ALLOWED_USERS`: GitHub logins that may sign in (empty: anyone).
  * - `env.ALLOWED_REPOSITORIES`: repositories (`owner/repo`, `owner/*`)
  *   whose GitHub Actions may sync.
@@ -442,18 +444,57 @@ const createCloudHandler = (env, options = {}) => {
 
   // GitHub OAuth for UI users.
 
-  const safeReturn = (value) =>
-    typeof value === "string" && value.startsWith("/") && !value.startsWith("//") ? value : "/";
+  const uiOrigin = () => (env.UI_ORIGIN ? new URL(env.UI_ORIGIN).origin : undefined);
 
-  /** The OAuth app for the origin the login runs on: the UI's or this server's. */
-  const oauthClient = (url) =>
-    env.UI_ORIGIN && url.origin === env.UI_ORIGIN.replace(/\/+$/, "")
-      ? { id: env.UI_GITHUB_CLIENT_ID, secret: env.UI_GITHUB_CLIENT_SECRET }
-      : { id: env.GITHUB_CLIENT_ID, secret: env.GITHUB_CLIENT_SECRET };
+  /** A path on this server, or a URL on the UI's origin; anything else is `/`. */
+  const safeReturn = (value) => {
+    if (typeof value !== "string") {
+      return "/";
+    }
+    if (value.startsWith("/") && !value.startsWith("//")) {
+      return value;
+    }
+    try {
+      const target = new URL(value);
+      return target.origin === uiOrigin() ? String(target) : "/";
+    } catch {
+      return "/";
+    }
+  };
+
+  /**
+   * A sign-in that returns to the UI: a single-use code, appended to the
+   * return URL, that the UI exchanges for the session cookie's value.
+   */
+  const handoffLocation = async (login, target) => {
+    const code = randomToken();
+    await db
+      .prepare("INSERT INTO login_handoffs (hash, login, expires_at) VALUES (?, ?, ?)")
+      .bind(await sha256(code), login, now() + HANDOFF_TTL_MS)
+      .run();
+    const location = new URL(target);
+    location.searchParams.set("code", code);
+    return String(location);
+  };
+
+  /** The UI exchanges a handoff code for `{ session, maxAge }`, once. */
+  const redeemHandoff = async (request) => {
+    const { code } = await readJson(request);
+    const hash = await sha256(String(code));
+    const row = await db.prepare("SELECT * FROM login_handoffs WHERE hash = ?").bind(hash).first();
+    await db
+      .prepare("DELETE FROM login_handoffs WHERE hash = ? OR expires_at <= ?")
+      .bind(hash, now())
+      .run();
+    if (row === null || row.expires_at <= now()) {
+      throw new HttpError(400, "Unknown or expired sign-in code");
+    }
+    const session = await sign(env.SESSION_SECRET, { login: row.login }, { now: now() });
+    return json({ session, maxAge: COOKIE_TTL_MS / 1000 });
+  };
 
   const githubLogin = async (url) => {
-    const client = oauthClient(url);
-    if (!client.id || !env.SESSION_SECRET) {
+    if (!env.GITHUB_CLIENT_ID || !env.SESSION_SECRET) {
       throw new HttpError(501, "GitHub login is not configured");
     }
     const state = randomToken();
@@ -463,7 +504,7 @@ const createCloudHandler = (env, options = {}) => {
       { ttlMs: 10 * 60 * 1000, now: now() }
     );
     const authorize = new URL("https://github.com/login/oauth/authorize");
-    authorize.searchParams.set("client_id", client.id);
+    authorize.searchParams.set("client_id", env.GITHUB_CLIENT_ID);
     authorize.searchParams.set("redirect_uri", `${url.origin}/auth/github/callback`);
     authorize.searchParams.set("state", state);
     authorize.searchParams.set("scope", "read:user");
@@ -479,13 +520,12 @@ const createCloudHandler = (env, options = {}) => {
     if (saved === undefined || saved.state !== url.searchParams.get("state")) {
       throw new HttpError(400, "The login state does not match; try again");
     }
-    const client = oauthClient(url);
     const exchange = await fetchImpl("https://github.com/login/oauth/access_token", {
       method: "POST",
       headers: { accept: "application/json", "content-type": "application/json" },
       body: JSON.stringify({
-        client_id: client.id,
-        client_secret: client.secret,
+        client_id: env.GITHUB_CLIENT_ID,
+        client_secret: env.GITHUB_CLIENT_SECRET,
         code: url.searchParams.get("code"),
         redirect_uri: `${url.origin}/auth/github/callback`,
       }),
@@ -509,7 +549,11 @@ const createCloudHandler = (env, options = {}) => {
       throw new HttpError(403, `${login || "This account"} may not sign in`);
     }
     const value = await sign(env.SESSION_SECRET, { login }, { now: now() });
-    const headers = new Headers({ location: saved.return });
+    const headers = new Headers({
+      location: saved.return.startsWith("/")
+        ? saved.return
+        : await handoffLocation(login, saved.return),
+    });
     headers.append("set-cookie", cookie(COOKIE_NAME, value, { maxAge: COOKIE_TTL_MS / 1000 }));
     headers.append("set-cookie", cookie(STATE_COOKIE, "", { maxAge: 0, path: "/auth/github" }));
     return new Response(null, { status: 302, headers });
@@ -666,6 +710,7 @@ const createCloudHandler = (env, options = {}) => {
       "POST /v1/auth/github-actions": () => githubActions(request),
       "POST /v1/auth/device": () => startDevice(request, url),
       "POST /v1/auth/device/token": () => pollDevice(request),
+      "POST /v1/auth/handoff": () => redeemHandoff(request),
       "GET /device": () => devicePage(request, url),
       "POST /device": () => devicePage(request, url),
       "GET /auth/github/login": () => githubLogin(url),
