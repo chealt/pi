@@ -1,9 +1,9 @@
 name: Harness core
 
 # Everything packages/harness-core needs from CI: its lint, formatting, unit
-# tests and npm releases. It runs for every push and pull request so the required checks always
-# report. When nothing it depends on changed, the checks skip their steps and
-# pass in seconds.
+# tests and npm releases. It runs for every push and pull request so the
+# required checks always report. When nothing it depends on changed, the
+# checks skip their steps and pass in seconds.
 on:
   push:
     branches: [main]
