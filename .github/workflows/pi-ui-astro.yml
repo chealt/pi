@@ -1,0 +1,97 @@
+name: UI app
+
+# Everything packages/pi-ui-astro needs from CI: its lint, formatting and unit
+# tests. It runs for every push and pull request so the required checks always
+# report. When nothing it depends on changed, the checks skip their steps and
+# pass in seconds.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# A newer commit on a pull request makes older runs pointless, so cancel them.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: Detect pi-ui-astro changes
+    runs-on: ubuntu-latest
+    outputs:
+      pi_ui_astro: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.pi_ui_astro == 'true' }}
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name != 'workflow_dispatch'
+
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        if: github.event_name != 'workflow_dispatch'
+        id: filter
+        with:
+          # The package and the workspace packages it depends on, directly or
+          # transitively, and the shared configuration.
+          filters: |
+            pi_ui_astro:
+              - "packages/pi-ui-astro/**"
+              - "packages/harness-core/**"
+              - "packages/harness-server/**"
+              - "packages/harness-store/**"
+              - "packages/pi-ui-components/**"
+              - "packages/dev-config/**"
+              - "packages/biome-plugin-css-units/**"
+              - "package.json"
+              - "bun.lock"
+              - ".gitignore"
+              - "LICENSE"
+              - ".github/workflows/pi-ui-astro.yml"
+
+  check:
+    needs: changes
+    if: ${{ !cancelled() }}
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Lint pi-ui-astro
+            script: lint
+          - name: Check formatting pi-ui-astro
+            script: format:check
+          # Builds with the Node adapter and runs the smoke test against it.
+          - name: Test pi-ui-astro
+            script: test
+          - name: Astro check pi-ui-astro
+            script: check
+          - name: Build for Cloudflare pi-ui-astro
+            script: build:cloudflare
+    steps:
+      # A skipped check counts as passed, so fail if change detection failed.
+      - name: Check change detection
+        if: needs.changes.result != 'success'
+        run: |
+          echo "::error::Change detection failed."
+          exit 1
+
+      - name: Nothing to check
+        if: needs.changes.outputs.pi_ui_astro != 'true'
+        run: echo "No pi-ui-astro changes; skipping." >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@v7
+        if: needs.changes.outputs.pi_ui_astro == 'true'
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: needs.changes.outputs.pi_ui_astro == 'true'
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        if: needs.changes.outputs.pi_ui_astro == 'true'
+        run: bun install --frozen-lockfile
+
+      - name: ${{ matrix.name }}
+        if: needs.changes.outputs.pi_ui_astro == 'true'
+        working-directory: packages/pi-ui-astro
+        run: bun run ${{ matrix.script }}
