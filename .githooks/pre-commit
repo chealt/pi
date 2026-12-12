@@ -1,0 +1,20 @@
+#!/usr/bin/env sh
+# Rejects a commit whose staged Markdown is not formatted or fails the
+# Markdown lint. Fix with `bun run format:md`. Installed by `bun install`
+# (the root `prepare` script sets core.hooksPath).
+set -e
+
+files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.md')
+[ -z "$files" ] && exit 0
+
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+
+# Word splitting is intended: paths in this repository have no spaces.
+# shellcheck disable=SC2086
+bunx oxfmt -c packages/dev-config/.oxfmtrc.json --check $files || {
+  echo "Markdown is not formatted. Run: bun run format:md" >&2
+  exit 1
+}
+# shellcheck disable=SC2086
+bunx rumdl check --deny-config-warnings --config packages/dev-config/.rumdl.toml $files

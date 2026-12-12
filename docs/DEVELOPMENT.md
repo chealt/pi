@@ -9,6 +9,10 @@ bun run format:check
 bun run test
 ```
 
+`bun install` also points git at `.githooks/`. Its pre-commit hook rejects
+staged Markdown that is not formatted or fails the Markdown lint; fix it
+with `bun run format:md`.
+
 Tests follow the [testing guidelines](TESTING_GUIDELINES.md), and CSS
 follows the [CSS guidelines](CSS_GUIDELINES.md).
 

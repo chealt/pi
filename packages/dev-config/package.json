@@ -6,8 +6,8 @@
   "license": "AGPL-3.0-only",
   "scripts": {
     "lint": "oxlint -c oxlint.json --no-error-on-unmatched-pattern . && biome lint --config-path=. . && rumdl check --deny-config-warnings --config .rumdl.toml .",
-    "format": "oxfmt -c .oxfmtrc.json --ignore-path ../../.gitignore .",
-    "format:check": "oxfmt -c .oxfmtrc.json --ignore-path ../../.gitignore --check ."
+    "format": "oxfmt -c .oxfmtrc.json --ignore-path ../../.gitignore --ignore-path ../../.prettierignore .",
+    "format:check": "oxfmt -c .oxfmtrc.json --ignore-path ../../.gitignore --ignore-path ../../.prettierignore --check ."
   },
   "dependencies": {
     "@chealt/biome-plugin-css-units": "workspace:*"

@@ -40,8 +40,8 @@
   "scripts": {
     "test": "bun test",
     "lint": "oxlint -c ../dev-config/oxlint.json .",
-    "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore .",
-    "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --check .",
+    "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --ignore-path ../../.prettierignore .",
+    "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --ignore-path ../../.prettierignore --check .",
     "start": "bun run --cwd ../harness-cli start",
     "release": "semantic-release"
   },
