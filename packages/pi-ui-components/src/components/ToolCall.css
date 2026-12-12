@@ -3,7 +3,8 @@
     border-color: var(--color-error);
   }
 
-  .name {
+  .name,
+  .code {
     font-family: var(--font-family-mono);
   }
 
@@ -12,7 +13,6 @@
     padding: var(--spacing-sm);
     border-radius: var(--radius);
     background: var(--color-surface);
-    font-family: var(--font-family-mono);
     font-size: var(--font-size-sm);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
