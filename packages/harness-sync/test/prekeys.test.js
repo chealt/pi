@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   createMemorySyncServer,
+  createSyncClient,
   validateFetchedPrekeyBundle,
   validatePrekeyBundle,
 } from "../index.js";
@@ -129,5 +130,68 @@ describe("memory server prekeys", () => {
     expect((await publish("alice", bundle(), { token: null })).status).toBe(401);
     expect((await publish("alice", bundle(), { token: "wrong" })).status).toBe(401);
     expect((await call("/alice", { token: "wrong" })).status).toBe(401);
+  });
+});
+
+describe("sync client prekeys", () => {
+  const clientFor = ({ userId = "alice", token = TOKEN } = {}) => {
+    const server = createMemorySyncServer({ token: TOKEN });
+    const fetch = (url, init) => server.fetch(new Request(url, init));
+    return createSyncClient({
+      url: "https://sync.test",
+      token,
+      userId: userId ?? undefined,
+      fetch,
+    });
+  };
+
+  test("uploads, then fetches bundles for all of the owner's devices", async () => {
+    const client = clientFor();
+    expect(await client.uploadPrekeys(bundle("d1", 2))).toEqual({
+      deviceId: "d1",
+      oneTimePrekeys: 2,
+    });
+    await client.uploadPrekeys(bundle("d2", 1));
+    const bundles = await client.fetchPrekeyBundles();
+    expect(bundles.map(({ deviceId }) => deviceId).toSorted()).toEqual(["d1", "d2"]);
+    const d1 = bundles.find(({ deviceId }) => deviceId === "d1");
+    expect(d1).toEqual({
+      deviceId: "d1",
+      identityKey: bundle().identityKey,
+      signedPrekey: bundle().signedPrekey,
+      oneTimePrekey: { id: "otk0", key: "k0" },
+    });
+  });
+
+  test("uses up one-time prekeys and keeps returning the signed prekey", async () => {
+    const client = clientFor();
+    await client.uploadPrekeys(bundle("d1", 2));
+    const ids = [];
+    for (let n = 0; n < 4; n += 1) {
+      const [only] = await client.fetchPrekeyBundles();
+      expect(only.signedPrekey).toEqual(bundle().signedPrekey);
+      ids.push(only.oneTimePrekey?.id);
+    }
+    expect(ids).toEqual(["otk0", "otk1", undefined, undefined]);
+  });
+
+  test("fetches another user's bundles and returns [] for an unknown user", async () => {
+    const client = clientFor();
+    await client.uploadPrekeys({ ...bundle("b1", 1), userId: "bob" });
+    expect(await client.fetchPrekeyBundles()).toEqual([]);
+    expect((await client.fetchPrekeyBundles("bob")).map(({ deviceId }) => deviceId)).toEqual([
+      "b1",
+    ]);
+  });
+
+  test("rejects invalid input and a refused token", async () => {
+    const client = clientFor();
+    await expect(client.uploadPrekeys({ ...bundle(), identityKey: "" })).rejects.toThrow(
+      "identityKey"
+    );
+    await expect(clientFor({ userId: null }).fetchPrekeyBundles()).rejects.toThrow("userId");
+    await expect(clientFor({ token: "wrong" }).uploadPrekeys(bundle())).rejects.toMatchObject({
+      code: "auth",
+    });
   });
 });
