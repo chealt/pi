@@ -1,5 +1,5 @@
 ---
-/** Sessions with their status; `<pi-session-list class="session-list">` handles selection. */
+/** Sessions with their status; `<pi-session-list class="session-list" data-base-path={basePath}>` handles selection. */
 import Session from "./Session.astro";
 import "./global.css";
 import "./SessionList.css";
@@ -7,21 +7,28 @@ import "./SessionList.css";
 interface Props {
   sessions?: { id: string; title?: string; status?: "running" | "finished" | "interrupted" }[];
   selected?: string;
+  /**
+   * When set, each session is a link to `basePath` + its id, so the list
+   * navigates without JavaScript.
+   */
+  basePath?: string;
 }
-const { sessions = [], selected } = Astro.props;
+const { sessions = [], selected, basePath } = Astro.props;
+const href = (id: string) =>
+  basePath === undefined ? undefined : `${basePath}${encodeURIComponent(id)}`;
 ---
 
-<pi-session-list class="session-list">
+<pi-session-list class="session-list" data-base-path={basePath}>
   <p class="empty caption" hidden={sessions.length > 0}>
     No sessions yet.
   </p>
   <ul class="list unstyled-list stack">
     {sessions.map((session) => (
-      <Session session={session} selected={session.id === selected} />
+      <Session session={session} selected={session.id === selected} href={href(session.id)} />
     ))}
   </ul>
   <template data-template="session">
-    <Session session={{ id: "" }} />
+    <Session session={{ id: "" }} href={href("")} />
   </template>
 </pi-session-list>
 

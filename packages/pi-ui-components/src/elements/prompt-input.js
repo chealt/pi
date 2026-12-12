@@ -41,6 +41,10 @@ class PiPromptInput extends PiElement {
 
   onSubmit(event) {
     event.preventDefault();
+    // A posting form's abort button submits too; its click already aborted.
+    if (event.submitter?.dataset.action === "abort") {
+      return;
+    }
     this.send();
   }
 

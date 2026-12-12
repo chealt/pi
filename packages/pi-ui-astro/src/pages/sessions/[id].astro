@@ -1,0 +1,126 @@
+---
+/**
+ * One session, rendered on the server from the harness API, so a reload or
+ * a link shows all of it. Form posts prompt, abort, resume and change the
+ * config without JavaScript; with it, `connectSession` takes over and
+ * follows the event stream from the last rendered entry.
+ */
+import { configUpdate, messagesFromEntries, pickerValues } from "@chealt/pi-ui-components";
+import ModelPicker from "@chealt/pi-ui-components/ModelPicker.astro";
+import PromptInput from "@chealt/pi-ui-components/PromptInput.astro";
+import ThinkingPicker from "@chealt/pi-ui-components/ThinkingPicker.astro";
+import ToolPicker from "@chealt/pi-ui-components/ToolPicker.astro";
+import Transcript from "@chealt/pi-ui-components/Transcript.astro";
+import Layout from "../../layouts/Layout.astro";
+import { harnessClient } from "../../lib/harness.js";
+import { configFromForm, listItems } from "../../lib/sessions.js";
+
+const id = Astro.params.id ?? "";
+const path = `/sessions/${encodeURIComponent(id)}`;
+const client = harnessClient();
+let notice: string | undefined;
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const intent = form.get("intent");
+  try {
+    if (intent === "prompt") {
+      const text = String(form.get("text") ?? "").trim();
+      if (text !== "") {
+        await client.prompt(id, text);
+      }
+    } else if (intent === "abort") {
+      await client.abort(id);
+    } else if (intent === "resume") {
+      await client.resume(id);
+    } else if (intent === "config") {
+      await client.updateConfig(id, configUpdate(configFromForm(form)));
+    }
+    return Astro.redirect(path, 303);
+  } catch (error: any) {
+    notice = error.message;
+    Astro.response.status = error.status ?? 500;
+  }
+}
+
+const optional = <T,>(promise: Promise<T>, fallback: T) => promise.catch(() => fallback);
+const [session, sessions, models, tools] = await Promise.all([
+  client.getSession(id).catch((error) => {
+    if (error.status === 404) {
+      return undefined;
+    }
+    throw error;
+  }),
+  client.listSessions(),
+  optional(client.listModels(), []),
+  optional(client.listTools(), []),
+]);
+if (session === undefined) {
+  Astro.response.status = 404;
+}
+const values = pickerValues(session?.config);
+const running = session?.running === true;
+const items = listItems(sessions).map((item) =>
+  item.id === id && session?.needsResume ? { ...item, status: "interrupted" as const } : item
+);
+---
+
+<Layout title={session === undefined ? "Not found" : id} sessions={items} selected={id}>
+  {session === undefined ? (
+    <p>There is no session {id}.</p>
+  ) : (
+    <div class="stack" data-session-id={id} data-last-event-id={String(session.entries.length - 1)}>
+      <p class="notice" role="alert" hidden={notice === undefined}>
+        {notice}
+      </p>
+      <Transcript messages={messagesFromEntries(session.entries)} streaming={running} />
+      <form class="row" method="post" action={path} data-resume hidden={!session.needsResume}>
+        <span>The last run was interrupted.</span>
+        <button type="submit" name="intent" value="resume">
+          Resume
+        </button>
+      </form>
+      <PromptInput running={running} action={path} />
+      <form class="stack" method="post" action={path}>
+        <div class="config row">
+          <ModelPicker models={models} value={values.model} />
+          <ThinkingPicker value={values.thinking} />
+          <noscript>
+            <button type="submit" name="intent" value="config">
+              Apply
+            </button>
+          </noscript>
+        </div>
+        <ToolPicker tools={tools} value={values.tools} />
+      </form>
+    </div>
+  )}
+</Layout>
+
+<script>
+  import { createHarnessClient } from "@chealt/pi-ui-components/client";
+  import { connectSession } from "@chealt/pi-ui-components/live";
+
+  const page = document.querySelector<HTMLElement>("[data-session-id]");
+  if (page !== null) {
+    const notice = page.querySelector<HTMLElement>(".notice");
+    const resume = page.querySelector<HTMLElement>("[data-resume]");
+    connectSession({
+      root: document.body,
+      client: createHarnessClient({ baseUrl: new URL("/api", location.href).href }),
+      sessionId: page.dataset.sessionId,
+      lastEventId: page.dataset.lastEventId,
+      onStatus: ({ running }: { running: boolean }) => {
+        if (running && resume !== null) {
+          resume.hidden = true;
+        }
+      },
+      onError: (error: Error) => {
+        if (notice !== null) {
+          notice.textContent = error.message;
+          notice.hidden = false;
+        }
+      },
+    });
+  }
+</script>

@@ -1,0 +1,117 @@
+import { describe, expect, test } from "vitest";
+import "./dom.js";
+import PromptInput from "../src/components/PromptInput.astro";
+import SessionList from "../src/components/SessionList.astro";
+import Transcript from "../src/components/Transcript.astro";
+import { connectSession } from "../src/live.js";
+import { render } from "./render.js";
+
+await import("../src/elements/index.js");
+
+/** A client that records calls and hands the test the stream handlers. */
+const fakeClient = () => {
+  const client = { calls: [], closed: false };
+  for (const name of ["prompt", "abort", "updateConfig"]) {
+    client[name] = async (...args) => {
+      client.calls.push([name, ...args]);
+    };
+  }
+  client.subscribe = (id, handlers, options) => {
+    client.subscribed = { id, options };
+    client.stream = handlers;
+    return {
+      close: () => {
+        client.closed = true;
+      },
+    };
+  };
+  return client;
+};
+
+const mountPage = async () => {
+  document.body.innerHTML = `<main>${[
+    await render(SessionList, { sessions: [{ id: "s", status: "finished" }], selected: "s" }),
+    await render(Transcript, {
+      messages: [{ role: "user", blocks: [{ type: "text", text: "Hi" }] }],
+    }),
+    await render(PromptInput),
+  ].join("")}</main>`;
+  return document.querySelector("main");
+};
+
+const texts = (root) =>
+  [...root.querySelectorAll(".messages > li")].map(
+    (item) => item.querySelector(".blocks").textContent
+  );
+
+const entry = (message) => ({ type: "message", message });
+
+describe("connectSession", () => {
+  test("sends the elements' events to the API", async () => {
+    const root = await mountPage();
+    const client = fakeClient();
+    const connection = connectSession({ root, client, sessionId: "s", lastEventId: 3 });
+    expect(client.subscribed).toEqual({ id: "s", options: { lastEventId: 3 } });
+    root.querySelector("textarea").value = "go";
+    root.querySelector("[type=submit]").click();
+    root.querySelector("pi-prompt-input").emit("pi-config-change", { thinking: "high" });
+    root.querySelector("pi-prompt-input").emit("pi-config-change", { tools: ["read"] });
+    root.querySelector("pi-prompt-input").emit("pi-config-change", { model: undefined });
+    root.querySelector("[data-action=abort]").click();
+    expect(client.calls).toEqual([
+      ["prompt", "s", "go"],
+      ["updateConfig", "s", { thinking: "high" }],
+      ["updateConfig", "s", { tools: { allow: ["read"] } }],
+      ["abort", "s"],
+    ]);
+    connection.close();
+    expect(client.closed).toBe(true);
+  });
+
+  test("streams a run into the transcript without duplicating its entries", async () => {
+    const root = await mountPage();
+    const client = fakeClient();
+    connectSession({ root, client, sessionId: "s" });
+    const { stream } = client;
+
+    stream.onStatus({ running: true });
+    expect(root.querySelector("pi-prompt-input").running).toBe(true);
+    expect(root.querySelector(".status-label > :not([hidden])").textContent).toBe("Running");
+    stream.onEntry(entry({ role: "user", content: "Read a" }), 2);
+    stream.onAgent({ type: "message_start", message: { role: "assistant" } });
+    stream.onAgent({
+      type: "message_update",
+      assistantMessageEvent: { type: "text_delta", delta: "On it" },
+    });
+    stream.onAgent({
+      type: "message_update",
+      assistantMessageEvent: {
+        type: "toolcall_end",
+        toolCall: { id: "t1", name: "read", arguments: { path: "a" } },
+      },
+    });
+    stream.onEntry(entry({ role: "assistant", content: [{ type: "text", text: "On it" }] }), 3);
+    stream.onAgent({
+      type: "tool_execution_end",
+      toolCallId: "t1",
+      isError: false,
+      result: { content: [{ type: "text", text: "file a" }] },
+    });
+    stream.onEntry(
+      entry({ role: "toolResult", toolCallId: "t1", content: [{ type: "text", text: "file a" }] }),
+      4
+    );
+    // A missed reply, replayed from the store after a reconnect.
+    stream.onEntry(entry({ role: "assistant", content: [{ type: "text", text: "Done" }] }), 5);
+    stream.onStatus({ running: false });
+
+    expect(texts(root).length).toBe(4);
+    expect(texts(root)[2]).toContain("On it");
+    expect(texts(root)[3]).toBe("Done");
+    const call = root.querySelector("pi-tool-call");
+    expect(call.dataset.status).toBe("done");
+    expect(call.querySelector(".output").textContent).toBe("file a");
+    expect(root.querySelector("pi-prompt-input").running).toBe(false);
+    expect(root.querySelector("[aria-busy]")).toBeNull();
+  });
+});
