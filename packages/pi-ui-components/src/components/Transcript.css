@@ -1,11 +1,6 @@
 .transcript {
   .message {
     padding: var(--spacing-sm);
-
-    &.user {
-      border-radius: var(--radius);
-      background: var(--color-surface);
-    }
   }
 
   .role {
@@ -20,6 +15,10 @@
   .message[aria-busy="true"] .text:last-child::after {
     content: "▍";
     animation: pi-blink var(--duration-blink) steps(2) infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
   }
 
   .thinking {
@@ -34,8 +33,3 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .transcript .message[aria-busy="true"] .text:last-child::after {
-    animation: none;
-  }
-}

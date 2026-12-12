@@ -11,7 +11,7 @@ const { tools = [], value, disabled = false } = Astro.props;
 const active = new Set(value ?? tools.filter((tool) => tool.default).map((tool) => tool.name));
 ---
 
-<pi-tool-picker class="picker tools">
+<pi-tool-picker class="tool-picker">
   <fieldset class="field stack tight card" disabled={disabled}>
     <legend class="caption">Tools</legend>
     <ul class="options unstyled-list stack tight">

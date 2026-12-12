@@ -11,8 +11,6 @@
   .code {
     margin-block: 0;
     padding: var(--spacing-sm);
-    border-radius: var(--radius);
-    background: var(--color-surface);
     font-size: var(--font-size-sm);
     white-space: pre-wrap;
     overflow-wrap: anywhere;

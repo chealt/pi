@@ -2,7 +2,6 @@
   .textarea {
     box-sizing: border-box;
     inline-size: 100%;
-    font: inherit;
     resize: vertical;
   }
 

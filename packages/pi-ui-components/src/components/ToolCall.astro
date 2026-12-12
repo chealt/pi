@@ -25,9 +25,9 @@ const failed = status === "error";
       <span class="name">{name}</span>
       <Status labels={TOOL_STATUS} status={status} />
     </summary>
-    <pre class="code arguments">{formatValue(args)}</pre>
+    <pre class="code arguments surface">{formatValue(args)}</pre>
     <pre
-      class={failed ? "code output error" : "code output"}
+      class={failed ? "code output surface error" : "code output surface"}
       data-kind={failed ? "error" : "result"}
       hidden={status === "pending"}
     >{status === "pending" ? "" : formatValue(failed ? (error ?? result) : result)}</pre>

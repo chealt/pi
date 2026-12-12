@@ -40,7 +40,7 @@
 }
 
 /* Custom elements are inline by default; the components are blocks. */
-:where(.session-list, .transcript, .tool-call, .prompt-input, .picker) {
+:where(.session-list, .transcript, .tool-call, .prompt-input, .model-picker, .thinking-picker, .tool-picker) {
   display: block;
   font-family: var(--font-family);
   color: var(--color-text);
@@ -49,6 +49,12 @@
 [hidden] {
   /* biome-ignore lint/complexity/noImportantStyles: hidden must beat every component's display. */
   display: none !important;
+}
+
+/* Form controls take the surrounding text style. */
+:where(button, input, select, textarea) {
+  font: inherit;
+  color: inherit;
 }
 
 /* Utilities */
@@ -67,6 +73,12 @@
   &.tight {
     --stack-gap: var(--spacing-xs);
   }
+}
+
+/* A rounded, tinted background. */
+.surface {
+  border-radius: var(--radius);
+  background: var(--color-surface);
 }
 
 /* A bordered, padded box. Drops the fieldset's default inline margin. */
