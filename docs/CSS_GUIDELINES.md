@@ -5,7 +5,7 @@ repetition, low specificity, values from variables. They follow common
 industry practice (MDN's and web.dev's guidance on the cascade and
 specificity, CUBE CSS's "global first, then compose" approach, and the
 rules of the [Stylelint standard config][stylelint]) adapted to this code
-base. They are adapted from the [ev-maps CSS guidelines][ev-maps].
+base.
 
 Biome lints the CSS with the shared configuration in
 `packages/dev-config/biome.json` (`bun run lint` in a package that has
@@ -14,7 +14,6 @@ and, through `@chealt/biome-plugin-css-units`, `px` outside custom property
 definitions.
 
 [stylelint]: https://github.com/stylelint/stylelint-config-standard
-[ev-maps]: https://github.com/chealt/ev-maps/blob/main/docs/CSS_GUIDELINES.md
 
 ## Where Styles Go
 
