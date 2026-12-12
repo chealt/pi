@@ -3,7 +3,6 @@
 import { ROLE_LABELS } from "../labels.js";
 import Block from "./Block.astro";
 import "./global.css";
-import "./Transcript.css";
 
 interface Props {
   message: { role: "user" | "assistant"; blocks?: any[] };
@@ -12,7 +11,10 @@ interface Props {
 const { message, streaming = false } = Astro.props;
 ---
 
-<li class={`message stack ${message.role}${message.role === "user" ? " surface" : ""}`} aria-busy={streaming ? "true" : undefined}>
+<li
+  class={`message stack ${message.role}${message.role === "user" ? " surface" : ""}`}
+  aria-busy={streaming ? "true" : undefined}
+>
   <span class="role caption">{ROLE_LABELS[message.role] ?? message.role}</span>
   <div class="blocks stack">
     {(message.blocks ?? []).map((block) => (

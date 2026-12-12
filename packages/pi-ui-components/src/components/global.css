@@ -40,7 +40,15 @@
 }
 
 /* Custom elements are inline by default; the components are blocks. */
-:where(.session-list, .transcript, .tool-call, .prompt-input, .model-picker, .thinking-picker, .tool-picker) {
+:where(
+  .session-list,
+  .transcript,
+  .tool-call,
+  .prompt-input,
+  .model-picker,
+  .thinking-picker,
+  .tool-picker
+) {
   display: block;
   font-family: var(--font-family);
   color: var(--color-text);
@@ -73,6 +81,12 @@
   &.tight {
     --stack-gap: var(--spacing-xs);
   }
+}
+
+/* Children in a line. */
+.row {
+  display: flex;
+  gap: var(--spacing-sm);
 }
 
 /* A rounded, tinted background. */
