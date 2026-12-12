@@ -42,6 +42,7 @@
     "lint": "oxlint -c ../dev-config/oxlint.json .",
     "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore .",
     "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --check .",
+    "prepublishOnly": "node ../../scripts/rewrite-workspace-deps.mjs",
     "release": "semantic-release"
   },
   "dependencies": {

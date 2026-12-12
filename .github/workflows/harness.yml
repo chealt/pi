@@ -103,10 +103,8 @@ jobs:
   release:
     name: Release @chealt/harness
     needs: check
-    # Held back until #22: @chealt/harness now depends on the harness-*
-    # packages through `workspace:*`, which `npm publish` does not rewrite,
-    # and the new packages need their own trusted publishers and tag formats.
-    if: false && github.ref == 'refs/heads/main'
+    # Release order: store, core, server, sync, cli, then harness.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: npm
     permissions:
@@ -138,6 +136,16 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      # `npm publish` does not rewrite `workspace:*`. The package's
+      # prepublishOnly script pins each workspace dependency to its released
+      # version during publish; check that the rewrite works before releasing.
+      - name: Check workspace dependency rewrite
+        working-directory: packages/harness
+        run: |
+          node ../../scripts/rewrite-workspace-deps.mjs
+          ! grep -q '"workspace:' package.json
+          node ../../scripts/rewrite-workspace-deps.mjs --restore
 
       - name: Release
         working-directory: packages/harness

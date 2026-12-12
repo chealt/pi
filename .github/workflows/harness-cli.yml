@@ -1,0 +1,76 @@
+name: Harness CLI
+
+# Releases @chealt/harness-cli. Lint, formatting and tests for the package run
+# in the Harness workflow; this workflow starts once that run passes on main.
+# It lives in its own file so npm trusted publishing can name it as the
+# publisher of @chealt/harness-cli.
+#
+# Release order: store, core, server, sync, cli, then harness.
+on:
+  workflow_run:
+    workflows: [Harness]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# Release runs on main must not overlap.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release @chealt/harness-cli
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          fetch-tags: true
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      # The Node version in package.json ships npm 11.5.1+, which exchanges the
+      # OIDC token for a short-lived npm credential. Do not configure an npm
+      # registry token.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --filter @chealt/harness-cli
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      # `npm publish` does not rewrite `workspace:*`. The package's
+      # prepublishOnly script pins each workspace dependency to its released
+      # version during publish; check that the rewrite works before releasing.
+      - name: Check workspace dependency rewrite
+        working-directory: packages/harness-cli
+        run: |
+          node ../../scripts/rewrite-workspace-deps.mjs
+          ! grep -q '"workspace:' package.json
+          node ../../scripts/rewrite-workspace-deps.mjs --restore
+
+      - name: Release
+        working-directory: packages/harness-cli
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bun run release

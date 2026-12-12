@@ -43,6 +43,7 @@
     "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore .",
     "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --check .",
     "start": "bun run --cwd ../harness-cli start",
+    "prepublishOnly": "node ../../scripts/rewrite-workspace-deps.mjs",
     "release": "semantic-release"
   },
   "dependencies": {
