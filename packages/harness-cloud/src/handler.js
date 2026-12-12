@@ -1,5 +1,5 @@
 import { SESSION_ID_PATTERN } from "@chealt/harness-store/interface";
-import { SYNC_PREFIX } from "@chealt/harness-sync";
+import { SYNC_PREFIX } from "@chealt/harness-sync/protocol";
 import {
   ACTIONS_TOKEN_TTL_MS,
   COOKIE_NAME,

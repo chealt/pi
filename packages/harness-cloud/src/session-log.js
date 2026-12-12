@@ -1,4 +1,4 @@
-import { sameEntry } from "@chealt/harness-sync";
+import { sameEntry } from "@chealt/harness-sync/protocol";
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS entries (
