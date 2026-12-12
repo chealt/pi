@@ -20,7 +20,7 @@ const failed = status === "error";
 ---
 
 <pi-tool-call class="tool-call card" data-status={status} data-tool-call-id={id}>
-  <details open={failed}>
+  <details class="stack" open={failed}>
     <summary>
       <span class="name">{name}</span>
       <Status labels={TOOL_STATUS} status={status} />

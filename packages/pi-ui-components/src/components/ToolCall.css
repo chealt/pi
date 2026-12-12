@@ -9,7 +9,7 @@
   }
 
   .code {
-    margin-block: var(--spacing-sm) 0;
+    margin-block: 0;
     padding: var(--spacing-sm);
     border-radius: var(--radius);
     background: var(--color-surface);
