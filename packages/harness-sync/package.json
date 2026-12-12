@@ -1,0 +1,56 @@
+{
+  "name": "@chealt/harness-sync",
+  "version": "0.1.0",
+  "description": "Sync protocol and client that pushes and pulls pi durable harness sessions to and from the cloud",
+  "keywords": [
+    "coding-agent",
+    "durable",
+    "harness",
+    "pi",
+    "sync"
+  ],
+  "homepage": "https://github.com/chealt/pi/tree/main/packages/harness-sync#readme",
+  "bugs": {
+    "url": "https://github.com/chealt/pi/issues"
+  },
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chealt/pi.git",
+    "directory": "packages/harness-sync"
+  },
+  "bin": {
+    "chealt-harness-sync": "src/cli.js"
+  },
+  "files": [
+    "index.js",
+    "src/"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./index.js"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "test": "bun test",
+    "lint": "oxlint -c ../dev-config/oxlint.json .",
+    "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore .",
+    "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --check .",
+    "release": "semantic-release"
+  },
+  "dependencies": {
+    "@chealt/harness-store": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.8.0"
+  },
+  "devDependencies": {
+    "@chealt/dev-config": "workspace:*",
+    "@chealt/harness-server": "workspace:*",
+    "@semantic-release/changelog": "^7.0.0",
+    "@semantic-release/git": "^11.0.1",
+    "semantic-release": "25.0.9",
+    "semantic-release-monorepo": "^8.0.2"
+  }
+}

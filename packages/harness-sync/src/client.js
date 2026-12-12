@@ -1,0 +1,196 @@
+import { assertSessionId } from "@chealt/harness-store/interface";
+import { SYNC_PREFIX, sameEntry, sessionMetadata } from "./protocol.js";
+
+const DEFAULT_BATCH_SIZE = 200;
+
+/** A sync request the server rejected. `code` is `conflict`, `gap`, `auth` or `http`. */
+class SyncError extends Error {
+  constructor(message, { code, status, retryable = false } = {}) {
+    super(message);
+    this.name = "SyncError";
+    this.code = code;
+    this.status = status;
+    this.retryable = retryable;
+  }
+}
+
+const trimSlash = (url) => String(url).replace(/\/+$/, "");
+
+/**
+ * A sync client for one server. Uses only `fetch`, so it runs under Bun,
+ * Node and Workers. `token` is a string or a (possibly async) function that
+ * returns one, so short-lived tokens (GitHub Actions OIDC) can be refreshed.
+ * Pass a service binding's `fetch` as `fetch` on Cloudflare.
+ */
+const createSyncClient = ({
+  url,
+  token,
+  origin,
+  fetch: fetchImpl = globalThis.fetch,
+  batchSize = DEFAULT_BATCH_SIZE,
+}) => {
+  if (url === undefined) {
+    throw new Error("createSyncClient needs a url");
+  }
+  const base = trimSlash(url);
+
+  const request = async (path, init = {}) => {
+    const headers = { accept: "application/json", ...init.headers };
+    const value = typeof token === "function" ? await token() : token;
+    if (value) {
+      headers.authorization = `Bearer ${value}`;
+    }
+    if (init.body !== undefined) {
+      headers["content-type"] = "application/json";
+    }
+    let response;
+    try {
+      response = await fetchImpl(`${base}${path}`, {
+        ...init,
+        headers,
+        body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      });
+    } catch (error) {
+      throw new SyncError(`Sync request failed: ${error.message}`, {
+        code: "network",
+        retryable: true,
+      });
+    }
+    const body = await response.json().catch(() => ({}));
+    return { response, body };
+  };
+
+  const fail = (id, response, body) => {
+    const { status } = response;
+    if (status === 401 || status === 403) {
+      return new SyncError(`Sync server refused the token (${status})`, { code: "auth", status });
+    }
+    if (status === 409) {
+      const code = body.code === "gap" ? "gap" : "conflict";
+      return new SyncError(
+        code === "gap"
+          ? `Session ${id}: the server has ${body.sequence} entries, the push started later`
+          : `Session ${id} diverged: the server has different entries at the same sequence. ` +
+              "Another harness wrote a session with the same id; it was not overwritten.",
+        { code, status }
+      );
+    }
+    return new SyncError(`Sync server answered ${status}: ${body.error ?? "unknown error"}`, {
+      code: "http",
+      status,
+      retryable: status === 429 || status >= 500,
+    });
+  };
+
+  const path = (id) => `${SYNC_PREFIX}/${encodeURIComponent(id)}`;
+
+  /** The server's state of a session, or `undefined` when it has none. */
+  const status = async (id) => {
+    assertSessionId(id);
+    const { response, body } = await request(path(id));
+    if (response.status === 404) {
+      return undefined;
+    }
+    if (!response.ok) {
+      throw fail(id, response, body);
+    }
+    return body;
+  };
+
+  /**
+   * Push the entries the server has not acknowledged. Idempotent: entries
+   * the server already has are not resent, and a push interrupted between
+   * batches resumes from the server's sequence on the next call. Rejects
+   * with a `conflict` `SyncError` when the server's log diverged.
+   */
+  const push = async (id, entries) => {
+    assertSessionId(id);
+    const remote = await status(id);
+    let sequence = remote?.sequence ?? 0;
+    if (sequence > entries.length) {
+      throw new SyncError(
+        `Session ${id} diverged: the server has ${sequence} entries, this store ${entries.length}`,
+        { code: "conflict" }
+      );
+    }
+    if (sequence > 0 && entries[sequence - 1]?.id !== remote.lastEntryId) {
+      throw new SyncError(
+        `Session ${id} diverged: the server has different entries at the same sequence. ` +
+          "Another harness wrote a session with the same id; it was not overwritten.",
+        { code: "conflict" }
+      );
+    }
+    const metadata = sessionMetadata(entries, origin);
+    const pushed = sequence;
+    if (sequence === entries.length && remote !== undefined) {
+      return { sequence, pushed: 0 };
+    }
+    do {
+      const batch = entries.slice(sequence, sequence + batchSize);
+      const { response, body } = await request(`${path(id)}/entries`, {
+        method: "POST",
+        body: { from: sequence, entries: batch, metadata },
+      });
+      if (!response.ok) {
+        throw fail(id, response, body);
+      }
+      sequence = body.sequence;
+    } while (sequence < entries.length);
+    return { sequence, pushed: sequence - pushed };
+  };
+
+  /** Push every session in `store`. Collects per-session errors instead of stopping. */
+  const pushStore = async (store, ids = store.list()) => {
+    const results = [];
+    for (const id of ids) {
+      const entries = store.read(id);
+      if (entries === undefined || entries.length === 0) {
+        continue;
+      }
+      try {
+        results.push({ id, ...(await push(id, entries)) });
+      } catch (error) {
+        results.push({ id, error });
+      }
+    }
+    return results;
+  };
+
+  /**
+   * Download a session into `store` so it can be resumed here. Appends to a
+   * local copy that is a prefix of the remote log, and refuses to overwrite
+   * one that diverged.
+   */
+  const pull = async (id, store) => {
+    assertSessionId(id);
+    const local = store.read(id) ?? [];
+    const remote = [];
+    for (;;) {
+      const { response, body } = await request(`${path(id)}/entries?from=${remote.length}`);
+      if (!response.ok) {
+        throw fail(id, response, body);
+      }
+      remote.push(...body.entries);
+      if (body.entries.length === 0 || remote.length >= body.sequence) {
+        break;
+      }
+    }
+    if (local.length > remote.length || local.some((entry, i) => !sameEntry(entry, remote[i]))) {
+      throw new SyncError(`Session ${id} diverged: the local copy differs from the server's`, {
+        code: "conflict",
+      });
+    }
+    if (local.length === 0) {
+      store.write(id, remote);
+    } else {
+      for (const entry of remote.slice(local.length)) {
+        store.append(id, entry);
+      }
+    }
+    return { sequence: remote.length, pulled: remote.length - local.length };
+  };
+
+  return { status, push, pushStore, pull };
+};
+
+export { SyncError, createSyncClient };

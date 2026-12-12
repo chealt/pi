@@ -1,0 +1,287 @@
+import { describe, expect, test } from "bun:test";
+import { ObservableSessionStore } from "@chealt/harness-server";
+import { MemorySessionStore } from "@chealt/harness-store/interface";
+import {
+  SyncError,
+  createMemorySyncServer,
+  createSyncClient,
+  detectOrigin,
+  githubActionsToken,
+  sessionMetadata,
+  startContinuousSync,
+} from "../index.js";
+
+const URL_BASE = "https://sync.test";
+
+const header = (id = "s1") => ({ type: "session", id, cwd: "/project", version: 3 });
+const entry = (n, extra = {}) => ({
+  type: "message",
+  id: `e${n}`,
+  message: { role: "user" },
+  ...extra,
+});
+const log = (count, id = "s1") => [
+  header(id),
+  ...Array.from({ length: count }, (_, n) => entry(n)),
+];
+
+const setup = ({ token = "secret", batchSize, wrap } = {}) => {
+  const server = createMemorySyncServer({ token, pageSize: 3 });
+  const requests = [];
+  const fetch = async (url, init) => {
+    const request = new Request(url, init);
+    requests.push(request);
+    return (wrap ?? ((handler) => handler))(server.fetch)(request);
+  };
+  const client = createSyncClient({
+    url: `${URL_BASE}/`,
+    token,
+    origin: { runtime: "local", host: "mac" },
+    fetch,
+    batchSize,
+  });
+  return { server, client, requests };
+};
+
+const posts = (requests) => requests.filter((request) => request.method === "POST").length;
+
+describe("push", () => {
+  test("pushes a session in batches with its metadata", async () => {
+    const { server, client, requests } = setup({ batchSize: 2 });
+    const entries = log(4);
+    expect(await client.push("s1", entries)).toEqual({ sequence: 5, pushed: 5 });
+    expect(posts(requests)).toBe(3);
+    expect(server.sessions.get("s1").entries).toEqual(entries);
+    expect(server.sessions.get("s1").metadata).toMatchObject({
+      cwd: "/project",
+      origin: { runtime: "local", host: "mac" },
+      status: "active",
+    });
+  });
+
+  test("replays are no-ops", async () => {
+    const { server, client, requests } = setup();
+    await client.push("s1", log(3));
+    const before = posts(requests);
+    expect(await client.push("s1", log(3))).toEqual({ sequence: 4, pushed: 0 });
+    expect(posts(requests)).toBe(before);
+    expect(server.sessions.get("s1").entries).toHaveLength(4);
+  });
+
+  test("the server ignores entries it already has", async () => {
+    const { server } = setup();
+    const send = (from, entries) =>
+      server.fetch(
+        new Request(`${URL_BASE}/v1/sync/sessions/s1/entries`, {
+          method: "POST",
+          headers: { authorization: "Bearer secret" },
+          body: JSON.stringify({ from, entries }),
+        })
+      );
+    await send(0, log(2));
+    const response = await send(1, log(3).slice(1));
+    expect(await response.json()).toEqual({ sequence: 4 });
+    expect(server.sessions.get("s1").entries).toEqual(log(3));
+    expect((await send(9, [entry(9)])).status).toBe(409);
+  });
+
+  test("resumes after an interruption", async () => {
+    let failAfter = 1;
+    const { server, client } = setup({
+      batchSize: 2,
+      wrap: (handler) => async (request) => {
+        if (request.method === "POST" && failAfter-- <= 0) {
+          throw new Error("connection reset");
+        }
+        return handler(request);
+      },
+    });
+    const entries = log(5);
+    const error = await client.push("s1", entries).catch((caught) => caught);
+    expect(error).toBeInstanceOf(SyncError);
+    expect(error.retryable).toBe(true);
+    expect(server.sessions.get("s1").entries).toHaveLength(2);
+    failAfter = Infinity;
+    expect(await client.push("s1", entries)).toEqual({ sequence: 6, pushed: 4 });
+    expect(server.sessions.get("s1").entries).toEqual(entries);
+  });
+
+  test("rejects a diverging session with the same id", async () => {
+    const { server, client } = setup();
+    await client.push("s1", log(3));
+    const diverged = [...log(2), entry(9)];
+    await expect(client.push("s1", diverged)).rejects.toMatchObject({
+      code: "conflict",
+      message: expect.stringContaining("diverged"),
+    });
+    await expect(client.push("s1", log(1))).rejects.toMatchObject({ code: "conflict" });
+    await expect(client.push("s1", [...diverged, entry(10)])).rejects.toMatchObject({
+      code: "conflict",
+    });
+    expect(server.sessions.get("s1").entries).toEqual(log(3));
+  });
+
+  test("reports a refused token", async () => {
+    const other = createSyncClient({
+      url: URL_BASE,
+      token: "wrong",
+      fetch: (url, init) =>
+        createMemorySyncServer({ token: "secret" }).fetch(new Request(url, init)),
+    });
+    await expect(other.push("s1", log(1))).rejects.toMatchObject({
+      code: "auth",
+      retryable: false,
+    });
+  });
+
+  test("pushStore pushes every session and collects errors", async () => {
+    const { client } = setup();
+    const store = new MemorySessionStore();
+    store.write("a", log(1, "a"));
+    store.write("b", log(2, "b"));
+    await client.push("b", [header("b"), entry(7)]);
+    const results = await client.pushStore(store);
+    expect(results[0]).toEqual({ id: "a", sequence: 2, pushed: 2 });
+    expect(results[1].error.code).toBe("conflict");
+  });
+});
+
+describe("pull", () => {
+  test("downloads a session into an empty store, in pages", async () => {
+    const { client } = setup();
+    await client.push("s1", log(7));
+    const store = new MemorySessionStore();
+    expect(await client.pull("s1", store)).toEqual({ sequence: 8, pulled: 8 });
+    expect(store.read("s1")).toEqual(log(7));
+  });
+
+  test("appends to a local prefix and refuses a diverged copy", async () => {
+    const { client } = setup();
+    await client.push("s1", log(4));
+    const store = new MemorySessionStore();
+    store.write("s1", log(2));
+    expect(await client.pull("s1", store)).toEqual({ sequence: 5, pulled: 2 });
+    expect(store.read("s1")).toEqual(log(4));
+
+    store.write("s1", [...log(1), entry(9)]);
+    await expect(client.pull("s1", store)).rejects.toMatchObject({ code: "conflict" });
+  });
+});
+
+describe("continuous sync", () => {
+  test("pushes committed entries in the background, debounced", async () => {
+    const { server, client, requests } = setup();
+    const store = new ObservableSessionStore(new MemorySessionStore());
+    const sync = startContinuousSync({ client, store, debounceMs: 10 });
+    store.write("s1", [header()]);
+    store.append("s1", entry(0));
+    store.append("s1", entry(1));
+    expect(requests).toHaveLength(0);
+    await Bun.sleep(40);
+    expect(server.sessions.get("s1").entries).toEqual(log(2));
+    expect(posts(requests)).toBe(1);
+    store.append("s1", entry(2));
+    await sync.stop();
+    expect(server.sessions.get("s1").entries).toEqual(log(3));
+  });
+
+  test("retries with backoff while the server is down", async () => {
+    let down = true;
+    const { server, client } = setup({
+      wrap: (handler) => async (request) =>
+        down ? new Response("{}", { status: 503 }) : handler(request),
+    });
+    const errors = [];
+    const store = new ObservableSessionStore(new MemorySessionStore());
+    const sync = startContinuousSync({
+      client,
+      store,
+      debounceMs: 5,
+      minBackoffMs: 5,
+      onError: (error) => errors.push(error),
+    });
+    store.write("s1", log(1));
+    await Bun.sleep(30);
+    expect(errors.length).toBeGreaterThan(0);
+    expect(server.sessions.has("s1")).toBe(false);
+    down = false;
+    await Bun.sleep(60);
+    expect(server.sessions.get("s1").entries).toEqual(log(1));
+    await sync.stop();
+  });
+});
+
+describe("metadata and origin", () => {
+  test("records the effective config and status", () => {
+    const entries = [
+      header(),
+      { type: "model_change", id: "m", provider: "faux", modelId: "plain" },
+      { type: "thinking_level_change", id: "t", thinkingLevel: "high" },
+      {
+        type: "custom",
+        id: "c",
+        customType: "chealt-harness-config",
+        data: { tools: { deny: ["bash"] } },
+      },
+      { type: "message", id: "a", message: { role: "assistant", stopReason: "stop" } },
+    ];
+    expect(sessionMetadata(entries, { runtime: "local" })).toEqual({
+      cwd: "/project",
+      origin: { runtime: "local" },
+      model: "faux/plain",
+      thinkingLevel: "high",
+      tools: { deny: ["bash"] },
+      status: "idle",
+    });
+  });
+
+  test("detects GitHub Actions", () => {
+    const env = {
+      GITHUB_ACTIONS: "true",
+      GITHUB_REPOSITORY: "chealt/pi",
+      GITHUB_RUN_ID: "42",
+      RUNNER_NAME: "r",
+    };
+    expect(detectOrigin(env)).toEqual({
+      runtime: "github-actions",
+      host: "r",
+      repo: "chealt/pi",
+      runId: "42",
+    });
+    expect(detectOrigin({}, { host: "mac" })).toEqual({ runtime: "local", host: "mac" });
+    expect(detectOrigin({}, { runtime: "cloudflare" })).toEqual({
+      runtime: "cloudflare",
+      host: undefined,
+    });
+  });
+
+  test("exchanges the GitHub OIDC token for a cached sync token", async () => {
+    const calls = [];
+    const fetch = async (url, init) => {
+      calls.push(String(url));
+      if (String(url).startsWith("https://oidc.test")) {
+        expect(init.headers.authorization).toBe("Bearer request-token");
+        return Response.json({ value: "oidc" });
+      }
+      expect(JSON.parse(init.body)).toEqual({ token: "oidc" });
+      return Response.json({
+        token: "sync",
+        expiresAt: new Date(Date.now() + 600_000).toISOString(),
+      });
+    };
+    const token = githubActionsToken({
+      url: URL_BASE,
+      env: {
+        ACTIONS_ID_TOKEN_REQUEST_URL: "https://oidc.test/t?x=1",
+        ACTIONS_ID_TOKEN_REQUEST_TOKEN: "request-token",
+      },
+      fetch,
+    });
+    expect(await token()).toBe("sync");
+    expect(await token()).toBe("sync");
+    expect(calls).toEqual([
+      "https://oidc.test/t?x=1&audience=chealt-harness-sync",
+      `${URL_BASE}/v1/auth/github-actions`,
+    ]);
+  });
+});
