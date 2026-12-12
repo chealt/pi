@@ -20,6 +20,8 @@ const USAGE = `Usage: chealt-harness-sync <push [id...] | pull <id> | login | lo
   --url <url>          Sync server (default: $CHEALT_SYNC_URL)
   --database <path>    SQLite store (default: <agentDir>/harness/harness.sqlite)
   --sessions <dir>     JSONL store directory instead of SQLite
+  --auth github-oidc   Send the workflow's GitHub OIDC ID token as the Bearer
+                       token (same as $CHEALT_SYNC_AUTH=github-oidc)
   -h, --help           Show this help
 
 The token comes from $CHEALT_SYNC_TOKEN, the one \`login\` stored in
@@ -32,6 +34,7 @@ const { values, positionals } = parseArgs({
     url: { type: "string" },
     database: { type: "string" },
     sessions: { type: "string" },
+    auth: { type: "string" },
     help: { type: "boolean", short: "h" },
   },
 });
@@ -84,7 +87,11 @@ if (command === "login") {
 
 const { token } = resolveSyncConfig({
   agentDir,
-  env: { ...process.env, CHEALT_SYNC: undefined },
+  env: {
+    ...process.env,
+    CHEALT_SYNC: undefined,
+    ...(values.auth === undefined ? {} : { CHEALT_SYNC_AUTH: values.auth }),
+  },
   url,
 }) ?? { token: undefined };
 
