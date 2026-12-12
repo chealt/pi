@@ -14,9 +14,23 @@
  * Tools can't switch sessions (only commands can, while the agent is idle),
  * so the tool records the brief and agent_settled runs the command, as in
  * Pi's reload-runtime example.
+ *
+ * A new session would start on the configured default model, so the handoff
+ * carries the current model over: its provider and id together (the same id
+ * can exist under several providers, such as a virtual "auto"), and the
+ * thinking level. The new extension instance applies them on session_start,
+ * before the brief is sent.
  */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
+
+type ThinkingLevel = ReturnType<ExtensionAPI["getThinkingLevel"]>;
+
+/** The model to restore in the next session, shared across extension instances. */
+const CARRY = Symbol.for("chealt.handoff.model");
+const carried = globalThis as {
+  [CARRY]?: { provider: string; id: string; thinkingLevel: ThinkingLevel };
+};
 
 const CONTINUE = /^\s*(continue|go on|go ahead|carry on|next|keep going)[.!]?\s*$/i;
 
@@ -46,6 +60,13 @@ export default function (pi: ExtensionAPI) {
         }
       }
       const parentSession = ctx.sessionManager.getSessionFile();
+      if (ctx.model) {
+        carried[CARRY] = {
+          provider: ctx.model.provider,
+          id: ctx.model.id,
+          thinkingLevel: pi.getThinkingLevel(),
+        };
+      }
       await ctx.newSession({
         parentSession,
         withSession: async (next) => {
@@ -81,6 +102,24 @@ export default function (pi: ExtensionAPI) {
         terminate: true,
       };
     },
+  });
+
+  pi.on("session_start", async (event, ctx) => {
+    const carry = carried[CARRY];
+    delete carried[CARRY];
+    if (event.reason !== "new" || !carry) {
+      return;
+    }
+    const model = ctx.modelRegistry.find(carry.provider, carry.id);
+    if (!model) {
+      ctx.ui.notify(`Handoff: model ${carry.provider}/${carry.id} not found`, "warning");
+      return;
+    }
+    if (!(await pi.setModel(model))) {
+      ctx.ui.notify(`Handoff: no credentials for ${carry.provider}/${carry.id}`, "warning");
+      return;
+    }
+    pi.setThinkingLevel(carry.thinkingLevel);
   });
 
   pi.on("input", async (event) => {
