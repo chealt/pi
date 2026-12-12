@@ -39,7 +39,16 @@
   }
 }
 
-/* Custom elements are inline by default; the components are blocks. */
+/* Sizes include padding and borders. */
+:where(*, *::before, *::after) {
+  box-sizing: border-box;
+}
+
+/*
+ * Custom elements are inline by default; the components are blocks. They
+ * set their own text style too, so they look the same inside a page whose
+ * body styles differ.
+ */
 :where(
   .session-list,
   .transcript,
@@ -52,6 +61,13 @@
   display: block;
   font-family: var(--font-family);
   color: var(--color-text);
+}
+
+/* A page using the components takes their text style and background. */
+:where(body) {
+  font-family: var(--font-family);
+  color: var(--color-text);
+  background: var(--color-background);
 }
 
 [hidden] {

@@ -11,6 +11,7 @@ for this repository.
 | [`packages/harness-store`](packages/harness-store) | `@chealt/harness-store`: `SessionStore`, SQLite and JSONL stores |
 | [`packages/harness-core`](packages/harness-core)   | `@chealt/harness-core`: the runtime-agnostic durable harness     |
 | [`packages/harness-cli`](packages/harness-cli)     | `@chealt/harness-cli`: the `chealt-harness` CLI and activity log |
+| [`packages/pi-ui-astro`](packages/pi-ui-astro)     | `@chealt/pi-ui-astro`: the harness UI, an Astro SSR app          |
 | [`packages/issue-agent`](packages/issue-agent)     | `@chealt/issue-agent`: deliver an issue or split it              |
 | [`packages/pi-config`](packages/pi-config)         | `@chealt/pi-config`: the pi extensions, prompts and settings     |
 | `packages/dev-config`                              | Shared oxlint, oxfmt, Biome and rumdl configuration              |
