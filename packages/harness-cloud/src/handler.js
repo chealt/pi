@@ -525,6 +525,106 @@ const createCloudHandler = (env, options = {}) => {
     throw new HttpError(405, "method not allowed");
   };
 
+  // Prekey bundles for end-to-end encryption.
+
+  const isKey = (value) => typeof value === "string" && value.length > 0 && value.length <= 4096;
+  const isKeyId = (value) =>
+    (typeof value === "string" && value.length > 0 && value.length <= 200) ||
+    Number.isSafeInteger(value);
+
+  const publishPrekeys = async (request, url) => {
+    const { owner } = await requirePrincipal(request, url);
+    const body = await readJson(request);
+    const { deviceId, identityKey, signedPrekey, oneTimePrekeys = [] } = body ?? {};
+    const valid =
+      isKeyId(deviceId) &&
+      isKey(identityKey) &&
+      isKeyId(signedPrekey?.keyId) &&
+      isKey(signedPrekey?.publicKey) &&
+      isKey(signedPrekey?.signature) &&
+      Array.isArray(oneTimePrekeys) &&
+      oneTimePrekeys.length <= 500 &&
+      oneTimePrekeys.every((key) => isKeyId(key?.keyId) && isKey(key?.publicKey));
+    if (!valid) {
+      throw new HttpError(400, "invalid prekey bundle");
+    }
+    const device = String(deviceId);
+    const signed = {
+      keyId: signedPrekey.keyId,
+      publicKey: signedPrekey.publicKey,
+      signature: signedPrekey.signature,
+    };
+    await db
+      .prepare(
+        `INSERT INTO prekey_bundles (owner, device_id, identity_key, signed_prekey, updated_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT (owner, device_id) DO UPDATE SET
+           identity_key = excluded.identity_key, signed_prekey = excluded.signed_prekey,
+           updated_at = excluded.updated_at`
+      )
+      .bind(owner, device, identityKey, JSON.stringify(signed), now())
+      .run();
+    for (const key of oneTimePrekeys) {
+      await db
+        .prepare(
+          `INSERT INTO one_time_prekeys (owner, device_id, key_id, public_key) VALUES (?, ?, ?, ?)
+           ON CONFLICT (owner, device_id, key_id) DO UPDATE SET public_key = excluded.public_key`
+        )
+        .bind(owner, device, String(key.keyId), key.publicKey)
+        .run();
+    }
+    const { count } = await db
+      .prepare("SELECT COUNT(*) AS count FROM one_time_prekeys WHERE owner = ? AND device_id = ?")
+      .bind(owner, device)
+      .first();
+    return json({ deviceId: device, oneTimePrekeys: count });
+  };
+
+  const fetchPrekeys = async (request, url, login) => {
+    await requirePrincipal(request, url);
+    const owner = `github:${login.toLowerCase()}`;
+    const { results } = await db
+      .prepare(
+        "SELECT device_id, identity_key, signed_prekey FROM prekey_bundles WHERE owner = ? ORDER BY device_id"
+      )
+      .bind(owner)
+      .all();
+    if (results.length === 0) {
+      throw new HttpError(404, `No prekey bundle for ${login}`);
+    }
+    const devices = [];
+    for (const row of results) {
+      // One statement, so concurrent fetches never hand out the same key.
+      const consumed = await db
+        .prepare(
+          `DELETE FROM one_time_prekeys WHERE rowid = (
+             SELECT rowid FROM one_time_prekeys WHERE owner = ? AND device_id = ? ORDER BY rowid LIMIT 1
+           ) RETURNING key_id, public_key`
+        )
+        .bind(owner, row.device_id)
+        .first();
+      devices.push({
+        deviceId: row.device_id,
+        identityKey: row.identity_key,
+        signedPrekey: JSON.parse(row.signed_prekey),
+        oneTimePrekey:
+          consumed === null ? null : { keyId: consumed.key_id, publicKey: consumed.public_key },
+      });
+    }
+    return json({ owner, devices });
+  };
+
+  const prekeysApi = (request, url) => {
+    const [, , login, extra] = url.pathname.split("/").filter(Boolean).map(decodeURIComponent);
+    if (login === undefined && request.method === "POST") {
+      return publishPrekeys(request, url);
+    }
+    if (login !== undefined && extra === undefined && request.method === "GET") {
+      return fetchPrekeys(request, url, login);
+    }
+    throw new HttpError(405, "method not allowed");
+  };
+
   const route = (request, url) => {
     const { pathname } = url;
     const method = request.method;
@@ -536,6 +636,9 @@ const createCloudHandler = (env, options = {}) => {
     }
     if (pathname === "/v1/tokens" || pathname.startsWith("/v1/tokens/")) {
       return tokensApi(request, url);
+    }
+    if (pathname === "/v1/prekeys" || pathname.startsWith("/v1/prekeys/")) {
+      return prekeysApi(request, url);
     }
     const routes = {
       "POST /v1/auth/github-actions": () => githubActions(request),
