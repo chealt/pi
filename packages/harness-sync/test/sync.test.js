@@ -6,6 +6,7 @@ import {
   createMemorySyncServer,
   createSyncClient,
   detectOrigin,
+  deviceLogin,
   githubActionsToken,
   sessionMetadata,
   startContinuousSync,
@@ -283,5 +284,56 @@ describe("metadata and origin", () => {
       "https://oidc.test/t?x=1&audience=chealt-harness-sync",
       `${URL_BASE}/v1/auth/github-actions`,
     ]);
+  });
+});
+
+describe("device login", () => {
+  test("polls until the code is approved, slowing down when asked", async () => {
+    const polls = [];
+    const sleeps = [];
+    const answers = [
+      [400, { code: "authorization_pending" }],
+      [400, { code: "slow_down" }],
+      [200, { token: "chs_x", tokenId: "t1" }],
+    ];
+    const fetch = async (url, init) => {
+      if (String(url).endsWith("/v1/auth/device")) {
+        expect(JSON.parse(init.body)).toEqual({ label: "mac" });
+        return Response.json({
+          deviceCode: "dc",
+          userCode: "ABCD-EFGH",
+          verificationUri: `${URL_BASE}/device`,
+          verificationUriComplete: `${URL_BASE}/device?code=ABCD-EFGH`,
+          interval: 1,
+        });
+      }
+      polls.push(JSON.parse(init.body));
+      const [status, body] = answers.shift();
+      return Response.json(body, { status });
+    };
+    let shown;
+    const result = await deviceLogin({
+      url: `${URL_BASE}/`,
+      label: "mac",
+      fetch,
+      sleep: async (ms) => sleeps.push(ms),
+      onCode: (code) => {
+        shown = code;
+      },
+    });
+    expect(result).toEqual({ token: "chs_x", tokenId: "t1" });
+    expect(shown.userCode).toBe("ABCD-EFGH");
+    expect(polls).toEqual([{ deviceCode: "dc" }, { deviceCode: "dc" }, { deviceCode: "dc" }]);
+    expect(sleeps).toEqual([1000, 1000, 6000]);
+  });
+
+  test("stops when the code expires", async () => {
+    const fetch = async (url) =>
+      String(url).endsWith("/device")
+        ? Response.json({ deviceCode: "dc", userCode: "A", interval: 0 })
+        : Response.json({ code: "expired_token", error: "expired" }, { status: 400 });
+    await expect(deviceLogin({ url: URL_BASE, fetch, sleep: async () => {} })).rejects.toThrow(
+      "expired"
+    );
   });
 });

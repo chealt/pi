@@ -1,0 +1,31 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "chealt-harness-cloud",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-05-01",
+  "durable_objects": {
+    "bindings": [{ "name": "SESSIONS", "class_name": "SessionObject" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SessionObject"] }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "harness-cloud",
+      // Replace with the id from `wrangler d1 create harness-cloud` (#22).
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "vars": {
+    // Repositories whose GitHub Actions may sync: "owner/repo" or "owner/*".
+    "ALLOWED_REPOSITORIES": "chealt/*",
+    // GitHub logins that may sign in; empty allows anyone.
+    "ALLOWED_USERS": "",
+    // "org:login" pairs: the login reads sessions synced from the org's repositories.
+    "ORG_MEMBERS": "",
+    "OIDC_AUDIENCE": "chealt-harness-sync",
+    "GITHUB_CLIENT_ID": "",
+  },
+  // Secrets (wrangler secret put, or .dev.vars locally):
+  // SESSION_SECRET, GITHUB_CLIENT_SECRET.
+}

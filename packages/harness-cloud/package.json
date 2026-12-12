@@ -1,0 +1,33 @@
+{
+  "name": "@chealt/harness-cloud",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cloudflare sync server for pi durable harness sessions: auth, one Durable Object per session, and the harness-server read API",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chealt/pi.git",
+    "directory": "packages/harness-cloud"
+  },
+  "type": "module",
+  "main": "src/worker.js",
+  "exports": {
+    ".": "./src/worker.js"
+  },
+  "scripts": {
+    "dev": "wrangler d1 migrations apply harness-cloud --local && wrangler dev",
+    "test": "bun test",
+    "lint": "oxlint -c ../dev-config/oxlint.json .",
+    "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore .",
+    "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --check ."
+  },
+  "dependencies": {
+    "@chealt/harness-store": "workspace:*",
+    "@chealt/harness-sync": "workspace:*"
+  },
+  "devDependencies": {
+    "@chealt/dev-config": "workspace:*",
+    "miniflare": "5.20261208.1",
+    "wrangler": "^4.173.1"
+  }
+}

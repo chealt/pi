@@ -29,6 +29,10 @@ jobs:
     name: Deliver or split issue #${{ github.event.issue.number || inputs.issue }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    permissions:
+      contents: read
+      # Exchanged with the sync server for a short-lived sync token.
+      id-token: write
     # `artisan` issues are for a human, not the agent. Other unlabeled events
     # (removing `bug`, `model:*`, and so on) are ignored.
     if: >-
@@ -110,6 +114,16 @@ jobs:
           ISSUE_AGENT_WARNING_SECONDS: "30"
           ISSUE_AGENT_MAX_DEPTH: "3"
         run: bun run issue-agent
+
+      # Push the run's sessions to the cloud sync server (harness-cloud), when
+      # the CHEALT_SYNC_URL repository variable is set. Sync never fails the
+      # run.
+      - name: Sync sessions
+        if: always() && vars.CHEALT_SYNC_URL != ''
+        continue-on-error: true
+        env:
+          CHEALT_SYNC_URL: ${{ vars.CHEALT_SYNC_URL }}
+        run: bun packages/harness-sync/src/cli.js push
 
       - name: Save durable harness state
         if: always()

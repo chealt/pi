@@ -46,7 +46,8 @@ resumed elsewhere.
 
 Authentication:
 
-- macOS: device-code login, token stored in the agent directory.
+- macOS: device-code login (`chealt-harness-sync login`), token stored in
+  the agent directory.
 - GitHub Actions: the workflow's OIDC token is exchanged for a short-lived
   sync token; allowed repositories are configured on the server.
 - Cloudflare: service binding.
