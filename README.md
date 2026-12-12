@@ -141,8 +141,19 @@ release. There is no release pull request.
    Environments). Add protection rules if desired; the release job uses this
    environment.
 
-4. If `main` is protected, allow the release job to push the changelog and
-   version commit and to create tags.
+4. The `main` ruleset requires pull requests, and `GITHUB_TOKEN` cannot
+   bypass a ruleset, so the release job pushes the changelog and version
+   commit over SSH with a deploy key:
+   - Generate a key pair:
+     `ssh-keygen -t ed25519 -N "" -C "chealt/pi release" -f release-key`.
+   - Add `release-key.pub` as a deploy key with **Allow write access**
+     (Settings → Deploy keys).
+   - Add the contents of `release-key` as the secret `RELEASE_DEPLOY_KEY` in
+     the `npm` environment, then delete both files.
+   - In the `main` ruleset (Settings → Rules → Rulesets), add **Deploy
+     keys** to the bypass list with **Always**. Tags need nothing: the
+     ruleset only covers the default branch.
+   - Limit the `npm` environment's deployment branches to `main`.
 
 The release job needs npm CLI 11.5.1 or newer, which the `engines.node`
 version in `package.json` provides, and the `id-token: write` permission for
