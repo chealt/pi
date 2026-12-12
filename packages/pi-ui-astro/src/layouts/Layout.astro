@@ -1,0 +1,33 @@
+---
+/** The page shell: the session list beside the page's content. */
+import SessionList from "@chealt/pi-ui-components/SessionList.astro";
+import "@chealt/pi-ui-components/global.css";
+import "./Layout.css";
+
+interface Props {
+  title: string;
+  sessions: { id: string; title?: string; status?: "running" | "finished" | "interrupted" }[];
+  selected?: string;
+}
+const { title, sessions, selected } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · pi</title>
+  </head>
+  <body class="app">
+    <nav class="sidebar stack" aria-label="Sessions">
+      <a class="home" href="/">
+        New session
+      </a>
+      <SessionList sessions={sessions} selected={selected} basePath="/sessions/" />
+    </nav>
+    <main class="content stack">
+      <slot />
+    </main>
+  </body>
+</html>
