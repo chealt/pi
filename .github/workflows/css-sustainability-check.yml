@@ -94,7 +94,7 @@ jobs:
           RADIUS_API_KEY: ${{ secrets.RADIUS_API_KEY }}
         run: >-
           pi --print --no-session --no-approve
-          --provider radius --model "claude-opus-5-5"
+          --provider radius --model "deepseek-v4.1-flash"
           --tools read,grep,find,ls
           "$(cat "$RUNNER_TEMP/prompt.md")"
           | tee "$RUNNER_TEMP/report.md"
@@ -112,7 +112,7 @@ jobs:
           {
             printf '%s\n### CSS sustainability check\n\n' "$MARKER"
             cat "$RUNNER_TEMP/report.md"
-            printf '\n\n<sub>By pi (radius/claude-opus-5-5) with .github/css-sustainability-check.md, for %s.</sub>\n' "${{ github.event.pull_request.head.sha }}"
+            printf '\n\n<sub>By pi (radius/deepseek-v4.1-flash) with .github/css-sustainability-check.md, for %s.</sub>\n' "${{ github.event.pull_request.head.sha }}"
           } > "$RUNNER_TEMP/comment.md"
           id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
             --jq ".[] | select(.body | startswith(\"$MARKER\")) | .id" | head -n 1)
