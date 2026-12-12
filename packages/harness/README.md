@@ -12,11 +12,11 @@ going.
 It is an umbrella package that re-exports these, which can also be used
 on their own:
 
-| Package                                               | Contents                                                                                  |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| [`@chealt/harness-store`](../harness-store/README.md) | `SessionStore` interface, `MemorySessionStore`, `SqliteSessionStore`, `JsonlSessionStore` |
-| [`@chealt/harness-core`](../harness-core/README.md)   | `DurableSessionManager`, repair, runtime-agnostic `openDurableHarness`                    |
-| [`@chealt/harness-cli`](../harness-cli/README.md)     | `openDurableHarness` with Bun/Node defaults, `createHarnessLogger`, the CLI               |
+| Package                                                                        | Contents                                                                                  |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| [`@chealt/harness-store`](https://www.npmjs.com/package/@chealt/harness-store) | `SessionStore` interface, `MemorySessionStore`, `SqliteSessionStore`, `JsonlSessionStore` |
+| [`@chealt/harness-core`](https://www.npmjs.com/package/@chealt/harness-core)   | `DurableSessionManager`, repair, runtime-agnostic `openDurableHarness`                    |
+| [`@chealt/harness-cli`](https://www.npmjs.com/package/@chealt/harness-cli)     | `openDurableHarness` with Bun/Node defaults, `createHarnessLogger`, the CLI               |
 
 `openDurableHarness` from this package is the one in `@chealt/harness-cli`:
 it defaults `cwd` to `process.cwd()` and the store to SQLite. The core one
@@ -181,15 +181,17 @@ move it, or `storeDirectory`/`--store` to use JSONL instead.
 
 ## CLI
 
+The package installs the `chealt-harness` command:
+
 ```sh
-bun run --cwd packages/harness-cli start "Explain the Worker's rate limiting"
-bun run --cwd packages/harness-cli start --session 0198f3c2-... --resume
+npx chealt-harness "Explain the Worker's rate limiting"
+npx chealt-harness --session 0198f3c2-... --resume
 ```
 
-The `start` script points the harness at the repository root. Pass
-`--cwd <dir>` to run it on another project.
+It runs on the current directory. Pass `--cwd <dir>` to run it on another
+project.
 
-With no prompt, `start` opens an interactive session: type a prompt,
+With no prompt, `chealt-harness` opens an interactive session: type a prompt,
 `/exit` or Ctrl-D to leave. With a prompt, it runs one turn and exits.
 The assistant's text and the progress trace stream to standard output;
 warnings, failures and the session id go to standard error. `--store`,
@@ -225,7 +227,7 @@ line starts with `[harness]`; pass `prefix` to change it.
 `log()`, `warn()` and `error()` are available for caller-specific phases,
 and `write`/`writeError` replace the default stdout/stderr writers. This
 is the same logger the CLI uses, and a front end such as
-[`@chealt/issue-agent`](../issue-agent/README.md) can reuse it with its
+[`@chealt/issue-agent`](https://github.com/chealt/pi/blob/main/packages/issue-agent/README.md) can reuse it with its
 own prefix.
 
 ## Feature parity
@@ -254,9 +256,8 @@ The harness calls the same SDK entry points as the `pi` CLI:
 - `codemode`, `tool_search` and MCP are loaded as built-in extensions, as
   the CLI loads them.
 
-That means the repository's `packages/pi-config` (model fallback and
-handoff), its prompts, `.pi/settings.json`, and the built-in tools all work
-unchanged.
+That means pi extensions (such as model fallback and handoff), prompts,
+`.pi/settings.json`, and the built-in tools all work unchanged.
 
 Not included, because they are layers above the session rather than the
 session itself:
@@ -268,11 +269,6 @@ session itself:
 - pi's own JSONL session files. The store uses the same format, but the
   default harness does not read this package's store and vice versa.
 
-## Testing
+## Contributing
 
-```sh
-bun run test   # from the repository root, every package
-```
-
-The tests use pi's faux provider, so they need no credentials and no
-network.
+See [DEVELOPMENT.md](https://github.com/chealt/pi/blob/main/packages/harness/DEVELOPMENT.md).
