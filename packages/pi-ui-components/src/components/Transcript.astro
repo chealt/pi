@@ -1,0 +1,41 @@
+---
+/**
+ * The messages of a session. While `streaming`, the last message is marked
+ * as being written. The templates let `<pi-transcript>` add streamed content.
+ */
+import Block from "./Block.astro";
+import Message from "./Message.astro";
+
+interface Props {
+  messages?: { role: "user" | "assistant"; blocks?: any[] }[];
+  streaming?: boolean;
+}
+const { messages = [], streaming = false } = Astro.props;
+---
+
+<pi-transcript>
+  <ol class="pi-transcript" aria-live="polite">
+    {messages.map((message, index) => (
+      <Message message={message} streaming={streaming && index === messages.length - 1} />
+    ))}
+  </ol>
+  <template data-template="message-user">
+    <Message message={{ role: "user" }} />
+  </template>
+  <template data-template="message-assistant">
+    <Message message={{ role: "assistant" }} />
+  </template>
+  <template data-template="text">
+    <Block block={{ type: "text", text: "" }} />
+  </template>
+  <template data-template="thinking">
+    <Block block={{ type: "thinking", text: "" }} />
+  </template>
+  <template data-template="tool">
+    <Block block={{ type: "tool", name: "" }} />
+  </template>
+</pi-transcript>
+
+<script>
+  import "../elements/transcript.js";
+</script>

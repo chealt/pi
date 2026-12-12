@@ -1,0 +1,106 @@
+import { describe, expect, test } from "vitest";
+import "./dom.js";
+import PromptInput from "../src/components/PromptInput.astro";
+import SessionList from "../src/components/SessionList.astro";
+import ToolPicker from "../src/components/ToolPicker.astro";
+import Transcript from "../src/components/Transcript.astro";
+import { render } from "./render.js";
+
+await import("../src/elements/index.js");
+
+/** Puts server-rendered HTML in the page and returns the custom element. */
+const mount = async (component, props, tag) => {
+  document.body.innerHTML = await render(component, props);
+  return document.querySelector(tag);
+};
+
+const visibleStatus = (root) => root.querySelector(".pi-status > :not([hidden])").textContent;
+
+describe("custom elements", () => {
+  test("enhance the server markup without replacing it", async () => {
+    const element = await mount(SessionList, { sessions: [{ id: "a" }] }, "pi-session-list");
+    const button = element.querySelector("button");
+    expect(element.constructor.name).toBe("PiSessionList");
+    const selected = [];
+    element.addEventListener("pi-select-session", (event) => selected.push(event.detail.id));
+    button.click();
+    expect(selected).toEqual(["a"]);
+    expect(element.querySelector("button")).toBe(button);
+    expect(button.getAttribute("aria-current")).toBe("true");
+  });
+
+  test("session list adds sessions and updates statuses", async () => {
+    const element = await mount(SessionList, { sessions: [] }, "pi-session-list");
+    element.addSession({ id: "new", title: "New" });
+    expect(element.querySelector(".pi-session-list__empty").hidden).toBe(true);
+    const item = element.querySelector('[data-session-id="new"]');
+    expect(item.querySelector(".pi-session-list__title").textContent).toBe("New");
+    expect(visibleStatus(item)).toBe("Running");
+    element.setStatus("new", "interrupted");
+    expect(visibleStatus(item)).toBe("Interrupted");
+  });
+
+  test("transcript streams messages, thinking and tool calls", async () => {
+    const element = await mount(
+      Transcript,
+      { messages: [{ role: "user", blocks: [{ type: "text", text: "Hi" }] }] },
+      "pi-transcript"
+    );
+    element.addMessage("assistant");
+    element.setStreaming(true);
+    element.appendThinking("Let me ");
+    element.appendThinking("look");
+    const call = element.addToolCall({ id: "t1", name: "read", arguments: { path: "a" } });
+    element.appendText("Hel");
+    element.appendText("lo");
+    const message = element.querySelectorAll(".pi-transcript > li")[1];
+    expect(message.getAttribute("aria-busy")).toBe("true");
+    expect(message.querySelector(".pi-transcript__thinking p").textContent).toBe("Let me look");
+    expect(message.querySelector(".pi-transcript__text").textContent).toBe("Hello");
+    expect(call.querySelector(".pi-tool-call__name").textContent).toBe("read");
+    expect(visibleStatus(call)).toBe("Running");
+
+    element.toolCall("t1").setError("boom");
+    expect(call.dataset.status).toBe("error");
+    expect(call.querySelector("details").open).toBe(true);
+    expect(call.querySelector("[data-kind=error]").textContent).toBe("boom");
+    element.setStreaming(false);
+    expect(message.hasAttribute("aria-busy")).toBe(false);
+  });
+
+  test("prompt input sends, toggles running and aborts", async () => {
+    const element = await mount(PromptInput, {}, "pi-prompt-input");
+    const events = [];
+    element.addEventListener("pi-prompt", (event) => events.push(["prompt", event.detail.text]));
+    element.addEventListener("pi-abort", () => events.push(["abort"]));
+    const textarea = element.querySelector("textarea");
+    textarea.value = "  hello ";
+    element.querySelector("[type=submit]").click();
+    expect(events).toEqual([["prompt", "hello"]]);
+    expect(textarea.value).toBe("");
+
+    element.running = true;
+    expect(element.querySelector("[type=submit]").disabled).toBe(true);
+    element.querySelector("[data-action=abort]").click();
+    textarea.value = "draft";
+    textarea.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true })
+    );
+    expect(events).toEqual([["prompt", "hello"], ["abort"]]);
+    expect(textarea.value).toBe("draft");
+  });
+
+  test("tool picker reports the checked tools", async () => {
+    const element = await mount(
+      ToolPicker,
+      { tools: [{ name: "read", default: true }, { name: "bash" }] },
+      "pi-tool-picker"
+    );
+    const changes = [];
+    element.addEventListener("pi-config-change", (event) => changes.push(event.detail));
+    const bash = element.querySelector('input[value="bash"]');
+    bash.checked = true;
+    bash.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(changes).toEqual([{ tools: ["read", "bash"] }]);
+  });
+});

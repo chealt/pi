@@ -1,0 +1,30 @@
+---
+/** Tool choice from `GET /tools`; without a `value`, the default tools are checked. */
+interface Props {
+  tools?: { name: string; description?: string; default?: boolean }[];
+  value?: string[];
+  disabled?: boolean;
+}
+const { tools = [], value, disabled = false } = Astro.props;
+const active = new Set(value ?? tools.filter((tool) => tool.default).map((tool) => tool.name));
+---
+
+<pi-tool-picker>
+  <fieldset class="pi-picker pi-tool-picker" disabled={disabled}>
+    <legend class="pi-picker__label">Tools</legend>
+    <ul>
+      {tools.map((tool) => (
+        <li>
+          <label title={tool.description}>
+            <input type="checkbox" name="tools" value={tool.name} checked={active.has(tool.name)} />{" "}
+            {tool.name}
+          </label>
+        </li>
+      ))}
+    </ul>
+  </fieldset>
+</pi-tool-picker>
+
+<script>
+  import "../elements/pickers.js";
+</script>

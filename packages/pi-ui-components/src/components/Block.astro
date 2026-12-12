@@ -1,0 +1,18 @@
+---
+/** One transcript block: text, collapsible thinking, or a tool call. */
+import ToolCall from "./ToolCall.astro";
+
+interface Props {
+  block: { type: "text" | "thinking"; text: string } | ({ type: "tool" } & Record<string, any>);
+}
+const { block } = Astro.props;
+---
+
+{block.type === "text" && <p class="pi-transcript__text">{block.text}</p>}
+{block.type === "thinking" && (
+  <details class="pi-transcript__thinking">
+    <summary>Thinking</summary>
+    <p>{block.text}</p>
+  </details>
+)}
+{block.type === "tool" && <ToolCall {...block} />}

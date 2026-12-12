@@ -1,0 +1,85 @@
+import { describe, expect, test } from "vitest";
+import { createHarnessClient, HarnessApiError } from "../src/client.js";
+
+class FakeEventSource extends EventTarget {
+  static instances = [];
+
+  constructor(url) {
+    super();
+    this.url = url;
+    FakeEventSource.instances.push(this);
+  }
+
+  send(type, data, lastEventId = "") {
+    this.dispatchEvent(new MessageEvent(type, { data: JSON.stringify(data), lastEventId }));
+  }
+
+  close() {
+    this.closed = true;
+  }
+}
+
+describe("harness client", () => {
+  test("sends JSON requests with the token", async () => {
+    const calls = [];
+    const client = createHarnessClient({
+      baseUrl: "http://h/",
+      token: "t",
+      fetch: async (url, init) => {
+        calls.push([url, init]);
+        return new Response(JSON.stringify({ ok: true }), { status: 202 });
+      },
+    });
+    expect(await client.prompt("a b", "hi")).toEqual({ ok: true });
+    const [url, init] = calls[0];
+    expect(url).toBe("http://h/sessions/a%20b/prompt");
+    expect(init.method).toBe("POST");
+    expect(init.headers.authorization).toBe("Bearer t");
+    expect(JSON.parse(init.body)).toEqual({ text: "hi" });
+  });
+
+  test("throws API errors", async () => {
+    const client = createHarnessClient({
+      baseUrl: "http://h",
+      fetch: async () => new Response(JSON.stringify({ error: "busy" }), { status: 409 }),
+    });
+    const error = await client.resume("a").catch((caught) => caught);
+    expect(error).toBeInstanceOf(HarnessApiError);
+    expect(error.status).toBe(409);
+    expect(error.message).toBe("busy");
+  });
+
+  test("reconnects the stream after the last entry", async () => {
+    FakeEventSource.instances = [];
+    const client = createHarnessClient({
+      baseUrl: "http://h",
+      token: "t",
+      EventSource: FakeEventSource,
+      retryDelay: () => 0,
+    });
+    const seen = [];
+    const subscription = client.subscribe("s", {
+      onEntry: (entry, index) => seen.push(["entry", entry.type, index]),
+      onStatus: (status) => seen.push(["status", status.running]),
+      onConnectionChange: (connected) => seen.push(["connected", connected]),
+    });
+    const first = FakeEventSource.instances[0];
+    expect(first.url).toBe("http://h/sessions/s/events?token=t");
+    first.onopen();
+    first.send("entry", { type: "message" }, "4");
+    first.send("status", { running: true });
+    first.onerror();
+    expect(first.closed).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const second = FakeEventSource.instances[1];
+    expect(second.url).toBe("http://h/sessions/s/events?lastEventId=4&token=t");
+    subscription.close();
+    expect(second.closed).toBe(true);
+    expect(seen).toEqual([
+      ["connected", true],
+      ["entry", "message", 4],
+      ["status", true],
+      ["connected", false],
+    ]);
+  });
+});

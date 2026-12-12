@@ -1,0 +1,133 @@
+/**
+ * A small client for the harness server API (`@chealt/harness-server`):
+ * JSON requests and a session event stream that reconnects without losing
+ * entries.
+ */
+
+class HarnessApiError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.name = "HarnessApiError";
+    this.status = status;
+  }
+}
+
+const EVENT_TYPES = ["entry", "agent", "status", "config", "error"];
+
+/**
+ * Options: `baseUrl` (required), `token`, `fetch`, `EventSource`, and
+ * `retryDelay(attempt) => ms` for stream reconnects.
+ */
+const createHarnessClient = (options) => {
+  const baseUrl = options.baseUrl.replace(/\/+$/, "");
+  const fetchImpl = options.fetch ?? globalThis.fetch.bind(globalThis);
+  const EventSourceImpl = options.EventSource ?? globalThis.EventSource;
+  const retryDelay = options.retryDelay ?? ((attempt) => Math.min(30_000, 500 * 2 ** attempt));
+
+  const request = async (method, path, body) => {
+    const headers = {};
+    if (body !== undefined) {
+      headers["content-type"] = "application/json";
+    }
+    if (options.token !== undefined) {
+      headers.authorization = `Bearer ${options.token}`;
+    }
+    const response = await fetchImpl(`${baseUrl}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const text = await response.text();
+    const data = text === "" ? undefined : JSON.parse(text);
+    if (!response.ok) {
+      throw new HarnessApiError(response.status, data?.error ?? response.statusText);
+    }
+    return data;
+  };
+
+  const session = (id) => `/sessions/${encodeURIComponent(id)}`;
+
+  /**
+   * Subscribes to a session's events. `handlers` has `onEntry(entry, index)`,
+   * `onAgent`, `onStatus`, `onConfig`, `onError` and `onConnectionChange
+   * (connected)`. Resumes after `lastEventId` and, on reconnect, after the
+   * last entry seen. Returns `close()`.
+   */
+  const subscribe = (id, handlers = {}, { lastEventId } = {}) => {
+    let lastId = lastEventId;
+    let source;
+    let timer;
+    let attempt = 0;
+    let closed = false;
+
+    const dispatch = (type, event) => {
+      const data = JSON.parse(event.data);
+      if (type === "entry") {
+        if (event.lastEventId !== undefined && event.lastEventId !== "") {
+          lastId = event.lastEventId;
+        }
+        handlers.onEntry?.(data, Number(lastId));
+      } else {
+        handlers[`on${type[0].toUpperCase()}${type.slice(1)}`]?.(data);
+      }
+    };
+
+    const connect = () => {
+      const params = new URLSearchParams();
+      if (lastId !== undefined) {
+        params.set("lastEventId", String(lastId));
+      }
+      if (options.token !== undefined) {
+        params.set("token", options.token);
+      }
+      const query = params.size > 0 ? `?${params}` : "";
+      source = new EventSourceImpl(`${baseUrl}${session(id)}/events${query}`);
+      source.onopen = () => {
+        attempt = 0;
+        handlers.onConnectionChange?.(true);
+      };
+      for (const type of EVENT_TYPES) {
+        source.addEventListener(type, (event) => {
+          // The browser's own `error` events have no data; those are
+          // connection errors, handled by `onerror`.
+          if (typeof event.data === "string") {
+            dispatch(type, event);
+          }
+        });
+      }
+      source.onerror = () => {
+        handlers.onConnectionChange?.(false);
+        // Reconnect ourselves, so `lastEventId` covers what the stream sent.
+        source.close();
+        if (!closed) {
+          timer = setTimeout(connect, retryDelay(attempt));
+          attempt += 1;
+        }
+      };
+    };
+
+    connect();
+    return {
+      close: () => {
+        closed = true;
+        clearTimeout(timer);
+        source.close();
+      },
+    };
+  };
+
+  return {
+    listSessions: () => request("GET", "/sessions"),
+    createSession: (body = {}) => request("POST", "/sessions", body),
+    getSession: (id) => request("GET", session(id)),
+    updateConfig: (id, config) => request("PATCH", `${session(id)}/config`, config),
+    prompt: (id, text) => request("POST", `${session(id)}/prompt`, { text }),
+    resume: (id) => request("POST", `${session(id)}/resume`),
+    abort: (id) => request("POST", `${session(id)}/abort`),
+    listModels: () => request("GET", "/models"),
+    listTools: () => request("GET", "/tools"),
+    subscribe,
+  };
+};
+
+export { HarnessApiError, createHarnessClient };
