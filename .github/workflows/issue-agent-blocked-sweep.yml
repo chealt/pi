@@ -1,21 +1,25 @@
 name: Issue agent blocked sweep
 
 # `agent:blocked` means "the issue agent stopped and a human should look".
-# The label goes stale when the issue moves on without the agent: it is
-# closed, labelled `artisan`, or delivered by an `agent/issue-<number>` pull
-# request that is open or merged. This sweep removes the stale labels.
+# After every push to main, the durable harness reads each blocked issue
+# (the agent's block reason, the comments since, and the push's diff) and
+# decides whether the cause is gone. The prompt:
+# .github/issue-agent-blocked-sweep.md.
 #
-# It uses GITHUB_TOKEN on purpose: a label removed with GITHUB_TOKEN does not
-# trigger `issues.unlabeled`, so the sweep never starts an issue agent retry.
+# A stale label is removed with ISSUE_AGENT_TOKEN, so the removal triggers
+# `issues.unlabeled` and the issue agent retries the issue. Closed and
+# `artisan` issues never run the agent, so their labels are removed without
+# asking the model, with GITHUB_TOKEN, which triggers nothing.
 on:
-  schedule:
-    - cron: "17 * * * *"
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
   issues: write
-  pull-requests: read
+  # Exchanged with the sync server for a short-lived sync token.
+  id-token: write
 
 concurrency:
   group: issue-agent-blocked-sweep
@@ -23,42 +27,139 @@ concurrency:
 
 jobs:
   sweep:
-    name: Remove stale agent:blocked labels
+    name: Re-check agent:blocked issues
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
+    env:
+      LABEL: agent:blocked
+      MODEL: radius/deepseek-v4.1-flash
+      # A cap on model runs per push, so a pile of blocked issues stays cheap.
+      MAX_ISSUES: "20"
     steps:
-      - name: Remove stale labels
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Write pi credentials
+        env:
+          RADIUS_API_KEY: ${{ secrets.RADIUS_API_KEY }}
+        run: |
+          mkdir -p "$HOME/.pi/agent"
+          node -e '
+            const fs = require("node:fs");
+            fs.writeFileSync(process.env.HOME + "/.pi/agent/auth.json", JSON.stringify({
+              radius: { type: "api_key", key: process.env.RADIUS_API_KEY }
+            }));
+          '
+          chmod 600 "$HOME/.pi/agent/auth.json"
+
+      # What the push changed, shared by every issue's prompt. A manual run
+      # has no push, so it describes the latest commit.
+      - name: Describe the push
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          if [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            BEFORE="$AFTER~1"
+          fi
+          {
+            printf '\n## The push\n\n```\n'
+            git log --oneline "$BEFORE..$AFTER"
+            printf '```\n\n```\n'
+            git diff --name-status "$BEFORE" "$AFTER"
+            # Up to 40 KB of diff keeps the prompt one argument under
+            # Linux's limit; the model reads the files for the rest.
+            printf '```\n\n```diff\n'
+            git diff --unified=2 "$BEFORE" "$AFTER" > "$RUNNER_TEMP/push.diff"
+            head -c 40000 "$RUNNER_TEMP/push.diff"
+            printf '\n```\n'
+          } > "$RUNNER_TEMP/push.md"
+
+      - name: Re-check the blocked issues
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          LABEL: agent:blocked
+          ISSUE_AGENT_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
+          CHEALT_SYNC_URL: ${{ vars.CHEALT_SYNC_URL }}
         run: |
           set -euo pipefail
-          removed=0
+          checked=0
+          echo "| Issue | Result |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| --- | --- |" >> "$GITHUB_STEP_SUMMARY"
           while IFS=$'\t' read -r number state labels; do
             [ -n "$number" ] || continue
-            reason=""
-            if [ "$state" != "OPEN" ]; then
-              reason="the issue is closed"
-            elif printf '%s\n' "$labels" | tr ',' '\n' | grep -qx artisan; then
-              reason="the issue is labelled artisan"
-            else
-              pr=$(gh pr list --head "agent/issue-$number" --state all \
-                --json url,state \
-                --jq '[.[] | select(.state == "OPEN" or .state == "MERGED")][0].url // ""')
-              if [ -n "$pr" ]; then
-                reason="it is delivered in $pr"
-              fi
-            fi
-            if [ -n "$reason" ]; then
-              echo "#$number: removing $LABEL, $reason"
+            if [ "$state" != "OPEN" ] || printf '%s\n' "$labels" | tr ',' '\n' | grep -qx artisan; then
               gh issue edit "$number" --remove-label "$LABEL" >/dev/null
-              echo "- #$number: $reason" >> "$GITHUB_STEP_SUMMARY"
-              removed=$((removed + 1))
-            else
-              echo "#$number: still blocked"
+              echo "| #$number | removed: closed or artisan |" >> "$GITHUB_STEP_SUMMARY"
+              continue
             fi
+            if [ "$checked" -ge "$MAX_ISSUES" ]; then
+              echo "| #$number | skipped: over $MAX_ISSUES issues |" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            checked=$((checked + 1))
+
+            # The issue, then its comments from the agent's last block on.
+            dir="$RUNNER_TEMP/issue-$number"
+            mkdir -p "$dir"
+            gh issue view "$number" --json number,title,body,comments > "$dir/issue.json"
+            node -e '
+              const fs = require("node:fs");
+              const issue = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+              const marker = "The issue agent stopped without delivering";
+              const last = issue.comments.findLastIndex((c) => c.body.startsWith(marker));
+              const comments = issue.comments.slice(Math.max(0, last));
+              let out = `\n## Issue #${issue.number}: ${issue.title}\n\n${issue.body}\n`;
+              out += "\n## The block and the comments since\n";
+              for (const c of comments) {
+                out += `\n### ${c.author?.login ?? "unknown"}, ${c.createdAt}\n\n${c.body}\n`;
+              }
+              process.stdout.write(out.slice(0, 40000));
+            ' "$dir/issue.json" > "$dir/issue.md"
+            cat .github/issue-agent-blocked-sweep.md "$dir/issue.md" "$RUNNER_TEMP/push.md" > "$dir/prompt.md"
+
+            # Read-only tools, and no --approve, so nothing of the
+            # repository's own pi setup runs. A failed run keeps the label.
+            if ! bun packages/harness-cli/src/cli.js \
+              --store "$dir/harness" \
+              --model "$MODEL" \
+              --tools read,grep,find,ls \
+              --output "$dir/report.md" \
+              < "$dir/prompt.md"; then
+              echo "| #$number | kept: the check failed |" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            verdict=$(grep -E '^VERDICT: ' "$dir/report.md" | tail -n 1 || true)
+            echo "#$number: ${verdict:-no verdict}"
+            if [ "$verdict" != "VERDICT: STALE" ]; then
+              echo "| #$number | kept |" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+
+            {
+              grep -vE '^VERDICT: ' "$dir/report.md"
+              printf '\n\nRemoving `%s` to retry.\n\n<sub>By chealt-harness (%s) with .github/issue-agent-blocked-sweep.md, after %s.</sub>\n' \
+                "$LABEL" "$MODEL" "$GITHUB_SHA"
+            } > "$dir/comment.md"
+            gh issue comment "$number" --body-file "$dir/comment.md" >/dev/null
+            # The PAT's removal triggers the issue agent; without it the
+            # label goes and a human retries by hand.
+            GH_TOKEN="${ISSUE_AGENT_TOKEN:-$GH_TOKEN}" gh issue edit "$number" --remove-label "$LABEL" >/dev/null
+            echo "| #$number | removed: stale, retrying |" >> "$GITHUB_STEP_SUMMARY"
           done < <(gh issue list --label "$LABEL" --state all --limit 1000 \
             --json number,state,labels \
             --jq '.[] | [.number, .state, ([.labels[].name] | join(","))] | @tsv')
-          echo "Removed $LABEL from $removed issue(s)." >> "$GITHUB_STEP_SUMMARY"
