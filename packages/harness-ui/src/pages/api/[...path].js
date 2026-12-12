@@ -1,8 +1,9 @@
-import { harnessConfig } from "../../lib/harness.js";
+import { harnessConfig, harnessFetch } from "../../lib/harness.js";
 
 /**
  * Proxies the browser's API calls and event streams to the harness server,
- * adding the token on the server, so the browser never holds it.
+ * adding the token on the server, so the browser never holds it. On the
+ * Worker, it goes through the service binding as the signed-in user.
  */
 const FORWARDED_HEADERS = ["content-type", "last-event-id", "accept"];
 
@@ -25,7 +26,7 @@ const proxy = async ({ params, request, url }) => {
     headers.set("authorization", `Bearer ${token}`);
   }
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
-  const response = await fetch(target, {
+  const response = await harnessFetch(request)(target, {
     method: request.method,
     headers,
     body: hasBody ? await request.text() : undefined,

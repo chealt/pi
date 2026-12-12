@@ -1,18 +1,20 @@
 # CI
 
 Each package has its own workflows. A workflow belongs to the package it
-checks or releases, never to a task shared across packages, and a package's
-release work stays in the workflow that already checks it:
+checks, releases or deploys, never to a task shared across packages, and a
+package's release and deploy work stays in the workflow that already checks
+it, as jobs that run after its checks pass. There are no separate release or
+deploy workflows:
 
 - `.github/workflows/<package>.yml` — lint, formatting and unit tests for
   each of `packages/harness`, `packages/harness-*`, `packages/pi-ui-components`
-  and `packages/pi-ui-astro` (which also runs `astro check` and the
+  and `packages/harness-ui` (which also runs `astro check` and the
   Cloudflare build). Each runs only when the package or a workspace package
   it depends on changed. The workflows of published packages also hold
   their release: changelog, GitHub release and npm publish (see
-  [Releasing](RELEASING.md))
-- `.github/workflows/harness-cloud-deploy.yml` — deploys
-  `packages/harness-cloud` to Cloudflare
+  [Releasing](RELEASING.md)). The workflows of deployed packages,
+  `harness-cloud.yml` and `harness-ui.yml`, also hold a `deploy` job that
+  deploys the package's Worker to Cloudflare on pushes to `main`
 - `.github/workflows/issue-agent-ci.yml` — lint, formatting and unit tests
   for `packages/issue-agent`
 - `.github/workflows/issue-agent.yml` — the issue workflow itself, which

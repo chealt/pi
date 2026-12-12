@@ -1,0 +1,141 @@
+name: UI app
+
+# Everything packages/harness-ui needs from CI: its lint, formatting and unit
+# tests, and its deploy to Cloudflare from main once they pass. It runs for
+# every push and pull request so the required checks always report. When
+# nothing it depends on changed, the checks skip their steps and pass in
+# seconds, and nothing is deployed.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# A newer commit on a pull request makes older runs pointless, so cancel them.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: Detect harness-ui changes
+    runs-on: ubuntu-latest
+    outputs:
+      harness_ui: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.harness_ui == 'true' }}
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name != 'workflow_dispatch'
+
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        if: github.event_name != 'workflow_dispatch'
+        id: filter
+        with:
+          # The package and the workspace packages it depends on, directly or
+          # transitively, and the shared configuration.
+          filters: |
+            harness_ui:
+              - "packages/harness-ui/**"
+              - "packages/harness-core/**"
+              - "packages/harness-server/**"
+              - "packages/harness-store/**"
+              - "packages/pi-ui-components/**"
+              - "packages/dev-config/**"
+              - "packages/biome-plugin-css-units/**"
+              - "package.json"
+              - "bun.lock"
+              - ".gitignore"
+              - "LICENSE"
+              - ".github/workflows/harness-ui.yml"
+
+  check:
+    needs: changes
+    if: ${{ !cancelled() }}
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Lint harness-ui
+            script: lint
+          - name: Check formatting harness-ui
+            script: format:check
+          # Builds with the Node adapter and runs the smoke test against it.
+          - name: Test harness-ui
+            script: test
+          - name: Astro check harness-ui
+            script: check
+          - name: Build for Cloudflare harness-ui
+            script: build:cloudflare
+    steps:
+      # A skipped check counts as passed, so fail if change detection failed.
+      - name: Check change detection
+        if: needs.changes.result != 'success'
+        run: |
+          echo "::error::Change detection failed."
+          exit 1
+
+      - name: Nothing to check
+        if: needs.changes.outputs.harness_ui != 'true'
+        run: echo "No harness-ui changes; skipping." >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@v7
+        if: needs.changes.outputs.harness_ui == 'true'
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: needs.changes.outputs.harness_ui == 'true'
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        if: needs.changes.outputs.harness_ui == 'true'
+        run: bun install --frozen-lockfile
+
+      - name: ${{ matrix.name }}
+        if: needs.changes.outputs.harness_ui == 'true'
+        working-directory: packages/harness-ui
+        run: bun run ${{ matrix.script }}
+
+  # Deploys packages/harness-ui (the Worker chealt-harness-ui) from main once every check passed.
+  # It builds for Cloudflare and deploys that build. The Worker binds to
+  # chealt-harness-cloud, which must exist first.
+  deploy:
+    needs: [changes, check]
+    if: >-
+      ${{ !cancelled() && needs.check.result == 'success'
+      && needs.changes.outputs.harness_ui == 'true'
+      && github.ref == 'refs/heads/main'
+      && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    name: Deploy harness-ui
+    runs-on: ubuntu-latest
+    # Deploys never overlap, and a running one is never cancelled halfway.
+    concurrency:
+      group: harness-ui-deploy
+      cancel-in-progress: false
+    environment:
+      name: harness-ui
+      url: https://chealt-harness-ui.chealt.workers.dev
+    defaults:
+      run:
+        working-directory: packages/harness-ui
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build
+        run: bun run build:cloudflare
+
+      - name: Deploy
+        run: bunx cf deploy --prebuilt
+        env:
+          CF_SEND_TELEMETRY: "false"
