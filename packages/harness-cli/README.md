@@ -2,7 +2,15 @@
 
 The `chealt-harness` CLI, the stdout/stderr activity log, and
 `openDurableHarness` with Bun/Node defaults for the
-[pi durable harness](../harness/README.md).
+[pi durable harness](https://www.npmjs.com/package/@chealt/harness).
+
+## Install
+
+```sh
+npm install @chealt/harness-cli
+```
+
+## Use
 
 ```js
 import { createHarnessLogger, openDurableHarness } from "@chealt/harness-cli";
@@ -11,15 +19,15 @@ import { createHarnessLogger, openDurableHarness } from "@chealt/harness-cli";
 `openDurableHarness` here defaults `cwd` to `process.cwd()` and the store
 to `<agentDir>/harness/harness.sqlite` (`databasePath`), or a JSONL
 directory with `storeDirectory`, loads the
-[config file](../harness/README.md#config) with `loadHarnessConfig`, then
+[config file](https://github.com/chealt/pi/blob/main/packages/harness/README.md#config) with `loadHarnessConfig`, then
 calls the one in `@chealt/harness-core`. `createHarnessLogger` is documented in
-[`@chealt/harness`](../harness/README.md#logging).
+[`@chealt/harness`](https://github.com/chealt/pi/blob/main/packages/harness/README.md#logging).
 
 ## CLI
 
 ```sh
-bun run --cwd packages/harness-cli start "Explain the Worker's rate limiting"
-bun run --cwd packages/harness-cli start --session 0198f3c2-... --resume
+npx chealt-harness "Explain the Worker's rate limiting"
+npx chealt-harness --session 0198f3c2-... --resume
 ```
 
 `chealt-harness --help` lists the options. `@chealt/harness` installs the
@@ -35,10 +43,8 @@ session to it after every prompt and resume and before closing, so every
 run, local or CI, has a snapshot in the cloud. Sync failures are logged and
 never fail the run. Pass `sync: false` (`--no-sync`, or `CHEALT_SYNC=off`)
 to turn it off, or a client from `createSyncClient` to use that one. See
-[`@chealt/harness-sync`](../harness-sync/README.md#automatic-sync).
+[`@chealt/harness-sync`](https://github.com/chealt/pi/blob/main/packages/harness-sync/README.md#automatic-sync).
 
-## Testing
+## Contributing
 
-```sh
-bun run test
-```
+See [DEVELOPMENT.md](https://github.com/chealt/pi/blob/main/packages/harness-cli/DEVELOPMENT.md).

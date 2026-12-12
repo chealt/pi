@@ -1,14 +1,22 @@
 # @chealt/harness-server
 
 An HTTP + server-sent events API for the
-[pi durable harness](../harness/README.md), so a UI can create, drive and
+[pi durable harness](https://www.npmjs.com/package/@chealt/harness), so a UI can create, drive and
 watch durable sessions.
 
 The API is a runtime-agnostic `fetch(Request) => Response` handler: it uses
 only `fetch` types and an injected `SessionStore`, so the same handler runs
-under `Bun.serve` locally and in a Cloudflare Worker (#24).
+under `Bun.serve` locally and in a Cloudflare Worker.
+
+## Install
+
+```sh
+npm install @chealt/harness-server
+```
 
 ## Run it locally
+
+The `chealt-harness-server` command needs [Bun](https://bun.sh):
 
 ```sh
 bunx chealt-harness-server --port 4317
@@ -42,7 +50,7 @@ const response = await handler.fetch(new Request("http://localhost/sessions"));
 ```
 
 Options: `store` and `cwd` (required), `token`, `configDefaults` (the
-[harness config](../harness/README.md#config) file's contents),
+[harness config](https://github.com/chealt/pi/blob/main/packages/harness/README.md#config) file's contents),
 `harnessOptions` (more `openDurableHarness` options for every session, such
 as `modelRuntime` or `agentDir`), `openHarness`, `allowOrigin` (CORS) and
 `onError`. The handler also returns `idle(id)`, which waits for a session's
@@ -85,3 +93,7 @@ use, so after a restart `GET /sessions/:id` shows `needsResume` and
 
 `EventSource` cannot send headers, so the token can also be passed as
 `?token=`.
+
+## Contributing
+
+See [DEVELOPMENT.md](https://github.com/chealt/pi/blob/main/packages/harness-server/DEVELOPMENT.md).
