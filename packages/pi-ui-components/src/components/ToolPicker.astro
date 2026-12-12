@@ -13,9 +13,9 @@ const active = new Set(value ?? tools.filter((tool) => tool.default).map((tool) 
 ---
 
 <pi-tool-picker class="picker tools">
-  <fieldset class="field" disabled={disabled}>
+  <fieldset class="field stack tight card" disabled={disabled}>
     <legend class="caption">Tools</legend>
-    <ul class="options unstyled-list">
+    <ul class="options unstyled-list stack tight">
       {tools.map((tool) => (
         <li>
           <label title={tool.description}>

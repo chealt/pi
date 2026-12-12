@@ -1,6 +1,8 @@
 ---
 /** One transcript block: text, collapsible thinking, or a tool call. */
 import ToolCall from "./ToolCall.astro";
+import "./global.css";
+import "./Transcript.css";
 
 interface Props {
   block: { type: "text" | "thinking"; text: string } | ({ type: "tool" } & Record<string, any>);

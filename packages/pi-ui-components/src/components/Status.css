@@ -1,7 +1,4 @@
 .status-label {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-
   &[data-status="running"],
   &[data-status="pending"] {
     color: var(--color-running);

@@ -1,8 +1,4 @@
 .tool-call {
-  padding: var(--spacing-sm);
-  border: var(--border);
-  border-radius: var(--radius);
-
   &[data-status="error"] {
     border-color: var(--color-error);
   }
