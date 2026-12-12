@@ -23,7 +23,8 @@ workflow is documented in
 
 The planned architecture (local, GitHub Actions and Cloudflare runtimes,
 cloud sync, and the UI) and the order of work are in
-[docs/architecture.md](docs/architecture.md). CSS follows the
+[docs/architecture.md](docs/architecture.md). Tests follow the
+[testing guidelines](docs/TESTING_GUIDELINES.md), and CSS follows the
 [CSS guidelines](docs/CSS_GUIDELINES.md).
 
 ## Development
