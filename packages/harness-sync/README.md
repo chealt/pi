@@ -1,10 +1,16 @@
 # @chealt/harness-sync
 
-Pushes the [pi durable harness](../harness/README.md)'s sessions to the
-cloud sync server (#24) and pulls them back, from macOS, GitHub Actions and
-Cloudflare. It uses only `fetch`, so it runs under Bun, Node and Workers.
+Pushes the [pi durable harness](https://www.npmjs.com/package/@chealt/harness)'s
+sessions to a cloud sync server and pulls them back, from macOS, GitHub
+Actions and Cloudflare. It uses only `fetch`, so it runs under Bun, Node and Workers.
 Local durability never depends on the network: sync runs after entries are
 committed and never blocks the agent loop.
+
+## Install
+
+```sh
+npm install @chealt/harness-sync
+```
 
 ## Protocol
 
@@ -32,8 +38,8 @@ is `409 { code: "gap", sequence }`.
 `origin` is `{ runtime: "local" | "github-actions" | "cloudflare", host,
 repo?, runId? }`.
 
-`createMemorySyncServer()` is the in-memory reference implementation, used
-as the fake server in tests.
+`createMemorySyncServer()` is an in-memory reference implementation of the
+server, useful as a fake in your tests.
 
 ## Use it
 
@@ -92,9 +98,12 @@ pushes its session after every prompt and before closing whenever
 `resolveSyncClient()` finds a server: `CHEALT_SYNC_URL` or the URL `login`
 stored, with `CHEALT_SYNC_TOKEN`, the stored token or the GitHub Actions
 OIDC token. `CHEALT_SYNC=off` (or `chealt-harness --no-sync`) turns it off.
-The issue agent and the CSS sustainability check sync their runs this way
-when the `CHEALT_SYNC_URL` repository variable is set.
 
 On Cloudflare, pass a service binding's `fetch` to `createSyncClient`.
 
-The server is [`@chealt/harness-cloud`](../harness-cloud/README.md).
+The server is
+[`@chealt/harness-cloud`](https://github.com/chealt/pi/blob/main/packages/harness-cloud/README.md).
+
+## Contributing
+
+See [DEVELOPMENT.md](https://github.com/chealt/pi/blob/main/packages/harness-sync/DEVELOPMENT.md).
