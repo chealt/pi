@@ -113,17 +113,12 @@ jobs:
           ISSUE_AGENT_BUDGET_SECONDS: "300"
           ISSUE_AGENT_WARNING_SECONDS: "30"
           ISSUE_AGENT_MAX_DEPTH: "3"
-        run: bun run issue-agent
-
-      # Push the run's sessions to the cloud sync server (harness-cloud), when
-      # the CHEALT_SYNC_URL repository variable is set. Sync never fails the
-      # run.
-      - name: Sync sessions
-        if: always() && vars.CHEALT_SYNC_URL != ''
-        continue-on-error: true
-        env:
+          # The harness pushes the session to the cloud sync server
+          # (harness-cloud) after every prompt, with the workflow's OIDC
+          # token, when the CHEALT_SYNC_URL repository variable is set. Sync
+          # never fails the run.
           CHEALT_SYNC_URL: ${{ vars.CHEALT_SYNC_URL }}
-        run: bun packages/harness-sync/src/cli.js push
+        run: bun run issue-agent
 
       - name: Save durable harness state
         if: always()
