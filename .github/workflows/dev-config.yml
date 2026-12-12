@@ -69,6 +69,9 @@ jobs:
           - name: Check pi runs through the harness
             working-directory: .
             script: lint:harness
+          - name: Test workspace scripts
+            working-directory: .
+            script: test:scripts
     steps:
       # A skipped check counts as passed, so fail if change detection failed.
       - name: Check change detection
