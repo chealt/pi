@@ -9,8 +9,8 @@
   ],
   "scripts": {
     "start": "bun run --cwd packages/harness-cli start",
-    "test": "bun run --cwd packages/harness-store test && bun run --cwd packages/harness-core test && bun run --cwd packages/harness-cli test && bun run --cwd packages/harness-server test && bun run --cwd packages/harness-sync test && bun run --cwd packages/harness-cloud test && bun run --cwd packages/harness-store-do test && bun run --cwd packages/harness test && bun run --cwd packages/issue-agent test && bun run --cwd packages/pi-ui-components test && bun run --cwd packages/pi-ui-astro test",
-    "lint": "bun run --cwd packages/harness-store lint && bun run --cwd packages/harness-core lint && bun run --cwd packages/harness-cli lint && bun run --cwd packages/harness-server lint && bun run --cwd packages/harness-sync lint && bun run --cwd packages/harness-cloud lint && bun run --cwd packages/harness-store-do lint && bun run --cwd packages/harness lint && bun run --cwd packages/issue-agent lint && bun run --cwd packages/pi-ui-components lint && bun run --cwd packages/pi-ui-astro lint && bun run --cwd packages/dev-config lint && bun run --cwd packages/pi-config lint && bun run lint:md && bun run lint:harness",
+    "test": "bun run --filter \"./packages/*\" test",
+    "lint": "bun run --filter \"./packages/*\" lint && bun run lint:md && bun run lint:harness",
     "lint:harness": "scripts/check-harness-only.sh",
     "lint:md": "rumdl check --deny-config-warnings --config packages/dev-config/.rumdl.toml .",
     "format": "oxfmt -c packages/dev-config/.oxfmtrc.json .",

@@ -90,6 +90,33 @@ const repositoryAllowed = (allowed, repository) =>
       return owner === actualOwner && (repo === "*" || repo === actualRepo);
     });
 
+/**
+ * The harness-cloud owner a repository's GitHub Actions act as, from a list
+ * like `chealt/pi=github:alice, chealt/*@123=github:chealt`. A pattern is
+ * `owner/repo` or `owner/*`, optionally pinned to the `repository_owner_id`
+ * claim with `@id`. The first match wins; `undefined` when none matches.
+ */
+const repositoryOwner = (mapping, { repository, repository_owner_id: ownerId } = {}) => {
+  for (const pair of String(mapping ?? "")
+    .split(/[\s,]+/)
+    .filter(Boolean)) {
+    const separator = pair.indexOf("=");
+    if (separator <= 0) {
+      continue;
+    }
+    const [pattern, id] = pair.slice(0, separator).split("@");
+    const owner = pair.slice(separator + 1).trim();
+    if (!owner || !repositoryAllowed(pattern, repository)) {
+      continue;
+    }
+    if (id !== undefined && String(id) !== String(ownerId ?? "")) {
+      continue;
+    }
+    return owner.toLowerCase();
+  }
+  return undefined;
+};
+
 const decodeJson = (part) => JSON.parse(new TextDecoder().decode(fromBase64url(part)));
 
 /**
@@ -165,6 +192,7 @@ export {
   randomToken,
   readCookie,
   repositoryAllowed,
+  repositoryOwner,
   safeEqual,
   sha256,
   sign,
