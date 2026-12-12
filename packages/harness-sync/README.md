@@ -13,12 +13,14 @@ per sequence (its index in the log). The server acknowledges a prefix of the
 log; `sequence` is that prefix's length. All requests are JSON and carry
 `Authorization: Bearer <token>`.
 
-| Request                                       | Response                                            |
-| --------------------------------------------- | --------------------------------------------------- |
-| `GET /v1/sync/sessions/:id`                   | `{ sequence, lastEntryId, metadata }`, `404` if new |
-| `POST /v1/sync/sessions/:id/entries`          | `{ sequence }`                                      |
-| `GET /v1/sync/sessions/:id/entries?from=<n>`  | `{ from, entries, sequence, metadata }` (a page)    |
-| `POST /v1/auth/github-actions` with `{token}` | `{ token, expiresAt }`                              |
+| Request                                          | Response                                                |
+| ------------------------------------------------ | ------------------------------------------------------- |
+| `GET /v1/sync/sessions/:id`                      | `{ sequence, lastEntryId, metadata }`, `404` if new     |
+| `POST /v1/sync/sessions/:id/entries`             | `{ sequence }`                                          |
+| `GET /v1/sync/sessions/:id/entries?from=<n>`     | `{ from, entries, sequence, metadata }` (a page)        |
+| `POST /v1/auth/github-actions` with `{token}`    | `{ token, expiresAt }`                                  |
+| `POST /v1/auth/device` with `{label}`            | `{ deviceCode, userCode, verificationUri, … }`          |
+| `POST /v1/auth/device/token` with `{deviceCode}` | `{ token }`, or `400 { code: "authorization_pending" }` |
 
 A push sends `{ from, entries, metadata }`; `entries[i]` has sequence
 `from + i`. Entries the server already has must match (same `type` and
@@ -65,15 +67,25 @@ session with the same id) is rejected with a `SyncError` whose `code` is
 ## CLI
 
 ```sh
-export CHEALT_SYNC_URL=https://sync.example.com CHEALT_SYNC_TOKEN=...
+export CHEALT_SYNC_URL=https://sync.example.com
+chealt-harness-sync login          # device-code login, once per machine
 chealt-harness-sync push
 chealt-harness-sync pull <session-id>
+chealt-harness-sync logout
 ```
 
-On GitHub Actions without `CHEALT_SYNC_TOKEN`, the CLI exchanges the
-workflow's OIDC token for a sync token (`githubActionsToken`); give the job
-`permissions: id-token: write`. On Cloudflare, pass a service binding's
-`fetch` to `createSyncClient`.
+`login` prints a URL and a code to approve in the browser (signed in with
+GitHub), then stores the API token and the server URL in
+`<agentDir>/harness/sync.json` (mode `600`); later commands use them when
+`CHEALT_SYNC_URL` is unset or the same. Revoke a token with
+`DELETE /v1/tokens/:id` on the server. `CHEALT_SYNC_TOKEN` overrides the
+stored token. `deviceLogin()` is the same flow as a library function.
 
-Device-code login for local use, and syncing the issue agent's runs, land
-with the cloud server (#24), which issues the tokens.
+On GitHub Actions without a token, the CLI exchanges the workflow's OIDC
+token for a sync token (`githubActionsToken`); give the job
+`permissions: id-token: write` and allow the repository on the server. The
+issue agent workflow pushes its runs this way when the `CHEALT_SYNC_URL`
+repository variable is set. On Cloudflare, pass a service binding's `fetch`
+to `createSyncClient`.
+
+The server is [`@chealt/harness-cloud`](../harness-cloud/README.md).

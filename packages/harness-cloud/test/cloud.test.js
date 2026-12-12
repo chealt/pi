@@ -1,0 +1,428 @@
+import { describe, expect, test } from "bun:test";
+import { MemorySessionStore } from "@chealt/harness-store/interface";
+import { createSyncClient, deviceLogin, githubActionsToken } from "@chealt/harness-sync";
+import { COOKIE_NAME, base64url, sign } from "../src/auth.js";
+import { createTestCloud } from "./fakes.js";
+
+const BASE = "https://cloud.test";
+
+const header = (id = "s1") => ({
+  type: "session",
+  id,
+  cwd: "/project",
+  version: 3,
+  timestamp: "2026-01-01T00:00:00.000Z",
+});
+const entry = (n) => ({ type: "message", id: `e${n}`, message: { role: "user" } });
+const log = (count, id = "s1") => [
+  header(id),
+  ...Array.from({ length: count }, (_, n) => entry(n)),
+];
+
+const userCookie = async (login) => `${COOKIE_NAME}=${await sign("test-secret", { login })}`;
+
+/** A CLI token for `login`, through the device-code flow. */
+const loginToken = async (cloud, login) => {
+  const fetch = (url, init) => cloud.fetch(new Request(url, init));
+  return (
+    await deviceLogin({
+      url: BASE,
+      label: "test",
+      fetch,
+      sleep: async () => {},
+      onCode: async ({ userCode }) => {
+        const response = await cloud.fetch(
+          new Request(`${BASE}/device`, {
+            method: "POST",
+            headers: { cookie: await userCookie(login), origin: BASE },
+            body: new URLSearchParams({ code: userCode }),
+          })
+        );
+        expect(response.status).toBe(200);
+      },
+    })
+  ).token;
+};
+
+const clientFor = (cloud, token, options = {}) =>
+  createSyncClient({
+    url: BASE,
+    token,
+    origin: { runtime: "local", host: "mac" },
+    fetch: (url, init) => cloud.fetch(new Request(url, init)),
+    ...options,
+  });
+
+const get = (cloud, path, token) =>
+  cloud.fetch(
+    new Request(`${BASE}${path}`, {
+      headers: token === undefined ? {} : { authorization: `Bearer ${token}` },
+    })
+  );
+
+describe("sync protocol", () => {
+  test("pushes in batches, replays are no-ops, and pulls in pages", async () => {
+    const cloud = createTestCloud();
+    const token = await loginToken(cloud, "alice");
+    const client = clientFor(cloud, token, { batchSize: 2 });
+    expect(await client.status("s1")).toBeUndefined();
+    expect(await client.push("s1", log(4))).toEqual({ sequence: 5, pushed: 5 });
+    expect(await client.push("s1", log(4))).toEqual({ sequence: 5, pushed: 0 });
+    expect(await client.push("s1", log(6))).toEqual({ sequence: 7, pushed: 2 });
+    expect(await client.status("s1")).toMatchObject({
+      sequence: 7,
+      lastEntryId: "e5",
+      metadata: { cwd: "/project", origin: { runtime: "local" }, status: "active" },
+    });
+    const store = new MemorySessionStore();
+    expect(await client.pull("s1", store)).toEqual({ sequence: 7, pulled: 7 });
+    expect(store.read("s1")).toEqual(log(6));
+  });
+
+  test("ignores entries it has, and answers conflicts and gaps with 409", async () => {
+    const cloud = createTestCloud();
+    const token = await loginToken(cloud, "alice");
+    const send = (from, entries) =>
+      cloud.fetch(
+        new Request(`${BASE}/v1/sync/sessions/s1/entries`, {
+          method: "POST",
+          headers: { authorization: `Bearer ${token}` },
+          body: JSON.stringify({ from, entries }),
+        })
+      );
+    await send(0, log(2));
+    expect(await (await send(1, log(3).slice(1))).json()).toEqual({ sequence: 4 });
+    const gap = await send(9, [entry(9)]);
+    expect(gap.status).toBe(409);
+    expect(await gap.json()).toMatchObject({ code: "gap", sequence: 4 });
+    const conflict = await send(1, [entry(7)]);
+    expect(conflict.status).toBe(409);
+    expect(await conflict.json()).toMatchObject({ code: "conflict", sequence: 1 });
+    expect((await send("x", [])).status).toBe(400);
+
+    const client = clientFor(cloud, token);
+    await expect(client.push("s1", [...log(2), entry(9)])).rejects.toMatchObject({
+      code: "conflict",
+    });
+    const store = new MemorySessionStore();
+    await client.pull("s1", store);
+    expect(store.read("s1")).toEqual(log(3));
+  });
+
+  test("resumes an interrupted push", async () => {
+    const cloud = createTestCloud();
+    const token = await loginToken(cloud, "alice");
+    let failAfter = 1;
+    const client = createSyncClient({
+      url: BASE,
+      token,
+      batchSize: 2,
+      fetch: async (url, init) => {
+        if (init?.method === "POST" && failAfter-- <= 0) {
+          throw new Error("connection reset");
+        }
+        return cloud.fetch(new Request(url, init));
+      },
+    });
+    await expect(client.push("s1", log(5))).rejects.toMatchObject({ retryable: true });
+    expect((await client.status("s1")).sequence).toBe(2);
+    failAfter = Infinity;
+    expect(await client.push("s1", log(5))).toEqual({ sequence: 6, pushed: 4 });
+  });
+});
+
+describe("auth", () => {
+  test("rejects missing, unknown and revoked tokens", async () => {
+    const cloud = createTestCloud();
+    expect((await get(cloud, "/v1/sync/sessions/s1")).status).toBe(401);
+    expect((await get(cloud, "/v1/sync/sessions/s1", "chs_nope")).status).toBe(401);
+    expect((await get(cloud, "/sessions")).status).toBe(401);
+    await expect(clientFor(cloud, "chs_nope").push("s1", log(1))).rejects.toMatchObject({
+      code: "auth",
+    });
+
+    const token = await loginToken(cloud, "alice");
+    expect((await get(cloud, "/v1/sync/sessions/s1", token)).status).toBe(404);
+    const tokens = await (await get(cloud, "/v1/tokens", token)).json();
+    expect(tokens).toHaveLength(1);
+    const revoke = await cloud.fetch(
+      new Request(`${BASE}/v1/tokens/${tokens[0].id}`, {
+        method: "DELETE",
+        headers: { cookie: await userCookie("alice") },
+      })
+    );
+    expect(revoke.status).toBe(200);
+    expect((await get(cloud, "/v1/sync/sessions/s1", token)).status).toBe(401);
+  });
+
+  test("rejects a forged or expired cookie", async () => {
+    const cloud = createTestCloud();
+    const forged = `${COOKIE_NAME}=${await sign("other-secret", { login: "alice" })}`;
+    const expired = `${COOKIE_NAME}=${await sign("test-secret", { login: "alice" }, { ttlMs: -1 })}`;
+    for (const cookie of [forged, expired, `${COOKIE_NAME}=garbage`]) {
+      const response = await cloud.fetch(new Request(`${BASE}/sessions`, { headers: { cookie } }));
+      expect(response.status).toBe(401);
+    }
+    const ok = await cloud.fetch(
+      new Request(`${BASE}/sessions`, { headers: { cookie: await userCookie("alice") } })
+    );
+    expect(ok.status).toBe(200);
+  });
+
+  test("device login waits for approval and refuses cross-site approval", async () => {
+    const cloud = createTestCloud();
+    const post = (path, body, headers = {}) =>
+      cloud.fetch(new Request(`${BASE}${path}`, { method: "POST", headers, body }));
+    const start = await (await post("/v1/auth/device", "{}")).json();
+    expect(start.verificationUriComplete).toBe(`${BASE}/device?code=${start.userCode}`);
+    const pending = await post(
+      "/v1/auth/device/token",
+      JSON.stringify({ deviceCode: start.deviceCode })
+    );
+    expect(await pending.json()).toMatchObject({ code: "authorization_pending" });
+
+    const anonymous = await cloud.fetch(new Request(start.verificationUriComplete));
+    expect(anonymous.status).toBe(302);
+    expect(anonymous.headers.get("location")).toStartWith("/auth/github/login?return=");
+
+    const form = () => new URLSearchParams({ code: start.userCode });
+    const cookie = await userCookie("alice");
+    expect((await post("/device", form(), { cookie, origin: "https://evil.test" })).status).toBe(
+      403
+    );
+    expect((await post("/device", form(), { cookie, origin: BASE })).status).toBe(200);
+    const issued = await post(
+      "/v1/auth/device/token",
+      JSON.stringify({ deviceCode: start.deviceCode })
+    );
+    expect((await issued.json()).token).toStartWith("chs_");
+    const again = await post(
+      "/v1/auth/device/token",
+      JSON.stringify({ deviceCode: start.deviceCode })
+    );
+    expect(await again.json()).toMatchObject({ code: "expired_token" });
+  });
+
+  test("GitHub OAuth sets a signed session cookie", async () => {
+    const fetch = async (url) => {
+      if (String(url).endsWith("/access_token")) {
+        return Response.json({ access_token: "gho" });
+      }
+      return Response.json({ login: "Alice" });
+    };
+    const cloud = createTestCloud({
+      env: { GITHUB_CLIENT_ID: "id", GITHUB_CLIENT_SECRET: "x", ALLOWED_USERS: "alice" },
+      fetch,
+    });
+    const login = await cloud.fetch(new Request(`${BASE}/auth/github/login?return=/device`));
+    const authorize = new URL(login.headers.get("location"));
+    expect(authorize.host).toBe("github.com");
+    const stateCookie = login.headers.get("set-cookie").split(";")[0];
+    const state = authorize.searchParams.get("state");
+
+    const bad = await cloud.fetch(
+      new Request(`${BASE}/auth/github/callback?code=c&state=wrong`, {
+        headers: { cookie: stateCookie },
+      })
+    );
+    expect(bad.status).toBe(400);
+
+    const callback = await cloud.fetch(
+      new Request(`${BASE}/auth/github/callback?code=c&state=${state}`, {
+        headers: { cookie: stateCookie },
+      })
+    );
+    expect(callback.status).toBe(302);
+    expect(callback.headers.get("location")).toBe("/device");
+    const session = callback.headers.getSetCookie().find((c) => c.startsWith(COOKIE_NAME));
+    const page = await cloud.fetch(
+      new Request(`${BASE}/device`, { headers: { cookie: session.split(";")[0] } })
+    );
+    expect(await page.text()).toContain("github:alice");
+
+    const stranger = createTestCloud({
+      env: { GITHUB_CLIENT_ID: "id", ALLOWED_USERS: "bob" },
+      fetch,
+    });
+    const strangerLogin = await stranger.fetch(new Request(`${BASE}/auth/github/login`));
+    const strangerState = new URL(strangerLogin.headers.get("location")).searchParams.get("state");
+    const refused = await stranger.fetch(
+      new Request(`${BASE}/auth/github/callback?code=c&state=${strangerState}`, {
+        headers: { cookie: strangerLogin.headers.get("set-cookie").split(";")[0] },
+      })
+    );
+    expect(refused.status).toBe(403);
+  });
+});
+
+describe("GitHub Actions", () => {
+  const issuer = "https://token.actions.githubusercontent.com";
+  const keyPair = crypto.subtle.generateKey(
+    {
+      name: "RSASSA-PKCS1-v1_5",
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: "SHA-256",
+    },
+    true,
+    ["sign", "verify"]
+  );
+  const encode = (value) => base64url(new TextEncoder().encode(JSON.stringify(value)));
+  const jwt = async (claims, { kid = "k1", key } = {}) => {
+    const { privateKey } = key ?? (await keyPair);
+    const body = `${encode({ alg: "RS256", kid })}.${encode({
+      iss: issuer,
+      aud: "chealt-harness-sync",
+      exp: Math.floor(Date.now() / 1000) + 300,
+      repository: "chealt/pi",
+      repository_owner: "chealt",
+      run_id: "42",
+      ...claims,
+    })}`;
+    const signature = await crypto.subtle.sign(
+      "RSASSA-PKCS1-v1_5",
+      privateKey,
+      new TextEncoder().encode(body)
+    );
+    return `${body}.${base64url(signature)}`;
+  };
+  const github = async (url) => {
+    if (String(url).endsWith("/.well-known/openid-configuration")) {
+      return Response.json({ jwks_uri: `${issuer}/.well-known/jwks` });
+    }
+    const jwk = await crypto.subtle.exportKey("jwk", (await keyPair).publicKey);
+    return Response.json({ keys: [{ ...jwk, kid: "k1" }] });
+  };
+  const exchange = (cloud, token) =>
+    cloud.fetch(
+      new Request(`${BASE}/v1/auth/github-actions`, {
+        method: "POST",
+        body: JSON.stringify({ token }),
+      })
+    );
+
+  test("exchanges an OIDC token and syncs as the repository owner", async () => {
+    const cloud = createTestCloud({ fetch: github, env: { ORG_MEMBERS: "chealt:alice" } });
+    const env = {
+      ACTIONS_ID_TOKEN_REQUEST_URL: "https://oidc.test/t",
+      ACTIONS_ID_TOKEN_REQUEST_TOKEN: "request",
+    };
+    const oidc = await jwt({});
+    const fetch = (url, init) =>
+      String(url).startsWith("https://oidc.test")
+        ? Response.json({ value: oidc })
+        : cloud.fetch(new Request(url, init));
+    const client = createSyncClient({
+      url: BASE,
+      token: githubActionsToken({ url: BASE, env, fetch }),
+      origin: { runtime: "github-actions", repo: "chealt/pi", runId: "42" },
+      fetch,
+    });
+    await client.push("run1", log(1, "run1"));
+
+    const alice = await loginToken(cloud, "alice");
+    const listed = await (await get(cloud, "/sessions", alice)).json();
+    expect(listed).toMatchObject([
+      { id: "run1", owner: "github:chealt", metadata: { origin: { runtime: "github-actions" } } },
+    ]);
+    const bob = await loginToken(cloud, "bob");
+    expect(await (await get(cloud, "/sessions", bob)).json()).toEqual([]);
+  });
+
+  test("rejects other repositories, bad signatures and wrong audiences", async () => {
+    const cloud = createTestCloud({ fetch: github });
+    expect((await exchange(cloud, await jwt({ repository: "evil/pi" }))).status).toBe(403);
+    expect((await exchange(cloud, await jwt({ aud: "other" }))).status).toBe(401);
+    expect((await exchange(cloud, await jwt({ exp: 1 }))).status).toBe(401);
+    const other = await crypto.subtle.generateKey(
+      {
+        name: "RSASSA-PKCS1-v1_5",
+        modulusLength: 2048,
+        publicExponent: new Uint8Array([1, 0, 1]),
+        hash: "SHA-256",
+      },
+      true,
+      ["sign", "verify"]
+    );
+    expect((await exchange(cloud, await jwt({}, { key: other }))).status).toBe(401);
+    expect((await exchange(cloud, "not-a-jwt")).status).toBe(401);
+    const ok = await exchange(cloud, await jwt({}));
+    expect(ok.status).toBe(200);
+    expect(Date.parse((await ok.json()).expiresAt)).toBeGreaterThan(Date.now());
+  });
+
+  test("short-lived tokens expire", async () => {
+    let now = Date.now();
+    const cloud = createTestCloud({ fetch: github, now: () => now });
+    const { token } = await (await exchange(cloud, await jwt({}))).json();
+    expect((await get(cloud, "/v1/sync/sessions/s1", token)).status).toBe(404);
+    now += 2 * 60 * 60 * 1000;
+    expect((await get(cloud, "/v1/sync/sessions/s1", token)).status).toBe(401);
+  });
+});
+
+describe("read API", () => {
+  test("lists, searches and isolates sessions per owner", async () => {
+    const cloud = createTestCloud();
+    const alice = await loginToken(cloud, "alice");
+    const bob = await loginToken(cloud, "bob");
+    await clientFor(cloud, alice).push("s1", log(1));
+    await clientFor(cloud, alice).push("other", [{ ...header("other"), cwd: "/elsewhere" }]);
+    await clientFor(cloud, bob).push("s1", [header(), entry(9)]);
+
+    const listed = await (await get(cloud, "/sessions", alice)).json();
+    expect(listed.map((session) => session.id).toSorted()).toEqual(["other", "s1"]);
+    expect(listed.find((session) => session.id === "s1")).toMatchObject({
+      cwd: "/project",
+      timestamp: "2026-01-01T00:00:00.000Z",
+      running: true,
+      sequence: 2,
+    });
+    const found = await (await get(cloud, "/sessions?q=elsewhere", alice)).json();
+    expect(found.map((session) => session.id)).toEqual(["other"]);
+
+    const described = await (await get(cloud, "/sessions/s1", bob)).json();
+    expect(described.entries).toEqual([header(), entry(9)]);
+    expect(described.owner).toBe("github:bob");
+    expect((await get(cloud, "/sessions/other", bob)).status).toBe(404);
+    const write = await cloud.fetch(
+      new Request(`${BASE}/sessions/s1/prompt`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${alice}` },
+      })
+    );
+    expect(write.status).toBe(405);
+  });
+
+  test("streams entries as server-sent events, live and from Last-Event-ID", async () => {
+    const cloud = createTestCloud();
+    const token = await loginToken(cloud, "alice");
+    const client = clientFor(cloud, token);
+    await client.push("s1", log(1));
+    const abort = new AbortController();
+    const response = await cloud.fetch(
+      new Request(`${BASE}/sessions/s1/events?token=${token}`, {
+        headers: { "last-event-id": "0" },
+        signal: abort.signal,
+      })
+    );
+    expect(response.headers.get("content-type")).toStartWith("text/event-stream");
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let text = "";
+    const readUntil = async (needle) => {
+      while (!text.includes(needle)) {
+        const { value } = await reader.read();
+        text += decoder.decode(value);
+      }
+    };
+    await readUntil("event: status");
+    expect(text).not.toContain("id: 0\n");
+    expect(text).toContain(`id: 1\nevent: entry\ndata: ${JSON.stringify(entry(0))}`);
+    await client.push("s1", log(2));
+    await readUntil("id: 2\n");
+    expect(text).toContain(JSON.stringify(entry(1)));
+    abort.abort();
+    await reader.cancel();
+  });
+});

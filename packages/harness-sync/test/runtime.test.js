@@ -6,6 +6,7 @@ const RUNTIME_SPECIFIC = /from "(node:|bun:)|\bprocess\.|\bBun\./;
 const files = [
   "../index.js",
   "../src/client.js",
+  "../src/login.js",
   "../src/memory-server.js",
   "../src/origin.js",
   "../src/protocol.js",
