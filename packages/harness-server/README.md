@@ -1,0 +1,87 @@
+# @chealt/harness-server
+
+An HTTP + server-sent events API for the
+[pi durable harness](../harness/README.md), so a UI can create, drive and
+watch durable sessions.
+
+The API is a runtime-agnostic `fetch(Request) => Response` handler: it uses
+only `fetch` types and an injected `SessionStore`, so the same handler runs
+under `Bun.serve` locally and in a Cloudflare Worker (#24).
+
+## Run it locally
+
+```sh
+bunx chealt-harness-server --port 4317
+```
+
+It binds to `127.0.0.1` by default and keeps sessions in the same SQLite
+database as `chealt-harness` (`<agentDir>/harness/harness.sqlite`), so
+sessions survive a restart and the CLI and the server share them. Set
+`CHEALT_HARNESS_TOKEN` to require `Authorization: Bearer <token>`. Run
+`chealt-harness-server --help` for the other options.
+
+From code:
+
+```js
+import { serveHarness } from "@chealt/harness-server/bun";
+
+const { url, stop } = serveHarness({ port: 4317, token: "secret" });
+```
+
+## Use the handler
+
+```js
+import { createHarnessHandler } from "@chealt/harness-server";
+import { MemorySessionStore } from "@chealt/harness-store/interface";
+
+const handler = createHarnessHandler({
+  store: new MemorySessionStore(),
+  cwd: "/project",
+});
+const response = await handler.fetch(new Request("http://localhost/sessions"));
+```
+
+Options: `store` and `cwd` (required), `token`, `configDefaults` (the
+[harness config](../harness/README.md#config) file's contents),
+`harnessOptions` (more `openDurableHarness` options for every session, such
+as `modelRuntime` or `agentDir`), `openHarness`, `allowOrigin` (CORS) and
+`onError`. The handler also returns `idle(id)`, which waits for a session's
+run, and `close()`, which closes event streams and harnesses but not the
+store.
+
+## API
+
+All bodies are JSON.
+
+| Route                        | Does                                                                    |
+| ---------------------------- | ----------------------------------------------------------------------- |
+| `GET /sessions`              | Lists the sessions in the store                                         |
+| `POST /sessions`             | Creates a session from `{ cwd, model, thinking, tools }` (all optional) |
+| `GET /sessions/:id`          | `{ id, cwd, config, running, needsResume, entries }`                    |
+| `PATCH /sessions/:id/config` | Changes `{ model, thinking, tools }` between turns; returns the config  |
+| `POST /sessions/:id/prompt`  | Starts a run with `{ text }`; returns `202`                             |
+| `POST /sessions/:id/resume`  | Resumes an interrupted run; returns `202`                               |
+| `POST /sessions/:id/abort`   | Aborts the current run                                                  |
+| `GET /sessions/:id/events`   | Server-sent events for the session                                      |
+| `GET /models`                | Chat models, with `available` when they have credentials                |
+| `GET /tools`                 | Tools, with `default` for the ones active without a tools config        |
+
+A run that is already going answers `409`; invalid config answers `400`.
+A session the server has not opened yet is opened from the store on first
+use, so after a restart `GET /sessions/:id` shows `needsResume` and
+`POST /sessions/:id/resume` continues the interrupted run.
+
+### Events
+
+- `entry`: a committed session entry. Its event id is the entry's index in
+  the session log. On connect, the stream replays the entries after
+  `Last-Event-ID` (or `?lastEventId=`) from the store, so a reconnecting
+  client misses nothing.
+- `agent`: a live agent event (`message_update` deltas, `tool_execution_*`,
+  `turn_end`, …). These have no id; the entries they produce do.
+- `status`: `{ running }`.
+- `config`: the config after a `PATCH`.
+- `error`: `{ message }` when a run fails.
+
+`EventSource` cannot send headers, so the token can also be passed as
+`?token=`.
