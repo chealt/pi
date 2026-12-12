@@ -91,11 +91,14 @@ resumed turn is thrown to the caller instead of being retried.
 | `settingsManager`             | A `SettingsManager`                                        |
 | `modelRuntime`                | A `ModelRuntime`                                           |
 | `model`                       | A `Model`                                                  |
-| `modelId`                     | A model id, or `provider/model`                            |
-| `thinkingLevel`               | Thinking level for the session                             |
+| `modelId`                     | A model id, or `provider/model`; same as `config.model`    |
+| `thinkingLevel`               | Thinking level; same as `config.thinking`                  |
+| `config`                      | Harness config; overrides the session and the file         |
+| `configDefaults`              | Config under the session's; default: the config file       |
+| `configPath`                  | Config file, instead of the default locations              |
 | `scopedModels`                | Models the session may switch between                      |
-| `tools`                       | Allowlist of tool names                                    |
-| `excludeTools`                | Tool names to leave out                                    |
+| `tools`                       | pi's tool registry allowlist; prefer `config.tools`        |
+| `excludeTools`                | Tool names to unregister; prefer `config.tools`            |
 | `noTools`                     | Start with no tools                                        |
 | `customTools`                 | Extra tool definitions                                     |
 | `extensionFactories`          | Inline extensions, added after the built-ins               |
@@ -110,7 +113,53 @@ resumed turn is thrown to the caller instead of being retried.
 | `logger`                      | A trace logger from `createHarnessLogger()`                |
 
 The returned object has `session`, `sessionManager`, `store`, `services`,
-`sessionId`, `modelFallbackMessage`, `prompt()`, `resume()` and `close()`.
+`sessionId`, `modelFallbackMessage`, `prompt()`, `resume()`, `close()`,
+`getConfig()` and `configure()`.
+
+### Config
+
+A harness config sets the model, thinking level and active tools:
+
+```json
+{
+  "model": "anthropic/claude-sonnet-4-5",
+  "thinking": "medium",
+  "tools": { "allow": ["read", "grep", "bash"], "deny": ["bash"] }
+}
+```
+
+- `model`: a model id, or `provider/model`.
+- `thinking`: `off`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`.
+  A level the model does not support is an error, not silently clamped.
+- `tools.allow`: activate only these built-in and extension tools; without
+  it, the default tools are active. `tools.deny`: never activate these.
+  Unknown names are ignored. Tools stay registered, so a later change can
+  turn them back on.
+
+The config comes from, lowest precedence first:
+
+1. The config file: `<agentDir>/harness.json`, overridden by the project's
+   `.pi/harness.json` (or only `configPath`/`--config` when given). The
+   project file is read whether or not the project is trusted.
+2. What the session recorded, when it is reopened with `sessionId`.
+3. The `config`, `modelId` and `thinkingLevel` options (CLI flags).
+
+Keys merge one at a time: `model`, `thinking`, `tools.allow` and
+`tools.deny` each come from the highest layer that sets them.
+
+The effective config is recorded in the session (pi's `model_change` and
+`thinking_level_change` entries, and a `chealt-harness-config` custom
+entry for tools), so `resume` and `--session` reopen with the same model,
+thinking level and tools. `harness.getConfig()` returns it. Change it
+between turns with `configure()`, which records the change as new entries:
+
+```js
+await harness.configure({ model: "openai/gpt-5", thinking: "high" });
+await harness.configure({ tools: { deny: ["bash"] } }); // replaces tools
+```
+
+`mergeHarnessConfig`, `validateHarnessConfig`, `filterToolNames` and
+`loadHarnessConfig` are exported for tools that build a config themselves.
 
 ### Stores
 
@@ -145,7 +194,9 @@ With no prompt, `start` opens an interactive session: type a prompt,
 The assistant's text and the progress trace stream to standard output;
 warnings, failures and the session id go to standard error. `--store`,
 `--session`, `--resume`, `--approve`, `--model`, `--thinking`,
-`--agent-dir` and `--cwd` are the options.
+`--tools <a,b>`, `--no-tools <a,b>`, `--config <path>`, `--agent-dir` and
+`--cwd` are the options. See [Config](#config) for how they combine with
+the config file and a reopened session.
 
 ## Logging
 

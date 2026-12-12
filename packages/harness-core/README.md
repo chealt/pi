@@ -21,10 +21,13 @@ const harness = await openDurableHarness({
 `cwd` and `store` are required; every other option is as documented in
 [`@chealt/harness`](../harness/README.md#options), except `databasePath`
 and `storeDirectory`, which belong to `@chealt/harness-cli`. For the Bun and
-Node defaults, use `@chealt/harness-cli` or `@chealt/harness`.
+Node defaults, use `@chealt/harness-cli` or `@chealt/harness`. The core
+does not read config files: pass the file's contents as `configDefaults`
+(see [Config](../harness/README.md#config)).
 
-Subpaths: `@chealt/harness-core/manager` (`DurableSessionManager`) and
-`@chealt/harness-core/repair`.
+Subpaths: `@chealt/harness-core/manager` (`DurableSessionManager`),
+`@chealt/harness-core/config` (config merging, validation and tool
+filtering) and `@chealt/harness-core/repair`.
 
 ## Testing
 

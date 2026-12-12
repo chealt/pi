@@ -10,8 +10,9 @@ import { createHarnessLogger, openDurableHarness } from "@chealt/harness-cli";
 
 `openDurableHarness` here defaults `cwd` to `process.cwd()` and the store
 to `<agentDir>/harness/harness.sqlite` (`databasePath`), or a JSONL
-directory with `storeDirectory`, then calls the one in
-`@chealt/harness-core`. `createHarnessLogger` is documented in
+directory with `storeDirectory`, loads the
+[config file](../harness/README.md#config) with `loadHarnessConfig`, then
+calls the one in `@chealt/harness-core`. `createHarnessLogger` is documented in
 [`@chealt/harness`](../harness/README.md#logging).
 
 ## CLI
