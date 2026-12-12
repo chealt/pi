@@ -1,22 +1,99 @@
-name: Harness store release
+name: Harness store
 
-# Releases @chealt/harness-store to npm with semantic-release on every push to main.
-# Tags use the format harness-store-v${version} (see packages/harness-store/.releaserc.json).
-# Publishing uses npm trusted publishing: the job exchanges its OIDC token for
-# a short-lived npm credential, so no npm token is configured.
+# Everything packages/harness-store needs from CI: its lint, formatting, unit
+# tests and npm releases. It runs for every push and pull request so the required checks always
+# report. When nothing it depends on changed, the checks skip their steps and
+# pass in seconds.
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
-# Release runs must not overlap, so never cancel one in progress.
+# A newer commit on a pull request makes older runs pointless, so cancel them.
+# Main runs finish so release runs cannot overlap.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: Detect harness-store changes
+    runs-on: ubuntu-latest
+    outputs:
+      harness_store: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.harness_store == 'true' }}
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name != 'workflow_dispatch'
+
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        if: github.event_name != 'workflow_dispatch'
+        id: filter
+        with:
+          # The package, directly or
+          # transitively, and the shared configuration.
+          filters: |
+            harness_store:
+              - "packages/harness-store/**"
+              - "packages/dev-config/**"
+              - "packages/biome-plugin-css-units/**"
+              - "package.json"
+              - "bun.lock"
+              - ".gitignore"
+              - "LICENSE"
+              - ".github/workflows/harness-store.yml"
+
+  check:
+    needs: changes
+    if: ${{ !cancelled() }}
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Lint harness-store
+            script: lint
+          - name: Check formatting harness-store
+            script: format:check
+          - name: Test harness-store
+            script: test
+    steps:
+      # A skipped check counts as passed, so fail if change detection failed.
+      - name: Check change detection
+        if: needs.changes.result != 'success'
+        run: |
+          echo "::error::Change detection failed."
+          exit 1
+
+      - name: Nothing to check
+        if: needs.changes.outputs.harness_store != 'true'
+        run: echo "No harness-store changes; skipping." >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@v7
+        if: needs.changes.outputs.harness_store == 'true'
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: needs.changes.outputs.harness_store == 'true'
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        if: needs.changes.outputs.harness_store == 'true'
+        run: bun install --frozen-lockfile
+
+      - name: ${{ matrix.name }}
+        if: needs.changes.outputs.harness_store == 'true'
+        working-directory: packages/harness-store
+        run: bun run ${{ matrix.script }}
+
   release:
     name: Release @chealt/harness-store
+    needs: check
+    # @chealt/harness-store has no runtime workspace:* dependencies, so it can
+    # publish as is. It is released first: the other harness packages depend
+    # on it.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: npm
@@ -26,10 +103,15 @@ jobs:
       pull-requests: write
       id-token: write
     steps:
+      # The release commits the changelog and version to main, which the main
+      # ruleset only lets its bypass actors do. GITHUB_TOKEN cannot be one, so
+      # git pushes over SSH with a deploy key that is on the bypass list. The
+      # private key lives in the npm environment.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           fetch-tags: true
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -50,10 +132,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      # semantic-release rewrites workspace:* dependencies to real versions in
-      # its prepare step (packages/harness-store/.releaserc.json) before npm publish.
       - name: Release
         working-directory: packages/harness-store
         env:
+          # GitHub releases and comments use the API with GITHUB_TOKEN.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bun run release
+        # semantic-release pushes to this URL, not to the checkout's remote.
+        # An SSH URL makes it push with the deploy key; the HTTPS URL in
+        # package.json would push with GITHUB_TOKEN, which the ruleset blocks.
+        run: bun run release --repository-url git@github.com:chealt/pi.git
