@@ -33,6 +33,7 @@ jobs:
             issue_agent:
               - "packages/issue-agent/**"
               - "packages/harness/**"
+              - "packages/harness-*/**"
               - "packages/dev-config/**"
               - "packages/biome-plugin-css-units/**"
               - "package.json"

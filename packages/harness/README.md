@@ -9,6 +9,19 @@ the agent acts on is committed before the next step, and a restart can
 reopen the transcript, fill in the tool calls it interrupted, and keep
 going.
 
+It is an umbrella package that re-exports these, which can also be used
+on their own:
+
+| Package                                               | Contents                                                                                  |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| [`@chealt/harness-store`](../harness-store/README.md) | `SessionStore` interface, `MemorySessionStore`, `SqliteSessionStore`, `JsonlSessionStore` |
+| [`@chealt/harness-core`](../harness-core/README.md)   | `DurableSessionManager`, repair, runtime-agnostic `openDurableHarness`                    |
+| [`@chealt/harness-cli`](../harness-cli/README.md)     | `openDurableHarness` with Bun/Node defaults, `createHarnessLogger`, the CLI               |
+
+`openDurableHarness` from this package is the one in `@chealt/harness-cli`:
+it defaults `cwd` to `process.cwd()` and the store to SQLite. The core one
+needs both injected.
+
 ## Install
 
 ```sh
@@ -120,8 +133,8 @@ move it, or `storeDirectory`/`--store` to use JSONL instead.
 ## CLI
 
 ```sh
-bun run --cwd packages/harness start "Explain the Worker's rate limiting"
-bun run --cwd packages/harness start --session 0198f3c2-... --resume
+bun run --cwd packages/harness-cli start "Explain the Worker's rate limiting"
+bun run --cwd packages/harness-cli start --session 0198f3c2-... --resume
 ```
 
 The `start` script points the harness at the repository root. Pass
@@ -207,7 +220,7 @@ session itself:
 ## Testing
 
 ```sh
-cd packages/harness && bun test
+bun run test   # from the repository root, every package
 ```
 
 The tests use pi's faux provider, so they need no credentials and no

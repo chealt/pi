@@ -5,13 +5,16 @@ for this repository.
 
 ## Packages
 
-| Package                                        | Contents                                                      |
-| ---------------------------------------------- | ------------------------------------------------------------- |
-| [`packages/harness`](packages/harness)         | `@chealt/harness`: a durable session store and harness for pi |
-| [`packages/issue-agent`](packages/issue-agent) | `@chealt/issue-agent`: deliver an issue or split it           |
-| [`packages/pi-config`](packages/pi-config)     | `@chealt/pi-config`: the pi extensions, prompts and settings  |
-| `packages/dev-config`                          | Shared oxlint, oxfmt, Biome and rumdl configuration           |
-| `packages/biome-plugin-css-units`              | Biome GritQL plugin used by the shared Biome configuration    |
+| Package                                            | Contents                                                         |
+| -------------------------------------------------- | ---------------------------------------------------------------- |
+| [`packages/harness`](packages/harness)             | `@chealt/harness`: a durable session store and harness for pi    |
+| [`packages/harness-store`](packages/harness-store) | `@chealt/harness-store`: `SessionStore`, SQLite and JSONL stores |
+| [`packages/harness-core`](packages/harness-core)   | `@chealt/harness-core`: the runtime-agnostic durable harness     |
+| [`packages/harness-cli`](packages/harness-cli)     | `@chealt/harness-cli`: the `chealt-harness` CLI and activity log |
+| [`packages/issue-agent`](packages/issue-agent)     | `@chealt/issue-agent`: deliver an issue or split it              |
+| [`packages/pi-config`](packages/pi-config)         | `@chealt/pi-config`: the pi extensions, prompts and settings     |
+| `packages/dev-config`                              | Shared oxlint, oxfmt, Biome and rumdl configuration              |
+| `packages/biome-plugin-css-units`                  | Biome GritQL plugin used by the shared Biome configuration       |
 
 The harness is documented in
 [packages/harness/README.md](packages/harness/README.md). The issue
@@ -56,6 +59,10 @@ not a paragraph above the line that needs them.
 `@chealt/harness` is published to npm by
 `.github/workflows/harness.yml` using npm trusted publishing. No npm token is
 stored in the repository.
+
+The release job is paused until #22: `@chealt/harness` now depends on
+`@chealt/harness-store`, `@chealt/harness-core` and `@chealt/harness-cli`
+through `workspace:*`, and those packages need publishing first.
 
 Every push to `main` is a release candidate. Once the harness lint, formatting
 and tests pass, the release job runs
@@ -107,8 +114,8 @@ checks or releases, never to a task shared across packages, and a package's
 release work stays in the workflow that already checks it:
 
 - `.github/workflows/harness.yml` — lint, formatting and unit tests for
-  `packages/harness`, plus its automatic releases, changelog, GitHub releases
-  and npm publish
+  `packages/harness` and `packages/harness-*`, plus their
+  automatic releases, changelog, GitHub releases and npm publish
 - `.github/workflows/issue-agent-ci.yml` — lint, formatting and unit tests
   for `packages/issue-agent`
 - `.github/workflows/issue-agent.yml` — the issue workflow itself, which
