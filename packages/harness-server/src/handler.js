@@ -261,12 +261,22 @@ const createHarnessHandler = (options = {}) => {
 
   const createSession = async (request) => {
     const body = await readJson(request);
-    const { cwd = options.cwd, ...config } = body ?? {};
+    const { cwd = options.cwd, id, ...config } = body ?? {};
     if (typeof cwd !== "string" || cwd === "") {
       throw new HttpError(400, "cwd must be a path");
     }
+    if (id !== undefined) {
+      if (typeof id !== "string" || !SESSION_ID_PATTERN.test(id)) {
+        throw new HttpError(400, "id must be a session id");
+      }
+      if (store.read(id) !== undefined || sessions.get(id)?.opening !== undefined) {
+        throw new HttpError(409, `Session ${id} already exists`);
+      }
+    }
     const harness = await badRequest(async () =>
-      attach(await open({ cwd, config: validateHarnessConfig(config, "session config") }))
+      attach(
+        await open({ cwd, sessionId: id, config: validateHarnessConfig(config, "session config") })
+      )
     );
     return json(await describeSession(harness.sessionId), 201);
   };

@@ -61,6 +61,7 @@ jobs:
             harness-server,
             harness-sync,
             harness-cloud,
+            harness-store-do,
             harness,
           ]
         check:
