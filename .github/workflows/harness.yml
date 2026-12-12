@@ -96,10 +96,8 @@ jobs:
   release:
     name: Release @chealt/harness
     needs: check
-    # Held back until #70: @chealt/harness now depends on the harness-*
-    # packages through `workspace:*`, which `npm publish` does not rewrite,
-    # and the new packages need their own trusted publishers and tag formats.
-    if: false && github.ref == 'refs/heads/main'
+    # Release order: store, core, server, sync, cli, then harness.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: npm
     permissions:
