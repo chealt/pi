@@ -9,6 +9,7 @@ import {
   randomToken,
   readCookie,
   repositoryAllowed,
+  repositoryOwner,
   sha256,
   sign,
   verifySigned,
@@ -96,6 +97,10 @@ const listOf = (value) =>
  * - `env.ORG_MEMBERS`: `org:login` pairs; the login may read sessions owned
  *   by `github:<org>` (GitHub Actions sessions belong to the repository
  *   owner).
+ * - `env.REPOSITORY_OWNERS`: `owner/repo[@repository_owner_id]=owner`
+ *   pairs (`owner/*` allowed) mapping a repository's GitHub Actions to the
+ *   harness-cloud owner they act as. When set, unmapped repositories are
+ *   rejected; when empty, they act as `github:<repository_owner>`.
  * - `env.OIDC_AUDIENCE`: the audience of GitHub OIDC tokens.
  *
  * `options` replaces `fetch` (for GitHub), `now` and `verifyOidc` in tests.
@@ -338,7 +343,13 @@ const createCloudHandler = (env, options = {}) => {
     if (!repositoryAllowed(env.ALLOWED_REPOSITORIES, claims.repository)) {
       throw new HttpError(403, `${claims.repository} may not sync`);
     }
-    const owner = `github:${String(claims.repository_owner).toLowerCase()}`;
+    let owner = `github:${String(claims.repository_owner).toLowerCase()}`;
+    if (String(env.REPOSITORY_OWNERS ?? "").trim()) {
+      owner = repositoryOwner(env.REPOSITORY_OWNERS, claims);
+      if (!owner) {
+        throw new HttpError(403, `${claims.repository} is not mapped to an owner`);
+      }
+    }
     const issued = await issueToken({
       owner,
       kind: "github-actions",
