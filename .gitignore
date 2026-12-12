@@ -44,3 +44,7 @@ playwright-results.json
 
 # Markdown linter cache
 .rumdl_cache/
+
+# Astro
+.astro/
+.cloudflare/

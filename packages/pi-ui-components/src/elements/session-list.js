@@ -3,7 +3,8 @@ import { define, PiElement, showStatus } from "./element.js";
 /**
  * Adds selection and live updates to a session list rendered by
  * `SessionList.astro`. Choosing a session fires `pi-select-session` with
- * `{ id }`.
+ * `{ id }`; when the
+ * list has a `basePath`, the items are links and also navigate.
  */
 class PiSessionList extends PiElement {
   static tag = "pi-session-list";
@@ -17,11 +18,11 @@ class PiSessionList extends PiElement {
 
   select(id) {
     for (const item of this.querySelectorAll("[data-session-id]")) {
-      const button = item.querySelector("button");
+      const control = item.querySelector(".item");
       if (item.dataset.sessionId === id) {
-        button.setAttribute("aria-current", "true");
+        control.setAttribute("aria-current", control.localName === "a" ? "page" : "true");
       } else {
-        button.removeAttribute("aria-current");
+        control.removeAttribute("aria-current");
       }
     }
   }
@@ -35,6 +36,10 @@ class PiSessionList extends PiElement {
     const item = this.cloneTemplate("session");
     item.dataset.sessionId = id;
     item.querySelector(".title").textContent = title ?? id;
+    const link = item.querySelector("a.item");
+    if (link !== null) {
+      link.href = `${this.dataset.basePath ?? ""}${encodeURIComponent(id)}`;
+    }
     showStatus(item.querySelector(".status-label"), status);
     this.querySelector(".list").prepend(item);
     this.querySelector(".empty").hidden = true;

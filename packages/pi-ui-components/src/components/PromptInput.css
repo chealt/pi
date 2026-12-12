@@ -1,6 +1,5 @@
 .prompt-input {
   .textarea {
-    box-sizing: border-box;
     inline-size: 100%;
     resize: vertical;
   }
