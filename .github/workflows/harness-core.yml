@@ -1,0 +1,61 @@
+name: Harness core release
+
+# Releases @chealt/harness-core to npm with semantic-release on every push to main.
+# Tags use the format harness-core-v${version} (see packages/harness-core/.releaserc.json).
+# Publishing uses npm trusted publishing: the job exchanges its OIDC token for
+# a short-lived npm credential, so no npm token is configured.
+# @chealt/harness-store must be released first, since harness-core depends on
+# it.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Release runs must not overlap, so never cancel one in progress.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release @chealt/harness-core
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      # The Node version in package.json ships npm 11.5.1+, which exchanges the
+      # OIDC token for a short-lived npm credential. Do not configure an npm
+      # registry token.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --filter @chealt/harness-core
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      # semantic-release rewrites workspace:* dependencies to real versions in
+      # its prepare step (packages/harness-core/.releaserc.json) before npm publish.
+      - name: Release
+        working-directory: packages/harness-core
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bun run release
