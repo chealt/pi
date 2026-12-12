@@ -9,7 +9,7 @@
   ],
   "scripts": {
     "start": "bun run --cwd packages/harness-cli start",
-    "test": "bun run --filter \"./packages/*\" test",
+    "test": "bun run test:scripts && bun run --filter \"./packages/*\" test",
     "lint": "bun run --filter \"./packages/*\" lint && bun run lint:md && bun run lint:harness",
     "lint:harness": "scripts/check-harness-only.sh",
     "lint:md": "rumdl check --deny-config-warnings --config packages/dev-config/.rumdl.toml .",
@@ -17,7 +17,8 @@
     "format:check": "oxfmt -c packages/dev-config/.oxfmtrc.json --check .",
     "format:md": "oxfmt -c packages/dev-config/.oxfmtrc.json \"**/*.md\"",
     "format:md:check": "oxfmt -c packages/dev-config/.oxfmtrc.json --check \"**/*.md\"",
-    "issue-agent": "bun packages/issue-agent/src/cli.js"
+    "issue-agent": "bun packages/issue-agent/src/cli.js",
+    "test:scripts": "bun test scripts/test"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
