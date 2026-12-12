@@ -1,0 +1,133 @@
+import { describe, expect, test } from "bun:test";
+import {
+  createMemorySyncServer,
+  validateFetchedPrekeyBundle,
+  validatePrekeyBundle,
+} from "../index.js";
+
+const BASE = "https://sync.test/v1/prekeys";
+const TOKEN = "secret";
+
+const bundle = (deviceId = "d1", count = 2) => ({
+  deviceId,
+  identityKey: "aWRlbnRpdHk=",
+  signedPrekey: { id: "sp1", key: "c2lnbmVk", signature: "c2ln" },
+  oneTimePrekeys: Array.from({ length: count }, (_, n) => ({ id: `otk${n}`, key: `k${n}` })),
+});
+
+const setup = () => {
+  const server = createMemorySyncServer({ token: TOKEN });
+  const call = (path, { method = "GET", body, token = TOKEN } = {}) =>
+    server.fetch(
+      new Request(`${BASE}${path}`, {
+        method,
+        headers: {
+          "content-type": "application/json",
+          ...(token === null ? {} : { authorization: `Bearer ${token}` }),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      })
+    );
+  const publish = (user, b, options) =>
+    call(`/${user}/devices/${b.deviceId}`, { method: "PUT", body: b, ...options });
+  const fetchBundles = async (user) => {
+    const response = await call(`/${user}`);
+    return { status: response.status, body: await response.json() };
+  };
+  return { server, call, publish, fetchBundles };
+};
+
+describe("prekey protocol validators", () => {
+  test("accepts a valid bundle", () => {
+    expect(validatePrekeyBundle(bundle())).toBeUndefined();
+  });
+
+  test("rejects malformed bundles", () => {
+    expect(validatePrekeyBundle(null)).toBeString();
+    expect(validatePrekeyBundle({ ...bundle(), deviceId: "a/b" })).toBeString();
+    expect(validatePrekeyBundle({ ...bundle(), identityKey: "" })).toBeString();
+    expect(
+      validatePrekeyBundle({ ...bundle(), signedPrekey: { id: "sp1", key: "k" } })
+    ).toBeString();
+    expect(validatePrekeyBundle({ ...bundle(), oneTimePrekeys: [{ id: "x" }] })).toBeString();
+    expect(
+      validatePrekeyBundle({
+        ...bundle(),
+        oneTimePrekeys: [
+          { id: "x", key: "a" },
+          { id: "x", key: "b" },
+        ],
+      })
+    ).toBeString();
+  });
+
+  test("a fetched bundle holds at most one one-time prekey", () => {
+    const { oneTimePrekeys, ...rest } = bundle();
+    expect(validateFetchedPrekeyBundle(rest)).toBeUndefined();
+    expect(
+      validateFetchedPrekeyBundle({ ...rest, oneTimePrekey: oneTimePrekeys[0] })
+    ).toBeUndefined();
+    expect(validateFetchedPrekeyBundle({ ...rest, oneTimePrekeys })).toBeString();
+  });
+});
+
+describe("memory server prekeys", () => {
+  test("publishes and fetches a bundle", async () => {
+    const { publish, fetchBundles } = setup();
+    const response = await publish("alice", bundle());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ deviceId: "d1", oneTimePrekeys: 2 });
+
+    const { status, body } = await fetchBundles("alice");
+    expect(status).toBe(200);
+    expect(body.userId).toBe("alice");
+    expect(body.bundles).toEqual([
+      {
+        deviceId: "d1",
+        identityKey: "aWRlbnRpdHk=",
+        signedPrekey: { id: "sp1", key: "c2lnbmVk", signature: "c2ln" },
+        oneTimePrekey: { id: "otk0", key: "k0" },
+      },
+    ]);
+    for (const fetched of body.bundles) {
+      expect(validateFetchedPrekeyBundle(fetched)).toBeUndefined();
+    }
+  });
+
+  test("consumes one-time prekeys and falls back to none when exhausted", async () => {
+    const { server, publish, fetchBundles } = setup();
+    await publish("alice", bundle("d1", 2));
+    expect((await fetchBundles("alice")).body.bundles[0].oneTimePrekey.id).toBe("otk0");
+    expect(server.prekeys.get("alice").get("d1").oneTimePrekeys).toEqual([
+      { id: "otk1", key: "k1" },
+    ]);
+    expect((await fetchBundles("alice")).body.bundles[0].oneTimePrekey.id).toBe("otk1");
+    const exhausted = await fetchBundles("alice");
+    expect(exhausted.status).toBe(200);
+    expect(exhausted.body.bundles[0]).not.toHaveProperty("oneTimePrekey");
+    expect(exhausted.body.bundles[0].signedPrekey.id).toBe("sp1");
+  });
+
+  test("returns one bundle per device", async () => {
+    const { publish, fetchBundles } = setup();
+    await publish("alice", bundle("d1"));
+    await publish("alice", bundle("d2"));
+    const { body } = await fetchBundles("alice");
+    expect(body.bundles.map((b) => b.deviceId)).toEqual(["d1", "d2"]);
+  });
+
+  test("404 for an unknown user, 400 for invalid bundles", async () => {
+    const { call, publish, fetchBundles } = setup();
+    expect((await fetchBundles("bob")).status).toBe(404);
+    expect((await publish("alice", { ...bundle(), identityKey: 5 })).status).toBe(400);
+    const mismatch = await call("/alice/devices/d2", { method: "PUT", body: bundle("d1") });
+    expect(mismatch.status).toBe(400);
+  });
+
+  test("rejects unauthenticated publish and fetch", async () => {
+    const { call, publish } = setup();
+    expect((await publish("alice", bundle(), { token: null })).status).toBe(401);
+    expect((await publish("alice", bundle(), { token: "wrong" })).status).toBe(401);
+    expect((await call("/alice", { token: "wrong" })).status).toBe(401);
+  });
+});

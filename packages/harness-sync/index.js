@@ -12,10 +12,13 @@ export { detectOrigin, githubActionsToken } from "./src/origin.js";
 export {
   ACCESS_KINDS,
   ACCESS_PREFIX,
+  PREKEY_PREFIX,
   PROTOCOL_VERSION,
   SYNC_PREFIX,
   sameEntry,
   sessionMetadata,
   sessionStatus,
+  validateFetchedPrekeyBundle,
+  validatePrekeyBundle,
 } from "./src/protocol.js";
 export { startContinuousSync } from "./src/syncer.js";

@@ -32,6 +32,14 @@
  *   Other fields in the body are ignored and not stored.
  * - `POST /v1/auth/github-actions` with `{ token }` (a GitHub Actions OIDC
  *   token) → `200 { token, expiresAt }`, a short-lived sync token.
+ * - `PUT  /v1/prekeys/:userId/devices/:deviceId` with a prekey bundle
+ *   `{ deviceId, identityKey, signedPrekey: { id, key, signature },
+ *   oneTimePrekeys: [{ id, key }] }` → `200 { deviceId, oneTimePrekeys }`
+ *   (the number stored). Replaces the device's previous bundle.
+ * - `GET  /v1/prekeys/:userId` → `200 { userId, bundles }`, one bundle per
+ *   device: `{ deviceId, identityKey, signedPrekey, oneTimePrekey? }`. The
+ *   returned one-time prekey is consumed; once exhausted it is omitted.
+ *   `404` when the user has published no bundle.
  */
 
 const PROTOCOL_VERSION = 1;
@@ -40,6 +48,67 @@ const ACCESS_PREFIX = "/v1/sync/access";
 /** Path segment for each access-list target kind, and the entry field it fills. */
 const ACCESS_KINDS = { recipients: "recipientId", groups: "groupId" };
 const HARNESS_CONFIG_ENTRY = "chealt-harness-config";
+const PREKEY_PREFIX = "/v1/prekeys";
+const KEY_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
+
+const isKeyId = (value) => typeof value === "string" && KEY_ID_PATTERN.test(value);
+const isKey = (value) => typeof value === "string" && value.length > 0 && value.length <= 4096;
+const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+const isOneTimePrekey = (value) => isObject(value) && isKeyId(value.id) && isKey(value.key);
+const isSignedPrekey = (value) =>
+  isObject(value) && isKeyId(value.id) && isKey(value.key) && isKey(value.signature);
+
+/**
+ * Validates a published device prekey bundle. Returns an error message, or
+ * `undefined` when valid.
+ */
+const validatePrekeyBundle = (bundle) => {
+  if (!isObject(bundle)) {
+    return "expected a prekey bundle object";
+  }
+  if (!isKeyId(bundle.deviceId)) {
+    return "invalid deviceId";
+  }
+  if (!isKey(bundle.identityKey)) {
+    return "invalid identityKey";
+  }
+  if (!isSignedPrekey(bundle.signedPrekey)) {
+    return "invalid signedPrekey: expected { id, key, signature }";
+  }
+  if (!Array.isArray(bundle.oneTimePrekeys) || !bundle.oneTimePrekeys.every(isOneTimePrekey)) {
+    return "invalid oneTimePrekeys: expected [{ id, key }]";
+  }
+  if (new Set(bundle.oneTimePrekeys.map(({ id }) => id)).size !== bundle.oneTimePrekeys.length) {
+    return "duplicate one-time prekey id";
+  }
+  return undefined;
+};
+
+/**
+ * Validates a fetched bundle (one device of a fetch response). Returns an
+ * error message, or `undefined` when valid.
+ */
+const validateFetchedPrekeyBundle = (bundle) => {
+  if (!isObject(bundle)) {
+    return "expected a prekey bundle object";
+  }
+  if (!isKeyId(bundle.deviceId)) {
+    return "invalid deviceId";
+  }
+  if (!isKey(bundle.identityKey)) {
+    return "invalid identityKey";
+  }
+  if (!isSignedPrekey(bundle.signedPrekey)) {
+    return "invalid signedPrekey";
+  }
+  if (bundle.oneTimePrekey !== undefined && !isOneTimePrekey(bundle.oneTimePrekey)) {
+    return "invalid oneTimePrekey";
+  }
+  if ("oneTimePrekeys" in bundle) {
+    return "a fetched bundle holds at most one oneTimePrekey";
+  }
+  return undefined;
+};
 
 /** How two entries at the same sequence are compared. */
 const sameEntry = (a, b) =>
@@ -90,9 +159,13 @@ export {
   ACCESS_KINDS,
   ACCESS_PREFIX,
   HARNESS_CONFIG_ENTRY,
+  KEY_ID_PATTERN,
+  PREKEY_PREFIX,
   PROTOCOL_VERSION,
   SYNC_PREFIX,
   sameEntry,
   sessionMetadata,
   sessionStatus,
+  validateFetchedPrekeyBundle,
+  validatePrekeyBundle,
 };

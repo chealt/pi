@@ -1,5 +1,13 @@
 import { SESSION_ID_PATTERN } from "@chealt/harness-store/interface";
-import { ACCESS_KINDS, ACCESS_PREFIX, SYNC_PREFIX, sameEntry } from "./protocol.js";
+import {
+  ACCESS_KINDS,
+  ACCESS_PREFIX,
+  KEY_ID_PATTERN,
+  PREKEY_PREFIX,
+  SYNC_PREFIX,
+  sameEntry,
+  validatePrekeyBundle,
+} from "./protocol.js";
 
 const json = (status, body) =>
   new Response(JSON.stringify(body), {
@@ -14,6 +22,61 @@ const json = (status, body) =>
  */
 const createMemorySyncServer = ({ token, pageSize = 500 } = {}) => {
   const sessions = new Map();
+  // userId → Map(deviceId → bundle with a mutable oneTimePrekeys list)
+  const prekeys = new Map();
+
+  const handlePrekeys = async (request, url) => {
+    const parts = url.pathname
+      .slice(PREKEY_PREFIX.length + 1)
+      .split("/")
+      .map(decodeURIComponent);
+    const [userId, devices, deviceId, ...rest] = parts;
+    if (!KEY_ID_PATTERN.test(userId ?? "") || rest.length > 0) {
+      return json(404, { error: "not found" });
+    }
+    if (devices === undefined && request.method === "GET") {
+      const userDevices = prekeys.get(userId);
+      if (userDevices === undefined || userDevices.size === 0) {
+        return json(404, { error: "unknown user" });
+      }
+      const bundles = [...userDevices.values()].map((bundle) => {
+        const oneTimePrekey = bundle.oneTimePrekeys.shift();
+        return {
+          deviceId: bundle.deviceId,
+          identityKey: bundle.identityKey,
+          signedPrekey: bundle.signedPrekey,
+          ...(oneTimePrekey === undefined ? {} : { oneTimePrekey }),
+        };
+      });
+      return json(200, { userId, bundles });
+    }
+    if (devices === "devices" && KEY_ID_PATTERN.test(deviceId ?? "")) {
+      if (request.method !== "PUT") {
+        return json(405, { error: "method not allowed" });
+      }
+      const body = await request.json().catch(() => undefined);
+      const error = validatePrekeyBundle(body);
+      if (error !== undefined) {
+        return json(400, { error });
+      }
+      if (body.deviceId !== deviceId) {
+        return json(400, { error: "deviceId does not match the path" });
+      }
+      const userDevices = prekeys.get(userId) ?? new Map();
+      userDevices.set(deviceId, {
+        deviceId,
+        identityKey: body.identityKey,
+        signedPrekey: { ...body.signedPrekey },
+        oneTimePrekeys: body.oneTimePrekeys.map(({ id, key }) => ({ id, key })),
+      });
+      prekeys.set(userId, userDevices);
+      return json(200, { deviceId, oneTimePrekeys: body.oneTimePrekeys.length });
+    }
+    return json(devices === undefined ? 405 : 404, {
+      error: devices === undefined ? "method not allowed" : "not found",
+    });
+  };
+
   // snapshotId -> Map<"kind:id", { snapshotId, recipientId | groupId, ciphertext }>
   const access = new Map();
 
@@ -64,6 +127,9 @@ const createMemorySyncServer = ({ token, pageSize = 500 } = {}) => {
       return json(401, { error: "unauthorized" });
     }
     const url = new URL(request.url);
+    if (url.pathname.startsWith(`${PREKEY_PREFIX}/`)) {
+      return handlePrekeys(request, url);
+    }
     if (url.pathname.startsWith(`${ACCESS_PREFIX}/`)) {
       return handleAccess(request, url);
     }
@@ -124,7 +190,7 @@ const createMemorySyncServer = ({ token, pageSize = 500 } = {}) => {
     return json(405, { error: "method not allowed" });
   };
 
-  return { fetch, sessions, access };
+  return { fetch, sessions, prekeys, access };
 };
 
 export { createMemorySyncServer };
