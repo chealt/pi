@@ -1,20 +1,22 @@
+/* One column on small screens; the session list beside the page on wider ones. */
 .app {
+  box-sizing: border-box;
   display: grid;
-  grid-template-columns: minmax(12rem, 20rem) 1fr;
   gap: var(--spacing-sm);
   min-block-size: 100dvh;
   margin: 0;
   padding: var(--spacing-sm);
-  font-family: var(--font-family);
-  color: var(--color-text);
-  background: var(--color-background);
 
-  .sidebar {
+  @media (width >= 48rem) {
+    grid-template-columns: minmax(12rem, 20rem) 1fr;
+  }
+
+  .sidebar,
+  .content {
     align-content: start;
   }
 
   .content {
-    align-content: start;
     min-inline-size: 0;
   }
 

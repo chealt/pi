@@ -54,6 +54,13 @@
   color: var(--color-text);
 }
 
+/* A page using the components takes their text style and background. */
+:where(body) {
+  font-family: var(--font-family);
+  color: var(--color-text);
+  background: var(--color-background);
+}
+
 [hidden] {
   /* biome-ignore lint/complexity/noImportantStyles: hidden must beat every component's display. */
   display: none !important;
