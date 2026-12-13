@@ -1,3 +1,10 @@
+# [@chealt/harness-cli-v1.3.0](https://github.com/chealt/pi/compare/harness-cli-v1.2.3...harness-cli-v1.3.0) (2026-12-13)
+
+
+### Features
+
+* **harness-cli:** show whether this machine is signed in, in the TUI status bar ([#116](https://github.com/chealt/pi/issues/116)) ([83eab4a](https://github.com/chealt/pi/commit/83eab4a41b8a0409dbd982f649f926bf91da7a20))
+
 # [@chealt/harness-cli-v1.2.3](https://github.com/chealt/pi/compare/harness-cli-v1.2.2...harness-cli-v1.2.3) (2026-12-13)
 
 # [@chealt/harness-cli-v1.2.2](https://github.com/chealt/pi/compare/harness-cli-v1.2.1...harness-cli-v1.2.2) (2026-12-13)
