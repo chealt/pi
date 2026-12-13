@@ -2,14 +2,17 @@
 /** The page shell: the session list beside the page's content. */
 import SessionList from "@chealt/pi-ui-components/SessionList.astro";
 import "@chealt/pi-ui-components/global.css";
+import { viaBinding } from "../lib/harness.js";
 import "./Layout.css";
 
 interface Props {
   title: string;
-  sessions: { id: string; title?: string; status?: "running" | "finished" | "interrupted" }[];
+  sessions?: { id: string; title?: string; status?: "running" | "finished" | "interrupted" }[];
   selected?: string;
 }
-const { title, sessions, selected } = Astro.props;
+const { title, sessions = [], selected } = Astro.props;
+// Accounts exist only on the Worker, in front of harness-cloud.
+const accounts = viaBinding();
 ---
 
 <!doctype html>
@@ -24,6 +27,7 @@ const { title, sessions, selected } = Astro.props;
       <a class="home" href="/">
         New session
       </a>
+      {accounts && <a href="/account">Account</a>}
       <SessionList sessions={sessions} selected={selected} basePath="/sessions/" />
     </nav>
     <main class="content stack">

@@ -21,17 +21,19 @@ The sync endpoints implement the protocol in
 `createMemorySyncServer` does: replays are no-ops, a diverging entry is
 `409 conflict` and a push past the end is `409 gap`.
 
-| Request                                                                | Who                                   |
-| ---------------------------------------------------------------------- | ------------------------------------- |
-| `GET/POST /v1/sync/sessions/:id[/entries]`                             | an API token                          |
-| `GET /sessions[?q=&limit=]`                                            | a token or a user cookie              |
-| `GET /sessions/:id`                                                    | a token or a user cookie              |
-| `GET /sessions/:id/events` (SSE)                                       | a token (`?token=`) or a cookie       |
-| `POST /v1/auth/github-actions` `{token}`                               | a GitHub Actions OIDC token           |
-| `POST /v1/auth/device`, `/v1/auth/device/token`                        | the CLI's device-code login           |
-| `GET/POST /device`                                                     | a signed-in user approves a code      |
-| `GET /auth/github/login`, `/auth/github/callback`, `POST /auth/logout` | GitHub OAuth                          |
-| `GET /v1/tokens`, `DELETE /v1/tokens/:id`                              | a user lists and revokes their tokens |
+| Request                                            | Who                                   |
+| -------------------------------------------------- | ------------------------------------- |
+| `GET/POST /v1/sync/sessions/:id[/entries]`         | an API token                          |
+| `GET /sessions[?q=&limit=]`                        | a token or a user cookie              |
+| `GET /sessions/:id`                                | a token or a user cookie              |
+| `GET /sessions/:id/events` (SSE)                   | a token (`?token=`) or a cookie       |
+| `POST /v1/auth/github-actions` `{token}`           | a GitHub Actions OIDC token           |
+| `POST /v1/auth/device`, `/v1/auth/device/token`    | the CLI's device-code login           |
+| `POST /v1/auth/device/approve` `{userCode}`        | a signed-in user approves a code      |
+| `POST /v1/accounts/register/options`, `.../verify` | the UI: register, or add a passkey    |
+| `POST /v1/accounts/login/options`, `.../verify`    | the UI: sign in with a passkey        |
+| `GET /v1/accounts/me`, `POST /v1/invites`          | a signed-in user                      |
+| `GET /v1/tokens`, `DELETE /v1/tokens/:id`          | a user lists and revokes their tokens |
 
 The read API is read-only: `GET /sessions/:id` answers like
 `harness-server` (`id`, `cwd`, `config`, `running`, `needsResume`,
@@ -45,29 +47,30 @@ status (`active`). Other methods answer `405`.
 Every session belongs to an owner, and the Durable Object is named
 `<owner>/<session id>`, so owners never share a log.
 
-- **Users** sign in with GitHub OAuth and get an HMAC-signed cookie. Their
-  owner is `github:<login>`. `ALLOWED_USERS` limits who may sign in.
-- **CLI**: `chealt-harness-sync login` runs the device-code flow; a signed-in
-  user approves the code at `/device` and the CLI gets a revocable API
-  token. Tokens are stored hashed.
+- **People** register and sign in with WebAuthn passkeys on the
+  [UI](../harness-ui/README.md#cloudflare), which relays the ceremonies here
+  through its service binding (`src/accounts.js`). The relying party is
+  `UI_ORIGIN`. An account is a username and one or more passkeys, and its
+  owner is `user:<username>`. The first account registers freely; after
+  that, registering needs a single-use invite that a signed-in user
+  creates. A finished ceremony answers the value of an HMAC-signed session
+  cookie, which the UI sets on its own origin.
+- **CLI**: `chealt-harness-sync login` runs the device-code flow. Its
+  verification URL is the UI's `/device`, where a signed-in user approves
+  the code, and the CLI gets a revocable API token. Tokens are stored
+  hashed.
 - **GitHub Actions** exchange the workflow's OIDC token (audience
   `OIDC_AUDIENCE`, verified against GitHub's JWKS) for a one-hour token,
   only for repositories in `ALLOWED_REPOSITORIES` (`owner/repo` or
   `owner/*`). Their sessions belong to `github:<repository owner>`;
-  `ORG_MEMBERS` (`org:login` pairs) lets users read them.
+  `ORG_MEMBERS` (`org:username` pairs) lets users read them.
 
 ## Configuration
 
-Bindings and variables are in [`wrangler.jsonc`](wrangler.jsonc). Secrets:
-`SESSION_SECRET` (signs cookies) and `GITHUB_CLIENT_SECRET` (with
-`GITHUB_CLIENT_ID` from a GitHub OAuth app whose callback is
-`<origin>/auth/github/callback`).
-
-The [UI Worker](../harness-ui/README.md#cloudflare) forwards sign-in from
-its own origin through a service binding. A GitHub OAuth app's callback is
-on one host, so logins on `UI_ORIGIN` use a second OAuth app:
-`UI_GITHUB_CLIENT_ID` (a variable) and `UI_GITHUB_CLIENT_SECRET` (a
-secret), with the callback `<UI_ORIGIN>/auth/github/callback`.
+Bindings and variables are in [`wrangler.jsonc`](wrangler.jsonc). The one
+secret is `SESSION_SECRET`, which signs session cookies. `UI_ORIGIN` is the
+UI Worker's origin: passkeys belong to its host, and CLI logins are approved
+there.
 
 ## Deploy
 
@@ -81,9 +84,8 @@ checks pass. It applies the D1 migrations remotely, then runs
   **Workers Scripts: Edit** and **D1: Edit** on the account;
 - the `CLOUDFLARE_ACCOUNT_ID` repository variable.
 
-The GitHub OAuth app's callback is
-`https://chealt-harness-cloud.chealt.workers.dev/auth/github/callback`.
-Secrets are set once by hand with `wrangler secret put` and survive deploys.
+`SESSION_SECRET` is set once by hand with `wrangler secret put` and
+survives deploys.
 
 Workflows that sync read the server from the `CHEALT_SYNC_URL` repository
 variable and sign in with GitHub OIDC (`id-token: write`). To sync locally:
@@ -92,6 +94,9 @@ variable and sign in with GitHub OIDC (`id-token: write`). To sync locally:
 CHEALT_SYNC_URL=https://chealt-harness-cloud.chealt.workers.dev \
   bunx chealt-harness-sync login
 ```
+
+The login prints a URL on the UI; open it in a browser, sign in with your
+passkey, and approve the code.
 
 ## Develop
 

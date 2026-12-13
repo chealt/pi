@@ -80,8 +80,9 @@ chealt-harness-sync pull <session-id>
 chealt-harness-sync logout
 ```
 
-`login` prints a URL and a code to approve in the browser (signed in with
-GitHub), then stores the API token and the server URL in
+`login` prints a URL on the UI and a code. Open it in any browser (this
+machine's or your phone's), sign in with your passkey (or register), and
+approve the code. It then stores the API token and the server URL in
 `<agentDir>/harness/sync.json` (mode `600`); later commands use them when
 `CHEALT_SYNC_URL` is unset or the same. Revoke a token with
 `DELETE /v1/tokens/:id` on the server. `CHEALT_SYNC_TOKEN` overrides the

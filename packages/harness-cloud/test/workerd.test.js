@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { createSyncClient } from "@chealt/harness-sync";
 import { MemorySessionStore } from "@chealt/harness-store/interface";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
@@ -25,15 +25,22 @@ beforeAll(async () => {
       compatibilityDate: "2026-05-01",
       durableObjects: { SESSIONS: { className: "SessionObject", useSQLite: true } },
       d1Databases: ["DB"],
-      bindings: { SESSION_SECRET: "test-secret", ALLOWED_REPOSITORIES: "chealt/pi" },
+      bindings: {
+        SESSION_SECRET: "test-secret",
+        ALLOWED_REPOSITORIES: "chealt/pi",
+        UI_ORIGIN: "https://ui.test",
+      },
     })
   );
   url = String(await mf.ready).replace(/\/$/, "");
   const db = await mf.getD1Database("DB");
-  const migration = readFileSync(new URL("../migrations/0001_init.sql", import.meta.url), "utf8");
-  for (const statement of migration.replace(/--.*$/gm, "").split(";")) {
-    if (statement.trim() !== "") {
-      await db.prepare(statement).run();
+  const migrations = new URL("../migrations/", import.meta.url);
+  for (const name of readdirSync(migrations).toSorted()) {
+    const migration = readFileSync(new URL(name, migrations), "utf8");
+    for (const statement of migration.replace(/--.*$/gm, "").split(";")) {
+      if (statement.trim() !== "") {
+        await db.prepare(statement).run();
+      }
     }
   }
 }, 60_000);
@@ -45,13 +52,10 @@ afterAll(async () => {
 describe("workerd", () => {
   test("logs in with a device code, syncs, lists and pulls", async () => {
     const start = await (await fetch(`${url}/v1/auth/device`, { method: "POST" })).json();
-    const approve = await fetch(`${url}/device`, {
+    const approve = await fetch(`${url}/v1/auth/device/approve`, {
       method: "POST",
-      headers: {
-        cookie: `chealt_session=${await sign("test-secret", { login: "alice" })}`,
-        origin: url,
-      },
-      body: new URLSearchParams({ code: start.userCode }),
+      headers: { cookie: `chealt_session=${await sign("test-secret", { user: "alice" })}` },
+      body: JSON.stringify({ userCode: start.userCode }),
     });
     expect(approve.status).toBe(200);
     const { token } = await (
@@ -81,4 +85,17 @@ describe("workerd", () => {
     expect(store.read("s1")).toEqual(entries);
     expect((await fetch(`${url}/sessions`)).status).toBe(401);
   }, 30_000);
+
+  test("starts passkey ceremonies for the UI's origin", async () => {
+    const post = (path, body) =>
+      fetch(`${url}${path}`, { method: "POST", body: JSON.stringify(body) });
+    const register = await (
+      await post("/v1/accounts/register/options", { username: "alice" })
+    ).json();
+    expect(register.options.rp.id).toBe("ui.test");
+    expect(register.options.user.name).toBe("alice");
+    expect(register.challengeId).toBeString();
+    const login = await (await post("/v1/accounts/login/options", {})).json();
+    expect(login.options.rpId).toBe("ui.test");
+  });
 });

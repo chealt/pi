@@ -18,19 +18,15 @@
   "vars": {
     // Repositories whose GitHub Actions may sync: "owner/repo" or "owner/*".
     "ALLOWED_REPOSITORIES": "chealt/*",
-    // GitHub logins that may sign in; empty allows anyone.
-    "ALLOWED_USERS": "",
     // "owner/repo[@repository_owner_id]=owner" pairs; when set, unmapped repositories are rejected.
     "REPOSITORY_OWNERS": "",
-    // "org:login" pairs: the login reads sessions synced from the org's repositories.
+    // "org:username" pairs: the user reads sessions synced from the org's repositories.
     "ORG_MEMBERS": "",
     "OIDC_AUDIENCE": "chealt-harness-sync",
-    "GITHUB_CLIENT_ID": "Ov23li9bbBkUCPrVW3i4",
-    // The UI Worker forwards sign-in from its own origin; logins there use
-    // this OAuth app (callback <UI_ORIGIN>/auth/github/callback).
+    // The UI Worker: the WebAuthn relying party, where people register and
+    // sign in with passkeys and approve CLI logins.
     "UI_ORIGIN": "https://chealt-harness-ui.chealt.workers.dev",
-    "UI_GITHUB_CLIENT_ID": "",
   },
   // Secrets (wrangler secret put, or .dev.vars locally):
-  // SESSION_SECRET, GITHUB_CLIENT_SECRET, UI_GITHUB_CLIENT_SECRET.
+  // SESSION_SECRET.
 }

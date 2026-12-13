@@ -187,6 +187,7 @@ export {
   COOKIE_NAME,
   COOKIE_TTL_MS,
   base64url,
+  fromBase64url,
   cookie,
   createOidcVerifier,
   randomToken,

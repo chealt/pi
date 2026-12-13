@@ -160,8 +160,15 @@ describe("harness-ui", () => {
     expect(text).toContain("event: entry");
   });
 
-  test("has no sign-in without harness-cloud", async () => {
-    expect((await fetch(`${appUrl}/auth/github/login`)).status).toBe(404);
-    expect((await fetch(`${appUrl}/device`)).status).toBe(404);
+  test("has no accounts without harness-cloud", async () => {
+    for (const path of ["/login", "/register", "/account", "/device"]) {
+      expect((await fetch(`${appUrl}${path}`, { redirect: "manual" })).status).toBe(404);
+    }
+    const passkey = await fetch(`${appUrl}/auth/passkey/login/options`, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: appUrl },
+      body: "{}",
+    });
+    expect(passkey.status).toBe(404);
   });
 });

@@ -46,12 +46,14 @@ resumed elsewhere.
 
 Authentication:
 
-- macOS: device-code login (`chealt-harness-sync login`), token stored in
-  the agent directory.
+- macOS: device-code login (`chealt-harness-sync login`), approved in the
+  browser on the UI's `/device` by a user signed in with a passkey; token
+  stored in the agent directory.
 - GitHub Actions: the workflow's OIDC token is exchanged for a short-lived
   sync token; allowed repositories are configured on the server.
 - Cloudflare: service binding.
-- UI users: GitHub OAuth (or Cloudflare Access).
+- UI users: WebAuthn passkeys on the UI's origin, verified by harness-cloud
+  (#101). The first account registers freely; later ones need an invite.
 
 ## End-to-end encryption and sharing (design)
 
@@ -66,11 +68,11 @@ private keys, and it cannot decrypt anything it stores.
 ### Identities
 
 - **Account.** An account is the principal that cloud auth already
-  establishes (`packages/harness-cloud/src/auth.js`): a GitHub user (OAuth
-  cookie or device-code login), or a GitHub Actions repository (OIDC claims
-  checked by `createOidcVerifier` and `repositoryAllowed`). The account id is
-  stable (GitHub user id, or `repo:<owner>/<repo>`); it becomes the Signal
-  _service id_.
+  establishes (`packages/harness-cloud/src/auth.js` and `accounts.js`): a
+  passkey account (session cookie or device-code login), or a GitHub
+  Actions repository (OIDC claims checked by `createOidcVerifier` and
+  `repositoryAllowed`). The account id is stable (the account's id, or
+  `repo:<owner>/<repo>`); it becomes the Signal _service id_.
 - **Device.** Each place that runs the harness (a Mac, a Cloudflare
   deployment, a CI runner) is a Signal device with its own device id under
   its account. On first login the device generates a Curve25519 identity key

@@ -23,7 +23,8 @@
   },
   "dependencies": {
     "@chealt/harness-store": "workspace:*",
-    "@chealt/harness-sync": "workspace:*"
+    "@chealt/harness-sync": "workspace:*",
+    "@simplewebauthn/server": "^14.2.0"
   },
   "devDependencies": {
     "@chealt/dev-config": "workspace:*",
