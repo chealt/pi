@@ -27,7 +27,7 @@
     [
       "@semantic-release/exec",
       {
-        "publishCmd": "node ../../scripts/rewrite-workspace-deps.mjs ."
+        "publishCmd": "node ../../scripts/rewrite-workspace-deps.mjs . && node ../../scripts/verify-packed.mjs ."
       }
     ],
     "@semantic-release/npm",
