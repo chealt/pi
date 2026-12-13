@@ -1,14 +1,11 @@
 #!/usr/bin/env bun
-import { chmodSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { JsonlSessionStore, SqliteSessionStore } from "@chealt/harness-store";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { createSyncClient } from "./client.js";
-import { SYNC_CREDENTIALS_PATH, readSyncCredentials, resolveSyncConfig } from "./config.js";
-import { loadOrCreateDeviceKeys } from "./device-keys.js";
-import { deviceLogin } from "./login.js";
+import { forgetSyncCredentials, loginToSync, resolveSyncConfig, syncServerUrl } from "./config.js";
 import { detectOrigin } from "./origin.js";
 
 const USAGE = `Usage: chealt-harness-sync <push [id...] | pull <id> | login | logout> [options]
@@ -16,8 +13,10 @@ const USAGE = `Usage: chealt-harness-sync <push [id...] | pull <id> | login | lo
   push [id...]         Push sessions (default: all) the server has not acknowledged
   pull <id>            Download a session into the local store
   login                Sign in with a device code; stores a token in the agent dir
+                       (same as \`chealt-harness login\`)
   logout               Forget the stored token (revoke it on the server's token page)
-  --url <url>          Sync server (default: $CHEALT_SYNC_URL)
+  --url <url>          Sync server (default: $CHEALT_SYNC_URL, the stored one, or
+                       the deployed harness-cloud)
   --database <path>    SQLite store (default: <agentDir>/harness/harness.sqlite)
   --sessions <dir>     JSONL store directory instead of SQLite
   --auth github-oidc   Send the workflow's GitHub OIDC ID token as the Bearer
@@ -50,24 +49,18 @@ if (
 }
 
 const agentDir = getAgentDir();
-const credentialsPath = join(agentDir, SYNC_CREDENTIALS_PATH);
-const saved = readSyncCredentials(agentDir);
 
 if (command === "logout") {
-  rmSync(credentialsPath, { force: true });
-  console.warn(`Removed ${credentialsPath}`);
+  console.warn(`Removed ${forgetSyncCredentials(agentDir)}`);
   process.exit(0);
 }
 
-const url = values.url ?? process.env.CHEALT_SYNC_URL ?? saved.url;
-if (!url) {
-  console.error("No sync server: pass --url or set CHEALT_SYNC_URL");
-  process.exit(2);
-}
+const url = syncServerUrl({ agentDir, url: values.url });
 
 if (command === "login") {
   try {
-    const { token } = await deviceLogin({
+    const { path } = await loginToSync({
+      agentDir,
       url,
       label: `chealt-harness-sync on ${hostname()}`,
       onCode: ({ userCode, verificationUriComplete }) =>
@@ -75,11 +68,7 @@ if (command === "login") {
           `Open ${verificationUriComplete} in a browser, sign in with your passkey and approve the code ${userCode}`
         ),
     });
-    mkdirSync(dirname(credentialsPath), { recursive: true });
-    writeFileSync(credentialsPath, `${JSON.stringify({ url, token }, null, 2)}\n`, { mode: 0o600 });
-    chmodSync(credentialsPath, 0o600);
-    loadOrCreateDeviceKeys(agentDir);
-    console.warn(`Signed in; the token is in ${credentialsPath}`);
+    console.warn(`Signed in; the token is in ${path}`);
     process.exit(0);
   } catch (error) {
     console.error(error.message);

@@ -74,7 +74,7 @@ session with the same id) is rejected with a `SyncError` whose `code` is
 
 ```sh
 export CHEALT_SYNC_URL=https://sync.example.com
-chealt-harness-sync login          # device-code login, once per machine
+chealt-harness-sync login          # same as `chealt-harness login`
 chealt-harness-sync push
 chealt-harness-sync pull <session-id>
 chealt-harness-sync logout

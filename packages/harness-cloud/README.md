@@ -55,7 +55,7 @@ Every session belongs to an owner, and the Durable Object is named
   that, registering needs a single-use invite that a signed-in user
   creates. A finished ceremony answers the value of an HMAC-signed session
   cookie, which the UI sets on its own origin.
-- **CLI**: `chealt-harness-sync login` runs the device-code flow. Its
+- **CLI**: `chealt-harness login` runs the device-code flow. Its
   verification URL is the UI's `/device`, where a signed-in user approves
   the code, and the CLI gets a revocable API token. Tokens are stored
   hashed.
@@ -91,8 +91,7 @@ Workflows that sync read the server from the `CHEALT_SYNC_URL` repository
 variable and sign in with GitHub OIDC (`id-token: write`). To sync locally:
 
 ```sh
-CHEALT_SYNC_URL=https://chealt-harness-cloud.chealt.workers.dev \
-  bunx chealt-harness-sync login
+bunx chealt-harness login
 ```
 
 The login prints a URL on the UI; open it in a browser, sign in with your

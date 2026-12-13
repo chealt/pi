@@ -30,7 +30,7 @@ and resumes it after an eviction, and a Worker that serves the
 
 Sessions sync to [harness-cloud](../harness-cloud) in the background, through
 the `HARNESS_CLOUD` service binding with a harness-cloud API token in
-`HARNESS_SYNC_TOKEN` (create one with `chealt-harness-sync login`). They are
+`HARNESS_SYNC_TOKEN` (create one with `chealt-harness login`). They are
 tagged with the `cloudflare` origin. Without both, sessions do not sync.
 
 ## Configure

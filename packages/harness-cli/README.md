@@ -36,13 +36,34 @@ scripts that need the answer without the activity log.
 
 ## Sync
 
-When a sync server is configured (`CHEALT_SYNC_URL`, or
-`chealt-harness-sync login`; on GitHub Actions the workflow's OIDC token
-with `permissions: id-token: write`), `openDurableHarness` pushes the
-session to it after every prompt and resume and before closing, so every
-run, local or CI, has a snapshot in the cloud. Sync failures are logged and
-never fail the run. Pass `sync: false` (`--no-sync`, or `CHEALT_SYNC=off`)
-to turn it off, or a client from `createSyncClient` to use that one. See
+Sync is on by default. Sign the machine in once:
+
+```sh
+npx chealt-harness login
+```
+
+Open the printed URL in any browser (this machine's or your phone's), sign
+in with your passkey (or register), and approve the code. The token is
+stored in `<agentDir>/harness/sync.json`; `chealt-harness logout` forgets
+it.
+
+Once signed in, `openDurableHarness` pushes the session after every prompt
+and resume and before closing, so every run has a snapshot in the cloud.
+The server is `CHEALT_SYNC_URL`, the one `login` stored, or the deployed
+harness-cloud (`DEFAULT_SYNC_URL`). Until the machine is signed in, nothing
+is sent. On GitHub Actions the workflow's OIDC token signs in
+(`permissions: id-token: write`), but only to a server set with
+`CHEALT_SYNC_URL`. Sync failures are logged and never fail the run.
+
+Switching it off:
+
+- at startup: `--no-sync` (`sync: false`), or `CHEALT_SYNC=off`;
+- in the interactive session: `/sync off`, and `/sync on` to turn it back
+  on (which pushes what it missed). `/sync` shows the state, and `/login`
+  and `/logout` work there too, with no restart.
+
+`harness.setSync(enabled)` and `harness.syncState()` do the same from code.
+A client from `createSyncClient` passed as `sync` is used instead. See
 [`@chealt/harness-sync`](https://github.com/chealt/pi/blob/main/packages/harness-sync/README.md#automatic-sync).
 
 ## Contributing
