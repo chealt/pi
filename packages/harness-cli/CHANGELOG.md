@@ -1,3 +1,5 @@
+# [@chealt/harness-cli-v1.2.3](https://github.com/chealt/pi/compare/harness-cli-v1.2.2...harness-cli-v1.2.3) (2026-12-13)
+
 # [@chealt/harness-cli-v1.2.2](https://github.com/chealt/pi/compare/harness-cli-v1.2.1...harness-cli-v1.2.2) (2026-12-13)
 
 
