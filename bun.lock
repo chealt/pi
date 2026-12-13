@@ -173,7 +173,7 @@
       "dependencies": {
         "@astrojs/cloudflare": "^15.0.0",
         "@astrojs/node": "^11.2.0",
-        "@chealt/pi-ui-components": "workspace:*",
+        "@chealt/harness-ui-components": "workspace:*",
         "@simplewebauthn/browser": "^14.2.0",
         "astro": "^7.5.1",
       },
@@ -188,6 +188,22 @@
         "cf": "^1.1.0",
         "miniflare": "5.20261208.1",
         "typescript": "^6.0.0",
+      },
+    },
+    "packages/harness-ui-components": {
+      "name": "@chealt/harness-ui-components",
+      "version": "1.0.0",
+      "devDependencies": {
+        "@semantic-release/changelog": "^7.0.0",
+        "@semantic-release/git": "^11.0.1",
+        "astro": "^7.5.1",
+        "happy-dom": "^21.0.4",
+        "semantic-release": "25.0.9",
+        "semantic-release-monorepo": "^8.0.2",
+        "vitest": "^5.1.2",
+      },
+      "peerDependencies": {
+        "astro": "^7.5.1",
       },
     },
     "packages/issue-agent": {
@@ -208,22 +224,6 @@
       },
       "peerDependencies": {
         "@earendil-works/pi-coding-agent": "*",
-      },
-    },
-    "packages/pi-ui-components": {
-      "name": "@chealt/pi-ui-components",
-      "version": "0.1.0",
-      "devDependencies": {
-        "@semantic-release/changelog": "^7.0.0",
-        "@semantic-release/git": "^11.0.1",
-        "astro": "^7.5.1",
-        "happy-dom": "^21.0.4",
-        "semantic-release": "25.0.9",
-        "semantic-release-monorepo": "^8.0.2",
-        "vitest": "^5.1.2",
-      },
-      "peerDependencies": {
-        "astro": "^7.5.1",
       },
     },
   },
@@ -406,11 +406,11 @@
 
     "@chealt/harness-ui": ["@chealt/harness-ui@workspace:packages/harness-ui"],
 
+    "@chealt/harness-ui-components": ["@chealt/harness-ui-components@workspace:packages/harness-ui-components"],
+
     "@chealt/issue-agent": ["@chealt/issue-agent@workspace:packages/issue-agent"],
 
     "@chealt/pi-config": ["@chealt/pi-config@workspace:packages/pi-config"],
-
-    "@chealt/pi-ui-components": ["@chealt/pi-ui-components@workspace:packages/pi-ui-components"],
 
     "@clack/core": ["@clack/core@1.6.0", "", { "dependencies": { "fast-string-width": "^3.0.2", "fast-wrap-ansi": "^0.2.0", "sisteransi": "^2.0.0" } }, "sha512-4GZynIB2IIe431odxesswvWTCP6orvqd6e2b07b3VFWBQRqUqIHc/EPIZwFoKS692QBp+ooPuXKaJV8g4kXuYA=="],
 

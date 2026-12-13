@@ -3,7 +3,7 @@
 The UI for the [pi durable harness](../harness/README.md): an Astro app
 that renders sessions on the server from the
 [harness server API](../harness-server/README.md), with the components and
-custom elements from [`@chealt/pi-ui-components`](../pi-ui-components/README.md).
+custom elements from [`@chealt/harness-ui-components`](../harness-ui-components/README.md).
 It is private and not published: it runs under Bun, or is deployed as the
 `chealt-harness-ui` Worker at <https://chealt-harness-ui.chealt.workers.dev>
 in front of [harness-cloud](../harness-cloud/README.md) (see
@@ -56,14 +56,14 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   or a link needs no client fetch.
 - Prompting, aborting, resuming and changing the config are form posts to
   the page, so they work before JavaScript loads. Once it loads,
-  `connectSession` from `@chealt/pi-ui-components/live` sends them through
+  `connectSession` from `@chealt/harness-ui-components/live` sends them through
   the API instead and follows the session's event stream from the last
   rendered entry.
 - The browser reaches the harness through `/api/*`, which proxies to
   `HARNESS_URL` and adds the token, so the token never leaves the server.
 
 The app has no components of its own; anything reusable belongs in
-`@chealt/pi-ui-components`.
+`@chealt/harness-ui-components`.
 
 ## Cloudflare
 

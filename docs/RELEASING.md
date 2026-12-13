@@ -3,13 +3,13 @@
 The published packages are released to npm by their own workflows using
 npm trusted publishing. No npm token is stored in the repository.
 
-| Package                    | Workflow               | Tag format                     |
-| -------------------------- | ---------------------- | ------------------------------ |
-| `@chealt/harness-store`    | `harness-store.yml`    | `harness-store-v${version}`    |
-| `@chealt/harness-core`     | `harness-core.yml`     | `harness-core-v${version}`     |
-| `@chealt/harness-cli`      | `harness-cli.yml`      | `harness-cli-v${version}`      |
-| `@chealt/harness`          | `harness.yml`          | `v${version}`                  |
-| `@chealt/pi-ui-components` | `pi-ui-components.yml` | `pi-ui-components-v${version}` |
+| Package                         | Workflow                    | Tag format                          |
+| ------------------------------- | --------------------------- | ----------------------------------- |
+| `@chealt/harness-store`         | `harness-store.yml`         | `harness-store-v${version}`         |
+| `@chealt/harness-core`          | `harness-core.yml`          | `harness-core-v${version}`          |
+| `@chealt/harness-cli`           | `harness-cli.yml`           | `harness-cli-v${version}`           |
+| `@chealt/harness`               | `harness.yml`               | `v${version}`                       |
+| `@chealt/harness-ui-components` | `harness-ui-components.yml` | `harness-ui-components-v${version}` |
 
 A release job that is held back has `if: false &&` and a comment saying
 why. Release order follows the dependencies: store, core, server, sync,

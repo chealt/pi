@@ -39,7 +39,7 @@ jobs:
               - "packages/harness-core/**"
               - "packages/harness-server/**"
               - "packages/harness-store/**"
-              - "packages/pi-ui-components/**"
+              - "packages/harness-ui-components/**"
               - "packages/dev-config/**"
               - "packages/biome-plugin-css-units/**"
               - "package.json"

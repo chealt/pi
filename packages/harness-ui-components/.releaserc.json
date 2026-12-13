@@ -1,7 +1,7 @@
 {
   "extends": "semantic-release-monorepo",
   "branches": ["main"],
-  "tagFormat": "pi-ui-components-v${version}",
+  "tagFormat": "harness-ui-components-v${version}",
   "plugins": [
     [
       "@semantic-release/commit-analyzer",

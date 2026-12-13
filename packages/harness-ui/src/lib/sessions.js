@@ -1,4 +1,4 @@
-import { sessionStatus } from "@chealt/pi-ui-components";
+import { sessionStatus } from "@chealt/harness-ui-components";
 
 /** The `SessionList.astro` items for `GET /sessions`, newest first. */
 const listItems = (sessions) =>
