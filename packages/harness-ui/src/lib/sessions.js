@@ -1,10 +1,36 @@
 import { sessionStatus } from "@chealt/harness-ui-components";
 
+/** A session timestamp as a short date and time, or undefined. */
+const formatTimestamp = (timestamp) => {
+  const date = new Date(timestamp ?? "");
+  if (timestamp === undefined || Number.isNaN(date.getTime())) {
+    return undefined;
+  }
+  return date.toLocaleString("en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  });
+};
+
+/** A first prompt shortened to `length` characters, or undefined. */
+const shorten = (text, length = 80) =>
+  typeof text !== "string" || text === ""
+    ? undefined
+    : text.length > length
+      ? `${text.slice(0, length - 1)}…`
+      : text;
+
 /** The `SessionList.astro` items for `GET /sessions`, newest first. */
 const listItems = (sessions) =>
   [...sessions]
     .sort((a, b) => String(b.timestamp ?? "").localeCompare(String(a.timestamp ?? "")))
-    .map((session) => ({ id: session.id, status: sessionStatus(session) }));
+    .map((session) => ({
+      id: session.id,
+      title: formatTimestamp(session.timestamp),
+      subtitle: shorten(session.prompt),
+      status: sessionStatus(session),
+    }));
 
 /**
  * The harness config update in a config form post: the picker fields
@@ -16,4 +42,4 @@ const configFromForm = (form) => ({
   tools: form.getAll("tools").map(String),
 });
 
-export { configFromForm, listItems };
+export { configFromForm, formatTimestamp, listItems };

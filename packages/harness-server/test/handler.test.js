@@ -137,6 +137,7 @@ describe("createHarnessHandler", () => {
 
     const list = await request(handler, "GET", "/sessions");
     expect(list.body.map((item) => item.id)).toEqual([id]);
+    expect(list.body[0].prompt).toBe("hi");
   });
 
   test("creates a session with the id the caller picks", async () => {

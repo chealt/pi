@@ -242,6 +242,24 @@ const createHarnessHandler = (options = {}) => {
     };
   };
 
+  /** The text of a session's first user prompt, or undefined. */
+  const firstPrompt = (id) => {
+    const entry = (store.read(id) ?? []).find(
+      (item) => item?.type === "message" && item.message?.role === "user"
+    );
+    const content = entry?.message.content;
+    const text =
+      typeof content === "string"
+        ? content
+        : Array.isArray(content)
+          ? content
+              .filter((block) => block?.type === "text")
+              .map((block) => block.text)
+              .join("\n")
+          : "";
+    return text.trim() === "" ? undefined : text.trim();
+  };
+
   const listSessions = () =>
     store
       .list()
@@ -253,6 +271,7 @@ const createHarnessHandler = (options = {}) => {
               id,
               cwd: sessionHeader.cwd,
               timestamp: sessionHeader.timestamp,
+              prompt: firstPrompt(id),
               open: sessions.get(id)?.harness !== undefined,
               running: isRunning(id),
             };

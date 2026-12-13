@@ -5,7 +5,7 @@ import Status from "./Status.astro";
 import "./global.css";
 
 interface Props {
-  session: { id: string; title?: string; status?: "running" | "finished" | "interrupted" };
+  session: { id: string; title?: string; subtitle?: string; status?: "running" | "finished" | "interrupted" };
   selected?: boolean;
   /** When set, the item is a link to `href`. */
   href?: string;
@@ -17,12 +17,18 @@ const status = session.status && SESSION_STATUS[session.status] ? session.status
 <li data-session-id={session.id}>
   {href === undefined ? (
     <button type="button" class="item row card" aria-current={selected ? "true" : undefined}>
-      <span class="title">{session.title ?? session.id}</span>
+      <span class="stack">
+        <span class="title">{session.title ?? session.id}</span>
+        <span class="subtitle caption" hidden={session.subtitle === undefined}>{session.subtitle}</span>
+      </span>
       <Status labels={SESSION_STATUS} status={status} />
     </button>
   ) : (
     <a class="item row card" href={href} aria-current={selected ? "page" : undefined}>
-      <span class="title">{session.title ?? session.id}</span>
+      <span class="stack">
+        <span class="title">{session.title ?? session.id}</span>
+        <span class="subtitle caption" hidden={session.subtitle === undefined}>{session.subtitle}</span>
+      </span>
       <Status labels={SESSION_STATUS} status={status} />
     </a>
   )}

@@ -7,7 +7,7 @@ import "./Layout.css";
 
 interface Props {
   title: string;
-  sessions?: { id: string; title?: string; status?: "running" | "finished" | "interrupted" }[];
+  sessions?: { id: string; title?: string; subtitle?: string; status?: "running" | "finished" | "interrupted" }[];
   selected?: string;
 }
 const { title, sessions = [], selected } = Astro.props;
