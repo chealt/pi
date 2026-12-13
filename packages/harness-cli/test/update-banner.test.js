@@ -75,3 +75,26 @@ describe("fetchLatestVersion", () => {
     ).toBeUndefined();
   });
 });
+
+describe("throttling", () => {
+  test("checks npm at most once per interval", async () => {
+    const handlers = {};
+    let calls = 0;
+    let time = 0;
+    createUpdateBannerExtension({
+      currentVersion: "1.6.0",
+      fetchLatest: async () => ((calls += 1), "1.7.0"),
+      interval: 1000,
+      now: () => time,
+    })({ on: (event, handler) => (handlers[event] = handler) });
+    const ctx = { ui: { setWidget: () => {} } };
+    handlers.session_start({}, ctx);
+    handlers.agent_end({}, ctx);
+    time = 999;
+    handlers.agent_end({}, ctx);
+    expect(calls).toBe(1);
+    time = 1000;
+    handlers.agent_end({}, ctx);
+    expect(calls).toBe(2);
+  });
+});
