@@ -28,7 +28,7 @@
     "UI_ORIGIN": "https://chealt-harness-ui.chealt.workers.dev",
     // The sender of email confirmation links, on a domain onboarded to
     // Cloudflare Email Service.
-    "EMAIL_FROM": "",
+    "EMAIL_FROM": "harness@chealt.com",
   },
   // Sends email confirmation links (see EMAIL_FROM).
   "send_email": [{ "name": "EMAIL" }],
