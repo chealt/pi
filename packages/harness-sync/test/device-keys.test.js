@@ -1,8 +1,13 @@
 import { expect, test } from "bun:test";
-import { mkdtempSync, statSync } from "node:fs";
+import { mkdirSync, mkdtempSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PreKeyRecord, PublicKey, SignedPreKeyRecord } from "@signalapp/libsignal-client";
+import {
+  KyberPreKeyRecord,
+  PreKeyRecord,
+  PublicKey,
+  SignedPreKeyRecord,
+} from "@signalapp/libsignal-client";
 import {
   DEVICE_KEYS_PATH,
   generateDeviceKeys,
@@ -25,4 +30,20 @@ test("persists keys once and reuses them", () => {
   const first = loadOrCreateDeviceKeys(dir, { preKeyCount: 2 });
   expect(statSync(join(dir, DEVICE_KEYS_PATH)).mode & 0o777).toBe(0o600);
   expect(loadOrCreateDeviceKeys(dir, { preKeyCount: 2 })).toEqual(first);
+});
+
+test("adds a signed Kyber prekey, also to keys saved without one", () => {
+  const keys = generateDeviceKeys({ preKeyCount: 1 });
+  const identity = PublicKey.deserialize(Buffer.from(keys.identityKey.publicKey, "base64"));
+  const kyber = KyberPreKeyRecord.deserialize(Buffer.from(keys.kyberPreKey.record, "base64"));
+  expect(identity.verify(kyber.publicKey().serialize(), kyber.signature())).toBe(true);
+
+  const dir = mkdtempSync(join(tmpdir(), "keys-"));
+  const { kyberPreKey: _, ...old } = keys;
+  mkdirSync(join(dir, "harness"), { recursive: true });
+  writeFileSync(join(dir, DEVICE_KEYS_PATH), JSON.stringify(old));
+  const upgraded = loadOrCreateDeviceKeys(dir);
+  expect(upgraded.identityKey).toEqual(keys.identityKey);
+  expect(upgraded.kyberPreKey.id).toBe(1);
+  expect(loadOrCreateDeviceKeys(dir)).toEqual(upgraded);
 });
