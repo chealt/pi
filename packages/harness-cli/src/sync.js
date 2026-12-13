@@ -125,7 +125,7 @@ const createHarnessSync = ({
     const url = localSessionUrl();
     return url === undefined
       ? ""
-      : ` ${theme.fg("dim", "·")} ${hyperlink(theme.fg("accent", "open locally"), url)}`;
+      : ` ${theme.fg("dim", "·")} ${hyperlink(theme.fg("accent", "open in UI (local)"), url)}`;
   };
 
   /** One line for the status bar, in the active pi theme. */

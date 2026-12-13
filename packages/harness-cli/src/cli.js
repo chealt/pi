@@ -47,7 +47,7 @@ session in the web UI, and /sync shows it, switches it (/sync on, /sync
 off), signs in or out (/sync login, /sync logout) and prints the link
 (/sync ui). While the TUI is not talking to the cloud (sync off or
 not signed in), it runs the web UI locally over this machine's sessions,
-with an "open locally" link in the status bar and from /sync ui (it needs
+with an "open in UI (local)" link in the status bar and from /sync ui (it needs
 Bun and the built packages/harness-ui). /new starts a new durable session in the same store; pi's
 /resume, /fork, /clone and /import are refused (start chealt-harness
 with --session <id> to open another session).
