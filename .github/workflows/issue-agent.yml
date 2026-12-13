@@ -85,7 +85,7 @@ jobs:
       !contains(github.event.issue.labels.*.name, 'artisan') &&
       (github.event.action == 'opened' ||
       (github.event.action == 'unlabeled' &&
-      github.event.label.name == 'agent:blocked'))))
+      github.event.label.name == 'agent:blocked')))
     steps:
       - uses: actions/checkout@v7
         with:
