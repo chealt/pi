@@ -1,3 +1,10 @@
+# [@chealt/harness-cli-v1.2.2](https://github.com/chealt/pi/compare/harness-cli-v1.2.1...harness-cli-v1.2.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* **harness-cli:** release against harness-sync 1.0.0 with the ./login export ([#113](https://github.com/chealt/pi/issues/113)) ([99880aa](https://github.com/chealt/pi/commit/99880aa8b9904d036e62e0204546218aa176ec16))
+
 # [@chealt/harness-cli-v1.2.1](https://github.com/chealt/pi/compare/harness-cli-v1.2.0...harness-cli-v1.2.1) (2026-12-13)
 
 
