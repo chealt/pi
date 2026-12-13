@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Check that a package works as published, before it is published: pack it,
 // install the tarball into an empty project (dependencies come from the
-// registry, at the versions the package pins), then resolve every export of
+// registry at the versions the package pins, workspace packages from local
+// tarballs), then resolve every export of
 // the package and every bare import in the files it ships. Resolving does not
 // run any module, so runtime-specific code (bun:, DOM) is fine.
 //
@@ -10,11 +11,12 @@
 //
 // Usage: verify-packed.mjs [packageDir]. Run it after rewrite-workspace-deps.
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { builtinModules } from "node:module";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { readWorkspaceVersions, rewriteWorkspaceDeps } from "./rewrite-workspace-deps.mjs";
 
 // import.meta.resolve with a parent URL needs this flag; re-run with it.
 if (!process.execArgv.includes("--experimental-import-meta-resolve")) {
@@ -33,6 +35,8 @@ if (!process.execArgv.includes("--experimental-import-meta-resolve")) {
 const packageDir = resolve(process.argv[2] ?? ".");
 const pkg = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8"));
 const work = mkdtempSync(join(tmpdir(), "verify-packed-"));
+const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const packagesDir = join(rootDir, "packages");
 
 const IMPORT_PATTERN =
   /(?:^|[\s;])(?:import|export)\s[^'"]*?from\s*["']([^"']+)["']|(?:^|[\s;])import\s*["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']\s*\)/gmu;
@@ -49,68 +53,93 @@ const listFiles = (dir) =>
     .map((entry) => join(entry.parentPath, entry.name));
 
 // npm accepts a publish immediately but serves the new version only after some
-// delay ("being processed and may take a few minutes to become available"), so
-// a release that follows its dependency's release can see ETARGET. Wait that
-// out, since the version is coming; any other failure is real.
-const INSTALL_ATTEMPTS = 40;
-const INSTALL_RETRY_DELAY_MS = 15_000;
-
-const sleep = (ms) => {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-};
-
-const installPacked = (tarball) => {
-  for (let attempt = 1; attempt <= INSTALL_ATTEMPTS; attempt += 1) {
-    const result = spawnSync(
-      "npm",
-      [
-        "install",
-        // Check the registry instead of trusting a dependency's stale metadata
-        // in npm's local cache.
-        "--prefer-online",
-        "--ignore-scripts",
-        "--no-audit",
-        "--no-fund",
-        "--loglevel=error",
-        join(work, tarball),
-      ],
-      { cwd: work, encoding: "utf8" }
-    );
-    process.stdout.write(result.stdout ?? "");
-    process.stderr.write(result.stderr ?? "");
-    if (result.status === 0) {
-      return true;
+// delay, so a release that follows its dependency's release would have to wait
+// for the registry. Instead, pack every workspace package the package depends
+// on (directly or transitively) and install those tarballs alongside it: they
+// are the versions the package pins, built from the same commit as the ones
+// just published. Other dependencies still come from the registry.
+const packWorkspaceDeps = () => {
+  const dirs = new Map();
+  for (const entry of readdirSync(packagesDir, { withFileTypes: true })) {
+    const file = join(packagesDir, entry.name, "package.json");
+    if (entry.isDirectory() && existsSync(file)) {
+      dirs.set(JSON.parse(readFileSync(file, "utf8")).name, join(packagesDir, entry.name));
     }
-
-    const output = `${result.stdout ?? ""}${result.stderr ?? ""}`;
-    if (!/ETARGET|notarget/u.test(output) || attempt === INSTALL_ATTEMPTS) {
-      process.exitCode = result.status ?? 1;
-      return false;
-    }
-    console.error(
-      `A dependency is not on the registry yet; retrying the install in ${
-        INSTALL_RETRY_DELAY_MS / 1000
-      }s (${attempt}/${INSTALL_ATTEMPTS}).`
-    );
-    sleep(INSTALL_RETRY_DELAY_MS);
   }
-  return false;
+  const versions = readWorkspaceVersions(rootDir);
+  const tarballs = [];
+  const seen = new Set([pkg.name]);
+  const queue = [pkg];
+  while (queue.length > 0) {
+    const current = queue.shift();
+    for (const [name, range] of Object.entries(current.dependencies ?? {})) {
+      if (seen.has(name) || !dirs.has(name)) {
+        continue;
+      }
+      seen.add(name);
+      const dir = dirs.get(name);
+      const manifest = join(dir, "package.json");
+      const original = readFileSync(manifest, "utf8");
+      const pinned = rewriteWorkspaceDeps(JSON.parse(original), versions);
+      if (!range.startsWith("workspace:") && range !== pinned.version) {
+        // Pinned to a version other than the workspace one: use the registry.
+        continue;
+      }
+      try {
+        writeFileSync(manifest, `${JSON.stringify(pinned, null, 2)}\n`);
+        tarballs.push(pack(dir));
+      } finally {
+        writeFileSync(manifest, original);
+      }
+      queue.push(pinned);
+    }
+  }
+  return tarballs;
 };
 
-try {
-  const tarball = execFileSync("npm", ["pack", "--silent", "--pack-destination", work], {
-    cwd: packageDir,
+const pack = (dir) =>
+  execFileSync("npm", ["pack", "--silent", "--pack-destination", work], {
+    cwd: dir,
     encoding: "utf8",
   })
     .trim()
     .split("\n")
     .at(-1);
+
+const installPacked = (tarballs) => {
+  const result = spawnSync(
+    "npm",
+    [
+      "install",
+      // Check the registry instead of trusting a dependency's stale metadata
+      // in npm's local cache.
+      "--prefer-online",
+      "--ignore-scripts",
+      "--no-audit",
+      "--no-fund",
+      "--loglevel=error",
+      ...tarballs.map((tarball) => join(work, tarball)),
+    ],
+    { cwd: work, encoding: "utf8" }
+  );
+  process.stdout.write(result.stdout ?? "");
+  process.stderr.write(result.stderr ?? "");
+  if (result.status !== 0) {
+    process.exitCode = result.status ?? 1;
+    return false;
+  }
+  return true;
+};
+
+try {
+  const tarball = pack(packageDir);
+  const depTarballs = packWorkspaceDeps();
   writeFileSync(
     join(work, "package.json"),
     JSON.stringify({ name: "verify-packed", private: true })
   );
 
-  if (installPacked(tarball)) {
+  if (installPacked([...depTarballs, tarball])) {
     const installed = join(work, "node_modules", pkg.name);
     const failures = [];
     const check = (specifier, parentFile) => {
