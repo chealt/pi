@@ -1,3 +1,10 @@
+# [@chealt/harness-cli-v1.7.0](https://github.com/chealt/pi/compare/harness-cli-v1.6.0...harness-cli-v1.7.0) (2026-12-13)
+
+
+### Features
+
+* **harness-cli:** show an update-available banner in the TUI ([#151](https://github.com/chealt/pi/issues/151)) ([e4cbdf5](https://github.com/chealt/pi/commit/e4cbdf53e8ad2df32a0f97f9a1443565609251e3))
+
 # [@chealt/harness-cli-v1.6.0](https://github.com/chealt/pi/compare/harness-cli-v1.5.0...harness-cli-v1.6.0) (2026-12-13)
 
 
