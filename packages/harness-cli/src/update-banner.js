@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 const PACKAGE = "@chealt/harness-cli";
 const WIDGET = "harness-update";
+/** The minimum time between npm checks after each prompt. */
+const CHECK_INTERVAL = 60 * 60 * 1000;
 
 /** The installed harness CLI version, from its package.json. */
 const CURRENT_VERSION = JSON.parse(
@@ -51,12 +53,23 @@ const bannerLines = (current, latest) =>
 
 /**
  * Shows a small banner above the editor when a newer harness CLI is on npm,
- * checked on startup and after each prompt; hidden when up to date.
+ * checked on startup and after each prompt (at most once per `interval`);
+ * hidden when up to date.
  */
 const createUpdateBannerExtension =
-  ({ currentVersion = CURRENT_VERSION, fetchLatest = () => fetchLatestVersion() } = {}) =>
+  ({
+    currentVersion = CURRENT_VERSION,
+    fetchLatest = () => fetchLatestVersion(),
+    interval = CHECK_INTERVAL,
+    now = Date.now,
+  } = {}) =>
   (pi) => {
+    let lastCheck;
     const check = async (ctx) => {
+      if (lastCheck !== undefined && now() - lastCheck < interval) {
+        return;
+      }
+      lastCheck = now();
       const latest = await fetchLatest();
       if (latest === undefined) {
         return;
@@ -68,6 +81,7 @@ const createUpdateBannerExtension =
   };
 
 export {
+  CHECK_INTERVAL,
   CURRENT_VERSION,
   WIDGET,
   bannerLines,
