@@ -5,12 +5,10 @@ import { forgetSyncCredentials } from "@chealt/harness-sync";
 import { loginToSync } from "@chealt/harness-sync/login";
 import { getAgentDir, InteractiveMode } from "@earendil-works/pi-coding-agent";
 import { createHarnessLogger, openDurableHarness, openDurableRuntime } from "../index.js";
-import { startLocalUi } from "./ui.js";
 
 const USAGE = `Usage: chealt-harness [options] [prompt]
        chealt-harness login [--url <url>]
        chealt-harness logout
-       chealt-harness ui [--port <port>]
 
 Runs the pi coding agent on a durable session store: pi's own TUI when
 interactive, print mode with a prompt.
@@ -19,9 +17,6 @@ interactive, print mode with a prompt.
                       a browser, sign in with your passkey and approve the
                       code. The token is stored in the agent directory.
   logout              Forget the stored token
-  ui                  Run the web UI locally, over this machine's sessions,
-                      with no Cloud sign-in, and print its URL (needs Bun
-                      and the built packages/harness-ui; Ctrl-C stops it)
 
 Options:
   --db <path>         SQLite database
@@ -42,7 +37,6 @@ Options:
   --no-sync           Start with sync off (/sync on turns it on)
   --url <url>         Sync server for login (default: $CHEALT_SYNC_URL, the
                       stored one, or the deployed harness-cloud)
-  --port <port>       Port for ui (default: 4321)
   --help              Show this help
 
 With no prompt, starts pi's interactive TUI when standard input is a
@@ -51,7 +45,10 @@ and --resume in the same run continue the interrupted run and then send
 the prompt. In the TUI, the status bar shows sync, with a link to the
 session in the web UI, and /sync shows it, switches it (/sync on, /sync
 off), signs in or out (/sync login, /sync logout) and prints the link
-(/sync ui). /new starts a new durable session in the same store; pi's
+(/sync ui). While the TUI is not talking to the cloud (sync off or
+not signed in), it runs the web UI locally over this machine's sessions,
+with an "open locally" link in the status bar and from /sync ui (it needs
+Bun and the built packages/harness-ui). /new starts a new durable session in the same store; pi's
 /resume, /fork, /clone and /import are refused (start chealt-harness
 with --session <id> to open another session).
 
@@ -78,7 +75,6 @@ const VALUE_FLAGS = new Set([
   "--cwd",
   "--output",
   "--url",
-  "--port",
 ]);
 
 const parseArguments = (argv) => {
@@ -189,24 +185,6 @@ const runInteractive = async (parsed, agentDir) => {
   await mode.run();
 };
 
-const runUi = async (parsed, agentDir) => {
-  const { cwd, databasePath, storeDirectory, configPath } = openOptions(parsed, agentDir);
-  const ui = await startLocalUi({
-    cwd,
-    agentDir,
-    databasePath,
-    storeDirectory,
-    configPath,
-    uiPort: parsed.port === undefined ? undefined : Number(parsed.port),
-  });
-  process.stderr.write(`The harness UI is running at ${ui.url} (Ctrl-C stops it)\n`);
-  const stop = () => ui.close().then(() => process.exit(0));
-  process.once("SIGINT", stop);
-  process.once("SIGTERM", stop);
-  await ui.exited;
-  await ui.close();
-};
-
 const main = async () => {
   const parsed = parseArguments(process.argv.slice(2));
   if (parsed.help === true) {
@@ -224,10 +202,6 @@ const main = async () => {
   }
   if (parsed.db !== undefined && parsed.store !== undefined) {
     throw new Error("Use either --db or --store, not both");
-  }
-  if (parsed.prompt === "ui") {
-    await runUi(parsed, agentDir);
-    return;
   }
   const prompt = readPrompt(parsed);
   const interactive = prompt === "" && process.stdin.isTTY;

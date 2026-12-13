@@ -34,24 +34,6 @@ npx chealt-harness --session 0198f3c2-... --resume
 same bin. `--output <file>` writes the last assistant reply to a file, for
 scripts that need the answer without the activity log.
 
-## Local UI
-
-```sh
-npx chealt-harness ui --port 4321
-```
-
-runs the web UI on this machine, with no Cloud sign-in: it starts the
-[harness server](https://github.com/chealt/pi/blob/main/packages/harness-server/README.md)
-API on 127.0.0.1 (a random port and a generated token) over the same
-session store as the CLI (`--db`, `--store`, `--agent-dir` apply), then the
-built [`@chealt/harness-ui`](https://github.com/chealt/pi/blob/main/packages/harness-ui/README.md)
-Node server pointed at it, and prints its URL. It needs Bun and the built UI
-(`bun run build` in `packages/harness-ui`; `CHEALT_HARNESS_UI_ENTRY` points
-at another `dist/server/entry.mjs`). Ctrl-C stops both.
-
-`startLocalServer({ cwd, agentDir, port, token })` starts only the API and
-returns `{ url, token, close }`.
-
 ## Interactive
 
 With no prompt in a terminal, `chealt-harness` runs pi's own TUI
@@ -64,6 +46,20 @@ harness adds pi extensions:
   syncing, synced or failed), with a link to the session in the web UI once
   synced, and `/sync`: `/sync on|off`, `/sync login|logout`, `/sync ui`.
   pi's own `/login` and `/logout` stay for model providers.
+  While the TUI is not talking to the cloud (sync off or not signed in),
+  it runs the web UI locally: the
+  [harness server](https://github.com/chealt/pi/blob/main/packages/harness-server/README.md)
+  API on 127.0.0.1 with a generated token over the CLI's session store,
+  and the built
+  [`@chealt/harness-ui`](https://github.com/chealt/pi/blob/main/packages/harness-ui/README.md)
+  Node server pointed at it, both on free ports. The status bar links the
+  session there ("open locally"), and so does `/sync ui`. Once sync is on
+  and signed in, the local UI stops and the cloud link takes over; it also
+  stops with the session. It needs Bun and the built UI (`bun run build` in
+  `packages/harness-ui`; `CHEALT_HARNESS_UI_ENTRY` points at another
+  `dist/server/entry.mjs`). `localUi: false` turns it off, and a function
+  replaces it. `startLocalServer` and `startLocalUi` start the pieces
+  from code.
 - `durable-session`: `/new` starts a new durable session in the same
   store; pi's `/resume`, `/fork`, `/clone` and `/import` are refused. Pass
   `--session <id>` to open another session.

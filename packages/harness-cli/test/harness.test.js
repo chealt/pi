@@ -41,6 +41,7 @@ const harnessOptions = async ({ cwd, agentDir, faux, responses, databasePath }) 
     modelRuntime,
     model: faux.getModel(),
     builtinExtensions: false,
+    localUi: false,
     resourceLoaderOptions: {
       noExtensions: true,
       noSkills: true,
@@ -476,6 +477,60 @@ describe("openDurableRuntime", () => {
       await runtime.session.bindExtensions({ uiContext, mode: "tui" });
       expect(stripTerminalSequences(shown.status.get("harness-auth"))).toBe("○ signed out");
       await runtime.dispose();
+    } finally {
+      project.cleanup();
+    }
+  });
+
+  test("runs the web UI locally while not syncing to the cloud", async () => {
+    const project = temporaryProject();
+    try {
+      const faux = fauxProvider();
+      const options = await harnessOptions({ ...project, faux, responses: [] });
+      let starts = 0;
+      let closes = 0;
+      const localUi = async () => {
+        starts += 1;
+        return { url: "http://127.0.0.1:5000/", close: async () => (closes += 1) };
+      };
+      const server = createMemorySyncServer({ token: "secret" });
+      const sync = createSyncClient({
+        url: "https://sync.test",
+        token: "secret",
+        origin: { runtime: "local", host: "test" },
+        fetch: syncFetch(server),
+      });
+      const { runtime, harness } = await openDurableRuntime({
+        ...options,
+        sync,
+        configDefaults: {},
+        localUi,
+      });
+      const { shown, uiContext } = recordingUi();
+      await runtime.session.bindExtensions({ uiContext, mode: "tui" });
+      // Signed in with sync on: the cloud UI, no local one.
+      expect(starts).toBe(0);
+
+      await harness.setSync(false);
+      await Bun.sleep(0);
+      const local = `http://127.0.0.1:5000/sessions/${harness.sessionId}`;
+      expect(starts).toBe(1);
+      expect(stripTerminalSequences(shown.status.get("harness-sync"))).toBe(
+        "sync off · open locally"
+      );
+      expect(shown.status.get("harness-sync")).toContain(local);
+      expect(harness.syncState().localUrl).toBe(local);
+
+      await harness.setSync(true);
+      await Bun.sleep(0);
+      expect(closes).toBe(1);
+      expect(harness.syncState().localUrl).toBeUndefined();
+
+      await harness.setSync(false);
+      await Bun.sleep(0);
+      expect(starts).toBe(2);
+      await runtime.dispose();
+      expect(closes).toBe(2);
     } finally {
       project.cleanup();
     }

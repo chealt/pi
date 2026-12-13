@@ -1,10 +1,21 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
+import { createServer } from "node:net";
 import { fileURLToPath } from "node:url";
 import { startLocalServer } from "./local-server.js";
 
 const DEFAULT_UI_HOST = "127.0.0.1";
-const DEFAULT_UI_PORT = 4321;
+
+/** A free port on `host`, for the UI server when none is given. */
+const freePort = (host) =>
+  new Promise((resolve, reject) => {
+    const server = createServer();
+    server.once("error", reject);
+    server.listen(0, host, () => {
+      const { port } = server.address();
+      server.close(() => resolve(port));
+    });
+  });
 
 /** The built `@chealt/harness-ui` Node server in this repository. */
 const DEFAULT_UI_ENTRY = fileURLToPath(
@@ -30,7 +41,8 @@ const waitForUi = async (url, child, timeout = 15_000) => {
 /**
  * Run the web UI locally: the harness server API over the CLI's session
  * store (see `startLocalServer`) and the built `@chealt/harness-ui` Node
- * server pointed at it. Needs no Cloud sign-in. Returns `{ url, close }`.
+ * server pointed at it, on a free port unless `uiPort` is given. Needs no
+ * Cloud sign-in. Returns `{ url, exited, close }`.
  */
 const startLocalUi = async (options = {}) => {
   const entry = options.uiEntry ?? process.env.CHEALT_HARNESS_UI_ENTRY ?? DEFAULT_UI_ENTRY;
@@ -41,7 +53,7 @@ const startLocalUi = async (options = {}) => {
   }
   const server = startLocalServer(options);
   const host = options.host ?? DEFAULT_UI_HOST;
-  const port = options.uiPort ?? DEFAULT_UI_PORT;
+  const port = options.uiPort ?? (await freePort(host));
   const child = spawn(options.runtime ?? process.execPath, [entry], {
     env: {
       ...process.env,
@@ -70,4 +82,4 @@ const startLocalUi = async (options = {}) => {
   return { url, exited, close };
 };
 
-export { DEFAULT_UI_ENTRY, DEFAULT_UI_PORT, startLocalUi };
+export { DEFAULT_UI_ENTRY, startLocalUi };
