@@ -27,7 +27,7 @@
     [
       "@semantic-release/exec",
       {
-        "publishCmd": "node ../../scripts/verify-packed.mjs ."
+        "verifyReleaseCmd": "node ../../scripts/verify-release.mjs ."
       }
     ],
     "@semantic-release/npm",
