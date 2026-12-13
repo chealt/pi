@@ -1,0 +1,22 @@
+# @chealt/harness-sync-v1.0.0 (2026-12-13)
+
+
+### Bug Fixes
+
+* **deps:** upgrade pi to 1.10.0 ([#110](https://github.com/chealt/pi/issues/110)) ([a98886a](https://github.com/chealt/pi/commit/a98886a44b290a1320e02b31f7dbdb08344f9197))
+
+
+### Features
+
+* **harness-cli:** built-in login and sync on by default ([#103](https://github.com/chealt/pi/issues/103)) ([#104](https://github.com/chealt/pi/issues/104)) ([59041f8](https://github.com/chealt/pi/commit/59041f89b68a8f03cd5cf17d963364c4a56ff04b))
+* **harness-cli:** pi's TUI on the durable runtime, with a sync extension ([#105](https://github.com/chealt/pi/issues/105)) ([#106](https://github.com/chealt/pi/issues/106)) ([a13a99a](https://github.com/chealt/pi/commit/a13a99ab82e73fc081ed72c03fb9a643c2311134))
+* **harness-cloud:** Cloudflare sync server with auth ([#32](https://github.com/chealt/pi/issues/32)) ([ec75df3](https://github.com/chealt/pi/commit/ec75df305704a0ba0ef6f4547dd4e132a49c37ca))
+* **harness-cloud:** passkey accounts replace GitHub sign-in ([#101](https://github.com/chealt/pi/issues/101)) ([#102](https://github.com/chealt/pi/issues/102)) ([34503f7](https://github.com/chealt/pi/commit/34503f7642624f98a65d316b55eb9334c11f458f))
+* **harness-sync:** add the sync protocol and client ([#30](https://github.com/chealt/pi/issues/30)) ([bfa5ede](https://github.com/chealt/pi/commit/bfa5edeeaa88cbd9bfe14ffa2e513a042583ea20))
+* **harness-sync:** client uploadPrekeys and fetchPrekeyBundles ([#60](https://github.com/chealt/pi/issues/60)) ([#95](https://github.com/chealt/pi/issues/95)) ([900f47c](https://github.com/chealt/pi/commit/900f47c6a4b889441594d736bef3e8fe4cdb52ea))
+* **harness-sync:** device identity and prekey generation ([#43](https://github.com/chealt/pi/issues/43)) ([#57](https://github.com/chealt/pi/issues/57)) ([c5136c9](https://github.com/chealt/pi/commit/c5136c997eaf8808fc9e12b4a0c880fbecc535f7))
+* **harness-sync:** generate and persist device identity keys ([#63](https://github.com/chealt/pi/issues/63)) ([bc403a4](https://github.com/chealt/pi/commit/bc403a415ed046f3f65248990d217609fa94e641))
+* **harness-sync:** prekey bundle protocol and memory server routes ([#47](https://github.com/chealt/pi/issues/47)) ([#67](https://github.com/chealt/pi/issues/67)) ([29ca6b9](https://github.com/chealt/pi/commit/29ca6b977f95649f4d723c47ad78b494aea2fc00))
+* **harness-sync:** session encryption module (X3DH + symmetric ratchet) ([#53](https://github.com/chealt/pi/issues/53)) ([#66](https://github.com/chealt/pi/issues/66)) ([ac11141](https://github.com/chealt/pi/commit/ac11141bdb2ada9ccb8350a409463f53ce5d099b))
+* **harness-sync:** store ciphertext-only snapshot access lists ([#50](https://github.com/chealt/pi/issues/50)) ([#64](https://github.com/chealt/pi/issues/64)) ([fe3a802](https://github.com/chealt/pi/commit/fe3a8024dfe4771d3cb0cef1629ab63e5b88d861))
+* **harness-sync:** support GitHub OIDC ID token authentication ([#79](https://github.com/chealt/pi/issues/79)) ([#87](https://github.com/chealt/pi/issues/87)) ([7e46d76](https://github.com/chealt/pi/commit/7e46d76f852cba688e7751d26d3dcd6264ac9438))
