@@ -15,7 +15,9 @@ import {
   resolveSyncConfig,
   saveSyncCredentials,
 } from "@chealt/harness-sync";
-import { openDurableHarness } from "../index.js";
+import { ONE_SESSION_MESSAGE } from "@chealt/harness-core";
+import { stripTerminalSequences } from "@earendil-works/pi-tui";
+import { openDurableHarness, openDurableRuntime } from "../index.js";
 
 const temporaryProject = () => {
   const cwd = mkdtempSync(join(tmpdir(), "harness-project-"));
@@ -393,6 +395,93 @@ describe("sync", () => {
       expect(harness.syncState().signedIn).toBe(true);
       await harness.setSync(false);
       await harness.close();
+    } finally {
+      project.cleanup();
+    }
+  });
+});
+
+describe("openDurableRuntime", () => {
+  const syncFetch = (server) => (url, init) => server.fetch(new Request(url, init));
+  /** A UI context that records what the extensions show, like pi's TUI binds. */
+  const recordingUi = () => {
+    const shown = { status: new Map(), notices: [], widgets: new Map() };
+    const theme = { fg: (_color, text) => text, bold: (text) => text };
+    return {
+      shown,
+      uiContext: {
+        theme,
+        setStatus: (key, text) => shown.status.set(key, text),
+        notify: (message, type) => shown.notices.push({ message, type }),
+        setWidget: (key, content) => shown.widgets.set(key, content),
+      },
+    };
+  };
+
+  test("runs the durable session in a pi runtime, with sync in the status bar", async () => {
+    const project = temporaryProject();
+    const previous = process.env.CHEALT_UI_URL;
+    process.env.CHEALT_UI_URL = "https://ui.test/";
+    try {
+      const faux = fauxProvider();
+      const options = await harnessOptions({
+        ...project,
+        faux,
+        responses: [fauxAssistantMessage("hi")],
+      });
+      const server = createMemorySyncServer({ token: "secret" });
+      const sync = createSyncClient({
+        url: "https://sync.test",
+        token: "secret",
+        origin: { runtime: "local", host: "test" },
+        fetch: syncFetch(server),
+      });
+      const { runtime, harness } = await openDurableRuntime({ ...options, sync });
+      expect(runtime.session).toBe(harness.session);
+      const { shown, uiContext } = recordingUi();
+      await runtime.session.bindExtensions({ uiContext, mode: "tui" });
+      const visible = (text) => stripTerminalSequences(text);
+      expect(visible(shown.status.get("harness-sync"))).toBe("sync on · open in UI");
+
+      await runtime.session.prompt("hello");
+      const local = harness.store.read(harness.sessionId);
+      expect((await sync.status(harness.sessionId)).sequence).toBe(local.length);
+      const status = shown.status.get("harness-sync");
+      expect(visible(status)).toBe("synced · open in UI");
+      expect(status).toContain(`https://ui.test/sessions/${harness.sessionId}`);
+
+      await harness.setSync(false);
+      expect(shown.status.get("harness-sync")).toBe("sync off");
+      await runtime.dispose();
+    } finally {
+      if (previous === undefined) {
+        delete process.env.CHEALT_UI_URL;
+      } else {
+        process.env.CHEALT_UI_URL = previous;
+      }
+      project.cleanup();
+    }
+  });
+
+  test("refuses pi's session switches, keeping the durable session", async () => {
+    const project = temporaryProject();
+    try {
+      const faux = fauxProvider();
+      const options = await harnessOptions({ ...project, faux, responses: [] });
+      const { runtime, harness } = await openDurableRuntime({ ...options, sync: false });
+      const { shown, uiContext } = recordingUi();
+      await runtime.session.bindExtensions({ uiContext, mode: "tui" });
+
+      expect(await runtime.newSession()).toEqual({ cancelled: true });
+      expect(await runtime.switchSession(join(project.cwd, "other.jsonl"))).toEqual({
+        cancelled: true,
+      });
+      expect(runtime.session).toBe(harness.session);
+      expect(shown.notices.map(({ message }) => message)).toEqual([
+        ONE_SESSION_MESSAGE,
+        ONE_SESSION_MESSAGE,
+      ]);
+      await runtime.dispose();
     } finally {
       project.cleanup();
     }

@@ -44,7 +44,7 @@
     },
     "packages/harness-cli": {
       "name": "@chealt/harness-cli",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "bin": {
         "chealt-harness": "src/cli.js",
       },
@@ -53,6 +53,7 @@
         "@chealt/harness-store": "workspace:*",
         "@chealt/harness-sync": "workspace:*",
         "@earendil-works/pi-coding-agent": "1.8.0",
+        "@earendil-works/pi-tui": "1.8.0",
       },
       "devDependencies": {
         "@chealt/dev-config": "workspace:*",

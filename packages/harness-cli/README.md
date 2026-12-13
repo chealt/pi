@@ -34,6 +34,25 @@ npx chealt-harness --session 0198f3c2-... --resume
 same bin. `--output <file>` writes the last assistant reply to a file, for
 scripts that need the answer without the activity log.
 
+## Interactive
+
+With no prompt in a terminal, `chealt-harness` runs pi's own TUI
+(`InteractiveMode` from `@earendil-works/pi-coding-agent`) on the durable
+session from `openDurableRuntime`. It reuses pi's modules rather than a
+copy, so it looks and behaves like `pi`, and a pi upgrade upgrades it. The
+harness adds pi extensions:
+
+- `harness-sync`: the sync state in the status bar (off, not signed in,
+  syncing, synced or failed), with a link to the session in the web UI once
+  synced, and `/sync`: `/sync on|off`, `/sync login|logout`, `/sync ui`.
+  pi's own `/login` and `/logout` stay for model providers.
+- `durable-session`: one run keeps one durable session, so pi's `/new`,
+  `/resume`, `/fork`, `/clone` and `/import` are refused. Start another
+  `chealt-harness`, or pass `--session <id>`.
+
+`--resume` continues an interrupted run on screen. pi's update notice is
+off, since the harness pins its pi version.
+
 ## Sync
 
 Sync is on by default. Sign the machine in once:
@@ -58,11 +77,12 @@ is sent. On GitHub Actions the workflow's OIDC token signs in
 Switching it off:
 
 - at startup: `--no-sync` (`sync: false`), or `CHEALT_SYNC=off`;
-- in the interactive session: `/sync off`, and `/sync on` to turn it back
-  on (which pushes what it missed). `/sync` shows the state, and `/login`
-  and `/logout` work there too, with no restart.
+- in the TUI: `/sync off`, and `/sync on` to turn it back on (which pushes
+  what it missed). `/sync` shows the state, and `/sync login` and
+  `/sync logout` sign in and out with no restart.
 
 `harness.setSync(enabled)` and `harness.syncState()` do the same from code.
+`createHarnessSync` is the extension itself, for other hosts.
 A client from `createSyncClient` passed as `sync` is used instead. See
 [`@chealt/harness-sync`](https://github.com/chealt/pi/blob/main/packages/harness-sync/README.md#automatic-sync).
 

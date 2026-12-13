@@ -1,6 +1,7 @@
 export { SyncError, createSyncClient } from "./src/client.js";
 export {
   DEFAULT_SYNC_URL,
+  DEFAULT_UI_URL,
   SYNC_CREDENTIALS_PATH,
   forgetSyncCredentials,
   readSyncCredentials,
@@ -9,6 +10,7 @@ export {
   saveSyncCredentials,
   syncDisabled,
   syncServerUrl,
+  syncUiUrl,
 } from "./src/config.js";
 export { IDENTITY_PATH, generateIdentity, loadOrCreateIdentity } from "./src/identity.js";
 export { deviceLogin } from "./src/login.js";

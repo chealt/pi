@@ -191,8 +191,11 @@ npx chealt-harness --session 0198f3c2-... --resume
 It runs on the current directory. Pass `--cwd <dir>` to run it on another
 project.
 
-With no prompt, `chealt-harness` opens an interactive session: type a prompt,
-`/exit` or Ctrl-D to leave. With a prompt, it runs one turn and exits.
+With no prompt, `chealt-harness` opens pi's own interactive TUI on the
+durable session: the same editor, commands, themes, keybindings and
+extensions as `pi`, plus the sync status and `/sync` (see
+[`@chealt/harness-cli`](https://github.com/chealt/pi/blob/main/packages/harness-cli/README.md#interactive)).
+With a prompt, it runs one turn and exits.
 The assistant's text and the progress trace stream to standard output;
 warnings, failures and the session id go to standard error. `--store`,
 `--session`, `--resume`, `--approve`, `--model`, `--thinking`,

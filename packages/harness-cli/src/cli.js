@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { createInterface } from "node:readline/promises";
 import { forgetSyncCredentials } from "@chealt/harness-sync";
 import { loginToSync } from "@chealt/harness-sync/login";
-import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import { createHarnessLogger, openDurableHarness } from "../index.js";
+import { getAgentDir, InteractiveMode } from "@earendil-works/pi-coding-agent";
+import { createHarnessLogger, openDurableHarness, openDurableRuntime } from "../index.js";
 
 const USAGE = `Usage: chealt-harness [options] [prompt]
        chealt-harness login [--url <url>]
        chealt-harness logout
 
-Runs the pi coding agent in print mode on a durable session store.
+Runs the pi coding agent on a durable session store: pi's own TUI when
+interactive, print mode with a prompt.
 
   login               Sign this machine in to sync: open the printed URL in
                       a browser, sign in with your passkey and approve the
@@ -39,16 +39,19 @@ Options:
                       stored one, or the deployed harness-cloud)
   --help              Show this help
 
-With no prompt, starts an interactive session when standard input is a
+With no prompt, starts pi's interactive TUI when standard input is a
 terminal, and otherwise reads one prompt from standard input. A prompt
 and --resume in the same run continue the interrupted run and then send
-the prompt. In the interactive session, /help lists its commands:
-/sync, /sync on, /sync off, /login, /logout and /exit.
+the prompt. In the TUI, the status bar shows sync, with a link to the
+session in the web UI, and /sync shows it, switches it (/sync on, /sync
+off), signs in or out (/sync login, /sync logout) and prints the link
+(/sync ui). One run keeps one durable session: pi's /new, /resume, /fork,
+/clone and /import are refused; start another chealt-harness instead.
 
 Sync is on by default: once this machine is signed in (\`chealt-harness
 login\`, CHEALT_SYNC_TOKEN, or on GitHub Actions the workflow's OIDC token
 with CHEALT_SYNC_URL), the session is pushed to the sync server after
-every prompt. CHEALT_SYNC=off or --no-sync starts with it off. Sync
+every run. CHEALT_SYNC=off or --no-sync starts with it off. Sync
 failures are logged and never fail the run.
 
 The model, thinking level and tools are recorded with the session, so
@@ -134,15 +137,6 @@ const lastAssistantText = (harness) => {
     .join("");
 };
 
-const COMMANDS = `Commands:
-  /sync        Show whether sync is on and signed in
-  /sync on     Push this session to the sync server after every prompt
-  /sync off    Stop pushing it
-  /login       Sign this machine in to sync with a passkey in the browser
-  /logout      Forget this machine's sync token
-  /exit        Leave (also /quit or Ctrl-D)
-`;
-
 const showCode = ({ userCode, verificationUriComplete }) =>
   process.stderr.write(
     `Open ${verificationUriComplete} in a browser, sign in with your passkey and approve the code ${userCode}\n`
@@ -153,74 +147,38 @@ const login = async ({ agentDir, url }) => {
   process.stderr.write(`Signed in; the token is in ${path}\n`);
 };
 
-const describeSync = ({ enabled, url, signedIn }) => {
-  const where = url === undefined ? "" : ` to ${url}`;
-  if (!enabled) {
-    return "Sync is off; /sync on turns it on.";
-  }
-  return signedIn
-    ? `Sync is on${where}.`
-    : `Sync is on, but this machine is not signed in${where}: /login, or /sync off.`;
-};
+const openOptions = (parsed, agentDir) => ({
+  cwd: resolve(parsed.cwd ?? process.cwd()),
+  agentDir,
+  databasePath: parsed.db,
+  storeDirectory: parsed.store,
+  sessionId: parsed.session,
+  approve: parsed.approve,
+  modelId: parsed.model,
+  thinkingLevel: parsed.thinking,
+  config: { tools: toolsFlags(parsed) },
+  configPath: parsed.config,
+  sync: parsed.sync,
+});
 
-/** The interactive session's slash commands. Resolves to false to leave. */
-const runCommand = async (text, harness, context) => {
-  const [command, argument] = text.split(/\s+/);
-  if (command === "/exit" || command === "/quit") {
-    return false;
+/**
+ * pi's own TUI on the durable session, with the harness extensions (the
+ * sync status and `/sync`). pi's `InteractiveMode` exits the process when
+ * the user quits, after its shutdown pushes the session one last time.
+ */
+const runInteractive = async (parsed, agentDir) => {
+  // The harness pins its pi version, so pi's "run pi update" notice does not apply.
+  process.env.PI_SKIP_VERSION_CHECK ??= "1";
+  const { runtime, harness } = await openDurableRuntime(openOptions(parsed, agentDir));
+  const mode = new InteractiveMode(runtime, {});
+  if (parsed.resume === true) {
+    // Continue the interrupted run on screen, once the TUI shows its events.
+    await mode.init();
+    harness.resume().catch((error) => {
+      mode.showWarning?.(`Resume failed: ${error instanceof Error ? error.message : error}`);
+    });
   }
-  if (command === "/help") {
-    process.stderr.write(COMMANDS);
-  } else if (command === "/sync" && (argument === "on" || argument === "off")) {
-    await harness.setSync(argument === "on");
-    process.stderr.write(`${describeSync(harness.syncState())}\n`);
-  } else if (command === "/sync" && argument === undefined) {
-    process.stderr.write(`${describeSync(harness.syncState())}\n`);
-  } else if (command === "/login") {
-    await login(context);
-    await harness.sync();
-  } else if (command === "/logout") {
-    process.stderr.write(`Removed ${forgetSyncCredentials(context.agentDir)}\n`);
-  } else {
-    process.stderr.write(`Unknown command ${text}. ${COMMANDS}`);
-  }
-  return true;
-};
-
-const runInteractive = async (harness, context) => {
-  const readline = createInterface({ input: process.stdin, output: process.stdout });
-  process.stderr.write("Type a prompt; /help for commands, /exit or Ctrl-D to leave.\n");
-  const state = harness.syncState();
-  if (state.enabled && !state.signedIn) {
-    process.stderr.write(`${describeSync(state)}\n`);
-  }
-  try {
-    for (;;) {
-      let line;
-      try {
-        line = await readline.question("> ");
-      } catch {
-        break;
-      }
-      const text = line.trim();
-      if (text === "") {
-        continue;
-      }
-      try {
-        if (text.startsWith("/")) {
-          if (!(await runCommand(text, harness, context))) {
-            break;
-          }
-        } else {
-          await harness.prompt(text);
-        }
-      } catch (error) {
-        console.error(error instanceof Error ? error.message : error);
-      }
-    }
-  } finally {
-    readline.close();
-  }
+  await mode.run();
 };
 
 const main = async () => {
@@ -248,20 +206,14 @@ const main = async () => {
     process.exitCode = 1;
     return;
   }
+  if (interactive) {
+    await runInteractive(parsed, agentDir);
+    return;
+  }
   const logger = createHarnessLogger();
   const harness = await openDurableHarness({
-    cwd: resolve(parsed.cwd ?? process.cwd()),
-    agentDir,
-    databasePath: parsed.db,
-    storeDirectory: parsed.store,
-    sessionId: parsed.session,
-    approve: parsed.approve,
-    modelId: parsed.model,
-    thinkingLevel: parsed.thinking,
-    config: { tools: toolsFlags(parsed) },
-    configPath: parsed.config,
+    ...openOptions(parsed, agentDir),
     mode: "print",
-    sync: parsed.sync,
     logger,
   });
   try {
@@ -269,9 +221,7 @@ const main = async () => {
     if (parsed.resume === true) {
       await harness.resume();
     }
-    if (interactive) {
-      await runInteractive(harness, { agentDir, url: parsed.url });
-    } else if (prompt !== "") {
+    if (prompt !== "") {
       await harness.prompt(prompt);
     }
     if (parsed.output !== undefined) {

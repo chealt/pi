@@ -8,6 +8,7 @@ export {
 } from "./src/config.js";
 export { DurableSessionManager } from "./src/durable-session-manager.js";
 export { openDurableHarness } from "./src/harness.js";
+export { ONE_SESSION_MESSAGE, createDurableRuntime, durableSessionGuard } from "./src/runtime.js";
 export {
   INTERRUPTED_TOOL_RESULT,
   interruptedToolCalls,

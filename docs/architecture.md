@@ -46,8 +46,8 @@ resumed elsewhere.
 
 Authentication:
 
-- macOS: device-code login (`chealt-harness login`, or `/login` in the
-  interactive session), approved in the
+- macOS: device-code login (`chealt-harness login`, or `/sync login` in
+  the TUI), approved in the
   browser on the UI's `/device` by a user signed in with a passkey; token
   stored in the agent directory.
 - GitHub Actions: the workflow's OIDC token is exchanged for a short-lived

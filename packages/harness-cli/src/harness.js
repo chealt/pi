@@ -1,9 +1,10 @@
 import { join } from "node:path";
-import { openDurableHarness as openCoreHarness } from "@chealt/harness-core";
+import { createDurableRuntime, openDurableHarness as openCoreHarness } from "@chealt/harness-core";
 import { JsonlSessionStore, SqliteSessionStore } from "@chealt/harness-store";
-import { resolveSyncClient, syncDisabled, syncServerUrl } from "@chealt/harness-sync";
+import { syncDisabled } from "@chealt/harness-sync";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { loadHarnessConfig } from "./config.js";
+import { createHarnessSync } from "./sync.js";
 
 const DEFAULT_DATABASE_PATH = "harness/harness.sqlite";
 const DEFAULT_STORE_DIRECTORY = "harness/sessions";
@@ -18,67 +19,65 @@ const createStore = (options, agentDir) => {
   return new SqliteSessionStore(options.databasePath ?? join(agentDir, DEFAULT_DATABASE_PATH));
 };
 
-const describeError = (error) => (error instanceof Error ? error.message : String(error));
-
 /**
- * Push the session to the cloud after every prompt and resume, and before
- * closing, while sync is on. Sync failures are logged, never thrown: local
- * durability never depends on the network.
- *
- * `client` is a fixed sync client, or `undefined` to resolve the configured
- * one before every push, so signing in (or out) takes effect without a
- * restart. Adds `sync()` (push now), `setSync(enabled)` and `syncState()`
- * (`{ enabled, url, signedIn }`).
+ * The Bun/Node defaults shared by `openDurableHarness` and
+ * `openDurableRuntime`: the working directory, the agent directory, the
+ * store, the config file and sync (a pi extension, see `sync.js`).
  */
-const withSync = (harness, { client, enabled, agentDir, logger }) => {
-  let on = enabled;
-  const currentClient = () => client ?? resolveSyncClient({ agentDir });
-  const push = async () => {
-    if (!on) {
-      return;
-    }
-    try {
-      const active = currentClient();
-      if (active === undefined) {
-        return;
-      }
-      const [result] = await active.pushStore(harness.store, [harness.sessionId]);
-      if (result?.error !== undefined) {
-        throw result.error;
-      }
-      if (result !== undefined && result.pushed > 0) {
-        logger?.log?.(`synced ${result.pushed} entries (${result.sequence} in total)`);
-      }
-    } catch (error) {
-      (logger?.log ?? console.error)(`sync failed: ${describeError(error)}`);
+const prepare = (options) => {
+  const cwd = options.cwd ?? process.cwd();
+  const agentDir = options.agentDir ?? getAgentDir();
+  const configDefaults =
+    options.configDefaults ?? loadHarnessConfig({ cwd, agentDir, path: options.configPath });
+  const store = createStore(options, agentDir);
+  const fixed = options.sync !== false && options.sync !== true ? options.sync : undefined;
+  const sync = createHarnessSync({
+    agentDir,
+    store,
+    client: fixed,
+    enabled: options.sync !== false && (fixed !== undefined || !syncDisabled()),
+    logger: options.logger,
+  });
+  const coreOptions = {
+    ...options,
+    cwd,
+    agentDir,
+    store,
+    configDefaults,
+    extensionFactories: [...(options.extensionFactories ?? []), sync.extension],
+  };
+  const closeStore = () => {
+    if (options.store === undefined) {
+      store.close?.();
     }
   };
+  return { coreOptions, sync, closeStore };
+};
+
+/** `sync()` (push now), `setSync(enabled)` and `syncState()` on a harness. */
+const syncApi = (harness, sync) => {
+  sync.attach(harness.sessionId);
   const after =
     (run) =>
     async (...args) => {
       try {
         return await run(...args);
       } finally {
-        await push();
+        await sync.push();
       }
     };
   return {
     ...harness,
-    sync: push,
-    setSync: async (enabled) => {
-      on = enabled;
-      // Turning sync on catches the server up on what it missed.
-      await push();
+    sync: sync.push,
+    setSync: sync.setEnabled,
+    syncState: () => {
+      const { enabled, url, signedIn } = sync.state();
+      return { enabled, url, signedIn };
     },
-    syncState: () => ({
-      enabled: on,
-      url: client === undefined ? syncServerUrl({ agentDir }) : undefined,
-      signedIn: currentClient() !== undefined,
-    }),
-    prompt: after(harness.prompt),
+    // A resume continues the agent without a run of its own, so push after it.
     resume: after(harness.resume),
     close: async () => {
-      await push();
+      await sync.push();
       await harness.close();
     },
   };
@@ -92,7 +91,8 @@ const withSync = (harness, { client, enabled, agentDir, logger }) => {
  * (`configPath`, or `.pi/harness.json` and `<agentDir>/harness.json`) sets
  * `configDefaults` unless they are passed.
  *
- * Sync is on by default: the session is pushed to the sync server
+ * Sync is on by default: the session is pushed to the sync server after
+ * every run and before closing
  * (`CHEALT_SYNC_URL`, the one `login` stored, or the deployed harness-cloud)
  * whenever this machine is signed in (`chealt-harness login`,
  * `CHEALT_SYNC_TOKEN`, or the workflow's OIDC token on GitHub Actions).
@@ -100,26 +100,31 @@ const withSync = (harness, { client, enabled, agentDir, logger }) => {
  * sync client to use that one. `setSync` switches it while running.
  */
 const openDurableHarness = async (options = {}) => {
-  const cwd = options.cwd ?? process.cwd();
-  const agentDir = options.agentDir ?? getAgentDir();
-  const configDefaults =
-    options.configDefaults ?? loadHarnessConfig({ cwd, agentDir, path: options.configPath });
-  const store = createStore(options, agentDir);
+  const { coreOptions, sync, closeStore } = prepare(options);
   try {
-    const harness = await openCoreHarness({ ...options, cwd, agentDir, store, configDefaults });
-    const fixed = options.sync !== false && options.sync !== true ? options.sync : undefined;
-    return withSync(harness, {
-      client: fixed,
-      enabled: options.sync !== false && (fixed !== undefined || !syncDisabled()),
-      agentDir,
-      logger: options.logger,
-    });
+    return syncApi(await openCoreHarness(coreOptions), sync);
   } catch (error) {
-    if (options.store === undefined) {
-      store.close?.();
-    }
+    closeStore();
     throw error;
   }
 };
 
-export { DEFAULT_DATABASE_PATH, DEFAULT_STORE_DIRECTORY, openDurableHarness };
+/**
+ * The durable harness as a pi `AgentSessionRuntime` for pi's
+ * `InteractiveMode` (see `createDurableRuntime` in `@chealt/harness-core`),
+ * with the same defaults and sync as `openDurableHarness`. Resolves to
+ * `{ runtime, harness }`; `harness` has the same API as
+ * `openDurableHarness`'s.
+ */
+const openDurableRuntime = async (options = {}) => {
+  const { coreOptions, sync, closeStore } = prepare(options);
+  try {
+    const { runtime, harness } = await createDurableRuntime(coreOptions);
+    return { runtime, harness: syncApi(harness, sync) };
+  } catch (error) {
+    closeStore();
+    throw error;
+  }
+};
+
+export { DEFAULT_DATABASE_PATH, DEFAULT_STORE_DIRECTORY, openDurableHarness, openDurableRuntime };
