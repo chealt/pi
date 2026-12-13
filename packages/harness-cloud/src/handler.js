@@ -15,6 +15,8 @@ import { createAccounts } from "./accounts.js";
 
 const DEVICE_CODE_TTL_MS = 15 * 60 * 1000;
 const DEVICE_POLL_SECONDS = 5;
+/** Signal device ids run 1-127. */
+const MAX_DEVICE_ID = 127;
 const USER_CODE_ALPHABET = "BCDFGHJKLMNPQRSTVWXZ";
 
 class HttpError extends Error {
@@ -109,15 +111,15 @@ const createCloudHandler = (env, options = {}) => {
 
   // Tokens.
 
-  const issueToken = async ({ owner, kind, label, ttlMs }) => {
+  const issueToken = async ({ owner, kind, label, ttlMs, deviceId }) => {
     const token = `chs_${randomToken()}`;
     const id = randomToken(9);
     const expiresAt = ttlMs === undefined ? null : now() + ttlMs;
     await db
       .prepare(
-        "INSERT INTO tokens (id, hash, owner, kind, label, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+        "INSERT INTO tokens (id, hash, owner, kind, label, created_at, expires_at, device_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
       )
-      .bind(id, await sha256(token), owner, kind, label ?? null, now(), expiresAt)
+      .bind(id, await sha256(token), owner, kind, label ?? null, now(), expiresAt, deviceId ?? null)
       .run();
     return {
       id,
@@ -384,6 +386,25 @@ const createCloudHandler = (env, options = {}) => {
     });
   };
 
+  /** The lowest Signal device id (1-127) no live device token of `owner` holds. */
+  const freeDeviceId = async (owner) => {
+    const { results } = await db
+      .prepare(
+        "SELECT device_id FROM tokens WHERE owner = ? AND device_id IS NOT NULL AND revoked_at IS NULL"
+      )
+      .bind(owner)
+      .all();
+    const used = new Set(results.map((r) => Number(r.device_id)));
+    for (let id = 1; id <= MAX_DEVICE_ID; id += 1) {
+      if (!used.has(id)) {
+        return id;
+      }
+    }
+    throw new HttpError(409, `All ${MAX_DEVICE_ID} device ids are in use; revoke a device first`, {
+      code: "too_many_devices",
+    });
+  };
+
   const pollDevice = async (request) => {
     const { deviceCode } = await readJson(request);
     const hash = await sha256(String(deviceCode));
@@ -394,13 +415,15 @@ const createCloudHandler = (env, options = {}) => {
     if (row.owner === null) {
       throw new HttpError(400, "Waiting for approval", { code: "authorization_pending" });
     }
+    const deviceId = await freeDeviceId(row.owner);
     await db.prepare("DELETE FROM device_codes WHERE hash = ?").bind(hash).run();
     const issued = await issueToken({
       owner: row.owner,
       kind: "device",
       label: row.label ?? "device login",
+      deviceId,
     });
-    return json({ token: issued.token, tokenId: issued.id });
+    return json({ token: issued.token, tokenId: issued.id, userId: row.owner, deviceId });
   };
 
   /** A signed-in user approves a CLI login by its user code. */

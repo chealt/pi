@@ -194,10 +194,47 @@ describe("auth", () => {
     expect((await post("/v1/auth/device/approve", approve, { cookie })).status).toBe(200);
     expect((await post("/v1/auth/device/approve", approve, { cookie })).status).toBe(404);
     const issued = await post("/v1/auth/device/token", { deviceCode: start.deviceCode });
-    const { token: aliceToken } = await issued.json();
+    const { token: aliceToken, userId, deviceId } = await issued.json();
     expect(aliceToken).toStartWith("chs_");
+    expect(userId).toBe("user:alice");
+    expect(deviceId).toBe(1);
     const again = await post("/v1/auth/device/token", { deviceCode: start.deviceCode });
     expect(await again.json()).toMatchObject({ code: "expired_token" });
+  });
+
+  test("allocates a free Signal device id per account at device login", async () => {
+    const cloud = createTestCloud();
+    const post = (path, body, headers = {}) =>
+      cloud.fetch(
+        new Request(`${BASE}${path}`, {
+          method: "POST",
+          headers: { "content-type": "application/json", ...headers },
+          body: JSON.stringify(body),
+        })
+      );
+    const cookie = await userCookie("alice");
+    const login = async () => {
+      const start = await (await post("/v1/auth/device", {})).json();
+      await post("/v1/auth/device/approve", { userCode: start.userCode }, { cookie });
+      return post("/v1/auth/device/token", { deviceCode: start.deviceCode });
+    };
+    const ids = [];
+    let first;
+    for (let i = 0; i < 127; i += 1) {
+      const body = await (await login()).json();
+      first ??= body;
+      ids.push(body.deviceId);
+    }
+    expect(ids).toEqual(Array.from({ length: 127 }, (_, i) => i + 1));
+    const full = await login();
+    expect(full.status).toBe(409);
+    expect(await full.json()).toMatchObject({ code: "too_many_devices" });
+
+    const revoked = await cloud.fetch(
+      new Request(`${BASE}/v1/tokens/${first.tokenId}`, { method: "DELETE", headers: { cookie } })
+    );
+    expect(revoked.status).toBeLessThan(300);
+    expect(await (await login()).json()).toMatchObject({ userId: "user:alice", deviceId: 1 });
   });
 
   test("has no GitHub sign-in", async () => {
