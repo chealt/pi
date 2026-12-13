@@ -41,10 +41,10 @@ describe("createSignalDevice", () => {
     const alice = device("alice", 1);
     const bob = device("bob", 1);
     const bundle = bob.bundle();
-    expect(bundle.oneTimePrekey.id).toBe(1);
+    expect(bundle.oneTimePrekey.id).toBe("1");
     await alice.startSession(bundle);
     await bob.decrypt(alice.address, await alice.encrypt(bob.address, Buffer.from("hi")));
-    expect(bob.bundle().oneTimePrekey.id).toBe(2);
+    expect(bob.bundle().oneTimePrekey.id).toBe("2");
   });
 
   test("a tampered message fails", async () => {
@@ -95,7 +95,7 @@ describe("createSignalDevice", () => {
       const bobAgain = open(bobKeys, "bob");
       const message = await aliceAgain.encrypt(bob.address, Buffer.from("two"));
       expect(text(await bobAgain.decrypt(alice.address, message))).toBe("two");
-      expect(bobAgain.bundle().oneTimePrekey.id).toBe(2);
+      expect(bobAgain.bundle().oneTimePrekey.id).toBe("2");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

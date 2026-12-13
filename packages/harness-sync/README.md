@@ -130,7 +130,31 @@ Device keys include a last-resort Kyber prekey, which libsignal bundles
 require; keys saved without one get one on load. Identity keys are pinned
 on first use: a different key for a known device is refused. `statePath`
 (a JSON file, mode 0600) keeps sessions, pinned identities and used
-one-time prekeys across restarts. Nothing here touches the network yet.
+one-time prekeys across restarts.
+
+`createEncryptedSyncClient` wraps a sync client so the server stores only
+ciphertext. It's opt-in: nothing turns it on yet, since the web UI can't
+decrypt ([#143](https://github.com/chealt/pi/issues/143),
+[#144](https://github.com/chealt/pi/issues/144)).
+
+```js
+import { createEncryptedSyncClient } from "@chealt/harness-sync/signal";
+
+const sync = createEncryptedSyncClient({ client, device, userId, keysPath });
+await sync.publish(); // this device's prekey bundle
+// Encrypted; the session key goes to the owner's other devices.
+await sync.push(sessionId, entries);
+await sync.pull(sessionId, store); // decrypted into the store
+```
+
+Each session gets a random AES-256-GCM key. Every entry is encrypted with
+it, bound to the session id and its sequence; only `type` and `id` stay
+readable, for the server's conflict checks. The metadata is encrypted too,
+except the origin (`openMetadata` decrypts it). The session key goes to
+each of the owner's other devices as a Signal message in the session's
+access list (recipient `<userId>-device-<deviceId>`), sent on the first
+push after the device published its bundle. A device keeps the keys it
+receives in `keysPath` (mode 0600), since a Signal message decrypts once.
 
 ## Contributing
 

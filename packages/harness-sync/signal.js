@@ -1,2 +1,8 @@
 export { DEVICE_KEYS_PATH, generateDeviceKeys, loadOrCreateDeviceKeys } from "./src/device-keys.js";
 export { createSignalDevice } from "./src/signal-session.js";
+export {
+  createEncryptedSyncClient,
+  decryptEntry,
+  deviceRecipientId,
+  encryptEntry,
+} from "./src/snapshot-encryption.js";

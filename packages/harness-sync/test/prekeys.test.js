@@ -195,3 +195,25 @@ describe("sync client prekeys", () => {
     });
   });
 });
+
+describe("libsignal bundle fields", () => {
+  const kyberPrekey = { id: "1", key: "a3liZXI=", signature: "c2ln" };
+
+  test("validates registrationId and kyberPrekey", () => {
+    expect(validatePrekeyBundle({ ...bundle(), registrationId: 7, kyberPrekey })).toBeUndefined();
+    expect(validatePrekeyBundle({ ...bundle(), registrationId: 0 })).toBe("invalid registrationId");
+    expect(validatePrekeyBundle({ ...bundle(), kyberPrekey: { id: "1", key: "k" } })).toContain(
+      "invalid kyberPrekey"
+    );
+  });
+
+  test("returns them with every fetch, reusing the Kyber prekey", async () => {
+    const { publish, fetchBundles } = setup();
+    await publish("alice", { ...bundle("d1", 1), registrationId: 7, kyberPrekey });
+    for (const oneTime of [true, false]) {
+      const { body } = await fetchBundles("alice");
+      expect(body.bundles[0]).toMatchObject({ registrationId: 7, kyberPrekey });
+      expect("oneTimePrekey" in body.bundles[0]).toBe(oneTime);
+    }
+  });
+});

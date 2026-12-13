@@ -34,11 +34,15 @@
  *   token) → `200 { token, expiresAt }`, a short-lived sync token.
  * - `PUT  /v1/prekeys/:userId/devices/:deviceId` with a prekey bundle
  *   `{ deviceId, identityKey, signedPrekey: { id, key, signature },
- *   oneTimePrekeys: [{ id, key }] }` → `200 { deviceId, oneTimePrekeys }`
- *   (the number stored). Replaces the device's previous bundle.
+ *   oneTimePrekeys: [{ id, key }], registrationId?, kyberPrekey? }` →
+ *   `200 { deviceId, oneTimePrekeys }` (the number stored). Replaces the
+ *   device's previous bundle. `registrationId` (a positive integer) and
+ *   `kyberPrekey` (`{ id, key, signature }`, a last-resort PQXDH prekey)
+ *   are what libsignal needs to start a session; they are returned as given.
  * - `GET  /v1/prekeys/:userId` → `200 { userId, bundles }`, one bundle per
- *   device: `{ deviceId, identityKey, signedPrekey, oneTimePrekey? }`. The
- *   returned one-time prekey is consumed; once exhausted it is omitted.
+ *   device: `{ deviceId, identityKey, signedPrekey, oneTimePrekey?,
+ *   registrationId?, kyberPrekey? }`. The returned one-time prekey is
+ *   consumed; once exhausted it is omitted. The Kyber prekey is reused.
  *   `404` when the user has published no bundle.
  */
 
@@ -57,6 +61,19 @@ const isObject = (value) => value !== null && typeof value === "object" && !Arra
 const isOneTimePrekey = (value) => isObject(value) && isKeyId(value.id) && isKey(value.key);
 const isSignedPrekey = (value) =>
   isObject(value) && isKeyId(value.id) && isKey(value.key) && isKey(value.signature);
+
+const isRegistrationId = (value) => Number.isSafeInteger(value) && value > 0;
+
+/** The optional libsignal fields of a bundle. Returns an error message, or `undefined`. */
+const validateSignalFields = (bundle) => {
+  if (bundle.registrationId !== undefined && !isRegistrationId(bundle.registrationId)) {
+    return "invalid registrationId";
+  }
+  if (bundle.kyberPrekey !== undefined && !isSignedPrekey(bundle.kyberPrekey)) {
+    return "invalid kyberPrekey: expected { id, key, signature }";
+  }
+  return undefined;
+};
 
 /**
  * Validates a published device prekey bundle. Returns an error message, or
@@ -81,7 +98,7 @@ const validatePrekeyBundle = (bundle) => {
   if (new Set(bundle.oneTimePrekeys.map(({ id }) => id)).size !== bundle.oneTimePrekeys.length) {
     return "duplicate one-time prekey id";
   }
-  return undefined;
+  return validateSignalFields(bundle);
 };
 
 /**
@@ -107,7 +124,7 @@ const validateFetchedPrekeyBundle = (bundle) => {
   if ("oneTimePrekeys" in bundle) {
     return "a fetched bundle holds at most one oneTimePrekey";
   }
-  return undefined;
+  return validateSignalFields(bundle);
 };
 
 /** How two entries at the same sequence are compared. */

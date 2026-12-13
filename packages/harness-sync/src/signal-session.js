@@ -171,7 +171,11 @@ const createStores = (keys, { state, save }) => {
  * - `bundle()`: the public prekey bundle to publish, with the next unused
  *   one-time prekey: `{ userId, deviceId, registrationId, identityKey,
  *   signedPrekey: { id, key, signature }, kyberPrekey: { id, key, signature },
- *   oneTimePrekey?: { id, key } }`, base64 fields.
+ *   oneTimePrekey?: { id, key } }`, base64 keys and string ids, as in the
+ *   sync protocol.
+ * - `publishedBundle()`: the same with every unused one-time prekey, for
+ *   `client.uploadPrekeys`.
+ * - `hasSession({ userId, deviceId })`: whether a session exists.
  * - `startSession(bundle)`: start a session with another device from its
  *   bundle (X3DH/PQXDH). Refuses an identity key that differs from a pinned one.
  * - `encrypt({ userId, deviceId }, bytes)`: `{ type, body }` (base64), a
@@ -187,7 +191,7 @@ const createSignalDevice = ({ keys, userId, deviceId, statePath }) => {
   }
   const local = ProtocolAddress.new(userId, deviceId);
   const stores = createStores(keys, createState(statePath));
-  const address = (peer) => ProtocolAddress.new(peer.userId, peer.deviceId);
+  const address = (peer) => ProtocolAddress.new(peer.userId, Number(peer.deviceId));
 
   const bundle = () => {
     const signed = SignedPreKeyRecord.deserialize(unb64(keys.signedPreKey.record));
@@ -196,38 +200,40 @@ const createSignalDevice = ({ keys, userId, deviceId, statePath }) => {
     const oneTime = next === undefined ? undefined : PreKeyRecord.deserialize(unb64(next.record));
     return {
       userId,
-      deviceId,
+      deviceId: String(deviceId),
       registrationId: keys.registrationId,
       identityKey: keys.identityKey.publicKey,
       signedPrekey: {
-        id: signed.id(),
+        id: String(signed.id()),
         key: b64(signed.publicKey().serialize()),
         signature: b64(signed.signature()),
       },
       kyberPrekey: {
-        id: kyber.id(),
+        id: String(kyber.id()),
         key: b64(kyber.publicKey().serialize()),
         signature: b64(kyber.signature()),
       },
       ...(oneTime === undefined
         ? {}
-        : { oneTimePrekey: { id: oneTime.id(), key: b64(oneTime.publicKey().serialize()) } }),
+        : {
+            oneTimePrekey: { id: String(oneTime.id()), key: b64(oneTime.publicKey().serialize()) },
+          }),
     };
   };
 
   const startSession = async (peer) => {
     const prekeyBundle = PreKeyBundle.new(
       peer.registrationId,
-      peer.deviceId,
-      peer.oneTimePrekey?.id ?? null,
+      Number(peer.deviceId),
+      peer.oneTimePrekey === undefined ? null : Number(peer.oneTimePrekey.id),
       peer.oneTimePrekey === undefined
         ? null
         : PublicKey.deserialize(unb64(peer.oneTimePrekey.key)),
-      peer.signedPrekey.id,
+      Number(peer.signedPrekey.id),
       PublicKey.deserialize(unb64(peer.signedPrekey.key)),
       unb64(peer.signedPrekey.signature),
       PublicKey.deserialize(unb64(peer.identityKey)),
-      peer.kyberPrekey.id,
+      Number(peer.kyberPrekey.id),
       KEMPublicKey.deserialize(unb64(peer.kyberPrekey.key)),
       unb64(peer.kyberPrekey.signature)
     );
@@ -277,7 +283,33 @@ const createSignalDevice = ({ keys, userId, deviceId, statePath }) => {
     throw new TypeError(`Unsupported Signal message type ${type}`);
   };
 
-  return { address: { userId, deviceId }, bundle, startSession, encrypt, decrypt };
+  /** Whether a session with `peer` exists, so `encrypt` needs no `startSession`. */
+  const hasSession = async (peer) => {
+    const record = await stores.sessions.getSession(address(peer));
+    return record?.hasCurrentState() === true;
+  };
+
+  /** The bundle in the shape `client.uploadPrekeys` publishes: all unused one-time prekeys. */
+  const publishedBundle = () => {
+    const { userId: _, oneTimePrekey: __, ...rest } = bundle();
+    const oneTimePrekeys = keys.preKeys
+      .filter(({ id }) => !stores.isUsed(id))
+      .map(({ id, record }) => ({
+        id: String(id),
+        key: b64(PreKeyRecord.deserialize(unb64(record)).publicKey().serialize()),
+      }));
+    return { ...rest, oneTimePrekeys };
+  };
+
+  return {
+    address: { userId, deviceId },
+    bundle,
+    publishedBundle,
+    startSession,
+    hasSession,
+    encrypt,
+    decrypt,
+  };
 };
 
 export { createSignalDevice };

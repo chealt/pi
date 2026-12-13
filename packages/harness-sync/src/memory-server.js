@@ -46,6 +46,8 @@ const createMemorySyncServer = ({ token, pageSize = 500 } = {}) => {
           identityKey: bundle.identityKey,
           signedPrekey: bundle.signedPrekey,
           ...(oneTimePrekey === undefined ? {} : { oneTimePrekey }),
+          ...(bundle.registrationId === undefined ? {} : { registrationId: bundle.registrationId }),
+          ...(bundle.kyberPrekey === undefined ? {} : { kyberPrekey: bundle.kyberPrekey }),
         };
       });
       return json(200, { userId, bundles });
@@ -68,6 +70,15 @@ const createMemorySyncServer = ({ token, pageSize = 500 } = {}) => {
         identityKey: body.identityKey,
         signedPrekey: { ...body.signedPrekey },
         oneTimePrekeys: body.oneTimePrekeys.map(({ id, key }) => ({ id, key })),
+        registrationId: body.registrationId,
+        kyberPrekey:
+          body.kyberPrekey === undefined
+            ? undefined
+            : {
+                id: body.kyberPrekey.id,
+                key: body.kyberPrekey.key,
+                signature: body.kyberPrekey.signature,
+              },
       });
       prekeys.set(userId, userDevices);
       return json(200, { deviceId, oneTimePrekeys: body.oneTimePrekeys.length });
