@@ -1,3 +1,10 @@
+# [@chealt/harness-cli-v1.5.0](https://github.com/chealt/pi/compare/harness-cli-v1.4.0...harness-cli-v1.5.0) (2026-12-13)
+
+
+### Features
+
+* **harness-cli:** run the web UI locally while not syncing to the cloud ([#138](https://github.com/chealt/pi/issues/138)) ([ed59d84](https://github.com/chealt/pi/commit/ed59d8492660e252c06792f7186ad34f5f36334c))
+
 # [@chealt/harness-cli-v1.4.0](https://github.com/chealt/pi/compare/harness-cli-v1.3.1...harness-cli-v1.4.0) (2026-12-13)
 
 
