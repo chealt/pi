@@ -25,6 +25,11 @@ deploy workflows:
   reason, the comments since and the push
   ([prompt](../.github/issue-agent-blocked-sweep.md)), and removes stale
   labels so the issue agent retries
+- `.github/workflows/main-failure.yml` — when a package workflow fails on
+  a push to `main`, runs the durable harness on `main` with the failed jobs
+  and log tail; it fixes the cause, and the workflow pushes the fix to
+  `fix/main-<workflow>` and opens a pull request labelled `main:fix`. While that
+  pull request is open, later failures of the same workflow are skipped
 - `.github/workflows/pi-config.yml` — lint and formatting for
   `packages/pi-config`
 - `.github/workflows/dev-config.yml` — lint and formatting for

@@ -1,0 +1,198 @@
+name: Main failure
+
+# When a CI workflow fails on main, the durable harness fixes it right away:
+# it gets the failed jobs and their log tail, changes the code, and this
+# workflow pushes the fix to a branch and opens a pull request. One open fix
+# per failing workflow: while its pull request is open, later failures of the
+# same workflow are skipped.
+on:
+  workflow_run:
+    workflows:
+      - Biome plugin CSS units
+      - Dev config
+      - Harness
+      - Harness CLI
+      - Harness cloud
+      - Harness core
+      - Harness server
+      - Harness store
+      - Harness store DO
+      - Harness sync
+      - Issue agent package
+      - Pi config
+      - UI app
+      - UI components
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: read
+  # Exchanged with the sync server for a short-lived sync token.
+  id-token: write
+
+concurrency:
+  group: main-failure-${{ github.event.workflow_run.name }}
+  cancel-in-progress: false
+
+jobs:
+  fix:
+    name: Fix failed ${{ github.event.workflow_run.name }} run on main
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      RUN_URL: ${{ github.event.workflow_run.html_url }}
+      WORKFLOW: ${{ github.event.workflow_run.name }}
+      WORKFLOW_PATH: ${{ github.event.workflow_run.path }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      COMMIT_TITLE: ${{ github.event.workflow_run.display_title }}
+      LABEL: "main:fix"
+    steps:
+      - name: Require the issue agent token
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Set the ISSUE_AGENT_TOKEN repository secret."
+            exit 1
+          fi
+
+      # The branch is named after the workflow, so an open fix pull request
+      # for it means a fix is already on its way.
+      - name: Skip when a fix is already open
+        id: open
+        run: |
+          slug=$(printf '%s' "$WORKFLOW" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | sed 's/^-//;s/-$//')
+          branch="fix/main-$slug"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          pr=$(gh pr list --state open --head "$branch" --json url --jq '.[0].url // empty')
+          if [ -n "$pr" ]; then
+            echo "A fix is already open: $pr" >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.open.outputs.skip == 'false'
+        with:
+          # The fix is pushed with this token, so the pull request's checks
+          # run.
+          token: ${{ secrets.ISSUE_AGENT_TOKEN }}
+          ref: main
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: steps.open.outputs.skip == 'false'
+        with:
+          bun-version-file: package.json
+
+      - uses: actions/setup-node@v7
+        if: steps.open.outputs.skip == 'false'
+        with:
+          node-version-file: package.json
+
+      - name: Install dependencies
+        if: steps.open.outputs.skip == 'false'
+        run: bun install --frozen-lockfile
+
+      - name: Write pi credentials
+        if: steps.open.outputs.skip == 'false'
+        env:
+          PI_AUTH_JSON: ${{ secrets.PI_AUTH_JSON }}
+          RADIUS_API_KEY: ${{ secrets.RADIUS_API_KEY }}
+        run: |
+          mkdir -p "$HOME/.pi/agent"
+          if [ -n "$PI_AUTH_JSON" ]; then
+            printf '%s' "$PI_AUTH_JSON" > "$HOME/.pi/agent/auth.json"
+          elif [ -n "$RADIUS_API_KEY" ]; then
+            node -e '
+              const fs = require("node:fs");
+              fs.writeFileSync(process.env.HOME + "/.pi/agent/auth.json", JSON.stringify({
+                radius: { type: "api_key", key: process.env.RADIUS_API_KEY }
+              }));
+            '
+          else
+            echo "::error::Set the PI_AUTH_JSON or RADIUS_API_KEY repository secret."
+            exit 1
+          fi
+          chmod 600 "$HOME/.pi/agent/auth.json"
+
+      # The failed jobs and the tail of their logs, so the agent can start
+      # without digging.
+      - name: Describe the failure
+        if: steps.open.outputs.skip == 'false'
+        run: |
+          set -euo pipefail
+          gh run view "$RUN_ID" --json jobs \
+            --jq '.jobs[] | select(.conclusion == "failure") | "- \(.name): \(.url)"' \
+            > "$RUNNER_TEMP/jobs.txt" || true
+          gh run view "$RUN_ID" --log-failed > "$RUNNER_TEMP/log.txt" 2>/dev/null || true
+          {
+            echo "The \`$WORKFLOW\` workflow (\`$WORKFLOW_PATH\`) failed on \`main\`."
+            echo
+            echo "- Run: $RUN_URL"
+            echo "- Commit: $SHA ($COMMIT_TITLE)"
+            echo
+            echo "Failed jobs:"
+            echo
+            cat "$RUNNER_TEMP/jobs.txt"
+            echo
+            echo "Fix the cause in this checkout of \`main\` so the workflow passes"
+            echo "again. Read \`$WORKFLOW_PATH\` for the commands it runs, run them"
+            echo "to reproduce the failure and to check your fix. Do not skip or"
+            echo "disable the failing check. Do not commit or push: leave the"
+            echo "changes in the working tree. End your reply with a short summary"
+            echo "of the cause and the fix, for the pull request description."
+            echo
+            echo "## Failed log tail"
+            echo
+            echo '```text'
+            tail -n 150 "$RUNNER_TEMP/log.txt" | tail -c 50000
+            echo '```'
+          } > "$RUNNER_TEMP/prompt.md"
+
+      - name: Fix the failure with the harness
+        if: steps.open.outputs.skip == 'false'
+        env:
+          GITHUB_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
+          CHEALT_SYNC_URL: ${{ vars.CHEALT_SYNC_URL }}
+        run: >-
+          bun packages/harness-cli/src/cli.js
+          --store "$RUNNER_TEMP/harness"
+          --model "radius/deepseek-v4.1-flash"
+          --output "$RUNNER_TEMP/summary.md"
+          < "$RUNNER_TEMP/prompt.md"
+
+      - name: Open the fix pull request
+        if: steps.open.outputs.skip == 'false'
+        env:
+          BRANCH: ${{ steps.open.outputs.branch }}
+        run: |
+          set -euo pipefail
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "::error::The harness changed nothing."
+            exit 1
+          fi
+          git config user.name "pi issue agent"
+          git config user.email "pi-issue-agent@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add -A
+          git commit -m "fix: failing $WORKFLOW workflow on main" \
+            -m "Fixes the failed run $RUN_URL."
+          git push --force origin "$BRANCH"
+          gh label create "$LABEL" --color B60205 \
+            --description "Fixes a CI workflow that failed on main" 2>/dev/null || true
+          {
+            echo "The \`$WORKFLOW\` workflow failed on \`main\`: $RUN_URL ($SHA)."
+            echo
+            cat "$RUNNER_TEMP/summary.md"
+          } > "$RUNNER_TEMP/body.md"
+          url=$(gh pr create --base main --head "$BRANCH" --label "$LABEL" \
+            --title "fix: failing $WORKFLOW workflow on main" \
+            --body-file "$RUNNER_TEMP/body.md")
+          echo "Opened $url" >> "$GITHUB_STEP_SUMMARY"
