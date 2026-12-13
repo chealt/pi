@@ -1,3 +1,11 @@
+# [@chealt/harness-cli-v1.8.0](https://github.com/chealt/pi/compare/harness-cli-v1.7.0...harness-cli-v1.8.0) (2026-12-13)
+
+
+### Features
+
+* **harness-cli:** show the chealt harness name and version in the TUI ([#161](https://github.com/chealt/pi/issues/161)) ([996e38f](https://github.com/chealt/pi/commit/996e38f938613aae1c2ed3898de35e7656159990))
+* **harness-cli:** throttle the npm update check after each prompt ([#160](https://github.com/chealt/pi/issues/160)) ([415a7b0](https://github.com/chealt/pi/commit/415a7b00617a86d4b6fefea971bfab3504049030))
+
 # [@chealt/harness-cli-v1.7.0](https://github.com/chealt/pi/compare/harness-cli-v1.6.0...harness-cli-v1.7.0) (2026-12-13)
 
 
