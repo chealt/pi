@@ -25,6 +25,12 @@ from the same commit, so a package pins the versions its dependencies had
 before their release, and a release that finds `main` moved on skips
 publishing.
 
+A commit can still land on `main` while a release runs, and then the
+release commit is rejected on push, before anything is tagged. The
+release step runs `scripts/release.sh`, which resets to the new `main`
+and releases again, up to three times. It does not retry when `main` did
+not move or already contains the release commit.
+
 Every push to `main` is a release candidate. Once the package's lint,
 formatting and tests pass, its release job runs
 [semantic-release](https://semantic-release.gitbook.io/semantic-release/)

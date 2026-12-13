@@ -150,7 +150,7 @@ jobs:
         # semantic-release pushes to this URL, not to the checkout's remote.
         # An SSH URL makes it push with the deploy key; the HTTPS URL in
         # package.json would push with GITHUB_TOKEN, which the ruleset blocks.
-        run: bun run release --repository-url git@github.com:chealt/pi.git
+        run: ../../scripts/release.sh --repository-url git@github.com:chealt/pi.git
 
       # semantic-release tags before it publishes. If publishing failed, drop
       # the tag so the next run retries the version (docs/RELEASING.md).
