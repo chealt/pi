@@ -2,11 +2,21 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
+import { forgetSyncCredentials } from "@chealt/harness-sync";
+import { loginToSync } from "@chealt/harness-sync/login";
+import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { createHarnessLogger, openDurableHarness } from "../index.js";
 
 const USAGE = `Usage: chealt-harness [options] [prompt]
+       chealt-harness login [--url <url>]
+       chealt-harness logout
 
 Runs the pi coding agent in print mode on a durable session store.
+
+  login               Sign this machine in to sync: open the printed URL in
+                      a browser, sign in with your passkey and approve the
+                      code. The token is stored in the agent directory.
+  logout              Forget the stored token
 
 Options:
   --db <path>         SQLite database
@@ -24,18 +34,22 @@ Options:
   --agent-dir <dir>   Agent directory (default: ~/.pi/agent)
   --cwd <dir>         Project directory (default: the current one)
   --output <file>     Write the last assistant reply to this file
-  --no-sync           Do not push the session to the sync server
+  --no-sync           Start with sync off (/sync on turns it on)
+  --url <url>         Sync server for login (default: $CHEALT_SYNC_URL, the
+                      stored one, or the deployed harness-cloud)
   --help              Show this help
 
 With no prompt, starts an interactive session when standard input is a
 terminal, and otherwise reads one prompt from standard input. A prompt
 and --resume in the same run continue the interrupted run and then send
-the prompt.
+the prompt. In the interactive session, /help lists its commands:
+/sync, /sync on, /sync off, /login, /logout and /exit.
 
-The session is pushed to the cloud sync server after every prompt when one
-is configured: CHEALT_SYNC_URL (with CHEALT_SYNC_TOKEN, the token
-\`chealt-harness-sync login\` stored, or on GitHub Actions the workflow's
-OIDC token). Sync failures are logged and never fail the run.
+Sync is on by default: once this machine is signed in (\`chealt-harness
+login\`, CHEALT_SYNC_TOKEN, or on GitHub Actions the workflow's OIDC token
+with CHEALT_SYNC_URL), the session is pushed to the sync server after
+every prompt. CHEALT_SYNC=off or --no-sync starts with it off. Sync
+failures are logged and never fail the run.
 
 The model, thinking level and tools are recorded with the session, so
 --session and --resume reopen with them; flags given then override them.
@@ -53,6 +67,7 @@ const VALUE_FLAGS = new Set([
   "--agent-dir",
   "--cwd",
   "--output",
+  "--url",
 ]);
 
 const parseArguments = (argv) => {
@@ -119,9 +134,66 @@ const lastAssistantText = (harness) => {
     .join("");
 };
 
-const runInteractive = async (harness) => {
+const COMMANDS = `Commands:
+  /sync        Show whether sync is on and signed in
+  /sync on     Push this session to the sync server after every prompt
+  /sync off    Stop pushing it
+  /login       Sign this machine in to sync with a passkey in the browser
+  /logout      Forget this machine's sync token
+  /exit        Leave (also /quit or Ctrl-D)
+`;
+
+const showCode = ({ userCode, verificationUriComplete }) =>
+  process.stderr.write(
+    `Open ${verificationUriComplete} in a browser, sign in with your passkey and approve the code ${userCode}\n`
+  );
+
+const login = async ({ agentDir, url }) => {
+  const { path } = await loginToSync({ agentDir, url, onCode: showCode });
+  process.stderr.write(`Signed in; the token is in ${path}\n`);
+};
+
+const describeSync = ({ enabled, url, signedIn }) => {
+  const where = url === undefined ? "" : ` to ${url}`;
+  if (!enabled) {
+    return "Sync is off; /sync on turns it on.";
+  }
+  return signedIn
+    ? `Sync is on${where}.`
+    : `Sync is on, but this machine is not signed in${where}: /login, or /sync off.`;
+};
+
+/** The interactive session's slash commands. Resolves to false to leave. */
+const runCommand = async (text, harness, context) => {
+  const [command, argument] = text.split(/\s+/);
+  if (command === "/exit" || command === "/quit") {
+    return false;
+  }
+  if (command === "/help") {
+    process.stderr.write(COMMANDS);
+  } else if (command === "/sync" && (argument === "on" || argument === "off")) {
+    await harness.setSync(argument === "on");
+    process.stderr.write(`${describeSync(harness.syncState())}\n`);
+  } else if (command === "/sync" && argument === undefined) {
+    process.stderr.write(`${describeSync(harness.syncState())}\n`);
+  } else if (command === "/login") {
+    await login(context);
+    await harness.sync();
+  } else if (command === "/logout") {
+    process.stderr.write(`Removed ${forgetSyncCredentials(context.agentDir)}\n`);
+  } else {
+    process.stderr.write(`Unknown command ${text}. ${COMMANDS}`);
+  }
+  return true;
+};
+
+const runInteractive = async (harness, context) => {
   const readline = createInterface({ input: process.stdin, output: process.stdout });
-  process.stderr.write("Type a prompt; /exit or Ctrl-D to leave.\n");
+  process.stderr.write("Type a prompt; /help for commands, /exit or Ctrl-D to leave.\n");
+  const state = harness.syncState();
+  if (state.enabled && !state.signedIn) {
+    process.stderr.write(`${describeSync(state)}\n`);
+  }
   try {
     for (;;) {
       let line;
@@ -134,11 +206,14 @@ const runInteractive = async (harness) => {
       if (text === "") {
         continue;
       }
-      if (text === "/exit" || text === "/quit") {
-        break;
-      }
       try {
-        await harness.prompt(text);
+        if (text.startsWith("/")) {
+          if (!(await runCommand(text, harness, context))) {
+            break;
+          }
+        } else {
+          await harness.prompt(text);
+        }
       } catch (error) {
         console.error(error instanceof Error ? error.message : error);
       }
@@ -154,6 +229,15 @@ const main = async () => {
     process.stdout.write(USAGE);
     return;
   }
+  const agentDir = parsed["agent-dir"] ?? getAgentDir();
+  if (parsed.prompt === "login") {
+    await login({ agentDir, url: parsed.url });
+    return;
+  }
+  if (parsed.prompt === "logout") {
+    process.stderr.write(`Removed ${forgetSyncCredentials(agentDir)}\n`);
+    return;
+  }
   if (parsed.db !== undefined && parsed.store !== undefined) {
     throw new Error("Use either --db or --store, not both");
   }
@@ -167,7 +251,7 @@ const main = async () => {
   const logger = createHarnessLogger();
   const harness = await openDurableHarness({
     cwd: resolve(parsed.cwd ?? process.cwd()),
-    agentDir: parsed["agent-dir"],
+    agentDir,
     databasePath: parsed.db,
     storeDirectory: parsed.store,
     sessionId: parsed.session,
@@ -186,7 +270,7 @@ const main = async () => {
       await harness.resume();
     }
     if (interactive) {
-      await runInteractive(harness);
+      await runInteractive(harness, { agentDir, url: parsed.url });
     } else if (prompt !== "") {
       await harness.prompt(prompt);
     }

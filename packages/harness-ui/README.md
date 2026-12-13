@@ -88,7 +88,7 @@ On the Worker:
   ceremony sets the `chealt_session` cookie (`HttpOnly`); the page only
   learns the username. The first account registers freely; after that,
   `/account` creates single-use invite links (`/register?invite=`).
-- `/device` approves a terminal login: `chealt-harness-sync login` prints
+- `/device` approves a terminal login: `chealt-harness login` prints
   its URL and code, and the signed-in user approves it.
 - Pages and the `/api/*` proxy forward the session cookie, and only it, so
   each user reads their own sessions. A page harness-cloud answers `401`

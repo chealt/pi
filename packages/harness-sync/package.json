@@ -29,6 +29,7 @@
   "type": "module",
   "exports": {
     ".": "./index.js",
+    "./login": "./src/machine-login.js",
     "./protocol": "./src/protocol.js"
   },
   "publishConfig": {
