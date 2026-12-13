@@ -40,6 +40,12 @@ type produces a patch release. There is no release pull request.
 `publishCmd`, which pins them to the current versions of the workspace
 packages before `@semantic-release/npm` publishes.
 
+Then `scripts/verify-packed.mjs` packs the package, installs the tarball
+into an empty project from the registry, and resolves every export and
+every bare import in the shipped files. A pinned dependency that lacks an
+entry point the package imports (`ERR_PACKAGE_PATH_NOT_EXPORTED`) fails
+the release before anything is published.
+
 ## One-time setup
 
 For each new package:
