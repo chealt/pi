@@ -5,6 +5,7 @@ import { forgetSyncCredentials } from "@chealt/harness-sync";
 import { loginToSync } from "@chealt/harness-sync/login";
 import { getAgentDir, InteractiveMode } from "@earendil-works/pi-coding-agent";
 import { createHarnessLogger, openDurableHarness, openDurableRuntime } from "../index.js";
+import { createBrandingExtension } from "./branding.js";
 import { createUpdateBannerExtension } from "./update-banner.js";
 import { createUpgradeExtension } from "./upgrade.js";
 
@@ -180,6 +181,7 @@ const runInteractive = async (parsed, agentDir) => {
   const { runtime, harness } = await openDurableRuntime({
     ...openOptions(parsed, agentDir),
     extensionFactories: [
+      createBrandingExtension(),
       createUpgradeExtension({ valueFlags: VALUE_FLAGS }),
       createUpdateBannerExtension(),
     ],
