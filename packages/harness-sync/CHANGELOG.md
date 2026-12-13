@@ -1,3 +1,10 @@
+# [@chealt/harness-sync-v1.2.0](https://github.com/chealt/pi/compare/harness-sync-v1.1.0...harness-sync-v1.2.0) (2026-12-13)
+
+
+### Features
+
+* **harness-sync:** encrypt snapshots end to end for the owner's devices ([#150](https://github.com/chealt/pi/issues/150)) ([ce2efe3](https://github.com/chealt/pi/commit/ce2efe3d48d46d3773a2f9a77d6f92f5b80cde5a))
+
 # [@chealt/harness-sync-v1.1.0](https://github.com/chealt/pi/compare/harness-sync-v1.0.0...harness-sync-v1.1.0) (2026-12-13)
 
 
