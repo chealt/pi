@@ -44,7 +44,7 @@ const recent = sessions.slice(0, 10);
   </head>
   <body class="app">
     <button
-      class="sidebar-toggle"
+      class="sidebar-toggle surface"
       type="button"
       aria-controls="sidebar"
       aria-expanded="true"
@@ -60,14 +60,16 @@ const recent = sessions.slice(0, 10);
           </span>
           <span class="label">Sessions</span>
         </summary>
-        <ul class="subnav unstyled-list">
-          <li>
-            <a class="link home" href="/" aria-current={current("/")}>
-              New session
-            </a>
-          </li>
-        </ul>
-        <SessionList sessions={recent} selected={selected} basePath="/sessions/" />
+        <div class="pages stack">
+          <ul class="subnav unstyled-list">
+            <li>
+              <a class="link home" href="/" aria-current={current("/")}>
+                New session
+              </a>
+            </li>
+          </ul>
+          <SessionList sessions={recent} selected={selected} basePath="/sessions/" />
+        </div>
       </details>
       {accounts && (
         <details open={path === "/device" || undefined}>
@@ -77,13 +79,15 @@ const recent = sessions.slice(0, 10);
             </span>
             <span class="label">Devices</span>
           </summary>
-          <ul class="subnav unstyled-list">
-            <li>
-              <a class="link" href="/device" aria-current={current("/device")}>
-                Approve a device
-              </a>
-            </li>
-          </ul>
+          <div class="pages stack">
+            <ul class="subnav unstyled-list">
+              <li>
+                <a class="link" href="/device" aria-current={current("/device")}>
+                  Approve a device
+                </a>
+              </li>
+            </ul>
+          </div>
         </details>
       )}
       {accounts && (
@@ -94,13 +98,15 @@ const recent = sessions.slice(0, 10);
             </span>
             <span class="label">Account</span>
           </summary>
-          <ul class="subnav unstyled-list">
-            <li>
-              <a class="link" href="/account" aria-current={current("/account")}>
-                Account
-              </a>
-            </li>
-          </ul>
+          <div class="pages stack">
+            <ul class="subnav unstyled-list">
+              <li>
+                <a class="link" href="/account" aria-current={current("/account")}>
+                  Account
+                </a>
+              </li>
+            </ul>
+          </div>
         </details>
       )}
       <button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false">
