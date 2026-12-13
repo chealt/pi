@@ -113,8 +113,9 @@ const createSyncClient = ({
    * the server already has are not resent, and a push interrupted between
    * batches resumes from the server's sequence on the next call. Rejects
    * with a `conflict` `SyncError` when the server's log diverged.
+   * `metadata` replaces the metadata derived from the entries.
    */
-  const push = async (id, entries) => {
+  const push = async (id, entries, { metadata: givenMetadata } = {}) => {
     assertSessionId(id);
     const remote = await status(id);
     let sequence = remote?.sequence ?? 0;
@@ -131,7 +132,7 @@ const createSyncClient = ({
         { code: "conflict" }
       );
     }
-    const metadata = sessionMetadata(entries, origin);
+    const metadata = givenMetadata ?? sessionMetadata(entries, origin);
     const pushed = sequence;
     if (sequence === entries.length && remote !== undefined) {
       return { sequence, pushed: 0 };
@@ -273,8 +274,17 @@ const createSyncClient = ({
     identityKey,
     signedPrekey,
     oneTimePrekeys = [],
+    registrationId,
+    kyberPrekey,
   }) => {
-    const bundle = { deviceId, identityKey, signedPrekey, oneTimePrekeys };
+    const bundle = {
+      deviceId,
+      identityKey,
+      signedPrekey,
+      oneTimePrekeys,
+      ...(registrationId === undefined ? {} : { registrationId }),
+      ...(kyberPrekey === undefined ? {} : { kyberPrekey }),
+    };
     const error = validatePrekeyBundle(bundle);
     if (error !== undefined) {
       throw new TypeError(`uploadPrekeys: ${error}`);
@@ -315,6 +325,7 @@ const createSyncClient = ({
   };
 
   return {
+    origin,
     status,
     push,
     pushStore,

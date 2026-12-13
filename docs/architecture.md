@@ -61,8 +61,12 @@ Authentication:
 
 Status: in progress (parent #41). Implemented so far: device identity keys
 with a Kyber prekey (`device-keys.js`), prekey bundle endpoints, and 1:1
-libsignal sessions between devices (`signal-session.js`, #61). Snapshots
-are not encrypted yet (#55).
+libsignal sessions between devices (`signal-session.js`, #61), and opt-in
+snapshot encryption for the owner's own devices
+(`snapshot-encryption.js`, #55). Not yet: turning it on in the CLI (#143),
+decrypting in the web UI (#144), the cloud's prekey API (#145), sharing
+with other accounts (#46), and the mailbox below. Until the mailbox exists,
+session keys reach the owner's devices through the access list.
 
 Goal: the snapshots that `harness-sync` pushes to `harness-cloud` are
 end-to-end encrypted with the Signal protocol
