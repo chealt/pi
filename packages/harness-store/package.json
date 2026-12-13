@@ -1,6 +1,6 @@
 {
   "name": "@chealt/harness-store",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Durable session stores for the pi harness: the SessionStore interface, SQLite and JSONL",
   "keywords": [
     "durable",
