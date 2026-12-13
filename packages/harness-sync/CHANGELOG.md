@@ -1,3 +1,10 @@
+# [@chealt/harness-sync-v1.1.0](https://github.com/chealt/pi/compare/harness-sync-v1.0.0...harness-sync-v1.1.0) (2026-12-13)
+
+
+### Features
+
+* **harness-sync:** 1:1 Signal sessions with libsignal ([#141](https://github.com/chealt/pi/issues/141)) ([81a77bc](https://github.com/chealt/pi/commit/81a77bc92ad948df867325e8c4a9d509877f46b4))
+
 # [@chealt/harness-sync-v1.0.1](https://github.com/chealt/pi/compare/harness-sync-v1.0.0...harness-sync-v1.0.1) (2026-12-13)
 
 # @chealt/harness-sync-v1.0.0 (2026-12-13)
