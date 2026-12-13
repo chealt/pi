@@ -1,3 +1,10 @@
+# [@chealt/harness-cli-v1.4.0](https://github.com/chealt/pi/compare/harness-cli-v1.3.1...harness-cli-v1.4.0) (2026-12-13)
+
+
+### Features
+
+* **harness-cli:** serve the local session store over the harness server API ([#136](https://github.com/chealt/pi/issues/136)) ([6a6d77b](https://github.com/chealt/pi/commit/6a6d77bcdc4ddd08cf21dab2ce3da0c71a2df963))
+
 # [@chealt/harness-cli-v1.3.1](https://github.com/chealt/pi/compare/harness-cli-v1.3.0...harness-cli-v1.3.1) (2026-12-13)
 
 
