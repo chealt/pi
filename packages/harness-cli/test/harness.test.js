@@ -481,7 +481,40 @@ describe("openDurableRuntime", () => {
     }
   });
 
-  test("refuses pi's session switches, keeping the durable session", async () => {
+  test("/new opens a new durable session in the same store", async () => {
+    const project = temporaryProject();
+    try {
+      const faux = fauxProvider();
+      const options = await harnessOptions({
+        ...project,
+        faux,
+        responses: [fauxAssistantMessage("first"), fauxAssistantMessage("second")],
+      });
+      const { runtime, harness } = await openDurableRuntime({ ...options, sync: false });
+      const { uiContext } = recordingUi();
+      await runtime.session.bindExtensions({ uiContext, mode: "tui" });
+      await runtime.session.prompt("one");
+      const first = harness.sessionId;
+
+      expect(await runtime.newSession()).toEqual({ cancelled: false });
+      const second = runtime.session.sessionManager.getSessionId();
+      expect(second).not.toBe(first);
+      expect(runtime.session).not.toBe(harness.session);
+      expect(runtime.session.messages).toEqual([]);
+
+      await runtime.session.prompt("two");
+      const stored = harness.store.read(second);
+      expect(stored[0]).toMatchObject({ type: "session", id: second });
+      expect(stored.some((entry) => entry.message?.role === "user")).toBe(true);
+      // The first session is untouched.
+      expect(harness.store.read(first).length).toBeGreaterThan(1);
+      await runtime.dispose();
+    } finally {
+      project.cleanup();
+    }
+  });
+
+  test("refuses switching to other sessions, keeping the durable session", async () => {
     const project = temporaryProject();
     try {
       const faux = fauxProvider();
@@ -490,15 +523,11 @@ describe("openDurableRuntime", () => {
       const { shown, uiContext } = recordingUi();
       await runtime.session.bindExtensions({ uiContext, mode: "tui" });
 
-      expect(await runtime.newSession()).toEqual({ cancelled: true });
       expect(await runtime.switchSession(join(project.cwd, "other.jsonl"))).toEqual({
         cancelled: true,
       });
       expect(runtime.session).toBe(harness.session);
-      expect(shown.notices.map(({ message }) => message)).toEqual([
-        ONE_SESSION_MESSAGE,
-        ONE_SESSION_MESSAGE,
-      ]);
+      expect(shown.notices.map(({ message }) => message)).toEqual([ONE_SESSION_MESSAGE]);
       await runtime.dispose();
     } finally {
       project.cleanup();

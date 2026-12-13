@@ -45,8 +45,9 @@ and --resume in the same run continue the interrupted run and then send
 the prompt. In the TUI, the status bar shows sync, with a link to the
 session in the web UI, and /sync shows it, switches it (/sync on, /sync
 off), signs in or out (/sync login, /sync logout) and prints the link
-(/sync ui). One run keeps one durable session: pi's /new, /resume, /fork,
-/clone and /import are refused; start another chealt-harness instead.
+(/sync ui). /new starts a new durable session in the same store; pi's
+/resume, /fork, /clone and /import are refused (start chealt-harness
+with --session <id> to open another session).
 
 Sync is on by default: once this machine is signed in (\`chealt-harness
 login\`, CHEALT_SYNC_TOKEN, or on GitHub Actions the workflow's OIDC token

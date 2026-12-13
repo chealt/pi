@@ -36,10 +36,10 @@ does not read config files: pass the file's contents as `configDefaults`
 `createDurableRuntime(options)` takes the same options and resolves to
 `{ runtime, harness }`: a pi `AgentSessionRuntime` on the durable session,
 for pi's own `InteractiveMode`. It leaves extensions unbound, since
-`InteractiveMode` binds them with its UI. A runtime keeps its one durable
-session: pi's `/new`, `/resume`, `/fork`, `/clone` and `/import` are
-refused (`durableSessionGuard`) until pi lets a runtime create sessions
-through a factory.
+`InteractiveMode` binds them with its UI. `/new` replaces the runtime's
+session with a new durable session in the same store, configured from the
+same options; pi's `/resume`, `/fork`, `/clone` and `/import` are refused
+(`durableSessionGuard`).
 
 Subpaths: `@chealt/harness-core/manager` (`DurableSessionManager`),
 `@chealt/harness-core/config` (config merging, validation and tool

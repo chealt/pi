@@ -46,9 +46,9 @@ harness adds pi extensions:
   syncing, synced or failed), with a link to the session in the web UI once
   synced, and `/sync`: `/sync on|off`, `/sync login|logout`, `/sync ui`.
   pi's own `/login` and `/logout` stay for model providers.
-- `durable-session`: one run keeps one durable session, so pi's `/new`,
-  `/resume`, `/fork`, `/clone` and `/import` are refused. Start another
-  `chealt-harness`, or pass `--session <id>`.
+- `durable-session`: `/new` starts a new durable session in the same
+  store; pi's `/resume`, `/fork`, `/clone` and `/import` are refused. Pass
+  `--session <id>` to open another session.
 
 `--resume` continues an interrupted run on screen. pi's update notice is
 off, since the harness pins its pi version.
