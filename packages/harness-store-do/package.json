@@ -30,8 +30,8 @@
   },
   "devDependencies": {
     "@chealt/dev-config": "workspace:*",
-    "@earendil-works/pi-ai": "1.8.0",
-    "@earendil-works/pi-coding-agent": "1.8.0",
+    "@earendil-works/pi-ai": "1.10.0",
+    "@earendil-works/pi-coding-agent": "1.10.0",
     "miniflare": "5.20261208.1",
     "wrangler": "^4.173.1"
   }
