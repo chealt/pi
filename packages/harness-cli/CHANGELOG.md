@@ -1,3 +1,10 @@
+# [@chealt/harness-cli-v1.2.1](https://github.com/chealt/pi/compare/harness-cli-v1.2.0...harness-cli-v1.2.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **deps:** upgrade pi to 1.10.0 ([#110](https://github.com/chealt/pi/issues/110)) ([a98886a](https://github.com/chealt/pi/commit/a98886a44b290a1320e02b31f7dbdb08344f9197))
+
 # [@chealt/harness-cli-v1.2.0](https://github.com/chealt/pi/compare/harness-cli-v1.1.0...harness-cli-v1.2.0) (2026-12-13)
 
 
