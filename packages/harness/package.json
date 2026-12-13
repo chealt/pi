@@ -46,7 +46,7 @@
     "release": "semantic-release"
   },
   "dependencies": {
-    "@chealt/harness-cli": "workspace:*",
+    "@chealt/harness-cli": "^1.0.0",
     "@chealt/harness-core": "workspace:*",
     "@chealt/harness-store": "workspace:*"
   },
