@@ -28,6 +28,20 @@
     color: var(--color-accent);
   }
 
+  .auth-status {
+    margin: 0;
+
+    &::before {
+      content: "●";
+      margin-inline-end: var(--spacing-xs);
+      color: var(--color-error);
+    }
+
+    &[data-signed-in="true"]::before {
+      color: var(--color-success);
+    }
+  }
+
   .notice {
     margin: 0;
     color: var(--color-error);

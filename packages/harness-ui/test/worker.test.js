@@ -98,7 +98,10 @@ describe("the harness-ui Worker", () => {
     seen.length = 0;
     const response = await get("/sessions/s1", { cookie: `other=x; ${SESSION}` });
     expect(response.status).toBe(200);
-    expect(await response.text()).toContain('href="/sessions/s1"');
+    const page = await response.text();
+    expect(page).toContain('href="/sessions/s1"');
+    expect(page).toContain('data-signed-in="true"');
+    expect(page).toContain("Signed in as");
     expect(seen.length).toBeGreaterThan(0);
     for (const request of seen) {
       expect(request.url.startsWith("https://chealt-harness-cloud.test/")).toBe(true);
@@ -119,6 +122,7 @@ describe("the harness-ui Worker", () => {
     const html = await login.text();
     expect(html).toContain('data-passkey="login"');
     expect(html).toContain('data-return="/sessions/s1"');
+    expect(html).toContain('data-signed-in="false"');
     expect((await get("/register?invite=inv1")).status).toBe(200);
   });
 

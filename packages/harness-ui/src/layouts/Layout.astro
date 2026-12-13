@@ -2,6 +2,7 @@
 /** The page shell: the session list beside the page's content. */
 import SessionList from "@chealt/harness-ui-components/SessionList.astro";
 import "@chealt/harness-ui-components/global.css";
+import { currentUser } from "../lib/account.js";
 import { viaBinding } from "../lib/harness.js";
 import "./Layout.css";
 
@@ -13,6 +14,7 @@ interface Props {
 const { title, sessions = [], selected } = Astro.props;
 // Accounts exist only on the Worker, in front of harness-cloud.
 const accounts = viaBinding();
+const user = accounts ? await currentUser(Astro.request) : undefined;
 ---
 
 <!doctype html>
@@ -27,7 +29,19 @@ const accounts = viaBinding();
       <a class="home" href="/">
         New session
       </a>
-      {accounts && <a href="/account">Account</a>}
+      {accounts && (
+        <p class="auth-status" data-signed-in={user ? "true" : "false"}>
+          {user ? (
+            <>
+              Signed in as <a href="/account">{user.username}</a>
+            </>
+          ) : (
+            <>
+              Not signed in · <a href="/login">Sign in</a>
+            </>
+          )}
+        </p>
+      )}
       <SessionList sessions={sessions} selected={selected} basePath="/sessions/" />
     </nav>
     <main class="content stack">

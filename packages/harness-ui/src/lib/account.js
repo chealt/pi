@@ -1,5 +1,5 @@
 import { HARNESS_URL } from "astro:env/server";
-import { SESSION_COOKIE, harnessFetch } from "./harness.js";
+import { SESSION_COOKIE, harnessFetch, sessionCookie } from "./harness.js";
 
 /** A path on this origin to return to after signing in; anything else is `/`. */
 const safeReturn = (value) =>
@@ -40,6 +40,25 @@ const setSession = (cookies, url, { session, maxAge }) =>
     maxAge,
   });
 
+/**
+ * The signed-in user of `request` (`{ username }`), or `undefined` when
+ * nobody is signed in or the session has expired. Never throws.
+ *
+ * @param {Request} request
+ * @returns {Promise<{ username: string } | undefined>}
+ */
+const currentUser = async (request) => {
+  if (sessionCookie(request) === undefined) {
+    return undefined;
+  }
+  try {
+    const me = await cloud(request, "/v1/accounts/me");
+    return typeof me?.username === "string" ? me : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 const clearSession = (cookies) => cookies.delete(SESSION_COOKIE, { path: "/" });
 
-export { clearSession, cloud, safeReturn, setSession };
+export { clearSession, cloud, currentUser, safeReturn, setSession };
