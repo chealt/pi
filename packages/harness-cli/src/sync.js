@@ -27,13 +27,28 @@ const describeError = (error) => (error instanceof Error ? error.message : Strin
  * sync state in the status bar (with a link
  * to the session in the web UI once synced) and adds `/sync`:
  * `/sync on|off`, `/sync login|logout` and `/sync ui`.
+ *
+ * While the TUI is not talking to the cloud (sync off or not signed in), it
+ * runs the web UI locally with `startLocalUi` (`() => { url, close }`) and
+ * links the session there; it stops the local UI once sync is on and signed
+ * in, and on shutdown.
  */
-const createHarnessSync = ({ agentDir, store, client, enabled, logger, env = process.env }) => {
+const createHarnessSync = ({
+  agentDir,
+  store,
+  client,
+  enabled,
+  logger,
+  env = process.env,
+  startLocalUi,
+}) => {
   let on = enabled;
   let phase = "idle";
   let lastError;
   let sessionId;
   let ui;
+  /** The local web UI: `undefined`, `{ pending }`, `{ url, close }` or `{ error }`. */
+  let local;
 
   const currentClient = () => client ?? resolveSyncClient({ agentDir, env });
   const serverUrl = () => (client === undefined ? syncServerUrl({ agentDir, env }) : undefined);
@@ -44,6 +59,11 @@ const createHarnessSync = ({ agentDir, store, client, enabled, logger, env = pro
       : `${base.replace(/\/+$/, "")}/sessions/${encodeURIComponent(sessionId)}`;
   };
 
+  const localSessionUrl = () =>
+    local?.url === undefined || sessionId === undefined
+      ? undefined
+      : new URL(`sessions/${encodeURIComponent(sessionId)}`, local.url).toString();
+
   const state = () => ({
     enabled: on,
     url: serverUrl(),
@@ -51,16 +71,71 @@ const createHarnessSync = ({ agentDir, store, client, enabled, logger, env = pro
     phase,
     error: lastError,
     sessionUrl: sessionUrl(),
+    localUrl: localSessionUrl(),
   });
+
+  const cloudActive = () => on && currentClient() !== undefined;
+
+  const stopLocal = async () => {
+    const running = local;
+    local = undefined;
+    const started = await running?.pending;
+    await (started ?? running)?.close?.();
+  };
+
+  /** Start the local UI when the TUI is not talking to the cloud; stop it when it is. */
+  const syncLocal = () => {
+    if (ui === undefined || startLocalUi === undefined) {
+      return;
+    }
+    if (cloudActive()) {
+      if (local !== undefined) {
+        stopLocal().catch((error) => logger?.log?.(`local UI: ${describeError(error)}`));
+      }
+      return;
+    }
+    if (local !== undefined) {
+      return;
+    }
+    const pending = Promise.resolve()
+      .then(() => startLocalUi())
+      .then(
+        (started) => {
+          if (local?.pending !== pending) {
+            started.close();
+            return undefined;
+          }
+          local = started;
+          render();
+          return started;
+        },
+        (error) => {
+          if (local?.pending === pending) {
+            local = { error: describeError(error) };
+            render();
+          }
+          return undefined;
+        }
+      );
+    local = { pending };
+  };
+
+  /** The local UI link for the status bar, while it runs. */
+  const localText = (theme) => {
+    const url = localSessionUrl();
+    return url === undefined
+      ? ""
+      : ` ${theme.fg("dim", "·")} ${hyperlink(theme.fg("accent", "open in UI (local)"), url)}`;
+  };
 
   /** One line for the status bar, in the active pi theme. */
   const statusText = (theme) => {
     const current = state();
     if (!current.enabled) {
-      return theme.fg("dim", "sync off");
+      return theme.fg("dim", "sync off") + localText(theme);
     }
     if (!current.signedIn) {
-      return theme.fg("warning", "sync: not signed in (/sync login)");
+      return theme.fg("warning", "sync: not signed in (/sync login)") + localText(theme);
     }
     if (phase === "syncing") {
       return theme.fg("muted", "syncing…");
@@ -79,6 +154,7 @@ const createHarnessSync = ({ agentDir, store, client, enabled, logger, env = pro
     state().signedIn ? theme.fg("success", "● signed in") : theme.fg("dim", "○ signed out");
 
   const render = () => {
+    syncLocal();
     ui?.setStatus(AUTH_STATUS_KEY, authText(ui.theme));
     ui?.setStatus(STATUS_KEY, statusText(ui.theme));
   };
@@ -174,9 +250,14 @@ const createHarnessSync = ({ agentDir, store, client, enabled, logger, env = pro
       phase = "idle";
       render();
     } else if (subcommand === "ui") {
-      const url = sessionUrl();
+      await local?.pending;
+      const url = cloudActive() ? sessionUrl() : localSessionUrl();
+      const why =
+        local?.error === undefined
+          ? "There is no web UI for this session."
+          : `The local UI did not start: ${local.error}`;
       ctx.ui.notify(
-        url === undefined ? "There is no web UI for this sync server." : hyperlink(url, url),
+        url === undefined ? why : hyperlink(url, url),
         url === undefined ? "warning" : "info"
       );
     } else if (subcommand === undefined) {
@@ -198,6 +279,7 @@ const createHarnessSync = ({ agentDir, store, client, enabled, logger, env = pro
       pi.on("session_shutdown", async () => {
         await push();
         ui = undefined;
+        await stopLocal();
       });
       pi.registerCommand("sync", {
         description: "Cloud sync: show it, or /sync on|off|login|logout|ui",
