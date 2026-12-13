@@ -1,5 +1,8 @@
 ---
-/** The page shell: the session list beside the page's content. */
+/**
+ * The page shell: a collapsible side nav (Sessions, Devices, Account, each
+ * with its own pages) beside the page's content.
+ */
 import SessionList from "@chealt/harness-ui-components/SessionList.astro";
 import "@chealt/harness-ui-components/global.css";
 import { viaBinding } from "../lib/harness.js";
@@ -13,6 +16,9 @@ interface Props {
 const { title, sessions = [], selected } = Astro.props;
 // Accounts exist only on the Worker, in front of harness-cloud.
 const accounts = viaBinding();
+const path = Astro.url.pathname;
+const current = (href: string) => (path === href ? "page" : undefined);
+const recent = sessions.slice(0, 10);
 ---
 
 <!doctype html>
@@ -21,32 +27,117 @@ const accounts = viaBinding();
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title} · pi</title>
-    <!-- Before first paint: the saved theme (see ../scripts/theme.js). -->
+    <!-- Before first paint: the saved theme (see ../scripts/theme.js) and nav state. -->
     <script is:inline>
       try {
         const theme = localStorage.getItem("harness-theme");
         if (theme === "light" || theme === "dark") {
           document.documentElement.dataset.theme = theme;
         }
+        if (localStorage.getItem("sidebar-collapsed") === "true") {
+          document.documentElement.dataset.sidebar = "collapsed";
+        }
       } catch {
-        // Storage is off: follow the system theme.
+        // Storage is off: follow the system theme, nav expanded.
       }
     </script>
   </head>
   <body class="app">
-    <nav class="sidebar stack" aria-label="Sessions">
-      <a class="home" href="/">
-        New session
-      </a>
-      {accounts && <a href="/account">Account</a>}
+    <button
+      class="sidebar-toggle"
+      type="button"
+      aria-controls="sidebar"
+      aria-expanded="true"
+      aria-label="Toggle navigation"
+    >
+      ☰
+    </button>
+    <nav id="sidebar" class="sidebar stack" aria-label="Main">
+      <details open={path === "/" || path.startsWith("/sessions/") || undefined}>
+        <summary>
+          <span class="icon" aria-hidden="true">
+            💬
+          </span>
+          <span class="label">Sessions</span>
+        </summary>
+        <ul class="l2">
+          <li>
+            <a class="home" href="/" aria-current={current("/")}>
+              New session
+            </a>
+          </li>
+        </ul>
+        <SessionList sessions={recent} selected={selected} basePath="/sessions/" />
+      </details>
+      {accounts && (
+        <details open={path === "/device" || undefined}>
+          <summary>
+            <span class="icon" aria-hidden="true">
+              📱
+            </span>
+            <span class="label">Devices</span>
+          </summary>
+          <ul class="l2">
+            <li>
+              <a href="/device" aria-current={current("/device")}>
+                Approve a device
+              </a>
+            </li>
+          </ul>
+        </details>
+      )}
+      {accounts && (
+        <details open={path === "/account" || undefined}>
+          <summary>
+            <span class="icon" aria-hidden="true">
+              👤
+            </span>
+            <span class="label">Account</span>
+          </summary>
+          <ul class="l2">
+            <li>
+              <a href="/account" aria-current={current("/account")}>
+                Account
+              </a>
+            </li>
+          </ul>
+        </details>
+      )}
       <button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false">
-        Dark theme
+        <span class="icon" aria-hidden="true">
+          🌓
+        </span>
+        <span class="label">Dark theme</span>
       </button>
-      <SessionList sessions={sessions} selected={selected} basePath="/sessions/" />
     </nav>
     <main class="content stack">
       <slot />
     </main>
+    <script is:inline>
+      {
+        const root = document.documentElement;
+        const toggle = document.querySelector(".sidebar-toggle");
+        const narrow = matchMedia("(width < 48rem)");
+        const sync = () => {
+          const collapsed = narrow.matches
+            ? root.dataset.overlay !== "open"
+            : root.dataset.sidebar === "collapsed";
+          toggle.setAttribute("aria-expanded", String(!collapsed));
+        };
+        toggle.addEventListener("click", () => {
+          if (narrow.matches) {
+            root.dataset.overlay = root.dataset.overlay === "open" ? "" : "open";
+          } else {
+            const collapsed = root.dataset.sidebar !== "collapsed";
+            root.dataset.sidebar = collapsed ? "collapsed" : "";
+            localStorage.setItem("sidebar-collapsed", String(collapsed));
+          }
+          sync();
+        });
+        narrow.addEventListener("change", sync);
+        sync();
+      }
+    </script>
     <script src="../scripts/theme.js"></script>
   </body>
 </html>
