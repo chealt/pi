@@ -54,7 +54,8 @@ Authentication:
   sync token; allowed repositories are configured on the server.
 - Cloudflare: service binding.
 - UI users: WebAuthn passkeys on the UI's origin, verified by harness-cloud
-  (#101). The first account registers freely; later ones need an invite.
+  (#101). Anyone registers after confirming an email address by a
+  single-use link.
 
 ## End-to-end encryption and sharing (design)
 

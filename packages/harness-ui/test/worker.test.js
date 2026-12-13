@@ -36,20 +36,28 @@ const harnessCloud = async (request) => {
       ? Response.json({ username: "alice", session: "signed-alice", maxAge: 60 })
       : Response.json({ error: "The passkey request expired; try again" }, { status: 400 });
   }
+  if (url.pathname === "/v1/accounts/email") {
+    const { email } = await request.json();
+    return email.includes("@")
+      ? Response.json({ sent: true, email }, { status: 202 })
+      : Response.json({ error: "Enter a valid email address" }, { status: 400 });
+  }
   if (request.headers.get("cookie") !== SESSION) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
   if (url.pathname === "/v1/accounts/me") {
-    return Response.json({ username: "alice", owner: "user:alice", passkeys: [] });
+    return Response.json({
+      username: "alice",
+      email: "alice@example.com",
+      owner: "user:alice",
+      passkeys: [],
+    });
   }
   if (url.pathname === "/v1/auth/device/approve") {
     const { userCode } = await request.json();
     return userCode === "ABCD-EFGH"
       ? Response.json({ approved: true })
       : Response.json({ error: "Unknown or expired code" }, { status: 404 });
-  }
-  if (url.pathname === "/v1/invites") {
-    return Response.json({ code: "inv1", expiresAt: "2026-12-19T00:00:00Z" }, { status: 201 });
   }
   if (url.pathname === "/sessions") {
     return Response.json([{ id: "s1", timestamp: "2026-12-12T00:00:00Z", running: false }]);
@@ -119,7 +127,26 @@ describe("the harness-ui Worker", () => {
     const html = await login.text();
     expect(html).toContain('data-passkey="login"');
     expect(html).toContain('data-return="/sessions/s1"');
-    expect((await get("/register?invite=inv1")).status).toBe(200);
+  });
+
+  test("registers with a confirmed email", async () => {
+    const start = await (await get("/register")).text();
+    expect(start).toContain('name="email"');
+    expect(start).not.toContain('data-passkey="register"');
+    const send = (email) =>
+      fetch(`${UI}/register`, {
+        method: "POST",
+        headers: { origin: UI },
+        body: new URLSearchParams({ email }),
+      });
+    const sent = await (await send("bob@example.com")).text();
+    expect(sent).toContain("<strong>bob@example.com</strong>");
+    expect(sent).toContain("confirmation link is on its way");
+    expect(await (await send("nope")).text()).toContain("Enter a valid email address");
+
+    const confirmed = await (await get("/register?verify=tok1")).text();
+    expect(confirmed).toContain('data-passkey="register"');
+    expect(confirmed).toContain('name="verify" value="tok1"');
   });
 
   test("relays passkey ceremonies and keeps the session in a cookie", async () => {
@@ -162,12 +189,10 @@ describe("the harness-ui Worker", () => {
     expect((await get("/device?code=ABCD-EFGH")).headers.get("location")).toStartWith("/login");
   });
 
-  test("creates invite links and signs out", async () => {
-    const account = await fetch(`${UI}/account`, {
-      method: "POST",
-      headers: { cookie: SESSION, origin: UI },
-    });
-    expect(await account.text()).toContain(`${UI}/register?invite=inv1`);
+  test("shows the account without invites, and signs out", async () => {
+    const account = await (await get("/account", { cookie: SESSION })).text();
+    expect(account).toContain("alice@example.com");
+    expect(account).not.toContain("invite");
     const out = await fetch(`${UI}/auth/logout`, {
       method: "POST",
       headers: { cookie: SESSION, origin: UI },

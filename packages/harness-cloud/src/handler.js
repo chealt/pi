@@ -98,7 +98,14 @@ const createCloudHandler = (env, options = {}) => {
     owner: `user:${username}`,
     owners: [`user:${username}`, ...(members.get(username) ?? [])],
   });
-  const accounts = createAccounts({ env, db, now, HttpError, webauthn: options.webauthn });
+  const accounts = createAccounts({
+    env,
+    db,
+    now,
+    HttpError,
+    webauthn: options.webauthn,
+    sendEmail: options.sendEmail,
+  });
 
   // Tokens.
 
@@ -573,6 +580,8 @@ const createCloudHandler = (env, options = {}) => {
       "POST /v1/auth/device": () => startDevice(request, url),
       "POST /v1/auth/device/token": () => pollDevice(request),
       "POST /v1/auth/device/approve": () => approveDevice(request, url),
+      "POST /v1/accounts/email": async () =>
+        json(await accounts.startEmail(await readJson(request)), 202),
       "POST /v1/accounts/register/options": async () =>
         json(
           await accounts.registerOptions(await readJson(request), await principal(request, url))
@@ -583,8 +592,6 @@ const createCloudHandler = (env, options = {}) => {
       "POST /v1/accounts/login/verify": async () =>
         json(await accounts.loginVerify(await readJson(request))),
       "GET /v1/accounts/me": async () => json(await accounts.me(await signedInUser(request, url))),
-      "POST /v1/invites": async () =>
-        json(await accounts.createInvite(await signedInUser(request, url)), 201),
     };
     const handler = routes[`${method} ${pathname}`];
     if (handler === undefined) {

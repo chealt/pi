@@ -30,9 +30,10 @@ The sync endpoints implement the protocol in
 | `POST /v1/auth/github-actions` `{token}`           | a GitHub Actions OIDC token           |
 | `POST /v1/auth/device`, `/v1/auth/device/token`    | the CLI's device-code login           |
 | `POST /v1/auth/device/approve` `{userCode}`        | a signed-in user approves a code      |
+| `POST /v1/accounts/email` `{email}`                | the UI: send a confirmation link      |
 | `POST /v1/accounts/register/options`, `.../verify` | the UI: register, or add a passkey    |
 | `POST /v1/accounts/login/options`, `.../verify`    | the UI: sign in with a passkey        |
-| `GET /v1/accounts/me`, `POST /v1/invites`          | a signed-in user                      |
+| `GET /v1/accounts/me`                              | a signed-in user                      |
 | `GET /v1/tokens`, `DELETE /v1/tokens/:id`          | a user lists and revokes their tokens |
 
 The read API is read-only: `GET /sessions/:id` answers like
@@ -50,11 +51,14 @@ Every session belongs to an owner, and the Durable Object is named
 - **People** register and sign in with WebAuthn passkeys on the
   [UI](../harness-ui/README.md#cloudflare), which relays the ceremonies here
   through its service binding (`src/accounts.js`). The relying party is
-  `UI_ORIGIN`. An account is a username and one or more passkeys, and its
-  owner is `user:<username>`. The first account registers freely; after
-  that, registering needs a single-use invite that a signed-in user
-  creates. A finished ceremony answers the value of an HMAC-signed session
-  cookie, which the UI sets on its own origin.
+  `UI_ORIGIN`. An account is a username, a confirmed email address and
+  one or more passkeys, and its owner is `user:<username>`. Anyone may
+  register: they first confirm an email address through a single-use link
+  (valid 24 hours) sent from `EMAIL_FROM` through the `EMAIL` send_email
+  binding (Cloudflare Email Service; the sender's domain must be onboarded
+  to it). Without them, registering answers `501`. A finished ceremony
+  answers the value of an HMAC-signed session cookie, which the UI sets on
+  its own origin.
 - **CLI**: `chealt-harness login` runs the device-code flow. Its
   verification URL is the UI's `/device`, where a signed-in user approves
   the code, and the CLI gets a revocable API token. Tokens are stored

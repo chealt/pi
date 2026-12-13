@@ -86,8 +86,10 @@ On the Worker:
   the browser (`src/scripts/passkey.js`), and `/auth/passkey/*` relays them
   to harness-cloud, which verifies them and keeps the accounts. A finished
   ceremony sets the `chealt_session` cookie (`HttpOnly`); the page only
-  learns the username. The first account registers freely; after that,
-  `/account` creates single-use invite links (`/register?invite=`).
+  learns the username. Anyone may register at `/register`: they enter
+  an email address, harness-cloud mails a single-use link to confirm it
+  (`/register?verify=`), and that link leads to choosing a username and
+  creating a passkey.
 - `/device` approves a terminal login: `chealt-harness login` prints
   its URL and code, and the signed-in user approves it.
 - Pages and the `/api/*` proxy forward the session cookie, and only it, so
