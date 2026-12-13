@@ -1,3 +1,10 @@
+# [@chealt/harness-core-v1.0.2](https://github.com/chealt/pi/compare/harness-core-v1.0.1...harness-core-v1.0.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* **harness-core:** let /new open a new durable session ([#117](https://github.com/chealt/pi/issues/117)) ([288e46c](https://github.com/chealt/pi/commit/288e46c9fa075048d70cf4397d13b133790b197f))
+
 # [@chealt/harness-core-v1.0.1](https://github.com/chealt/pi/compare/harness-core-v1.0.0...harness-core-v1.0.1) (2026-12-13)
 
 # @chealt/harness-core-v1.0.0 (2026-12-13)
