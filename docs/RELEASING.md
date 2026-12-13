@@ -27,10 +27,16 @@ publishing.
 
 A commit can still land on `main` while a release runs, and then the
 release commit is rejected on push, before anything is tagged. The
-release step runs `scripts/release.sh`, which then passes instead of
-failing: the newer commit's own release run releases the same changes.
-It still fails when `main` did not move or already contains the release
-commit.
+release step runs `scripts/release.sh`, which handles it:
+
+- If a commit that triggers CI landed, it passes without releasing. That
+  commit's release run releases every commit since the last tag, so none
+  is skipped.
+- If only `[skip ci]` release commits of other packages landed, no run
+  follows them, so it resets to the new `main` and releases again, up to
+  three times.
+
+It fails when `main` did not move or already contains the release commit.
 
 Every push to `main` is a release candidate. Once the package's lint,
 formatting and tests pass, its release job runs
