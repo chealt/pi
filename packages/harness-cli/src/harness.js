@@ -5,6 +5,7 @@ import { syncDisabled } from "@chealt/harness-sync";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { loadHarnessConfig } from "./config.js";
 import { createHarnessSync } from "./sync.js";
+import { startLocalUi } from "./ui.js";
 
 const DEFAULT_DATABASE_PATH = "harness/harness.sqlite";
 const DEFAULT_STORE_DIRECTORY = "harness/sessions";
@@ -37,6 +38,12 @@ const prepare = (options) => {
     client: fixed,
     enabled: options.sync !== false && (fixed !== undefined || !syncDisabled()),
     logger: options.logger,
+    // The TUI runs the web UI locally while it is not syncing to the cloud.
+    startLocalUi:
+      options.localUi === false
+        ? undefined
+        : (options.localUi ??
+          (() => startLocalUi({ cwd, agentDir, store, configDefaults, stdio: "ignore" }))),
   });
   const coreOptions = {
     ...options,
@@ -71,8 +78,8 @@ const syncApi = (harness, sync) => {
     sync: sync.push,
     setSync: sync.setEnabled,
     syncState: () => {
-      const { enabled, url, signedIn } = sync.state();
-      return { enabled, url, signedIn };
+      const { enabled, url, signedIn, localUrl } = sync.state();
+      return { enabled, url, signedIn, localUrl };
     },
     // A resume continues the agent without a run of its own, so push after it.
     resume: after(harness.resume),

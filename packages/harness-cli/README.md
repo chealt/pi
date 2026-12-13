@@ -46,6 +46,21 @@ harness adds pi extensions:
   syncing, synced or failed), with a link to the session in the web UI once
   synced, and `/sync`: `/sync on|off`, `/sync login|logout`, `/sync ui`.
   pi's own `/login` and `/logout` stay for model providers.
+  While the TUI is not talking to the cloud (sync off or not signed in),
+  it runs the web UI locally: the
+  [harness server](https://github.com/chealt/pi/blob/main/packages/harness-server/README.md)
+  API on 127.0.0.1 with a generated token over the CLI's session store,
+  and the built
+  [`@chealt/harness-ui`](https://github.com/chealt/pi/blob/main/packages/harness-ui/README.md)
+  Node server pointed at it. The UI is on port 4321, or a free port when
+  4321 is taken; the API is on a free port. The status bar links the
+  session there ("open in UI (local)"), and so does `/sync ui`. Once sync is on
+  and signed in, the local UI stops and the cloud link takes over; it also
+  stops with the session. It needs Bun and the built UI (`bun run build` in
+  `packages/harness-ui`; `CHEALT_HARNESS_UI_ENTRY` points at another
+  `dist/server/entry.mjs`). `localUi: false` turns it off, and a function
+  replaces it. `startLocalServer` and `startLocalUi` start the pieces
+  from code.
 - `durable-session`: `/new` starts a new durable session in the same
   store; pi's `/resume`, `/fork`, `/clone` and `/import` are refused. Pass
   `--session <id>` to open another session.
