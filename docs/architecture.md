@@ -59,7 +59,10 @@ Authentication:
 
 ## End-to-end encryption and sharing (design)
 
-Status: design only (#42, parent #41). Nothing here is implemented yet.
+Status: in progress (parent #41). Implemented so far: device identity keys
+with a Kyber prekey (`device-keys.js`), prekey bundle endpoints, and 1:1
+libsignal sessions between devices (`signal-session.js`, #61). Snapshots
+are not encrypted yet (#55).
 
 Goal: the snapshots that `harness-sync` pushes to `harness-cloud` are
 end-to-end encrypted with the Signal protocol

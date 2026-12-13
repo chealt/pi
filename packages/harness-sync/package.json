@@ -24,13 +24,15 @@
   },
   "files": [
     "index.js",
+    "signal.js",
     "src/"
   ],
   "type": "module",
   "exports": {
     ".": "./index.js",
     "./login": "./src/machine-login.js",
-    "./protocol": "./src/protocol.js"
+    "./protocol": "./src/protocol.js",
+    "./signal": "./signal.js"
   },
   "publishConfig": {
     "access": "public",

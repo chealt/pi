@@ -108,6 +108,30 @@ On Cloudflare, pass a service binding's `fetch` to `createSyncClient`.
 The server is
 [`@chealt/harness-cloud`](https://github.com/chealt/pi/blob/main/packages/harness-cloud/README.md).
 
+## Signal sessions
+
+End-to-end encryption (in progress, see
+[the design](https://github.com/chealt/pi/blob/main/docs/architecture.md#end-to-end-encryption-and-sharing-design))
+uses [`@signalapp/libsignal-client`](https://www.npmjs.com/package/@signalapp/libsignal-client).
+`@chealt/harness-sync/signal` exports the building blocks:
+
+```js
+import { createSignalDevice, loadOrCreateDeviceKeys } from "@chealt/harness-sync/signal";
+
+const keys = loadOrCreateDeviceKeys(agentDir); // <agentDir>/harness/device-keys.json
+const device = createSignalDevice({ keys, userId, deviceId: 1, statePath });
+const bundle = device.bundle(); // public keys only, to publish
+await device.startSession(otherBundle); // X3DH/PQXDH with another device
+const message = await device.encrypt(other.address, bytes);
+const plaintext = await other.decrypt(device.address, message);
+```
+
+Device keys include a last-resort Kyber prekey, which libsignal bundles
+require; keys saved without one get one on load. Identity keys are pinned
+on first use: a different key for a known device is refused. `statePath`
+(a JSON file, mode 0600) keeps sessions, pinned identities and used
+one-time prekeys across restarts. Nothing here touches the network yet.
+
 ## Contributing
 
 See [DEVELOPMENT.md](https://github.com/chealt/pi/blob/main/packages/harness-sync/DEVELOPMENT.md).
