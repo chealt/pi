@@ -442,6 +442,7 @@ describe("openDurableRuntime", () => {
       await runtime.session.bindExtensions({ uiContext, mode: "tui" });
       const visible = (text) => stripTerminalSequences(text);
       expect(visible(shown.status.get("harness-sync"))).toBe("sync on · open in UI");
+      expect(visible(shown.status.get("harness-auth"))).toBe("● signed in");
 
       await runtime.session.prompt("hello");
       const local = harness.store.read(harness.sessionId);
@@ -452,6 +453,8 @@ describe("openDurableRuntime", () => {
 
       await harness.setSync(false);
       expect(shown.status.get("harness-sync")).toBe("sync off");
+      // Signed in stays visible with sync off.
+      expect(visible(shown.status.get("harness-auth"))).toBe("● signed in");
       await runtime.dispose();
     } finally {
       if (previous === undefined) {
@@ -459,6 +462,21 @@ describe("openDurableRuntime", () => {
       } else {
         process.env.CHEALT_UI_URL = previous;
       }
+      project.cleanup();
+    }
+  });
+
+  test("shows when this machine is not signed in", async () => {
+    const project = temporaryProject();
+    try {
+      const faux = fauxProvider();
+      const options = await harnessOptions({ ...project, faux, responses: [] });
+      const { runtime } = await openDurableRuntime(options);
+      const { shown, uiContext } = recordingUi();
+      await runtime.session.bindExtensions({ uiContext, mode: "tui" });
+      expect(stripTerminalSequences(shown.status.get("harness-auth"))).toBe("○ signed out");
+      await runtime.dispose();
+    } finally {
       project.cleanup();
     }
   });

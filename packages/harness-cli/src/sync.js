@@ -8,6 +8,7 @@ import { loginToSync } from "@chealt/harness-sync/login";
 import { hyperlink } from "@earendil-works/pi-tui";
 
 const STATUS_KEY = "harness-sync";
+const AUTH_STATUS_KEY = "harness-auth";
 const LOGIN_WIDGET = "harness-sync-login";
 const SUBCOMMANDS = ["on", "off", "login", "logout", "ui"];
 
@@ -22,7 +23,8 @@ const describeError = (error) => (error instanceof Error ? error.message : Strin
  * `client` is a fixed sync client, or `undefined` to resolve the configured
  * one before every push, so signing in or out takes effect at once.
  *
- * In the TUI, the extension shows the state in the status bar (with a link
+ * In the TUI, the extension shows whether this machine is signed in and the
+ * sync state in the status bar (with a link
  * to the session in the web UI once synced) and adds `/sync`:
  * `/sync on|off`, `/sync login|logout` and `/sync ui`.
  */
@@ -72,7 +74,12 @@ const createHarnessSync = ({ agentDir, store, client, enabled, logger, env = pro
       : `${synced} ${theme.fg("dim", "·")} ${hyperlink(theme.fg("accent", "open in UI"), current.sessionUrl)}`;
   };
 
+  /** Whether this machine is signed in to sync, shown whether or not sync is on. */
+  const authText = (theme) =>
+    state().signedIn ? theme.fg("success", "● signed in") : theme.fg("dim", "○ signed out");
+
   const render = () => {
+    ui?.setStatus(AUTH_STATUS_KEY, authText(ui.theme));
     ui?.setStatus(STATUS_KEY, statusText(ui.theme));
   };
 
@@ -148,6 +155,7 @@ const createHarnessSync = ({ agentDir, store, client, enabled, logger, env = pro
       },
     }).finally(() => ctx.ui.setWidget(LOGIN_WIDGET, undefined));
     ctx.ui.notify(`Signed in; the token is in ${path}`, "info");
+    render();
     await push();
   };
 
