@@ -5,88 +5,105 @@
  * harness-ui-components.
  */
 .app {
+  /* Room the fixed toggle takes above the page on small screens. */
+  --toggle-space: calc(var(--spacing-sm) * 4);
+
   display: grid;
   gap: var(--spacing-sm);
   min-block-size: 100dvh;
   margin: 0;
   padding: var(--spacing-sm);
 
-  @media (width >= 48rem) {
-    grid-template-columns: auto minmax(12rem, 20rem) 1fr;
-
-    :root[data-sidebar="collapsed"] & {
-      grid-template-columns: auto 3rem 1fr;
-
-      .sidebar .label,
-      .sidebar .l2,
-      .sidebar details > :not(summary) {
-        display: none;
-      }
-    }
-  }
-
   .sidebar-toggle {
+    position: fixed;
+    inset-block-start: var(--spacing-sm);
+    inset-inline-start: var(--spacing-sm);
+    z-index: var(--z-overlay-toggle);
     align-self: start;
     padding: var(--spacing-xs) var(--spacing-sm);
-    border: 1px solid var(--color-border);
+    border: var(--border);
     border-radius: var(--radius);
     background: var(--color-surface);
     color: var(--color-text);
     cursor: pointer;
   }
 
+  /* An overlay on small screens, opened by the toggle. */
   .sidebar {
-    @media (width < 48rem) {
-      display: none;
-      position: fixed;
-      inset-block: 0;
-      inset-inline-start: 0;
-      z-index: 10;
-      inline-size: min(20rem, 85vw);
-      overflow-y: auto;
-      padding: var(--spacing-sm);
-      padding-block-start: calc(var(--spacing-sm) * 5);
-      border-inline-end: 1px solid var(--color-border);
-      background: var(--color-background);
+    display: none;
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: var(--z-overlay);
+    inline-size: min(var(--sidebar-width), 85vw);
+    overflow-y: auto;
+    padding: var(--spacing-sm);
+    padding-block-start: calc(var(--toggle-space) + var(--spacing-sm));
+    border-inline-end: var(--border);
+    background: var(--color-background);
 
-      :root[data-overlay="open"] & {
-        display: grid;
-      }
+    :root[data-overlay="open"] & {
+      display: grid;
     }
 
-    summary {
+    .section {
       display: flex;
       gap: var(--spacing-xs);
       cursor: pointer;
-      font-weight: 600;
+      font-weight: var(--font-weight-bold);
     }
 
-    .l2 {
-      margin: 0;
+    .subnav {
       padding-inline-start: var(--spacing-sm);
-      list-style: none;
     }
 
-    a {
+    .link {
       color: var(--color-text);
-    }
 
-    [aria-current="page"] {
-      color: var(--color-accent);
-      font-weight: 600;
+      &.home {
+        color: var(--color-accent);
+      }
+
+      &[aria-current="page"] {
+        color: var(--color-accent);
+        font-weight: var(--font-weight-bold);
+      }
     }
   }
 
-  @media (width < 48rem) {
+  .content {
+    padding-block-start: var(--toggle-space);
+  }
+
+  /* Wider screens: the nav sits beside the page, collapsible to icons. */
+  @media (width >= 48rem) {
+    grid-template-columns: auto minmax(12rem, var(--sidebar-width)) 1fr;
+
     .sidebar-toggle {
-      position: fixed;
-      inset-block-start: var(--spacing-sm);
-      inset-inline-start: var(--spacing-sm);
-      z-index: 11;
+      position: static;
+    }
+
+    .sidebar {
+      display: grid;
+      position: static;
+      inline-size: auto;
+      overflow-y: visible;
+      padding: 0;
+      border-inline-end: none;
+      background: none;
     }
 
     .content {
-      padding-block-start: calc(var(--spacing-sm) * 4);
+      padding-block-start: 0;
+    }
+
+    :root[data-sidebar="collapsed"] & {
+      grid-template-columns: auto var(--sidebar-collapsed-width) 1fr;
+
+      .sidebar .label,
+      .sidebar details > :not(summary) {
+        display: none;
+      }
     }
   }
 
@@ -101,10 +118,6 @@
 
   .theme-toggle {
     justify-self: start;
-  }
-
-  .home {
-    color: var(--color-accent);
   }
 
   .notice {

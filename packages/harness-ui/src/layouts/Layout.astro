@@ -54,15 +54,15 @@ const recent = sessions.slice(0, 10);
     </button>
     <nav id="sidebar" class="sidebar stack" aria-label="Main">
       <details open={path === "/" || path.startsWith("/sessions/") || undefined}>
-        <summary>
+        <summary class="section">
           <span class="icon" aria-hidden="true">
             💬
           </span>
           <span class="label">Sessions</span>
         </summary>
-        <ul class="l2">
+        <ul class="subnav unstyled-list">
           <li>
-            <a class="home" href="/" aria-current={current("/")}>
+            <a class="link home" href="/" aria-current={current("/")}>
               New session
             </a>
           </li>
@@ -71,15 +71,15 @@ const recent = sessions.slice(0, 10);
       </details>
       {accounts && (
         <details open={path === "/device" || undefined}>
-          <summary>
+          <summary class="section">
             <span class="icon" aria-hidden="true">
               📱
             </span>
             <span class="label">Devices</span>
           </summary>
-          <ul class="l2">
+          <ul class="subnav unstyled-list">
             <li>
-              <a href="/device" aria-current={current("/device")}>
+              <a class="link" href="/device" aria-current={current("/device")}>
                 Approve a device
               </a>
             </li>
@@ -88,15 +88,15 @@ const recent = sessions.slice(0, 10);
       )}
       {accounts && (
         <details open={path === "/account" || undefined}>
-          <summary>
+          <summary class="section">
             <span class="icon" aria-hidden="true">
               👤
             </span>
             <span class="label">Account</span>
           </summary>
-          <ul class="l2">
+          <ul class="subnav unstyled-list">
             <li>
-              <a href="/account" aria-current={current("/account")}>
+              <a class="link" href="/account" aria-current={current("/account")}>
                 Account
               </a>
             </li>

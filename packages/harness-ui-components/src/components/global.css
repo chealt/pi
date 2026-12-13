@@ -30,6 +30,12 @@
 
   --duration-blink: 1s;
 
+  --z-overlay: 10;
+  --z-overlay-toggle: 11;
+
+  --sidebar-width: 20rem;
+  --sidebar-collapsed-width: 3rem;
+
   &[data-theme="light"] {
     color-scheme: light;
   }
