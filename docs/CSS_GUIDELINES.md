@@ -23,7 +23,7 @@ request that changes CSS against these guidelines.
   (co-located, e.g. `SessionList.astro` and `SessionList.css`), and style
   only that component's classes. The component imports its CSS in its
   frontmatter.
-- **`packages/pi-ui-components/src/components/global.css`** holds only
+- **`packages/harness-ui-components/src/components/global.css`** holds only
   what every component shares: the CSS variables (design tokens), base
   styles for elements and attributes, and utilities. No component styles.
   Every component imports it, so a page gets it once.

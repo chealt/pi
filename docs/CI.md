@@ -7,7 +7,7 @@ it, as jobs that run after its checks pass. There are no separate release or
 deploy workflows:
 
 - `.github/workflows/<package>.yml` — lint, formatting and unit tests for
-  each of `packages/harness`, `packages/harness-*`, `packages/pi-ui-components`
+  each of `packages/harness`, `packages/harness-*`, `packages/harness-ui-components`
   and `packages/harness-ui` (which also runs `astro check` and the
   Cloudflare build). Each runs only when the package or a workspace package
   it depends on changed. The workflows of published packages also hold

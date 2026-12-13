@@ -1,4 +1,4 @@
-# Developing @chealt/pi-ui-components
+# Developing @chealt/harness-ui-components
 
 Notes for working on this package in the monorepo. For using it, see
 the [README](README.md).
@@ -17,7 +17,7 @@ bun install
 
 ## Checks
 
-From `packages/pi-ui-components`:
+From `packages/harness-ui-components`:
 
 ```sh
 bun run test
@@ -30,4 +30,4 @@ bun run format:check
 ## Releasing
 
 The package is released to npm on its own by semantic-release when a
-conventional commit that touches `packages/pi-ui-components` lands on `main`.
+conventional commit that touches `packages/harness-ui-components` lands on `main`.

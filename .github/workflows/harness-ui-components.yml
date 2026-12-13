@@ -1,7 +1,7 @@
 name: UI components
 
-# Everything packages/pi-ui-components needs from CI: its lint, formatting and unit
-# tests, and the release of @chealt/pi-ui-components to npm. It runs for every push and pull request so the required checks always
+# Everything packages/harness-ui-components needs from CI: its lint, formatting and unit
+# tests, and the release of @chealt/harness-ui-components to npm. It runs for every push and pull request so the required checks always
 # report. When nothing it depends on changed, the checks skip their steps and
 # pass in seconds.
 on:
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   changes:
-    name: Detect pi-ui-components changes
+    name: Detect harness-ui-components changes
     runs-on: ubuntu-latest
     outputs:
       pi_ui_components: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.pi_ui_components == 'true' }}
@@ -34,14 +34,14 @@ jobs:
           # transitively, and the shared configuration.
           filters: |
             pi_ui_components:
-              - "packages/pi-ui-components/**"
+              - "packages/harness-ui-components/**"
               - "packages/dev-config/**"
               - "packages/biome-plugin-css-units/**"
               - "package.json"
               - "bun.lock"
               - ".gitignore"
               - "LICENSE"
-              - ".github/workflows/pi-ui-components.yml"
+              - ".github/workflows/harness-ui-components.yml"
 
   check:
     needs: changes
@@ -52,11 +52,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: Lint pi-ui-components
+          - name: Lint harness-ui-components
             script: lint
-          - name: Check formatting pi-ui-components
+          - name: Check formatting harness-ui-components
             script: format:check
-          - name: Test pi-ui-components
+          - name: Test harness-ui-components
             script: test
     steps:
       # A skipped check counts as passed, so fail if change detection failed.
@@ -68,7 +68,7 @@ jobs:
 
       - name: Nothing to check
         if: needs.changes.outputs.pi_ui_components != 'true'
-        run: echo "No pi-ui-components changes; skipping." >> "$GITHUB_STEP_SUMMARY"
+        run: echo "No harness-ui-components changes; skipping." >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/checkout@v7
         if: needs.changes.outputs.pi_ui_components == 'true'
@@ -84,11 +84,11 @@ jobs:
 
       - name: ${{ matrix.name }}
         if: needs.changes.outputs.pi_ui_components == 'true'
-        working-directory: packages/pi-ui-components
+        working-directory: packages/harness-ui-components
         run: bun run ${{ matrix.script }}
 
   release:
-    name: Release @chealt/pi-ui-components
+    name: Release @chealt/harness-ui-components
     needs: check
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -121,7 +121,7 @@ jobs:
           node-version-file: package.json
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile --filter @chealt/pi-ui-components
+        run: bun install --frozen-lockfile --filter @chealt/harness-ui-components
 
       - name: Configure git
         run: |
@@ -129,7 +129,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
       - name: Release
-        working-directory: packages/pi-ui-components
+        working-directory: packages/harness-ui-components
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # `npm version` (run by @semantic-release/npm) otherwise also updates

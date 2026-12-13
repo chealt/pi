@@ -1,6 +1,6 @@
 // The Astro components are imported by path, e.g.
-// `@chealt/pi-ui-components/SessionList.astro`; the custom elements from
-// `@chealt/pi-ui-components/elements`.
+// `@chealt/harness-ui-components/SessionList.astro`; the custom elements from
+// `@chealt/harness-ui-components/elements`.
 export {
   formatValue,
   ROLE_LABELS,

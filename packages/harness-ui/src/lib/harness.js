@@ -1,5 +1,5 @@
 import { HARNESS_TOKEN, HARNESS_URL } from "astro:env/server";
-import { createHarnessClient } from "@chealt/pi-ui-components/client";
+import { createHarnessClient } from "@chealt/harness-ui-components/client";
 import { harnessBinding } from "#upstream";
 
 /** harness-cloud's session cookie: the signed-in user, forwarded upstream. */

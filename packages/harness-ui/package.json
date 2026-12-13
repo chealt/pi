@@ -2,7 +2,7 @@
   "name": "@chealt/harness-ui",
   "version": "0.0.1",
   "private": true,
-  "description": "The durable harness UI: an Astro SSR app on @chealt/pi-ui-components, run under Bun or deployed as a Cloudflare Worker",
+  "description": "The durable harness UI: an Astro SSR app on @chealt/harness-ui-components, run under Bun or deployed as a Cloudflare Worker",
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
@@ -20,7 +20,7 @@
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.0",
     "@astrojs/node": "^11.2.0",
-    "@chealt/pi-ui-components": "workspace:*",
+    "@chealt/harness-ui-components": "workspace:*",
     "@simplewebauthn/browser": "^14.2.0",
     "astro": "^7.5.1"
   },

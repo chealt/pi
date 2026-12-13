@@ -3,7 +3,7 @@
 You are checking one pull request of this repository: does the CSS it
 adds or changes stay maintainable, and does the CSS around it? Read
 `docs/CSS_GUIDELINES.md` first: it is what you check against. Skim
-`packages/pi-ui-components/src/components/global.css` too, for the
+`packages/harness-ui-components/src/components/global.css` too, for the
 variables, base styles and utilities that already exist. Biome lints the
 CSS (`bun run lint` in a package with CSS, with the shared configuration in
 `packages/dev-config/biome.json`, which also rejects hex colors and `px`

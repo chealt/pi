@@ -6,18 +6,18 @@ Cloudflare, and has a UI that runs locally and on Cloudflare.
 
 ## Packages
 
-| Package                    | Runs on                        | Role                                                                            | Issue |
-| -------------------------- | ------------------------------ | ------------------------------------------------------------------------------- | ----- |
-| `@chealt/harness-store`    | Bun, Node                      | `SessionStore` interface, SQLite and JSONL stores                               | #16   |
-| `@chealt/harness-core`     | Bun, Node, Workers             | `DurableSessionManager`, repair, `openDurableHarness`; no runtime-specific APIs | #16   |
-| `@chealt/harness-cli`      | Bun, Node                      | `chealt-harness` CLI and activity log                                           | #16   |
-| `@chealt/harness`          | Bun, Node                      | Published umbrella package; re-exports the above                                | #16   |
-| `@chealt/harness-server`   | Bun, Workers                   | HTTP + SSE API as a `fetch(Request) => Response` handler                        | #18   |
-| `@chealt/harness-sync`     | Bun, Node, Workers             | Pushes and pulls sessions to and from the cloud                                 | #23   |
-| `@chealt/harness-cloud`    | Cloudflare                     | Sync server: auth, one Durable Object per session, read API                     | #24   |
-| `@chealt/harness-store-do` | Cloudflare                     | `SessionStore` on Durable Object SQLite, for running the harness on Cloudflare  | #25   |
-| `@chealt/pi-ui-components` | Browser, SSR                   | Web components with server render functions, plus an API client                 | #19   |
-| `@chealt/harness-ui`       | Bun (Node adapter), Cloudflare | Astro SSR app built on the components; deployed as a Worker on harness-cloud    | #96   |
+| Package                         | Runs on                        | Role                                                                            | Issue |
+| ------------------------------- | ------------------------------ | ------------------------------------------------------------------------------- | ----- |
+| `@chealt/harness-store`         | Bun, Node                      | `SessionStore` interface, SQLite and JSONL stores                               | #16   |
+| `@chealt/harness-core`          | Bun, Node, Workers             | `DurableSessionManager`, repair, `openDurableHarness`; no runtime-specific APIs | #16   |
+| `@chealt/harness-cli`           | Bun, Node                      | `chealt-harness` CLI and activity log                                           | #16   |
+| `@chealt/harness`               | Bun, Node                      | Published umbrella package; re-exports the above                                | #16   |
+| `@chealt/harness-server`        | Bun, Workers                   | HTTP + SSE API as a `fetch(Request) => Response` handler                        | #18   |
+| `@chealt/harness-sync`          | Bun, Node, Workers             | Pushes and pulls sessions to and from the cloud                                 | #23   |
+| `@chealt/harness-cloud`         | Cloudflare                     | Sync server: auth, one Durable Object per session, read API                     | #24   |
+| `@chealt/harness-store-do`      | Cloudflare                     | `SessionStore` on Durable Object SQLite, for running the harness on Cloudflare  | #25   |
+| `@chealt/harness-ui-components` | Browser, SSR                   | Web components with server render functions, plus an API client                 | #19   |
+| `@chealt/harness-ui`            | Bun (Node adapter), Cloudflare | Astro SSR app built on the components; deployed as a Worker on harness-cloud    | #96   |
 
 ## Principles
 
@@ -32,7 +32,7 @@ Cloudflare, and has a UI that runs locally and on Cloudflare.
   between turns (#17).
 - **One API.** The local `harness-server` and `harness-cloud` expose the same
   session API, so the UI works against either.
-- **Modular UI.** Reusable pieces live in `pi-ui-components`; the Astro app
+- **Modular UI.** Reusable pieces live in `harness-ui-components`; the Astro app
   composes them and renders on the server.
 
 ## Sync

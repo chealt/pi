@@ -1,4 +1,4 @@
-# @chealt/pi-ui-components
+# @chealt/harness-ui-components
 
 Astro components and custom elements for the pi durable harness UI.
 Astro renders all the HTML; the custom elements, in plain JavaScript with
@@ -8,12 +8,12 @@ themselves.
 ## Install
 
 ```sh
-npm install @chealt/pi-ui-components
+npm install @chealt/harness-ui-components
 ```
 
 ## Components
 
-Import them by path, e.g. `@chealt/pi-ui-components/SessionList.astro`.
+Import them by path, e.g. `@chealt/harness-ui-components/SessionList.astro`.
 Each renders its custom element with the markup inside, and a `<script>`
 that registers the element.
 
@@ -39,7 +39,7 @@ or `{ type: "tool", …ToolCall props }`. A tool call `status` is `pending`,
 
 ```astro
 ---
-import SessionList from "@chealt/pi-ui-components/SessionList.astro";
+import SessionList from "@chealt/harness-ui-components/SessionList.astro";
 const sessions = await client.listSessions();
 ---
 <SessionList sessions={sessions} />
@@ -61,24 +61,24 @@ element, so even streamed content comes from Astro markup:
 - `<pi-prompt-input>`: `running` and `disabled`.
 - Pickers: `value`.
 
-The element classes are exported from `@chealt/pi-ui-components/elements`.
+The element classes are exported from `@chealt/harness-ui-components/elements`.
 Elements never fetch; wire them to the client below.
 
 ## Styles
 
 Each component imports its own co-located CSS and the shared
-[`global.css`](https://github.com/chealt/pi/blob/main/packages/pi-ui-components/src/components/global.css), which holds the design tokens
+[`global.css`](https://github.com/chealt/pi/blob/main/packages/harness-ui-components/src/components/global.css), which holds the design tokens
 (`--color-text`, `--color-accent`, `--spacing-sm`, `--radius`, …). Colors
 use `light-dark()`, so they follow the system theme; `data-theme="light"`
 or `data-theme="dark"` on `<html>` forces one.
 
 ## Client
 
-`@chealt/pi-ui-components/client` wraps the
+`@chealt/harness-ui-components/client` wraps the
 [harness server API](https://www.npmjs.com/package/@chealt/harness-server):
 
 ```js
-import { createHarnessClient } from "@chealt/pi-ui-components/client";
+import { createHarnessClient } from "@chealt/harness-ui-components/client";
 
 const client = createHarnessClient({ baseUrl: "http://127.0.0.1:4317", token });
 await client.prompt(sessionId, "Fix the failing test");
@@ -107,10 +107,10 @@ page and the live updates agree:
   `configUpdate(values)`: the `PATCH /sessions/:id/config` body for them
   (a tool list becomes `tools.allow`).
 
-`@chealt/pi-ui-components/live` wires a server-rendered page to a session:
+`@chealt/harness-ui-components/live` wires a server-rendered page to a session:
 
 ```js
-import { connectSession } from "@chealt/pi-ui-components/live";
+import { connectSession } from "@chealt/harness-ui-components/live";
 
 const connection = connectSession({
   root: document.body,
@@ -128,4 +128,4 @@ running reply into it, and keeps `<pi-prompt-input>` and the session's
 
 ## Contributing
 
-See [DEVELOPMENT.md](https://github.com/chealt/pi/blob/main/packages/pi-ui-components/DEVELOPMENT.md).
+See [DEVELOPMENT.md](https://github.com/chealt/pi/blob/main/packages/harness-ui-components/DEVELOPMENT.md).
