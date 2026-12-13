@@ -141,17 +141,17 @@ jobs:
         run: scripts/wait-for-release.sh harness-sync.yml
 
       - name: Release
-        working-directory: packages/harness-cli
         env:
           # GitHub releases and comments use the API with GITHUB_TOKEN.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # `npm version` (run by @semantic-release/npm) otherwise also updates
           # the root workspace and fails on the `workspace:*` ranges.
           npm_config_workspaces_update: "false"
-        # semantic-release pushes to this URL, not to the checkout's remote.
-        # An SSH URL makes it push with the deploy key; the HTTPS URL in
-        # package.json would push with GITHUB_TOKEN, which the ruleset blocks.
-        run: bun run release --repository-url git@github.com:chealt/pi.git
+        # release.sh runs semantic-release against this URL, not the
+        # checkout's remote. An SSH URL makes it push with the deploy key;
+        # the HTTPS URL in package.json would push with GITHUB_TOKEN, which
+        # the ruleset blocks. It retries when another release pushes first.
+        run: scripts/release.sh packages/harness-cli
 
       # semantic-release tags before it publishes. If publishing failed, drop
       # the tag so the next run retries the version (docs/RELEASING.md).

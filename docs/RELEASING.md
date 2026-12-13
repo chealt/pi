@@ -22,8 +22,15 @@ cli, harness, then harness-ui-components. Each release job first runs
 waits for that workflow's run on the same commit to finish, then
 fast-forwards to `main`. Without it the workflows release in parallel
 from the same commit, so a package pins the versions its dependencies had
-before their release, and a release that finds `main` moved on skips
-publishing.
+before their release.
+
+Another package's release, or a new push, can still land on `main` between
+that fast-forward and the push of the release commit. Git rejects that
+push. Each release job runs `scripts/release.sh`, which runs
+semantic-release and, on that rejection, fetches the new `main`, drops
+the local release commit and releases again, so the run publishes instead
+of failing. semantic-release tags only after pushing the commit, so the
+retry cannot tag or publish twice.
 
 Every push to `main` is a release candidate. Once the package's lint,
 formatting and tests pass, its release job runs
