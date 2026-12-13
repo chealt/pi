@@ -115,6 +115,15 @@ describe("harness-ui", () => {
     expect(missing.status).toBe(404);
   });
 
+  test("sets the saved theme before first paint and renders a toggle", async () => {
+    const html = await (await fetch(`${appUrl}/`)).text();
+    const head = html.slice(0, html.indexOf("</head>"));
+    // Inline in <head>, so it runs before the body paints.
+    expect(head).toContain('localStorage.getItem("harness-theme")');
+    expect(head).toContain("document.documentElement.dataset.theme = theme");
+    expect(html).toMatch(/<button[^>]*data-theme-toggle[^>]*aria-pressed="false"/);
+  });
+
   test("starts a session and prompts with form posts", async () => {
     faux.setResponses([fauxAssistantMessage("First answer")]);
     const origin = { origin: appUrl };

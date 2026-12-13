@@ -21,6 +21,17 @@ const accounts = viaBinding();
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title} · pi</title>
+    <!-- Before first paint: the saved theme (see ../scripts/theme.js). -->
+    <script is:inline>
+      try {
+        const theme = localStorage.getItem("harness-theme");
+        if (theme === "light" || theme === "dark") {
+          document.documentElement.dataset.theme = theme;
+        }
+      } catch {
+        // Storage is off: follow the system theme.
+      }
+    </script>
   </head>
   <body class="app">
     <nav class="sidebar stack" aria-label="Sessions">
@@ -28,10 +39,14 @@ const accounts = viaBinding();
         New session
       </a>
       {accounts && <a href="/account">Account</a>}
+      <button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false">
+        Dark theme
+      </button>
       <SessionList sessions={sessions} selected={selected} basePath="/sessions/" />
     </nav>
     <main class="content stack">
       <slot />
     </main>
+    <script src="../scripts/theme.js"></script>
   </body>
 </html>
