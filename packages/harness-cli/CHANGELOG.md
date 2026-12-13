@@ -1,3 +1,10 @@
+# [@chealt/harness-cli-v1.3.1](https://github.com/chealt/pi/compare/harness-cli-v1.3.0...harness-cli-v1.3.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **harness-core:** let /new open a new durable session ([#117](https://github.com/chealt/pi/issues/117)) ([288e46c](https://github.com/chealt/pi/commit/288e46c9fa075048d70cf4397d13b133790b197f))
+
 # [@chealt/harness-cli-v1.3.0](https://github.com/chealt/pi/compare/harness-cli-v1.2.3...harness-cli-v1.3.0) (2026-12-13)
 
 
