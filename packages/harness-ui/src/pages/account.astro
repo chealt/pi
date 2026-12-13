@@ -1,7 +1,7 @@
 ---
 /**
- * The signed-in user's account: their passkeys (and adding another), an
- * invite link for someone else to register, and signing out.
+ * The signed-in user's account: their email, their passkeys (and adding
+ * another), and signing out.
  */
 import Layout from "../layouts/Layout.astro";
 import { cloud } from "../lib/account.js";
@@ -10,11 +10,6 @@ import { listItems } from "../lib/sessions.js";
 
 if (!viaBinding()) {
   return new Response("Not found", { status: 404 });
-}
-let inviteUrl: string | undefined;
-if (Astro.request.method === "POST") {
-  const { code } = await cloud(Astro.request, "/v1/invites", { method: "POST", body: {} });
-  inviteUrl = new URL(`/register?invite=${encodeURIComponent(code)}`, Astro.url).href;
 }
 const [me, sessions] = await Promise.all([
   cloud(Astro.request, "/v1/accounts/me"),
@@ -25,6 +20,7 @@ const when = (iso?: string) => (iso === undefined ? "never" : new Date(iso).toLo
 
 <Layout title="Account" sessions={listItems(sessions)}>
   <h1>{me.username}</h1>
+  {me.email && <p>{me.email}</p>}
   <section class="stack">
     <h2>Passkeys</h2>
     <ul>
@@ -39,19 +35,6 @@ const when = (iso?: string) => (iso === undefined ? "never" : new Date(iso).toLo
       <div class="row">
         <button type="submit">Add a passkey</button>
       </div>
-    </form>
-  </section>
-  <section class="stack">
-    <h2>Invite</h2>
-    {inviteUrl === undefined ? (
-      <p>An invite link lets one person register. It expires in a week.</p>
-    ) : (
-      <p>
-        Send this link: <code>{inviteUrl}</code>
-      </p>
-    )}
-    <form method="post">
-      <button type="submit">Create an invite link</button>
     </form>
   </section>
   <form method="post" action="/auth/logout">

@@ -1,39 +1,76 @@
 ---
 /**
- * Register an account with a username and a passkey. The first account
- * needs no invite; later ones open the invite link (`?invite=`) that a
- * signed-in user created on their account page.
+ * Register an account in two steps. First an email address: harness-cloud
+ * sends a single-use link to confirm it. The link (`?verify=`) comes back
+ * here, to choose a username and create a passkey.
  */
 import Layout from "../layouts/Layout.astro";
-import { safeReturn } from "../lib/account.js";
+import { cloud, safeReturn } from "../lib/account.js";
 import { viaBinding } from "../lib/harness.js";
 
 if (!viaBinding()) {
   return new Response("Not found", { status: 404 });
 }
-const invite = Astro.url.searchParams.get("invite") ?? "";
+const verify = Astro.url.searchParams.get("verify") ?? "";
 const back = safeReturn(Astro.url.searchParams.get("return"));
+let sentTo: string | undefined;
+let error: string | undefined;
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  try {
+    ({ email: sentTo } = await cloud(Astro.request, "/v1/accounts/email", {
+      method: "POST",
+      body: { email: String(form.get("email") ?? "") },
+    }));
+  } catch (failure) {
+    error = (failure as Error).message;
+  }
+}
 ---
 
 <Layout title="Register">
   <h1>Register</h1>
-  <form class="stack" data-passkey="register" data-return={back}>
-    <p class="notice" role="alert" hidden></p>
-    <label class="stack tight">
-      <span class="caption">Username</span>
-      <input
-        name="username"
-        required
-        autocomplete="username webauthn"
-        pattern="[a-z0-9][a-z0-9_\-]{1,38}"
-        title="2 to 39 lowercase letters, digits, - or _"
-      />
-    </label>
-    <input type="hidden" name="invite" value={invite} />
-    <div class="row">
-      <button type="submit">Create a passkey</button>
-    </div>
-  </form>
+  {verify !== "" ? (
+    <form class="stack" data-passkey="register" data-return={back}>
+      <p>Your email is confirmed. Choose a username and create a passkey.</p>
+      <p class="notice" role="alert" hidden></p>
+      <label class="stack tight">
+        <span class="caption">Username</span>
+        <input
+          name="username"
+          required
+          autocomplete="username webauthn"
+          pattern="[a-z0-9][a-z0-9_\-]{1,38}"
+          title="2 to 39 lowercase letters, digits, - or _"
+        />
+      </label>
+      <input type="hidden" name="verify" value={verify} />
+      <div class="row">
+        <button type="submit">Create a passkey</button>
+      </div>
+    </form>
+  ) : sentTo !== undefined ? (
+    <p role="status">
+      If <strong>{sentTo}</strong> can register, a confirmation link is on its way. Open it to
+      finish; it works once and expires in 24 hours.
+    </p>
+  ) : (
+    <form class="stack" method="post">
+      <p>Enter your email address. We send a link to confirm it.</p>
+      {error !== undefined && (
+        <p class="notice" role="alert">
+          {error}
+        </p>
+      )}
+      <label class="stack tight">
+        <span class="caption">Email</span>
+        <input name="email" type="email" required autocomplete="email" />
+      </label>
+      <div class="row">
+        <button type="submit">Send a confirmation link</button>
+      </div>
+    </form>
+  )}
   <p>
     Have an account? <a href="/login">Sign in</a>.
   </p>

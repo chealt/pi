@@ -2,7 +2,10 @@ import * as simpleWebauthn from "@simplewebauthn/server";
 import { COOKIE_TTL_MS, base64url, fromBase64url, randomToken, sha256, sign } from "./auth.js";
 
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
-const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
+/** How soon the same address may be sent another confirmation link. */
+const RESEND_AFTER_MS = 60 * 1000;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_PATTERN = /^[a-z0-9][a-z0-9_-]{1,38}$/;
 
 /**
@@ -12,18 +15,32 @@ const USERNAME_PATTERN = /^[a-z0-9][a-z0-9_-]{1,38}$/;
  * `{ username, session, maxAge }`: the value of the session cookie, which
  * the UI sets on its own origin.
  *
- * - `POST /v1/accounts/register/options` `{ username, invite? }` starts a
- *   registration: a new account (the first needs no invite), or, for a
- *   signed-in user, another passkey on their account.
+ * - `POST /v1/accounts/email` `{ email }` sends a single-use link to
+ *   confirm the address (`<UI_ORIGIN>/register?verify=<token>`). It answers
+ *   the same whether or not the address has an account.
+ * - `POST /v1/accounts/register/options` `{ username, verify }` starts a
+ *   registration: a new account, with the confirmed address of `verify`,
+ *   or, for a signed-in user, another passkey on their account.
  * - `POST /v1/accounts/register/verify` `{ challengeId, response }`.
  * - `POST /v1/accounts/login/options`, `POST /v1/accounts/login/verify`:
  *   sign in with any passkey of any account (discoverable credentials).
  * - `GET /v1/accounts/me`: the signed-in user and their passkeys.
- * - `POST /v1/invites`: a signed-in user creates a single-use invite.
  *
- * `webauthn` replaces `@simplewebauthn/server` in tests.
+ * Email goes through `sendEmail({ to, subject, text })`: by default the
+ * `EMAIL` send_email binding (Cloudflare Email Service), from `EMAIL_FROM`.
+ * `webauthn` replaces `@simplewebauthn/server` and `sendEmail` the binding
+ * in tests.
  */
-const createAccounts = ({ env, db, now, HttpError, webauthn = simpleWebauthn }) => {
+const createAccounts = ({ env, db, now, HttpError, webauthn = simpleWebauthn, sendEmail }) => {
+  const mail =
+    sendEmail ??
+    ((message) => {
+      if (env.EMAIL === undefined || !env.EMAIL_FROM) {
+        throw new HttpError(501, "Email confirmation is not configured");
+      }
+      return env.EMAIL.send({ from: env.EMAIL_FROM, ...message });
+    });
+
   const relyingParty = () => {
     if (!env.UI_ORIGIN || !env.SESSION_SECRET) {
       throw new HttpError(501, "Passkey sign-in is not configured");
@@ -42,8 +59,8 @@ const createAccounts = ({ env, db, now, HttpError, webauthn = simpleWebauthn }) 
     const id = randomToken(18);
     await db
       .prepare(
-        `INSERT INTO webauthn_challenges (id, challenge, kind, user_id, username, invite_hash, expires_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO webauthn_challenges (id, challenge, kind, user_id, username, email, verification_hash, expires_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .bind(
         id,
@@ -51,7 +68,8 @@ const createAccounts = ({ env, db, now, HttpError, webauthn = simpleWebauthn }) 
         fields.kind,
         fields.userId ?? null,
         fields.username ?? null,
-        fields.inviteHash ?? null,
+        fields.email ?? null,
+        fields.verificationHash ?? null,
         now() + CHALLENGE_TTL_MS
       )
       .run();
@@ -82,19 +100,64 @@ const createAccounts = ({ env, db, now, HttpError, webauthn = simpleWebauthn }) 
         .all()
     ).results;
 
-  const usableInvite = async (code) => {
-    const hash = await sha256(String(code ?? ""));
+  const userByEmail = (email) =>
+    db.prepare("SELECT * FROM users WHERE email = ?").bind(email).first();
+
+  /** The unused, unexpired confirmation of `token`: `{ hash, email }`, or undefined. */
+  const usableVerification = async (token) => {
+    const hash = await sha256(String(token ?? ""));
     const row = await db
-      .prepare("SELECT * FROM invites WHERE hash = ? AND used_by IS NULL AND expires_at > ?")
+      .prepare(
+        "SELECT * FROM email_verifications WHERE hash = ? AND used_at IS NULL AND expires_at > ?"
+      )
       .bind(hash, now())
       .first();
-    return row === null ? undefined : hash;
+    return row === null ? undefined : { hash, email: row.email };
+  };
+
+  const startEmail = async (body) => {
+    const rp = relyingParty();
+    const email = String(body?.email ?? "")
+      .trim()
+      .toLowerCase();
+    if (email.length > 254 || !EMAIL_PATTERN.test(email)) {
+      throw new HttpError(400, "Enter a valid email address");
+    }
+    const answer = { sent: true, email };
+    await db.prepare("DELETE FROM email_verifications WHERE expires_at <= ?").bind(now()).run();
+    // Same answer either way, so the form does not reveal who has an account.
+    if ((await userByEmail(email)) !== null) {
+      return answer;
+    }
+    const recent = await db
+      .prepare(
+        "SELECT 1 FROM email_verifications WHERE email = ? AND used_at IS NULL AND created_at > ?"
+      )
+      .bind(email, now() - RESEND_AFTER_MS)
+      .first();
+    if (recent !== null) {
+      throw new HttpError(429, "A link was just sent; check your inbox or try again in a minute");
+    }
+    const token = randomToken(24);
+    await db
+      .prepare(
+        "INSERT INTO email_verifications (hash, email, created_at, expires_at) VALUES (?, ?, ?, ?)"
+      )
+      .bind(await sha256(token), email, now(), now() + VERIFICATION_TTL_MS)
+      .run();
+    const link = new URL(`/register?verify=${encodeURIComponent(token)}`, rp.origin).href;
+    await mail({
+      to: email,
+      subject: "Confirm your email for chealt harness",
+      text: `Open this link to confirm your email and create your account:\n\n${link}\n\nThe link works once and expires in 24 hours. If you did not ask for it, ignore this email.\n`,
+    });
+    return answer;
   };
 
   const registerOptions = async (body, who) => {
     const rp = relyingParty();
     let user;
-    let inviteHash;
+    let verification;
     let username;
     if (who?.kind === "user") {
       user = await userByName(who.username);
@@ -115,12 +178,12 @@ const createAccounts = ({ env, db, now, HttpError, webauthn = simpleWebauthn }) 
       if ((await userByName(username)) !== null) {
         throw new HttpError(409, `${username} is taken`);
       }
-      const { count } = await db.prepare("SELECT COUNT(*) AS count FROM users").first();
-      if (count > 0) {
-        inviteHash = await usableInvite(body?.invite);
-        if (inviteHash === undefined) {
-          throw new HttpError(403, "Registering needs a valid invite");
-        }
+      verification = await usableVerification(body?.verify);
+      if (verification === undefined) {
+        throw new HttpError(403, "Registering needs a confirmed email; the link may have expired");
+      }
+      if ((await userByEmail(verification.email)) !== null) {
+        throw new HttpError(409, "That email already has an account; sign in instead");
       }
     }
     const existing = user === undefined ? [] : await credentialsOf(user.id);
@@ -141,7 +204,8 @@ const createAccounts = ({ env, db, now, HttpError, webauthn = simpleWebauthn }) 
       kind: user === undefined ? "register" : "add",
       userId,
       username,
-      inviteHash,
+      email: verification?.email,
+      verificationHash: verification?.hash,
     });
     return { challengeId, options };
   };
@@ -167,23 +231,30 @@ const createAccounts = ({ env, db, now, HttpError, webauthn = simpleWebauthn }) 
       throw new HttpError(400, "The passkey was not accepted");
     }
     if (pending.kind === "register") {
+      if (pending.verification_hash === null) {
+        throw new HttpError(403, "Registering needs a confirmed email");
+      }
+      const { meta } = await db
+        .prepare(
+          "UPDATE email_verifications SET used_at = ? WHERE hash = ? AND used_at IS NULL AND expires_at > ?"
+        )
+        .bind(now(), pending.verification_hash, now())
+        .run();
+      if (meta?.changes === 0) {
+        throw new HttpError(403, "The confirmation link was already used or expired");
+      }
       try {
         await db
-          .prepare("INSERT INTO users (id, username, created_at) VALUES (?, ?, ?)")
-          .bind(pending.user_id, pending.username, now())
+          .prepare("INSERT INTO users (id, username, email, created_at) VALUES (?, ?, ?, ?)")
+          .bind(pending.user_id, pending.username, pending.email, now())
           .run();
       } catch {
-        throw new HttpError(409, `${pending.username} is taken`);
-      }
-      if (pending.invite_hash !== null) {
-        const { meta } = await db
-          .prepare("UPDATE invites SET used_by = ? WHERE hash = ? AND used_by IS NULL")
-          .bind(pending.user_id, pending.invite_hash)
+        // Give the link back, so a taken username can be retried.
+        await db
+          .prepare("UPDATE email_verifications SET used_at = NULL WHERE hash = ?")
+          .bind(pending.verification_hash)
           .run();
-        if (meta?.changes === 0) {
-          await db.prepare("DELETE FROM users WHERE id = ?").bind(pending.user_id).run();
-          throw new HttpError(403, "The invite was already used");
-        }
+        throw new HttpError(409, `${pending.username} or that email is taken`);
       }
     }
     const { credential } = result.registrationInfo;
@@ -262,24 +333,10 @@ const createAccounts = ({ env, db, now, HttpError, webauthn = simpleWebauthn }) 
       createdAt: new Date(row.created_at).toISOString(),
       lastUsedAt: row.last_used_at === null ? undefined : new Date(row.last_used_at).toISOString(),
     }));
-    return { username: user.username, owner: who.owner, passkeys };
+    return { username: user.username, email: user.email ?? undefined, owner: who.owner, passkeys };
   };
 
-  const createInvite = async (who) => {
-    const user = await userByName(who.username);
-    if (user === null) {
-      throw new HttpError(401, "unauthorized");
-    }
-    const code = randomToken(18);
-    const expiresAt = now() + INVITE_TTL_MS;
-    await db
-      .prepare("INSERT INTO invites (hash, created_by, expires_at) VALUES (?, ?, ?)")
-      .bind(await sha256(code), user.id, expiresAt)
-      .run();
-    return { code, expiresAt: new Date(expiresAt).toISOString() };
-  };
-
-  return { registerOptions, registerVerify, loginOptions, loginVerify, me, createInvite };
+  return { startEmail, registerOptions, registerVerify, loginOptions, loginVerify, me };
 };
 
 export { USERNAME_PATTERN, createAccounts };

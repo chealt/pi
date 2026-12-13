@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { createSyncClient } from "@chealt/harness-sync";
 import { MemorySessionStore } from "@chealt/harness-store/interface";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
-import { sign } from "../src/auth.js";
+import { sha256, sign } from "../src/auth.js";
 
 // The Worker in workerd, with a real SQLite-backed Durable Object and D1.
 let mf;
@@ -29,7 +29,9 @@ beforeAll(async () => {
         SESSION_SECRET: "test-secret",
         ALLOWED_REPOSITORIES: "chealt/pi",
         UI_ORIGIN: "https://ui.test",
+        EMAIL_FROM: "harness@chealt.test",
       },
+      email: { send_email: [{ name: "EMAIL" }] },
     })
   );
   url = String(await mf.ready).replace(/\/$/, "");
@@ -89,8 +91,19 @@ describe("workerd", () => {
   test("starts passkey ceremonies for the UI's origin", async () => {
     const post = (path, body) =>
       fetch(`${url}${path}`, { method: "POST", body: JSON.stringify(body) });
+    // The confirmation goes out through the send_email binding.
+    const email = await post("/v1/accounts/email", { email: "alice@example.com" });
+    expect(email.status).toBe(202);
+    // Its token only reaches the inbox, so confirm a known one directly.
+    const db = await mf.getD1Database("DB");
+    await db
+      .prepare(
+        "INSERT INTO email_verifications (hash, email, created_at, expires_at) VALUES (?, ?, ?, ?)"
+      )
+      .bind(await sha256("known"), "alice@example.com", Date.now(), Date.now() + 60_000)
+      .run();
     const register = await (
-      await post("/v1/accounts/register/options", { username: "alice" })
+      await post("/v1/accounts/register/options", { username: "alice", verify: "known" })
     ).json();
     expect(register.options.rp.id).toBe("ui.test");
     expect(register.options.user.name).toBe("alice");

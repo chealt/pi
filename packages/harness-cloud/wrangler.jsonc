@@ -26,7 +26,12 @@
     // The UI Worker: the WebAuthn relying party, where people register and
     // sign in with passkeys and approve CLI logins.
     "UI_ORIGIN": "https://chealt-harness-ui.chealt.workers.dev",
+    // The sender of email confirmation links, on a domain onboarded to
+    // Cloudflare Email Service.
+    "EMAIL_FROM": "",
   },
+  // Sends email confirmation links (see EMAIL_FROM).
+  "send_email": [{ "name": "EMAIL" }],
   // Secrets (wrangler secret put, or .dev.vars locally):
   // SESSION_SECRET.
 }
