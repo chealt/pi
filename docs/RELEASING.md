@@ -61,9 +61,12 @@ bump and pushes the tag before it publishes, so:
   `workspace:*` ranges, runs `scripts/verify-packed.mjs`, and restores
   `package.json`. `verify-packed.mjs` packs the package, installs the
   tarball into an empty project from the registry, and resolves every
-  export and every bare import in the shipped files. A pinned dependency
-  version that is not on npm, or that lacks an entry point the package
-  imports (`ERR_PACKAGE_PATH_NOT_EXPORTED`), fails the release untagged.
+  export and every bare import in the shipped files. npm accepts a publish
+  immediately but serves the version only after a few minutes, so an install
+  that fails with `ETARGET` for a version that is not visible yet is retried
+  for up to 10 minutes. A pinned dependency version that never appears on npm,
+  or that lacks an entry point the package imports
+  (`ERR_PACKAGE_PATH_NOT_EXPORTED`), fails the release untagged.
 - If the release still fails after tagging (for example `npm publish`
   itself), the workflow runs `scripts/untag-unpublished.sh`, which deletes
   the package's tag at `HEAD` when its version is not on npm. The next
