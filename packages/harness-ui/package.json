@@ -30,8 +30,8 @@
     "@chealt/harness-server": "workspace:*",
     "@chealt/harness-store": "workspace:*",
     "@cloudflare/config": "^1.1.1",
-    "@earendil-works/pi-ai": "1.8.0",
-    "@earendil-works/pi-coding-agent": "1.8.0",
+    "@earendil-works/pi-ai": "1.10.0",
+    "@earendil-works/pi-coding-agent": "1.10.0",
     "cf": "^1.1.0",
     "miniflare": "5.20261208.1",
     "typescript": "^6.0.0"
