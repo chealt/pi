@@ -217,6 +217,13 @@ const createCloudHandler = (env, options = {}) => {
       await indexSession(owner, id, result);
       return json({ sequence: result.sequence });
     }
+    if (route === "POST agent-events") {
+      return callSession(owner, id, "/agent-events", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: await request.text(),
+      });
+    }
     throw new HttpError(405, "method not allowed");
   };
 

@@ -20,6 +20,8 @@ const sseFrame = ({ id, event, data }) =>
  * - `GET /entries?from=<n>` → a page.
  * - `POST /entries` with `{ from, entries, metadata }` → `{ sequence, metadata, header }`.
  * - `GET /all` → `{ entries, metadata }`.
+ * - `POST /agent-events` with `{ events }` → forwards in-progress agent events
+ *   (deltas, tool calls) to connected streams as `agent` events, unstored.
  * - `GET /events` → server-sent events: every entry with its sequence as the
  *   event id (replaying after `Last-Event-ID`), live as pushes arrive.
  */
@@ -50,6 +52,9 @@ class SessionObject {
     }
     if (route === "POST /entries") {
       return this.#push(request);
+    }
+    if (route === "POST /agent-events") {
+      return this.#agentEvents(request);
     }
     if (route === "GET /events") {
       return this.#events(request, url);
@@ -82,6 +87,19 @@ class SessionObject {
       }
       throw error;
     }
+  }
+
+  async #agentEvents(request) {
+    const body = await request.json().catch(() => undefined);
+    if (!Array.isArray(body?.events) || body.events.some((e) => typeof e?.type !== "string")) {
+      return json({ error: "expected { events: [{ type, … }] }" }, 400);
+    }
+    for (const data of body.events) {
+      for (const send of this.#streams) {
+        send({ event: "agent", data });
+      }
+    }
+    return json({ forwarded: body.events.length });
   }
 
   #events(request, url) {

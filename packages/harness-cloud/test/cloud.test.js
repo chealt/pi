@@ -404,6 +404,42 @@ describe("read API", () => {
     abort.abort();
     await reader.cancel();
   });
+
+  test("forwards pushed agent events to streams as agent events", async () => {
+    const cloud = createTestCloud();
+    const token = await loginToken(cloud, "alice");
+    const client = clientFor(cloud, token);
+    await client.push("s1", log(1));
+    const abort = new AbortController();
+    const response = await cloud.fetch(
+      new Request(`${BASE}/sessions/s1/events?token=${token}`, { signal: abort.signal })
+    );
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let text = "";
+    const readUntil = async (needle) => {
+      while (!text.includes(needle)) {
+        const { value } = await reader.read();
+        text += decoder.decode(value);
+      }
+    };
+    await readUntil("event: status");
+    const post = (body) =>
+      cloud.fetch(
+        new Request(`${BASE}/v1/sync/sessions/s1/agent-events`, {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+          body: JSON.stringify(body),
+        })
+      );
+    expect((await post({ events: [{}] })).status).toBe(400);
+    const event = { type: "tool_execution_start", toolName: "bash" };
+    expect((await post({ events: [event] })).status).toBe(200);
+    await readUntil("event: agent");
+    expect(text).toContain(`event: agent\ndata: ${JSON.stringify(event)}`);
+    abort.abort();
+    await reader.cancel();
+  });
 });
 
 describe("prekey bundles", () => {
