@@ -10,6 +10,16 @@ const SYNC_CREDENTIALS_PATH = "harness/sync.json";
 /** The sync server when none is configured: the deployed harness-cloud. */
 const DEFAULT_SYNC_URL = "https://chealt-harness-cloud.chealt.workers.dev";
 
+/** The web UI in front of `DEFAULT_SYNC_URL`. */
+const DEFAULT_UI_URL = "https://chealt-harness-ui.chealt.workers.dev";
+
+/**
+ * The web UI for `serverUrl`: `$CHEALT_UI_URL`, or `DEFAULT_UI_URL` for the
+ * default server. `undefined` when there is none to link to.
+ */
+const syncUiUrl = (serverUrl, env = process.env) =>
+  (env.CHEALT_UI_URL || undefined) ?? (serverUrl === DEFAULT_SYNC_URL ? DEFAULT_UI_URL : undefined);
+
 const readSyncCredentials = (agentDir) => {
   try {
     return JSON.parse(readFileSync(join(agentDir, SYNC_CREDENTIALS_PATH), "utf8"));
@@ -100,6 +110,7 @@ const forgetSyncCredentials = (agentDir) => {
 
 export {
   DEFAULT_SYNC_URL,
+  DEFAULT_UI_URL,
   SYNC_CREDENTIALS_PATH,
   forgetSyncCredentials,
   readSyncCredentials,
@@ -108,4 +119,5 @@ export {
   saveSyncCredentials,
   syncDisabled,
   syncServerUrl,
+  syncUiUrl,
 };

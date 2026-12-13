@@ -33,6 +33,14 @@ Node defaults, use `@chealt/harness-cli` or `@chealt/harness`. The core
 does not read config files: pass the file's contents as `configDefaults`
 (see [Config](https://github.com/chealt/pi/blob/main/packages/harness/README.md#config)).
 
+`createDurableRuntime(options)` takes the same options and resolves to
+`{ runtime, harness }`: a pi `AgentSessionRuntime` on the durable session,
+for pi's own `InteractiveMode`. It leaves extensions unbound, since
+`InteractiveMode` binds them with its UI. A runtime keeps its one durable
+session: pi's `/new`, `/resume`, `/fork`, `/clone` and `/import` are
+refused (`durableSessionGuard`) until pi lets a runtime create sessions
+through a factory.
+
 Subpaths: `@chealt/harness-core/manager` (`DurableSessionManager`),
 `@chealt/harness-core/config` (config merging, validation and tool
 filtering) and `@chealt/harness-core/repair`.

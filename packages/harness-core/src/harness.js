@@ -165,7 +165,10 @@ const openDurableHarness = async (options = {}) => {
     sessionStartEvent: options.sessionStartEvent,
   });
   const session = created.session;
-  await session.bindExtensions({ mode: options.mode ?? "print", ...options.bindings });
+  // pi's InteractiveMode binds extensions itself, with its UI context.
+  if (options.bindExtensions !== false) {
+    await session.bindExtensions({ mode: options.mode ?? "print", ...options.bindings });
+  }
   const defaultToolNames = session.getActiveToolNames();
 
   const applyTools = () => {

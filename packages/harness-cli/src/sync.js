@@ -1,0 +1,221 @@
+import {
+  forgetSyncCredentials,
+  resolveSyncClient,
+  syncServerUrl,
+  syncUiUrl,
+} from "@chealt/harness-sync";
+import { loginToSync } from "@chealt/harness-sync/login";
+import { hyperlink } from "@earendil-works/pi-tui";
+
+const STATUS_KEY = "harness-sync";
+const LOGIN_WIDGET = "harness-sync-login";
+const SUBCOMMANDS = ["on", "off", "login", "logout", "ui"];
+
+const describeError = (error) => (error instanceof Error ? error.message : String(error));
+
+/**
+ * Sync for one harness: pushes the session to the sync server after every
+ * run and on shutdown while it is on, as a pi extension, so print mode and
+ * pi's TUI share it. Failures are reported, never thrown: local durability
+ * never depends on the network.
+ *
+ * `client` is a fixed sync client, or `undefined` to resolve the configured
+ * one before every push, so signing in or out takes effect at once.
+ *
+ * In the TUI, the extension shows the state in the status bar (with a link
+ * to the session in the web UI once synced) and adds `/sync`:
+ * `/sync on|off`, `/sync login|logout` and `/sync ui`.
+ */
+const createHarnessSync = ({ agentDir, store, client, enabled, logger, env = process.env }) => {
+  let on = enabled;
+  let phase = "idle";
+  let lastError;
+  let sessionId;
+  let ui;
+
+  const currentClient = () => client ?? resolveSyncClient({ agentDir, env });
+  const serverUrl = () => (client === undefined ? syncServerUrl({ agentDir, env }) : undefined);
+  const sessionUrl = () => {
+    const base = syncUiUrl(serverUrl(), env);
+    return base === undefined || sessionId === undefined
+      ? undefined
+      : `${base.replace(/\/+$/, "")}/sessions/${encodeURIComponent(sessionId)}`;
+  };
+
+  const state = () => ({
+    enabled: on,
+    url: serverUrl(),
+    signedIn: currentClient() !== undefined,
+    phase,
+    error: lastError,
+    sessionUrl: sessionUrl(),
+  });
+
+  /** One line for the status bar, in the active pi theme. */
+  const statusText = (theme) => {
+    const current = state();
+    if (!current.enabled) {
+      return theme.fg("dim", "sync off");
+    }
+    if (!current.signedIn) {
+      return theme.fg("warning", "sync: not signed in (/sync login)");
+    }
+    if (phase === "syncing") {
+      return theme.fg("muted", "syncing…");
+    }
+    if (phase === "failed") {
+      return theme.fg("error", "sync failed (/sync)");
+    }
+    const synced = theme.fg("success", phase === "synced" ? "synced" : "sync on");
+    return current.sessionUrl === undefined
+      ? synced
+      : `${synced} ${theme.fg("dim", "·")} ${hyperlink(theme.fg("accent", "open in UI"), current.sessionUrl)}`;
+  };
+
+  const render = () => {
+    ui?.setStatus(STATUS_KEY, statusText(ui.theme));
+  };
+
+  /** Without a TUI, report to the logger; in the TUI the status bar shows it. */
+  const report = (line) => {
+    if (ui === undefined) {
+      (logger?.log ?? console.error)(line);
+    }
+  };
+
+  const push = async () => {
+    if (!on || sessionId === undefined) {
+      return;
+    }
+    const active = currentClient();
+    if (active === undefined) {
+      render();
+      return;
+    }
+    phase = "syncing";
+    render();
+    try {
+      const [result] = await active.pushStore(store, [sessionId]);
+      if (result?.error !== undefined) {
+        throw result.error;
+      }
+      phase = "synced";
+      lastError = undefined;
+      if (result !== undefined && result.pushed > 0) {
+        logger?.log?.(`synced ${result.pushed} entries (${result.sequence} in total)`);
+      }
+    } catch (error) {
+      phase = "failed";
+      lastError = describeError(error);
+      report(`sync failed: ${lastError}`);
+    }
+    render();
+  };
+
+  const setEnabled = async (enabled) => {
+    on = enabled;
+    phase = "idle";
+    render();
+    // Turning sync on catches the server up on what it missed.
+    await push();
+  };
+
+  /** A sentence describing the state, for `/sync` and the CLI. */
+  const describe = () => {
+    const current = state();
+    const where = current.url === undefined ? "" : ` to ${current.url}`;
+    if (!current.enabled) {
+      return "Sync is off; /sync on turns it on.";
+    }
+    if (!current.signedIn) {
+      return `Sync is on, but this machine is not signed in${where}: /sync login, or /sync off.`;
+    }
+    const failure = current.error === undefined ? "" : ` The last push failed: ${current.error}`;
+    const link = current.sessionUrl === undefined ? "" : ` Open it at ${current.sessionUrl}`;
+    return `Sync is on${where}.${failure}${link}`;
+  };
+
+  const login = async (ctx) => {
+    const { path } = await loginToSync({
+      agentDir,
+      env,
+      onCode: ({ userCode, verificationUriComplete }) => {
+        ctx.ui.setWidget(LOGIN_WIDGET, [
+          ctx.ui.theme.fg("accent", "Sign in to sync"),
+          `Open ${hyperlink(verificationUriComplete, verificationUriComplete)}`,
+          `in a browser, sign in with your passkey and approve the code ${ctx.ui.theme.bold(userCode)}`,
+        ]);
+      },
+    }).finally(() => ctx.ui.setWidget(LOGIN_WIDGET, undefined));
+    ctx.ui.notify(`Signed in; the token is in ${path}`, "info");
+    await push();
+  };
+
+  const command = async (args, ctx) => {
+    const [subcommand] = String(args ?? "")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    if (subcommand === "on" || subcommand === "off") {
+      await setEnabled(subcommand === "on");
+      ctx.ui.notify(describe(), "info");
+    } else if (subcommand === "login") {
+      await login(ctx);
+    } else if (subcommand === "logout") {
+      ctx.ui.notify(`Removed ${forgetSyncCredentials(agentDir)}`, "info");
+      phase = "idle";
+      render();
+    } else if (subcommand === "ui") {
+      const url = sessionUrl();
+      ctx.ui.notify(
+        url === undefined ? "There is no web UI for this sync server." : hyperlink(url, url),
+        url === undefined ? "warning" : "info"
+      );
+    } else if (subcommand === undefined) {
+      ctx.ui.notify(describe(), phase === "failed" ? "warning" : "info");
+    } else {
+      ctx.ui.notify(`Unknown /sync ${subcommand}; use one of ${SUBCOMMANDS.join(", ")}`, "error");
+    }
+  };
+
+  const extension = {
+    name: "harness-sync",
+    factory: (pi) => {
+      pi.on("session_start", (_event, ctx) => {
+        sessionId = ctx.sessionManager.getSessionId();
+        ui = ctx.hasUI ? ctx.ui : undefined;
+        render();
+      });
+      pi.on("agent_end", () => push());
+      pi.on("session_shutdown", async () => {
+        await push();
+        ui = undefined;
+      });
+      pi.registerCommand("sync", {
+        description: "Cloud sync: show it, or /sync on|off|login|logout|ui",
+        getArgumentCompletions: (prefix) => {
+          const items = SUBCOMMANDS.filter((name) => name.startsWith(prefix)).map((name) => ({
+            value: name,
+            label: name,
+          }));
+          return items.length > 0 ? items : null;
+        },
+        handler: command,
+      });
+    },
+  };
+
+  return {
+    extension,
+    push,
+    setEnabled,
+    state,
+    describe,
+    /** The session to push, when no `session_start` names it (print mode before binding). */
+    attach: (id) => {
+      sessionId ??= id;
+    },
+  };
+};
+
+export { createHarnessSync };
