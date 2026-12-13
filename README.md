@@ -27,6 +27,39 @@ The harness is documented in
 workflow is documented in
 [packages/issue-agent/README.md](packages/issue-agent/README.md).
 
+## Install
+
+Install the `chealt-harness` CLI from npm. You don't need to clone this
+repository:
+
+```sh
+npm install -g @chealt/harness-cli
+```
+
+Use `chealt-harness` wherever you would use `pi`. It uses the same tools,
+extensions, settings and TUI, and stores every session durably:
+
+```sh
+chealt-harness                                       # interactive TUI
+chealt-harness "Explain the Worker's rate limiting"  # one prompt
+chealt-harness --session <id> --resume               # continue a run
+chealt-harness --help
+```
+
+To try it without installing, run `npx chealt-harness`.
+
+Sessions sync to the cloud once you sign the machine in. Until then,
+nothing is sent:
+
+```sh
+chealt-harness login   # open the printed URL and approve with a passkey
+```
+
+To turn sync off, pass `--no-sync`, set `CHEALT_SYNC=off`, or run
+`/sync off` in the TUI. See
+[packages/harness-cli/README.md](packages/harness-cli/README.md) for
+the details.
+
 ## Docs
 
 - [Development](docs/DEVELOPMENT.md): setup, running pi through the
@@ -38,7 +71,7 @@ workflow is documented in
 - [CI](docs/CI.md): the workflows and what each one checks
 - [Releasing](docs/RELEASING.md): npm releases and their one-time setup
 
-## Quick start
+## Contributing
 
 ```sh
 bun install
