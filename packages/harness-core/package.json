@@ -41,7 +41,7 @@
     "release": "semantic-release"
   },
   "dependencies": {
-    "@chealt/harness-store": "workspace:*",
+    "@chealt/harness-store": "^1.0.0",
     "@earendil-works/pi-coding-agent": "1.10.0"
   },
   "devDependencies": {
