@@ -46,6 +46,14 @@ every bare import in the shipped files. A pinned dependency that lacks an
 entry point the package imports (`ERR_PACKAGE_PATH_NOT_EXPORTED`) fails
 the release before anything is published.
 
+A dependency that already names a published range, such as
+`^1.0.0`, is left alone. Use one when a workspace package has a version
+that was tagged but never reached npm: a failed publish leaves its tag
+behind, so the release tooling will not retry that version, and exact
+`workspace:*` pins would make every dependent release fail until the
+package next changed. The range keeps the dependent package releasable
+against the last version that is on npm.
+
 ## One-time setup
 
 For each new package:

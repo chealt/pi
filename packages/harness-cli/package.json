@@ -46,9 +46,9 @@
   },
   "dependencies": {
     "@chealt/harness-core": "workspace:*",
-    "@chealt/harness-server": "workspace:*",
+    "@chealt/harness-server": "^1.0.0",
     "@chealt/harness-store": "workspace:*",
-    "@chealt/harness-sync": "workspace:*",
+    "@chealt/harness-sync": "^1.0.0",
     "@earendil-works/pi-coding-agent": "1.10.0",
     "@earendil-works/pi-tui": "1.10.0"
   },
