@@ -1,0 +1,12 @@
+# @chealt/harness-core-v1.0.0 (2026-12-13)
+
+
+### Bug Fixes
+
+* **deps:** upgrade pi to 1.10.0 ([#110](https://github.com/chealt/pi/issues/110)) ([a98886a](https://github.com/chealt/pi/commit/a98886a44b290a1320e02b31f7dbdb08344f9197))
+
+
+### Features
+
+* **harness-cli:** pi's TUI on the durable runtime, with a sync extension ([#105](https://github.com/chealt/pi/issues/105)) ([#106](https://github.com/chealt/pi/issues/106)) ([a13a99a](https://github.com/chealt/pi/commit/a13a99ab82e73fc081ed72c03fb9a643c2311134))
+* **harness:** configurable model, thinking level and tools per session ([#28](https://github.com/chealt/pi/issues/28)) ([e59119e](https://github.com/chealt/pi/commit/e59119eb9b47240391b6ce3346124b7f264072be))
