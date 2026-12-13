@@ -52,7 +52,7 @@ jobs:
       WORKFLOW_PATH: ${{ github.event.workflow_run.path }}
       SHA: ${{ github.event.workflow_run.head_sha }}
       COMMIT_TITLE: ${{ github.event.workflow_run.display_title }}
-      LABEL: main-failure
+      LABEL: "main:fix"
     steps:
       - name: Require the issue agent token
         run: |
