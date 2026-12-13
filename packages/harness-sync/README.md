@@ -86,7 +86,10 @@ approve the code. It then stores the API token and the server URL in
 `<agentDir>/harness/sync.json` (mode `600`); later commands use them when
 `CHEALT_SYNC_URL` is unset or the same. Revoke a token with
 `DELETE /v1/tokens/:id` on the server. `CHEALT_SYNC_TOKEN` overrides the
-stored token. `deviceLogin()` is the same flow as a library function.
+stored token. `deviceLogin()` is the same flow as a library function, and
+`loginToSync()` from `@chealt/harness-sync/login` also stores the token and
+this device's keys (Node and Bun only: it needs `@signalapp/libsignal-client`,
+so Workers never import it).
 
 On GitHub Actions without a token, the CLI exchanges the workflow's OIDC
 token for a sync token (`githubActionsToken`); give the job

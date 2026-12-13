@@ -2,8 +2,6 @@ import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:
 import { hostname } from "node:os";
 import { dirname, join } from "node:path";
 import { createSyncClient } from "./client.js";
-import { loadOrCreateDeviceKeys } from "./device-keys.js";
-import { deviceLogin } from "./login.js";
 import { detectOrigin, githubActionsToken, githubOidcToken, usesGithubOidc } from "./origin.js";
 
 /** Where `login` stores `{ url, token }`, under the agent dir. */
@@ -100,32 +98,10 @@ const forgetSyncCredentials = (agentDir) => {
   return path;
 };
 
-/**
- * Sign this machine in to the sync server (`syncServerUrl`) with the
- * device-code flow: `onCode` shows the URL and code to approve in a
- * browser, signed in with a passkey. Stores the token and this device's
- * keys, and resolves to `{ url, path }`.
- */
-const loginToSync = async ({
-  agentDir,
-  url,
-  env,
-  label = `chealt-harness on ${hostname()}`,
-  onCode,
-  fetch,
-}) => {
-  const serverUrl = syncServerUrl({ agentDir, env, url });
-  const { token } = await deviceLogin({ url: serverUrl, label, onCode, fetch });
-  const path = saveSyncCredentials(agentDir, { url: serverUrl, token });
-  loadOrCreateDeviceKeys(agentDir);
-  return { url: serverUrl, path };
-};
-
 export {
   DEFAULT_SYNC_URL,
   SYNC_CREDENTIALS_PATH,
   forgetSyncCredentials,
-  loginToSync,
   readSyncCredentials,
   resolveSyncClient,
   resolveSyncConfig,

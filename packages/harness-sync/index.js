@@ -3,7 +3,6 @@ export {
   DEFAULT_SYNC_URL,
   SYNC_CREDENTIALS_PATH,
   forgetSyncCredentials,
-  loginToSync,
   readSyncCredentials,
   resolveSyncClient,
   resolveSyncConfig,

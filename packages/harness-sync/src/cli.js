@@ -5,7 +5,8 @@ import { parseArgs } from "node:util";
 import { JsonlSessionStore, SqliteSessionStore } from "@chealt/harness-store";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { createSyncClient } from "./client.js";
-import { forgetSyncCredentials, loginToSync, resolveSyncConfig, syncServerUrl } from "./config.js";
+import { forgetSyncCredentials, resolveSyncConfig, syncServerUrl } from "./config.js";
+import { loginToSync } from "./machine-login.js";
 import { detectOrigin } from "./origin.js";
 
 const USAGE = `Usage: chealt-harness-sync <push [id...] | pull <id> | login | logout> [options]

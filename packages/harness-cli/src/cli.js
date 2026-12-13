@@ -2,7 +2,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
-import { forgetSyncCredentials, loginToSync } from "@chealt/harness-sync";
+import { forgetSyncCredentials } from "@chealt/harness-sync";
+import { loginToSync } from "@chealt/harness-sync/login";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { createHarnessLogger, openDurableHarness } from "../index.js";
 
