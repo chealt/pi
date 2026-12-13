@@ -123,7 +123,7 @@ On harness-cloud, map the repository to an owner:
   `ALLOWED_REPOSITORIES`; other repositories' tokens are rejected;
 - the sessions then belong to `github:<repository owner>`, for example
   `github:chealt`;
-- add `org:login` pairs to `ORG_MEMBERS` so those users can read the
+- add `org:username` pairs to `ORG_MEMBERS` so those users can read the
   agent's sessions in the UI.
 
 ## Options

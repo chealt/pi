@@ -81,19 +81,23 @@ On the Worker:
 - Server requests go to harness-cloud through the `HARNESS` service
   binding, not over the public internet. `HARNESS_URL` is only the base of
   their URLs. There is no `HARNESS_TOKEN`.
-- Users sign in on the UI's own origin. `/auth/*` (GitHub OAuth) and
-  `/device` (the CLI's login approval) are forwarded to harness-cloud with
-  the UI's URL, so harness-cloud sets its `chealt_session` cookie on this
-  origin. Pages and the `/api/*` proxy forward that cookie, and only it, so
+- People sign in with passkeys (WebAuthn) on the UI's own origin, the
+  relying party. `/login`, `/register` and `/account` run the ceremonies in
+  the browser (`src/scripts/passkey.js`), and `/auth/passkey/*` relays them
+  to harness-cloud, which verifies them and keeps the accounts. A finished
+  ceremony sets the `chealt_session` cookie (`HttpOnly`); the page only
+  learns the username. The first account registers freely; after that,
+  `/account` creates single-use invite links (`/register?invite=`).
+- `/device` approves a terminal login: `chealt-harness-sync login` prints
+  its URL and code, and the signed-in user approves it.
+- Pages and the `/api/*` proxy forward the session cookie, and only it, so
   each user reads their own sessions. A page harness-cloud answers `401`
-  sends the user to GitHub sign-in and back.
+  sends the user to `/login` and back. `POST /auth/logout` signs out.
 - harness-cloud's read API is read-only: the UI shows sessions and follows
   them live, and starting or prompting a session answers `405`.
 
-harness-cloud signs in UI users with a second GitHub OAuth app whose
-callback is `https://chealt-harness-ui.chealt.workers.dev/auth/github/callback`
-(`UI_GITHUB_CLIENT_ID` and `UI_GITHUB_CLIENT_SECRET`; see its
-[configuration](../harness-cloud/README.md#configuration)).
+Without the binding (the Node build against `harness-server`) there are no
+accounts: those pages answer `404`.
 
 ## Scripts
 

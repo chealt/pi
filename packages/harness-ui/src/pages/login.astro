@@ -1,0 +1,25 @@
+---
+/** Sign in with a passkey. Only on the Worker, in front of harness-cloud. */
+import Layout from "../layouts/Layout.astro";
+import { safeReturn } from "../lib/account.js";
+import { viaBinding } from "../lib/harness.js";
+
+if (!viaBinding()) {
+  return new Response("Not found", { status: 404 });
+}
+const back = safeReturn(Astro.url.searchParams.get("return"));
+---
+
+<Layout title="Sign in">
+  <h1>Sign in</h1>
+  <form class="stack" data-passkey="login" data-return={back}>
+    <p class="notice" role="alert" hidden></p>
+    <div class="row">
+      <button type="submit">Sign in with a passkey</button>
+    </div>
+  </form>
+  <p>
+    No account yet? <a href="/register">Register</a> with an invite link.
+  </p>
+  <script src="../scripts/passkey.js"></script>
+</Layout>

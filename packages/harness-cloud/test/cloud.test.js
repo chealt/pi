@@ -19,10 +19,10 @@ const log = (count, id = "s1") => [
   ...Array.from({ length: count }, (_, n) => entry(n)),
 ];
 
-const userCookie = async (login) => `${COOKIE_NAME}=${await sign("test-secret", { login })}`;
+const userCookie = async (user) => `${COOKIE_NAME}=${await sign("test-secret", { user })}`;
 
-/** A CLI token for `login`, through the device-code flow. */
-const loginToken = async (cloud, login) => {
+/** A CLI token for `user`, through the device-code flow. */
+const loginToken = async (cloud, user) => {
   const fetch = (url, init) => cloud.fetch(new Request(url, init));
   return (
     await deviceLogin({
@@ -32,10 +32,10 @@ const loginToken = async (cloud, login) => {
       sleep: async () => {},
       onCode: async ({ userCode }) => {
         const response = await cloud.fetch(
-          new Request(`${BASE}/device`, {
+          new Request(`${BASE}/v1/auth/device/approve`, {
             method: "POST",
-            headers: { cookie: await userCookie(login), origin: BASE },
-            body: new URLSearchParams({ code: userCode }),
+            headers: { cookie: await userCookie(user), "content-type": "application/json" },
+            body: JSON.stringify({ userCode }),
           })
         );
         expect(response.status).toBe(200);
@@ -157,8 +157,8 @@ describe("auth", () => {
 
   test("rejects a forged or expired cookie", async () => {
     const cloud = createTestCloud();
-    const forged = `${COOKIE_NAME}=${await sign("other-secret", { login: "alice" })}`;
-    const expired = `${COOKIE_NAME}=${await sign("test-secret", { login: "alice" }, { ttlMs: -1 })}`;
+    const forged = `${COOKIE_NAME}=${await sign("other-secret", { user: "alice" })}`;
+    const expired = `${COOKIE_NAME}=${await sign("test-secret", { user: "alice" }, { ttlMs: -1 })}`;
     for (const cookie of [forged, expired, `${COOKIE_NAME}=garbage`]) {
       const response = await cloud.fetch(new Request(`${BASE}/sessions`, { headers: { cookie } }));
       expect(response.status).toBe(401);
@@ -169,139 +169,42 @@ describe("auth", () => {
     expect(ok.status).toBe(200);
   });
 
-  test("device login waits for approval and refuses cross-site approval", async () => {
-    const cloud = createTestCloud();
+  test("device login waits for approval by a signed-in user on the UI", async () => {
+    const cloud = createTestCloud({ env: { UI_ORIGIN: "https://ui.test/" } });
     const post = (path, body, headers = {}) =>
-      cloud.fetch(new Request(`${BASE}${path}`, { method: "POST", headers, body }));
-    const start = await (await post("/v1/auth/device", "{}")).json();
-    expect(start.verificationUriComplete).toBe(`${BASE}/device?code=${start.userCode}`);
-    const pending = await post(
-      "/v1/auth/device/token",
-      JSON.stringify({ deviceCode: start.deviceCode })
-    );
+      cloud.fetch(
+        new Request(`${BASE}${path}`, {
+          method: "POST",
+          headers: { "content-type": "application/json", ...headers },
+          body: JSON.stringify(body),
+        })
+      );
+    const start = await (await post("/v1/auth/device", {})).json();
+    expect(start.verificationUriComplete).toBe(`https://ui.test/device?code=${start.userCode}`);
+    const pending = await post("/v1/auth/device/token", { deviceCode: start.deviceCode });
     expect(await pending.json()).toMatchObject({ code: "authorization_pending" });
 
-    const anonymous = await cloud.fetch(new Request(start.verificationUriComplete));
-    expect(anonymous.status).toBe(302);
-    expect(anonymous.headers.get("location")).toStartWith("/auth/github/login?return=");
-
-    const form = () => new URLSearchParams({ code: start.userCode });
+    const approve = { userCode: start.userCode.toLowerCase() };
+    expect((await post("/v1/auth/device/approve", approve)).status).toBe(401);
+    const token = await loginToken(cloud, "bob");
+    expect(
+      (await post("/v1/auth/device/approve", approve, { authorization: `Bearer ${token}` })).status
+    ).toBe(403);
     const cookie = await userCookie("alice");
-    expect((await post("/device", form(), { cookie, origin: "https://evil.test" })).status).toBe(
-      403
-    );
-    expect((await post("/device", form(), { cookie, origin: BASE })).status).toBe(200);
-    const issued = await post(
-      "/v1/auth/device/token",
-      JSON.stringify({ deviceCode: start.deviceCode })
-    );
-    expect((await issued.json()).token).toStartWith("chs_");
-    const again = await post(
-      "/v1/auth/device/token",
-      JSON.stringify({ deviceCode: start.deviceCode })
-    );
+    expect((await post("/v1/auth/device/approve", approve, { cookie })).status).toBe(200);
+    expect((await post("/v1/auth/device/approve", approve, { cookie })).status).toBe(404);
+    const issued = await post("/v1/auth/device/token", { deviceCode: start.deviceCode });
+    const { token: aliceToken } = await issued.json();
+    expect(aliceToken).toStartWith("chs_");
+    const again = await post("/v1/auth/device/token", { deviceCode: start.deviceCode });
     expect(await again.json()).toMatchObject({ code: "expired_token" });
   });
 
-  test("GitHub OAuth sets a signed session cookie", async () => {
-    const fetch = async (url) => {
-      if (String(url).endsWith("/access_token")) {
-        return Response.json({ access_token: "gho" });
-      }
-      return Response.json({ login: "Alice" });
-    };
-    const cloud = createTestCloud({
-      env: { GITHUB_CLIENT_ID: "id", GITHUB_CLIENT_SECRET: "x", ALLOWED_USERS: "alice" },
-      fetch,
-    });
-    const login = await cloud.fetch(new Request(`${BASE}/auth/github/login?return=/device`));
-    const authorize = new URL(login.headers.get("location"));
-    expect(authorize.host).toBe("github.com");
-    const stateCookie = login.headers.get("set-cookie").split(";")[0];
-    const state = authorize.searchParams.get("state");
-
-    const bad = await cloud.fetch(
-      new Request(`${BASE}/auth/github/callback?code=c&state=wrong`, {
-        headers: { cookie: stateCookie },
-      })
-    );
-    expect(bad.status).toBe(400);
-
-    const callback = await cloud.fetch(
-      new Request(`${BASE}/auth/github/callback?code=c&state=${state}`, {
-        headers: { cookie: stateCookie },
-      })
-    );
-    expect(callback.status).toBe(302);
-    expect(callback.headers.get("location")).toBe("/device");
-    const session = callback.headers.getSetCookie().find((c) => c.startsWith(COOKIE_NAME));
-    const page = await cloud.fetch(
-      new Request(`${BASE}/device`, { headers: { cookie: session.split(";")[0] } })
-    );
-    expect(await page.text()).toContain("github:alice");
-
-    const stranger = createTestCloud({
-      env: { GITHUB_CLIENT_ID: "id", ALLOWED_USERS: "bob" },
-      fetch,
-    });
-    const strangerLogin = await stranger.fetch(new Request(`${BASE}/auth/github/login`));
-    const strangerState = new URL(strangerLogin.headers.get("location")).searchParams.get("state");
-    const refused = await stranger.fetch(
-      new Request(`${BASE}/auth/github/callback?code=c&state=${strangerState}`, {
-        headers: { cookie: strangerLogin.headers.get("set-cookie").split(";")[0] },
-      })
-    );
-    expect(refused.status).toBe(403);
-  });
-});
-
-describe("GitHub OAuth through the UI", () => {
-  test("logins on the UI origin use the UI's OAuth app and callback", async () => {
-    const UI = "https://ui.test";
-    const exchanges = [];
-    const fetch = async (url, init) => {
-      if (String(url).endsWith("/access_token")) {
-        exchanges.push(JSON.parse(init.body));
-        return Response.json({ access_token: "gho" });
-      }
-      return Response.json({ login: "alice" });
-    };
-    const cloud = createTestCloud({
-      env: {
-        GITHUB_CLIENT_ID: "cloud",
-        GITHUB_CLIENT_SECRET: "cloud-secret",
-        UI_ORIGIN: `${UI}/`,
-        UI_GITHUB_CLIENT_ID: "ui",
-        UI_GITHUB_CLIENT_SECRET: "ui-secret",
-      },
-      fetch,
-    });
-    const own = new URL(
-      (await cloud.fetch(new Request(`${BASE}/auth/github/login`))).headers.get("location")
-    );
-    expect(own.searchParams.get("client_id")).toBe("cloud");
-
-    const login = await cloud.fetch(new Request(`${UI}/auth/github/login`));
-    const authorize = new URL(login.headers.get("location"));
-    expect(authorize.searchParams.get("client_id")).toBe("ui");
-    expect(authorize.searchParams.get("redirect_uri")).toBe(`${UI}/auth/github/callback`);
-    const callback = await cloud.fetch(
-      new Request(
-        `${UI}/auth/github/callback?code=c&state=${authorize.searchParams.get("state")}`,
-        {
-          headers: { cookie: login.headers.get("set-cookie").split(";")[0] },
-        }
-      )
-    );
-    expect(callback.status).toBe(302);
-    expect(exchanges).toEqual([
-      {
-        client_id: "ui",
-        client_secret: "ui-secret",
-        code: "c",
-        redirect_uri: `${UI}/auth/github/callback`,
-      },
-    ]);
+  test("has no GitHub sign-in", async () => {
+    const cloud = createTestCloud();
+    for (const path of ["/auth/github/login", "/auth/github/callback", "/device"]) {
+      expect((await cloud.fetch(new Request(`${BASE}${path}`))).status).toBe(404);
+    }
   });
 });
 
@@ -459,7 +362,7 @@ describe("read API", () => {
 
     const described = await (await get(cloud, "/sessions/s1", bob)).json();
     expect(described.entries).toEqual([header(), entry(9)]);
-    expect(described.owner).toBe("github:bob");
+    expect(described.owner).toBe("user:bob");
     expect((await get(cloud, "/sessions/other", bob)).status).toBe(404);
     const write = await cloud.fetch(
       new Request(`${BASE}/sessions/s1/prompt`, {
@@ -545,7 +448,7 @@ describe("prekey bundles", () => {
       fetched.push(await response.json());
     }
     expect(fetched[0]).toEqual({
-      owner: "github:alice",
+      owner: "user:alice",
       devices: [
         {
           deviceId: "laptop",

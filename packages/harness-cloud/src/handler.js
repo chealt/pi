@@ -3,21 +3,18 @@ import { SYNC_PREFIX } from "@chealt/harness-sync/protocol";
 import {
   ACTIONS_TOKEN_TTL_MS,
   COOKIE_NAME,
-  COOKIE_TTL_MS,
-  cookie,
   createOidcVerifier,
   randomToken,
   readCookie,
   repositoryAllowed,
   repositoryOwner,
   sha256,
-  sign,
   verifySigned,
 } from "./auth.js";
+import { createAccounts } from "./accounts.js";
 
 const DEVICE_CODE_TTL_MS = 15 * 60 * 1000;
 const DEVICE_POLL_SECONDS = 5;
-const STATE_COOKIE = "chealt_oauth";
 const USER_CODE_ALPHABET = "BCDFGHJKLMNPQRSTVWXZ";
 
 class HttpError extends Error {
@@ -34,21 +31,6 @@ const json = (body, status = 200, headers = {}) =>
     headers: { "content-type": "application/json; charset=utf-8", ...headers },
   });
 
-const html = (body, status = 200, headers = {}) =>
-  new Response(`<!doctype html><meta charset="utf-8"><title>chealt harness</title>${body}`, {
-    status,
-    headers: { "content-type": "text/html; charset=utf-8", ...headers },
-  });
-
-const escapeHtml = (text) =>
-  String(text).replace(
-    /[&<>"']/g,
-    (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]
-  );
-
-const redirect = (location, headers = {}) =>
-  new Response(null, { status: 302, headers: { location, ...headers } });
-
 const readJson = async (request) => {
   try {
     return await request.json();
@@ -63,25 +45,19 @@ const userCode = () => {
   return `${code.slice(0, 4).join("")}-${code.slice(4).join("")}`;
 };
 
-/** `chealt:alice,chealt:bob` → the extra owners each GitHub login may read. */
+/** `chealt:alice,chealt:bob` → the extra owners each username may read. */
 const parseMembers = (value) => {
   const members = new Map();
   for (const pair of String(value ?? "")
     .split(/[\s,]+/)
     .filter(Boolean)) {
-    const [org, login] = pair.toLowerCase().split(":");
-    if (org && login) {
-      members.set(login, [...(members.get(login) ?? []), `github:${org}`]);
+    const [org, username] = pair.toLowerCase().split(":");
+    if (org && username) {
+      members.set(username, [...(members.get(username) ?? []), `github:${org}`]);
     }
   }
   return members;
 };
-
-const listOf = (value) =>
-  String(value ?? "")
-    .toLowerCase()
-    .split(/[\s,]+/)
-    .filter(Boolean);
 
 /**
  * The cloud sync server as a `fetch(Request) => Response` handler over
@@ -89,24 +65,23 @@ const listOf = (value) =>
  *
  * - `env.SESSIONS`: the `SessionObject` Durable Object namespace.
  * - `env.DB`: the D1 database (see `migrations/`).
- * - `env.SESSION_SECRET`: signs cookies.
- * - `env.GITHUB_CLIENT_ID`, `env.GITHUB_CLIENT_SECRET`: GitHub OAuth app.
- * - `env.UI_ORIGIN`, `env.UI_GITHUB_CLIENT_ID`, `env.UI_GITHUB_CLIENT_SECRET`:
- *   the GitHub OAuth app for requests the UI Worker forwards from its own
- *   origin (an OAuth app's callback is on one host).
- * - `env.ALLOWED_USERS`: GitHub logins that may sign in (empty: anyone).
+ * - `env.SESSION_SECRET`: signs session cookies.
+ * - `env.UI_ORIGIN`: the UI Worker's origin, the WebAuthn relying party.
+ *   People register and sign in there with passkeys (see `accounts.js`),
+ *   and approve CLI logins at its `/device`.
  * - `env.ALLOWED_REPOSITORIES`: repositories (`owner/repo`, `owner/*`)
  *   whose GitHub Actions may sync.
- * - `env.ORG_MEMBERS`: `org:login` pairs; the login may read sessions owned
- *   by `github:<org>` (GitHub Actions sessions belong to the repository
- *   owner).
+ * - `env.ORG_MEMBERS`: `org:username` pairs; the user may read sessions
+ *   owned by `github:<org>` (GitHub Actions sessions belong to the
+ *   repository owner).
  * - `env.REPOSITORY_OWNERS`: `owner/repo[@repository_owner_id]=owner`
  *   pairs (`owner/*` allowed) mapping a repository's GitHub Actions to the
  *   harness-cloud owner they act as. When set, unmapped repositories are
  *   rejected; when empty, they act as `github:<repository_owner>`.
  * - `env.OIDC_AUDIENCE`: the audience of GitHub OIDC tokens.
  *
- * `options` replaces `fetch` (for GitHub), `now` and `verifyOidc` in tests.
+ * `options` replaces `fetch` (for GitHub's JWKS), `now`, `verifyOidc` and
+ * `webauthn` in tests.
  */
 const createCloudHandler = (env, options = {}) => {
   const fetchImpl = options.fetch ?? globalThis.fetch;
@@ -117,10 +92,13 @@ const createCloudHandler = (env, options = {}) => {
   const db = env.DB;
   const members = parseMembers(env.ORG_MEMBERS);
 
-  const userPrincipal = (login) => {
-    const name = login.toLowerCase();
-    return { owner: `github:${name}`, owners: [`github:${name}`, ...(members.get(name) ?? [])] };
-  };
+  /** A person: owner `user:<username>`, who also reads their orgs' sessions. */
+  const userPrincipal = (username) => ({
+    username,
+    owner: `user:${username}`,
+    owners: [`user:${username}`, ...(members.get(username) ?? [])],
+  });
+  const accounts = createAccounts({ env, db, now, HttpError, webauthn: options.webauthn });
 
   // Tokens.
 
@@ -149,9 +127,10 @@ const createCloudHandler = (env, options = {}) => {
     if (row === null || row.revoked_at !== null || (row.expires_at ?? Infinity) <= now()) {
       return undefined;
     }
-    const login = row.owner.slice("github:".length);
-    const owners = row.kind === "device" ? userPrincipal(login).owners : [row.owner];
-    return { owner: row.owner, owners, kind: row.kind, tokenId: row.id };
+    if (row.kind === "device" && row.owner.startsWith("user:")) {
+      return { ...userPrincipal(row.owner.slice("user:".length)), kind: "device", tokenId: row.id };
+    }
+    return { owner: row.owner, owners: [row.owner], kind: row.kind, tokenId: row.id };
   };
 
   const principal = async (request, url) => {
@@ -163,7 +142,9 @@ const createCloudHandler = (env, options = {}) => {
     const session = await verifySigned(env.SESSION_SECRET, readCookie(request, COOKIE_NAME), {
       now: now(),
     });
-    return session === undefined ? undefined : { ...userPrincipal(session.login), kind: "user" };
+    return typeof session?.user === "string"
+      ? { ...userPrincipal(session.user), kind: "user" }
+      : undefined;
   };
 
   const requirePrincipal = async (request, url) => {
@@ -377,7 +358,8 @@ const createCloudHandler = (env, options = {}) => {
         now() + DEVICE_CODE_TTL_MS
       )
       .run();
-    const verificationUri = `${url.origin}/device`;
+    // People approve the login on the UI, where they are signed in.
+    const verificationUri = `${env.UI_ORIGIN ? new URL(env.UI_ORIGIN).origin : url.origin}/device`;
     return json({
       deviceCode,
       userCode: code,
@@ -407,25 +389,14 @@ const createCloudHandler = (env, options = {}) => {
     return json({ token: issued.token, tokenId: issued.id });
   };
 
-  const devicePage = async (request, url) => {
-    const who = await principal(request, url);
-    if (who?.kind !== "user") {
-      return redirect(`/auth/github/login?return=${encodeURIComponent(url.pathname + url.search)}`);
+  /** A signed-in user approves a CLI login by its user code. */
+  const approveDevice = async (request, url) => {
+    const who = await requirePrincipal(request, url);
+    if (who.kind !== "user") {
+      throw new HttpError(403, "Sign in to approve a login");
     }
-    if (request.method === "GET") {
-      const code = escapeHtml(url.searchParams.get("code") ?? "");
-      return html(
-        `<h1>Approve a CLI login</h1><p>Signed in as ${escapeHtml(who.owner)}.</p>` +
-          `<form method="post"><label>Code <input name="code" value="${code}" autocomplete="off"></label>` +
-          ` <button>Approve</button></form>`
-      );
-    }
-    // A form post: refuse cross-site requests.
-    if (request.headers.get("origin") !== url.origin) {
-      throw new HttpError(403, "cross-site request");
-    }
-    const form = await request.formData();
-    const code = String(form.get("code") ?? "")
+    const { userCode: raw } = await readJson(request);
+    const code = String(raw ?? "")
       .trim()
       .toUpperCase();
     const { meta } = await db
@@ -435,84 +406,19 @@ const createCloudHandler = (env, options = {}) => {
       .bind(who.owner, code, now())
       .run();
     if (meta?.changes === 0) {
-      return html("<p>Unknown or expired code.</p>", 400);
+      throw new HttpError(404, "Unknown or expired code");
     }
-    return html("<p>Approved. Return to your terminal.</p>");
+    return json({ approved: true });
   };
 
-  // GitHub OAuth for UI users.
+  // Passkey accounts.
 
-  const safeReturn = (value) =>
-    typeof value === "string" && value.startsWith("/") && !value.startsWith("//") ? value : "/";
-
-  /** The OAuth app for the origin the login runs on: the UI's or this server's. */
-  const oauthClient = (url) =>
-    env.UI_ORIGIN && url.origin === env.UI_ORIGIN.replace(/\/+$/, "")
-      ? { id: env.UI_GITHUB_CLIENT_ID, secret: env.UI_GITHUB_CLIENT_SECRET }
-      : { id: env.GITHUB_CLIENT_ID, secret: env.GITHUB_CLIENT_SECRET };
-
-  const githubLogin = async (url) => {
-    const client = oauthClient(url);
-    if (!client.id || !env.SESSION_SECRET) {
-      throw new HttpError(501, "GitHub login is not configured");
+  const signedInUser = async (request, url) => {
+    const who = await requirePrincipal(request, url);
+    if (who.kind !== "user") {
+      throw new HttpError(403, "Only people signed in with a passkey may do this");
     }
-    const state = randomToken();
-    const signed = await sign(
-      env.SESSION_SECRET,
-      { state, return: safeReturn(url.searchParams.get("return")) },
-      { ttlMs: 10 * 60 * 1000, now: now() }
-    );
-    const authorize = new URL("https://github.com/login/oauth/authorize");
-    authorize.searchParams.set("client_id", client.id);
-    authorize.searchParams.set("redirect_uri", `${url.origin}/auth/github/callback`);
-    authorize.searchParams.set("state", state);
-    authorize.searchParams.set("scope", "read:user");
-    return redirect(String(authorize), {
-      "set-cookie": cookie(STATE_COOKIE, signed, { maxAge: 600, path: "/auth/github" }),
-    });
-  };
-
-  const githubCallback = async (request, url) => {
-    const saved = await verifySigned(env.SESSION_SECRET, readCookie(request, STATE_COOKIE), {
-      now: now(),
-    });
-    if (saved === undefined || saved.state !== url.searchParams.get("state")) {
-      throw new HttpError(400, "The login state does not match; try again");
-    }
-    const client = oauthClient(url);
-    const exchange = await fetchImpl("https://github.com/login/oauth/access_token", {
-      method: "POST",
-      headers: { accept: "application/json", "content-type": "application/json" },
-      body: JSON.stringify({
-        client_id: client.id,
-        client_secret: client.secret,
-        code: url.searchParams.get("code"),
-        redirect_uri: `${url.origin}/auth/github/callback`,
-      }),
-    });
-    const { access_token: accessToken } = await exchange.json();
-    if (!accessToken) {
-      throw new HttpError(401, "GitHub refused the login");
-    }
-    const user = await (
-      await fetchImpl("https://api.github.com/user", {
-        headers: {
-          authorization: `Bearer ${accessToken}`,
-          accept: "application/vnd.github+json",
-          "user-agent": "chealt-harness-cloud",
-        },
-      })
-    ).json();
-    const login = String(user.login ?? "").toLowerCase();
-    const allowed = listOf(env.ALLOWED_USERS);
-    if (!login || (allowed.length > 0 && !allowed.includes(login))) {
-      throw new HttpError(403, `${login || "This account"} may not sign in`);
-    }
-    const value = await sign(env.SESSION_SECRET, { login }, { now: now() });
-    const headers = new Headers({ location: saved.return });
-    headers.append("set-cookie", cookie(COOKIE_NAME, value, { maxAge: COOKIE_TTL_MS / 1000 }));
-    headers.append("set-cookie", cookie(STATE_COOKIE, "", { maxAge: 0, path: "/auth/github" }));
-    return new Response(null, { status: 302, headers });
+    return who;
   };
 
   // API tokens.
@@ -602,9 +508,9 @@ const createCloudHandler = (env, options = {}) => {
     return json({ deviceId: device, oneTimePrekeys: count });
   };
 
-  const fetchPrekeys = async (request, url, login) => {
+  const fetchPrekeys = async (request, url, username) => {
     await requirePrincipal(request, url);
-    const owner = `github:${login.toLowerCase()}`;
+    const owner = `user:${username.toLowerCase()}`;
     const { results } = await db
       .prepare(
         "SELECT device_id, identity_key, signed_prekey FROM prekey_bundles WHERE owner = ? ORDER BY device_id"
@@ -612,7 +518,7 @@ const createCloudHandler = (env, options = {}) => {
       .bind(owner)
       .all();
     if (results.length === 0) {
-      throw new HttpError(404, `No prekey bundle for ${login}`);
+      throw new HttpError(404, `No prekey bundle for ${username}`);
     }
     const devices = [];
     for (const row of results) {
@@ -637,12 +543,12 @@ const createCloudHandler = (env, options = {}) => {
   };
 
   const prekeysApi = (request, url) => {
-    const [, , login, extra] = url.pathname.split("/").filter(Boolean).map(decodeURIComponent);
-    if (login === undefined && request.method === "POST") {
+    const [, , username, extra] = url.pathname.split("/").filter(Boolean).map(decodeURIComponent);
+    if (username === undefined && request.method === "POST") {
       return publishPrekeys(request, url);
     }
-    if (login !== undefined && extra === undefined && request.method === "GET") {
-      return fetchPrekeys(request, url, login);
+    if (username !== undefined && extra === undefined && request.method === "GET") {
+      return fetchPrekeys(request, url, username);
     }
     throw new HttpError(405, "method not allowed");
   };
@@ -666,12 +572,19 @@ const createCloudHandler = (env, options = {}) => {
       "POST /v1/auth/github-actions": () => githubActions(request),
       "POST /v1/auth/device": () => startDevice(request, url),
       "POST /v1/auth/device/token": () => pollDevice(request),
-      "GET /device": () => devicePage(request, url),
-      "POST /device": () => devicePage(request, url),
-      "GET /auth/github/login": () => githubLogin(url),
-      "GET /auth/github/callback": () => githubCallback(request, url),
-      "POST /auth/logout": () =>
-        json({ ok: true }, 200, { "set-cookie": cookie(COOKIE_NAME, "", { maxAge: 0 }) }),
+      "POST /v1/auth/device/approve": () => approveDevice(request, url),
+      "POST /v1/accounts/register/options": async () =>
+        json(
+          await accounts.registerOptions(await readJson(request), await principal(request, url))
+        ),
+      "POST /v1/accounts/register/verify": async () =>
+        json(await accounts.registerVerify(await readJson(request), await principal(request, url))),
+      "POST /v1/accounts/login/options": async () => json(await accounts.loginOptions()),
+      "POST /v1/accounts/login/verify": async () =>
+        json(await accounts.loginVerify(await readJson(request))),
+      "GET /v1/accounts/me": async () => json(await accounts.me(await signedInUser(request, url))),
+      "POST /v1/invites": async () =>
+        json(await accounts.createInvite(await signedInUser(request, url)), 201),
     };
     const handler = routes[`${method} ${pathname}`];
     if (handler === undefined) {

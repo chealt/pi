@@ -1,0 +1,54 @@
+---
+/**
+ * Approve a terminal login: `chealt-harness-sync login` prints this page's
+ * URL with its code. Signing in comes first (see `middleware.js`).
+ */
+import Layout from "../layouts/Layout.astro";
+import { cloud } from "../lib/account.js";
+import { viaBinding } from "../lib/harness.js";
+
+if (!viaBinding()) {
+  return new Response("Not found", { status: 404 });
+}
+const me = await cloud(Astro.request, "/v1/accounts/me");
+let code = Astro.url.searchParams.get("code") ?? "";
+let approved = false;
+let notice: string | undefined;
+if (Astro.request.method === "POST") {
+  code = String((await Astro.request.formData()).get("code") ?? "");
+  try {
+    await cloud(Astro.request, "/v1/auth/device/approve", {
+      method: "POST",
+      body: { userCode: code },
+    });
+    approved = true;
+  } catch (error: any) {
+    if (error.status === 401) {
+      throw error;
+    }
+    notice = error.message;
+    Astro.response.status = error.status ?? 500;
+  }
+}
+---
+
+<Layout title="Approve a login">
+  <h1>Approve a terminal login</h1>
+  {approved ? (
+    <p>Approved. Return to your terminal.</p>
+  ) : (
+    <form class="stack" method="post">
+      <p class="notice" role="alert" hidden={notice === undefined}>
+        {notice}
+      </p>
+      <p>Signed in as {me.username}. Approve only a code your own terminal shows.</p>
+      <label class="stack tight">
+        <span class="caption">Code</span>
+        <input name="code" value={code} required autocomplete="off" />
+      </label>
+      <div class="row">
+        <button type="submit">Approve</button>
+      </div>
+    </form>
+  )}
+</Layout>

@@ -1,0 +1,41 @@
+---
+/**
+ * Register an account with a username and a passkey. The first account
+ * needs no invite; later ones open the invite link (`?invite=`) that a
+ * signed-in user created on their account page.
+ */
+import Layout from "../layouts/Layout.astro";
+import { safeReturn } from "../lib/account.js";
+import { viaBinding } from "../lib/harness.js";
+
+if (!viaBinding()) {
+  return new Response("Not found", { status: 404 });
+}
+const invite = Astro.url.searchParams.get("invite") ?? "";
+const back = safeReturn(Astro.url.searchParams.get("return"));
+---
+
+<Layout title="Register">
+  <h1>Register</h1>
+  <form class="stack" data-passkey="register" data-return={back}>
+    <p class="notice" role="alert" hidden></p>
+    <label class="stack tight">
+      <span class="caption">Username</span>
+      <input
+        name="username"
+        required
+        autocomplete="username webauthn"
+        pattern="[a-z0-9][a-z0-9_\-]{1,38}"
+        title="2 to 39 lowercase letters, digits, - or _"
+      />
+    </label>
+    <input type="hidden" name="invite" value={invite} />
+    <div class="row">
+      <button type="submit">Create a passkey</button>
+    </div>
+  </form>
+  <p>
+    Have an account? <a href="/login">Sign in</a>.
+  </p>
+  <script src="../scripts/passkey.js"></script>
+</Layout>

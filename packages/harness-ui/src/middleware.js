@@ -3,7 +3,8 @@ import { viaBinding } from "./lib/harness.js";
 
 /**
  * On the Worker, a page that harness-cloud refuses (`401`: nobody signed
- * in, or the session expired) sends the user to GitHub sign-in and back.
+ * in, or the session expired) sends the user to sign in with a passkey,
+ * and back.
  */
 const onRequest = defineMiddleware(async (context, next) => {
   try {
@@ -11,7 +12,7 @@ const onRequest = defineMiddleware(async (context, next) => {
   } catch (error) {
     if (error?.status === 401 && viaBinding()) {
       const back = context.url.pathname + context.url.search;
-      return context.redirect(`/auth/github/login?return=${encodeURIComponent(back)}`, 302);
+      return context.redirect(`/login?return=${encodeURIComponent(back)}`, 302);
     }
     throw error;
   }

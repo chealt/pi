@@ -71,7 +71,9 @@ if (command === "login") {
       url,
       label: `chealt-harness-sync on ${hostname()}`,
       onCode: ({ userCode, verificationUriComplete }) =>
-        console.warn(`Open ${verificationUriComplete} and approve the code ${userCode}`),
+        console.warn(
+          `Open ${verificationUriComplete} in a browser, sign in with your passkey and approve the code ${userCode}`
+        ),
     });
     mkdirSync(dirname(credentialsPath), { recursive: true });
     writeFileSync(credentialsPath, `${JSON.stringify({ url, token }, null, 2)}\n`, { mode: 0o600 });
