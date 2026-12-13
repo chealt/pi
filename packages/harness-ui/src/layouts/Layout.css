@@ -24,6 +24,10 @@
     min-inline-size: 0;
   }
 
+  .theme-toggle {
+    justify-self: start;
+  }
+
   .home {
     color: var(--color-accent);
   }
