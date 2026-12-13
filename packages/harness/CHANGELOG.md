@@ -1,3 +1,10 @@
+# [@chealt/harness-v0.3.0](https://github.com/chealt/pi/compare/v0.2.2...v0.3.0) (2026-12-13)
+
+
+### Features
+
+* **harness-cli:** pi's TUI on the durable runtime, with a sync extension ([#105](https://github.com/chealt/pi/issues/105)) ([#106](https://github.com/chealt/pi/issues/106)) ([a13a99a](https://github.com/chealt/pi/commit/a13a99ab82e73fc081ed72c03fb9a643c2311134))
+
 # [@chealt/harness-v0.2.2](https://github.com/chealt/pi/compare/v0.2.1...v0.2.2) (2026-12-12)
 
 # [@chealt/harness-v0.2.1](https://github.com/chealt/pi/compare/v0.2.0...v0.2.1) (2026-12-12)
