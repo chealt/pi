@@ -5,6 +5,7 @@ import { forgetSyncCredentials } from "@chealt/harness-sync";
 import { loginToSync } from "@chealt/harness-sync/login";
 import { getAgentDir, InteractiveMode } from "@earendil-works/pi-coding-agent";
 import { createHarnessLogger, openDurableHarness, openDurableRuntime } from "../index.js";
+import { createUpgradeExtension } from "./upgrade.js";
 
 const USAGE = `Usage: chealt-harness [options] [prompt]
        chealt-harness login [--url <url>]
@@ -47,8 +48,10 @@ session in the web UI, and /sync shows it, switches it (/sync on, /sync
 off), signs in or out (/sync login, /sync logout) and prints the link
 (/sync ui). While the TUI is not talking to the cloud (sync off or
 not signed in), it runs the web UI locally over this machine's sessions,
-with an "open in UI (local)" link in the status bar and from /sync ui (it needs
-Bun and the built packages/harness-ui). /new starts a new durable session in the same store; pi's
+with an "open in UI (local)" link in the status bar and from /sync ui (it
+needs Bun and the built packages/harness-ui). /upgrade installs the latest
+@chealt/harness-cli in the background and restarts on the same session,
+resuming it. /new starts a new durable session in the same store; pi's
 /resume, /fork, /clone and /import are refused (start chealt-harness
 with --session <id> to open another session).
 
@@ -173,7 +176,10 @@ const openOptions = (parsed, agentDir) => ({
 const runInteractive = async (parsed, agentDir) => {
   // The harness pins its pi version, so pi's "run pi update" notice does not apply.
   process.env.PI_SKIP_VERSION_CHECK ??= "1";
-  const { runtime, harness } = await openDurableRuntime(openOptions(parsed, agentDir));
+  const { runtime, harness } = await openDurableRuntime({
+    ...openOptions(parsed, agentDir),
+    extensionFactories: [createUpgradeExtension({ valueFlags: VALUE_FLAGS })],
+  });
   const mode = new InteractiveMode(runtime, {});
   if (parsed.resume === true) {
     // Continue the interrupted run on screen, once the TUI shows its events.
