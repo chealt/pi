@@ -5,6 +5,7 @@ import { forgetSyncCredentials } from "@chealt/harness-sync";
 import { loginToSync } from "@chealt/harness-sync/login";
 import { getAgentDir, InteractiveMode } from "@earendil-works/pi-coding-agent";
 import { createHarnessLogger, openDurableHarness, openDurableRuntime } from "../index.js";
+import { createUpdateBannerExtension } from "./update-banner.js";
 import { createUpgradeExtension } from "./upgrade.js";
 
 const USAGE = `Usage: chealt-harness [options] [prompt]
@@ -178,7 +179,10 @@ const runInteractive = async (parsed, agentDir) => {
   process.env.PI_SKIP_VERSION_CHECK ??= "1";
   const { runtime, harness } = await openDurableRuntime({
     ...openOptions(parsed, agentDir),
-    extensionFactories: [createUpgradeExtension({ valueFlags: VALUE_FLAGS })],
+    extensionFactories: [
+      createUpgradeExtension({ valueFlags: VALUE_FLAGS }),
+      createUpdateBannerExtension(),
+    ],
   });
   const mode = new InteractiveMode(runtime, {});
   if (parsed.resume === true) {
