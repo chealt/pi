@@ -98,6 +98,8 @@ jobs:
       issues: write
       pull-requests: write
       id-token: write
+      # wait-for-release.sh reads the other workflows' runs.
+      actions: read
     steps:
       # The release commits the changelog and version to main, which the main
       # ruleset only lets its bypass actors do. GITHUB_TOKEN cannot be one, so
@@ -127,6 +129,12 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      # Releases run one at a time, in dependency order (docs/RELEASING.md).
+      - name: Wait for the harness release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: scripts/wait-for-release.sh harness.yml
 
       - name: Release
         working-directory: packages/harness-ui-components
