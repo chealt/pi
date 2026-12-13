@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { startLocalUi } from "../src/ui.js";
+import { DEFAULT_UI_PORT, startLocalUi } from "../src/ui.js";
 
 const FAKE_UI = `
 Bun.serve({
@@ -36,6 +36,47 @@ describe("startLocalUi", () => {
       expect(await (await fetch(ui.url)).text()).toBe("200");
     } finally {
       await ui.close();
+      cleanup();
+    }
+  });
+
+  test("falls back to a free port when the default one is taken", async () => {
+    const { cwd, agentDir, uiEntry, cleanup } = temporaryProject();
+    // Hold the default port (another process may already hold it).
+    let blocker;
+    try {
+      blocker = Bun.serve({
+        hostname: "127.0.0.1",
+        port: DEFAULT_UI_PORT,
+        fetch: () => new Response("other"),
+      });
+    } catch {
+      // Already taken by another process, which serves the test as well.
+    }
+    const ui = await startLocalUi({ cwd, agentDir, uiEntry, stdio: "ignore" });
+    try {
+      expect(Number(new URL(ui.url).port)).not.toBe(DEFAULT_UI_PORT);
+      expect(await (await fetch(ui.url)).text()).toBe("200");
+    } finally {
+      await ui.close();
+      blocker?.stop(true);
+      cleanup();
+    }
+  });
+
+  test("refuses a given port that is taken", async () => {
+    const { cwd, agentDir, uiEntry, cleanup } = temporaryProject();
+    const blocker = Bun.serve({
+      hostname: "127.0.0.1",
+      port: 0,
+      fetch: () => new Response("other"),
+    });
+    try {
+      await expect(
+        startLocalUi({ cwd, agentDir, uiEntry, uiPort: blocker.port, stdio: "ignore" })
+      ).rejects.toThrow(`Port ${blocker.port} on 127.0.0.1 is already in use`);
+    } finally {
+      blocker.stop(true);
       cleanup();
     }
   });

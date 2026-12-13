@@ -52,7 +52,8 @@ harness adds pi extensions:
   API on 127.0.0.1 with a generated token over the CLI's session store,
   and the built
   [`@chealt/harness-ui`](https://github.com/chealt/pi/blob/main/packages/harness-ui/README.md)
-  Node server pointed at it, both on free ports. The status bar links the
+  Node server pointed at it. The UI is on port 4321, or a free port when
+  4321 is taken; the API is on a free port. The status bar links the
   session there ("open locally"), and so does `/sync ui`. Once sync is on
   and signed in, the local UI stops and the cloud link takes over; it also
   stops with the session. It needs Bun and the built UI (`bun run build` in
