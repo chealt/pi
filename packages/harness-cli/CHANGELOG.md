@@ -1,3 +1,10 @@
+# [@chealt/harness-cli-v1.6.0](https://github.com/chealt/pi/compare/harness-cli-v1.5.0...harness-cli-v1.6.0) (2026-12-13)
+
+
+### Features
+
+* **harness-cli:** add /upgrade that reinstalls and resumes the session ([#135](https://github.com/chealt/pi/issues/135)) ([#137](https://github.com/chealt/pi/issues/137)) ([1af67f5](https://github.com/chealt/pi/commit/1af67f526582f18250cd7321e948b791b51c3a60))
+
 # [@chealt/harness-cli-v1.5.0](https://github.com/chealt/pi/compare/harness-cli-v1.4.0...harness-cli-v1.5.0) (2026-12-13)
 
 
