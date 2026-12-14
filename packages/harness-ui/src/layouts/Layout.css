@@ -152,6 +152,8 @@
 
 /* The avatar and its menu of account pages and logging out. */
 .account-menu {
+  --menu-min-inline-size: 12rem;
+
   position: relative;
 
   /* A round .brand-mark. */
@@ -166,7 +168,7 @@
     inset-block-start: calc(100% + var(--spacing-xs));
     inset-inline-end: 0;
     z-index: var(--z-dropdown);
-    min-inline-size: var(--field-min-width);
+    min-inline-size: var(--menu-min-inline-size);
     font-size: var(--font-size-sm);
   }
 }
