@@ -84,7 +84,8 @@ const syncApi = (harness, sync) => {
     // A resume continues the agent without a run of its own, so push after it.
     resume: after(harness.resume),
     close: async () => {
-      await sync.push();
+      // Closing ends the session even when its log stops mid-turn.
+      await sync.push({ ended: true });
       await harness.close();
     },
   };

@@ -36,7 +36,9 @@ is `409 { code: "gap", sequence }`.
 
 `metadata` is `{ cwd, origin, model, thinkingLevel, tools, status }`, where
 `origin` is `{ runtime: "local" | "github-actions" | "cloudflare", host,
-repo?, runId? }`.
+repo?, runId? }`. `status` is `idle` once the last message is a final
+assistant reply, or after a push with `ended: true` (a session shutting
+down mid-turn), and `active` otherwise.
 
 `createMemorySyncServer()` is an in-memory reference implementation of the
 server, useful as a fake in your tests.

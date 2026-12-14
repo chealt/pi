@@ -83,6 +83,7 @@ it.
 
 Once signed in, `openDurableHarness` pushes the session after every prompt
 and resume and before closing, so every run has a snapshot in the cloud.
+The closing push marks the session idle, even when it stopped mid-turn.
 The server is `CHEALT_SYNC_URL`, the one `login` stored, or the deployed
 harness-cloud (`DEFAULT_SYNC_URL`). Until the machine is signed in, nothing
 is sent. On GitHub Actions the workflow's OIDC token signs in
