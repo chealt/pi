@@ -227,7 +227,7 @@ const createEncryptedSyncClient = ({ client, device, userId, keysPath, now = Dat
     return shared;
   };
 
-  const push = async (sessionId, entries) => {
+  const push = async (sessionId, entries, { ended = false } = {}) => {
     const key = sessionKey(sessionId);
     await shareKey(sessionId, key);
     await sweepOnce();
@@ -239,14 +239,14 @@ const createEncryptedSyncClient = ({ client, device, userId, keysPath, now = Dat
       origin: client.origin,
       ciphertext: seal(
         key,
-        JSON.stringify(sessionMetadata(entries, client.origin)),
+        JSON.stringify(sessionMetadata(entries, client.origin, { ended })),
         metadataAad(sessionId)
       ),
     };
-    return client.push(sessionId, encrypted, { metadata });
+    return client.push(sessionId, encrypted, { metadata, ended });
   };
 
-  const pushStore = async (store, ids = store.list()) => {
+  const pushStore = async (store, ids = store.list(), options = {}) => {
     const results = [];
     for (const id of ids) {
       const entries = store.read(id);
@@ -254,7 +254,7 @@ const createEncryptedSyncClient = ({ client, device, userId, keysPath, now = Dat
         continue;
       }
       try {
-        results.push({ id, ...(await push(id, entries)) });
+        results.push({ id, ...(await push(id, entries, options)) });
       } catch (error) {
         results.push({ id, error });
       }

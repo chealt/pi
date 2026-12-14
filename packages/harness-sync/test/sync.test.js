@@ -69,6 +69,19 @@ describe("push", () => {
     expect(server.sessions.get("s1").entries).toHaveLength(4);
   });
 
+  test("an ended session is marked idle even without new entries", async () => {
+    const { server, client, requests } = setup();
+    await client.push("s1", log(3));
+    expect(server.sessions.get("s1").metadata.status).toBe("active");
+    const before = posts(requests);
+    expect(await client.pushStore({ read: () => log(3) }, ["s1"], { ended: true })).toEqual([
+      { id: "s1", sequence: 4, pushed: 0 },
+    ]);
+    expect(posts(requests)).toBe(before + 1);
+    expect(server.sessions.get("s1").entries).toHaveLength(4);
+    expect(server.sessions.get("s1").metadata.status).toBe("idle");
+  });
+
   test("the server ignores entries it already has", async () => {
     const { server } = setup();
     const send = (from, entries) =>

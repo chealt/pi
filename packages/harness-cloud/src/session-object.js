@@ -68,6 +68,7 @@ class SessionObject {
       return json({ error: "expected { from, entries, metadata }" }, 400);
     }
     try {
+      const before = this.#log.metadata?.status;
       const { sequence, appended } = this.#log.push(body.from, body.entries, body.metadata);
       for (const { sequence: id, entry } of appended) {
         for (const send of this.#streams) {
@@ -75,7 +76,8 @@ class SessionObject {
         }
       }
       const metadata = this.#log.metadata;
-      if (appended.length > 0) {
+      // A push without entries can still end the session (status: idle).
+      if (appended.length > 0 || metadata?.status !== before) {
         for (const send of this.#streams) {
           send({ event: "status", data: { running: metadata?.status === "active" } });
         }

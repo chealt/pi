@@ -273,6 +273,42 @@ describe("sync", () => {
     }
   });
 
+  test("marks the session idle when it closes mid-turn", async () => {
+    const project = temporaryProject();
+    try {
+      const faux = fauxProvider();
+      const options = await harnessOptions({
+        ...project,
+        faux,
+        responses: [fauxAssistantMessage("hi")],
+      });
+      const server = createMemorySyncServer({ token: "secret" });
+      const sync = createSyncClient({
+        url: "https://sync.test",
+        token: "secret",
+        origin: { runtime: "local", host: "test" },
+        fetch: syncFetch(server),
+      });
+      const harness = await openDurableHarness({ ...options, sync });
+      harness.sessionManager.appendMessage({
+        role: "user",
+        content: [{ type: "text", text: "read the file" }],
+        timestamp: Date.now(),
+      });
+      harness.sessionManager.appendMessage(
+        fauxAssistantMessage(fauxToolCall("read", { path: "README.md" }), {
+          stopReason: "toolUse",
+        })
+      );
+      const { sessionId } = harness;
+      await harness.close();
+      const { metadata } = await sync.status(sessionId);
+      expect(metadata.status).toBe("idle");
+    } finally {
+      project.cleanup();
+    }
+  });
+
   test("a failing sync server never fails the run", async () => {
     const project = temporaryProject();
     try {
