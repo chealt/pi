@@ -1,6 +1,6 @@
 import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
 import { currentPrfOutput, prfOutput, setPrfOutput, withoutPrf, withPrf } from "./prf.js";
-import { clearReaderKey, unlockReaderKey } from "./reader-key.js";
+import { addPasskeyWrap, clearReaderKey, loadReaderKey, unlockReaderKey } from "./reader-key.js";
 
 /**
  * Passkey forms: `<form data-passkey="login|register">`. Submitting runs
@@ -57,11 +57,15 @@ for (const form of document.querySelectorAll("form[data-passkey]")) {
       // PRF output doesn't survive the page.
       const prf = currentPrfOutput();
       if (prf !== null && username) {
-        await unlockReaderKey({
+        // A passkey added while the key is unlocked gets its own copy;
+        // unlocking would clear the key it needs.
+        const adding =
+          form.dataset.passkey !== "login" && (await loadReaderKey(username).catch(() => null));
+        await (adding ? addPasskeyWrap : unlockReaderKey)({
           userId: username,
           prfOutput: prf,
           credentialId,
-        }).catch((error) => console.warn("Could not unlock the reader key:", error));
+        }).catch((error) => console.warn("Could not unlock or wrap the reader key:", error));
       }
       if (form.dataset.return) {
         location.assign(form.dataset.return);

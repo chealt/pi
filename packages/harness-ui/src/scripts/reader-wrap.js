@@ -54,9 +54,9 @@ const wrapReaderKey = async (privateKey, wrappingKey) => {
 
 /**
  * Unwraps a wrapped string into a non-extractable X25519 private key for
- * `deriveBits`. Throws on a wrong key, a tampered copy or an unknown format.
+ * `deriveBits` (extractable only when asked, to re-wrap it). Throws on a wrong key, a tampered copy or an unknown format.
  */
-const unwrapReaderKey = async (wrapped, wrappingKey) => {
+const unwrapReaderKey = async (wrapped, wrappingKey, extractable = false) => {
   let parsed;
   try {
     parsed = JSON.parse(atob(wrapped));
@@ -80,7 +80,7 @@ const unwrapReaderKey = async (wrapped, wrappingKey) => {
     wrappingKey,
     aesParams(iv),
     { name: "X25519" },
-    false,
+    extractable,
     ["deriveBits"]
   );
 };

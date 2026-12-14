@@ -13,6 +13,9 @@ import {
  * unwraps it into a non-extractable X25519 key. Pages are full loads, so the
  * key is kept in IndexedDB, which stores a CryptoKey without exposing its
  * bytes; it stays usable but never extractable, and is removed on sign-out.
+ * Next to it the store keeps this passkey's wrapped copy and its
+ * (non-extractable) wrapping key, so a passkey added later can get its own
+ * copy (#198): WebCrypto can't wrap a non-extractable key.
  */
 
 const DB_NAME = "chealt-reader";
@@ -40,7 +43,7 @@ const inStore = async (mode, act) => {
   }
 };
 
-/** The browser's IndexedDB store of `{ userId, privateKey }`. */
+/** The browser's IndexedDB store of `{ userId, privateKey, wrappedKey, wrappingKey }`. */
 const indexedDbStore = {
   get: () => inStore("readonly", (store) => store.get(ENTRY)),
   set: (value) => inStore("readwrite", (store) => store.put(value, ENTRY)),
@@ -79,7 +82,7 @@ const createReaderKey = async ({
   }
   // Keep the non-extractable form, not the extractable generated key.
   const privateKey = await unwrapReaderKey(wrapped, wrappingKey);
-  await store.set({ userId, privateKey });
+  await store.set({ userId, privateKey, wrappedKey: wrapped, wrappingKey });
   return privateKey;
 };
 
@@ -110,8 +113,9 @@ const unlockReaderKey = async ({
   if (typeof wrappedKey !== "string") {
     return null;
   }
-  const privateKey = await unwrapReaderKey(wrappedKey, await deriveWrappingKey(prfOutput));
-  await store.set({ userId, privateKey });
+  const wrappingKey = await deriveWrappingKey(prfOutput);
+  const privateKey = await unwrapReaderKey(wrappedKey, wrappingKey);
+  await store.set({ userId, privateKey, wrappedKey, wrappingKey });
   return privateKey;
 };
 
@@ -121,7 +125,47 @@ const loadReaderKey = async (userId, store = indexedDbStore) => {
   return entry?.userId === userId ? entry.privateKey : null;
 };
 
+/**
+ * Wraps the unlocked reader key of `userId` for a newly added passkey
+ * (`credentialId`, `prfOutput`) and uploads that one copy. Returns false
+ * when no key is unlocked for `userId`; throws when the upload fails.
+ */
+const addPasskeyWrap = async ({
+  userId,
+  prfOutput,
+  credentialId,
+  fetch = globalThis.fetch,
+  store = indexedDbStore,
+}) => {
+  const entry = await store.get();
+  if (entry?.userId !== userId || !entry.wrappedKey || !entry.wrappingKey) {
+    return false;
+  }
+  // Extractable only here, to be wrapped under the new passkey.
+  const extractable = await unwrapReaderKey(entry.wrappedKey, entry.wrappingKey, true);
+  const wrappedKey = await wrapReaderKey(extractable, await deriveWrappingKey(prfOutput));
+  const response = await fetch(
+    `${readerKeyUrl(userId)}/wraps/${encodeURIComponent(credentialId)}`,
+    {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ wrappedKey }),
+    }
+  );
+  if (!response.ok) {
+    throw new Error(`Uploading the passkey's reader key copy failed (${response.status})`);
+  }
+  return true;
+};
+
 /** Forgets the unlocked reader key (on sign-out). */
 const clearReaderKey = (store = indexedDbStore) => store.clear();
 
-export { clearReaderKey, createReaderKey, indexedDbStore, loadReaderKey, unlockReaderKey };
+export {
+  addPasskeyWrap,
+  clearReaderKey,
+  createReaderKey,
+  indexedDbStore,
+  loadReaderKey,
+  unlockReaderKey,
+};
