@@ -4,6 +4,7 @@ import {
   ACCESS_PREFIX,
   KEY_ID_PATTERN,
   PREKEY_PREFIX,
+  READER_KEY_PREFIX,
   SYNC_PREFIX,
   sameEntry,
   validatePrekeyBundle,
@@ -94,6 +95,32 @@ const createMemorySyncServer = ({ token, pageSize = 500 } = {}) => {
     });
   };
 
+  // userId -> { publicKey, wrappedKeys }. No passkeys here: any wrapped
+  // copy is returned to whoever asks.
+  const readerKeys = new Map();
+
+  const handleReaderKey = async (request, url) => {
+    const userId = decodeURIComponent(url.pathname.slice(READER_KEY_PREFIX.length + 1));
+    if (!KEY_ID_PATTERN.test(userId)) {
+      return json(404, { error: "not found" });
+    }
+    if (request.method === "PUT") {
+      const body = await request.json().catch(() => undefined);
+      if (typeof body?.publicKey !== "string" || body.publicKey === "") {
+        return json(400, { error: "expected { publicKey, wrappedKeys }" });
+      }
+      readerKeys.set(userId, { publicKey: body.publicKey, wrappedKeys: body.wrappedKeys ?? {} });
+      return json(200, { userId, stored: Object.keys(body.wrappedKeys ?? {}).length });
+    }
+    if (request.method === "GET") {
+      const stored = readerKeys.get(userId);
+      return stored === undefined
+        ? json(404, { error: `No reader key for ${userId}` })
+        : json(200, { userId, publicKey: stored.publicKey });
+    }
+    return json(405, { error: "method not allowed" });
+  };
+
   // snapshotId -> Map<"kind:id", { snapshotId, recipientId | groupId, ciphertext }>
   const access = new Map();
 
@@ -146,6 +173,9 @@ const createMemorySyncServer = ({ token, pageSize = 500 } = {}) => {
     const url = new URL(request.url);
     if (url.pathname.startsWith(`${PREKEY_PREFIX}/`)) {
       return handlePrekeys(request, url);
+    }
+    if (url.pathname.startsWith(`${READER_KEY_PREFIX}/`)) {
+      return handleReaderKey(request, url);
     }
     if (url.pathname.startsWith(`${ACCESS_PREFIX}/`)) {
       return handleAccess(request, url);
@@ -207,7 +237,7 @@ const createMemorySyncServer = ({ token, pageSize = 500 } = {}) => {
     return json(405, { error: "method not allowed" });
   };
 
-  return { fetch, sessions, prekeys, access };
+  return { fetch, sessions, prekeys, access, readerKeys };
 };
 
 export { createMemorySyncServer };

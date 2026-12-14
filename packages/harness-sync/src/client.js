@@ -3,6 +3,7 @@ import {
   ACCESS_PREFIX,
   KEY_ID_PATTERN,
   PREKEY_PREFIX,
+  READER_KEY_PREFIX,
   SYNC_PREFIX,
   sameEntry,
   sessionMetadata,
@@ -348,6 +349,32 @@ const createSyncClient = ({
     return bundles;
   };
 
+  /**
+   * The account reader key of `userId` (the owner by default):
+   * `{ publicKey, wrappedKey? }`, the base64 raw X25519 public key and, for
+   * the owner signed in with a passkey, that passkey's wrapped private key.
+   * Resolves to `undefined` when the user has none yet.
+   */
+  const fetchReaderKey = async (userId) => {
+    const { response, body } = await request(`${READER_KEY_PREFIX}/${prekeyUser(userId)}`);
+    if (response.status === 404) {
+      return undefined;
+    }
+    if (!response.ok) {
+      throw fail(userId ?? ownerId, response, body);
+    }
+    if (typeof body?.publicKey !== "string" || body.publicKey === "") {
+      throw new SyncError("Sync server sent an invalid reader key", {
+        code: "http",
+        status: response.status,
+      });
+    }
+    return {
+      publicKey: body.publicKey,
+      ...(typeof body.wrappedKey === "string" ? { wrappedKey: body.wrappedKey } : {}),
+    };
+  };
+
   return {
     origin,
     status,
@@ -360,6 +387,7 @@ const createSyncClient = ({
     uploadPrekeys,
     prekeyStatus,
     fetchPrekeyBundles,
+    fetchReaderKey,
   };
 };
 

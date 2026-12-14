@@ -191,6 +191,14 @@ access list (recipient `<userId>-device-<deviceId>`), sent on the first
 push after the device published its bundle. A device keeps the keys it
 receives in `keysPath` (mode 0600), since a Signal message decrypts once.
 
+Once the account has a reader key (`GET /v1/reader-key/:userId`, created
+by the web UI), `push` also seals the session key to it as a
+`<userId>-reader` entry, so the browser can decrypt. The first push of a
+client seals every key in `keysPath` that has no reader entry yet
+(`sync.sealReaderEntries()` does it on demand). Each key is sealed once per
+reader public key. The entry format (X25519, HKDF-SHA256, AES-GCM) is in
+`src/reader-key.js` and `docs/architecture.md`.
+
 To share a pushed session with another user, send its key to each of their
 devices that published a bundle:
 

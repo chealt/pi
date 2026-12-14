@@ -5,15 +5,19 @@
 // nor move or reorder entries. Only `type` and `id` stay readable, for the
 // server's conflict checks. The session key reaches the owner's other devices
 // as Signal messages (signal-session.js), one access-list entry per device;
-// it is never uploaded in the clear.
+// it is never uploaded in the clear. It is also sealed to the account reader
+// key as a `<userId>-reader` entry, so the browser can read it (reader-key.js).
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { sessionMetadata } from "./protocol.js";
+import { readerRecipientId, sealToReader } from "./reader-key.js";
 import { createSnapshotSharing, deviceRecipientId, receiveKey, sendKey } from "./share.js";
 
 const ENVELOPE_VERSION = 1;
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
+/** How long a missing reader key is remembered before asking the server again. */
+const READER_KEY_RETRY_MS = 10 * 60 * 1000;
 
 const b64 = (bytes) => Buffer.from(bytes).toString("base64");
 const unb64 = (text) => Buffer.from(text, "base64");
@@ -87,6 +91,7 @@ const createKeyStore = (path) => {
       saved[sessionId] = { key: b64(key), sentTo: saved[sessionId]?.sentTo ?? [] };
       save();
     },
+    list: () => Object.keys(saved),
     sentTo: (sessionId) => saved[sessionId]?.sentTo ?? [],
     markSent: (sessionId, recipient) => {
       saved[sessionId].sentTo.push(recipient);
@@ -108,10 +113,15 @@ const createKeyStore = (path) => {
  * uploads this device's prekey bundle. `share`, `unshare` and `openShared`
  * share a session with another user (share.js); `openShared` keeps the key,
  * so the recipient's `pull` decrypts. `sessionKey(sessionId)` resolves to the
- * key this device holds or was sent (for `createGroupSharing`). Other methods
- * pass through.
+ * key this device holds or was sent (for `createGroupSharing`).
+ *
+ * Once the account has a reader key, `push` also seals the session key to it
+ * as a `<userId>-reader` entry, and the first push seals every key in the key
+ * store that has none yet (`sealReaderEntries()`, which resolves to the
+ * session ids it sealed). Each key is sealed once per reader public key, so
+ * a new reader key gets new entries. Other methods pass through.
  */
-const createEncryptedSyncClient = ({ client, device, userId, keysPath }) => {
+const createEncryptedSyncClient = ({ client, device, userId, keysPath, now = Date.now }) => {
   const keys = createKeyStore(keysPath);
   const self = device.address;
   const selfRecipient = deviceRecipientId(userId, self.deviceId);
@@ -144,6 +154,58 @@ const createEncryptedSyncClient = ({ client, device, userId, keysPath }) => {
     }
   };
 
+  const readerId = readerRecipientId(userId);
+  // The reader public key, or `undefined` until the account has one; a miss
+  // is asked again after READER_KEY_RETRY_MS.
+  let reader = { publicKey: undefined, checkedAt: -Infinity };
+  const readerKey = async () => {
+    if (reader.publicKey === undefined && now() - reader.checkedAt >= READER_KEY_RETRY_MS) {
+      const fetched = await client.fetchReaderKey(userId);
+      reader = { publicKey: fetched?.publicKey, checkedAt: now() };
+    }
+    return reader.publicKey;
+  };
+
+  /** Seal `key` to the reader key, once per reader public key. */
+  const sealForReader = async (sessionId, key) => {
+    const publicKey = await readerKey();
+    if (publicKey === undefined) {
+      return false;
+    }
+    const marker = `${readerId}:${publicKey}`;
+    if (keys.sentTo(sessionId).includes(marker)) {
+      return false;
+    }
+    await client.putAccessEntry({
+      snapshotId: sessionId,
+      recipientId: readerId,
+      ciphertext: sealToReader(publicKey, sessionId, key),
+    });
+    keys.markSent(sessionId, marker);
+    return true;
+  };
+
+  /** Seal every held key that has no reader entry yet. */
+  const sealReaderEntries = async () => {
+    const sealed = [];
+    for (const sessionId of keys.list()) {
+      if (await sealForReader(sessionId, keys.get(sessionId))) {
+        sealed.push(sessionId);
+      }
+    }
+    return sealed;
+  };
+
+  // The sweep runs once per client, on the first push after a reader key
+  // exists; the markers in the key store keep it from resealing.
+  let swept = false;
+  const sweepOnce = async () => {
+    if (!swept && (await readerKey()) !== undefined) {
+      swept = true;
+      await sealReaderEntries();
+    }
+  };
+
   /** The session key from this device's access-list entry, sent by the owner. */
   const ownKey = async (sessionId) => {
     const { key, from } = await receiveKey({ client, device, snapshotId: sessionId });
@@ -168,6 +230,8 @@ const createEncryptedSyncClient = ({ client, device, userId, keysPath }) => {
   const push = async (sessionId, entries) => {
     const key = sessionKey(sessionId);
     await shareKey(sessionId, key);
+    await sweepOnce();
+    await sealForReader(sessionId, key);
     const encrypted = entries.map((entry, sequence) =>
       encryptEntry(key, sessionId, sequence, entry)
     );
@@ -224,6 +288,7 @@ const createEncryptedSyncClient = ({ client, device, userId, keysPath }) => {
     pushStore,
     pull,
     openMetadata,
+    sealReaderEntries,
     sessionKey: heldKey,
     share: sharing.share,
     unshare: sharing.unshare,

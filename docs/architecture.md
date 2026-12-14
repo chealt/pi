@@ -190,6 +190,14 @@ joined until another device came online to resend keys. Instead (#144):
   all available in WebCrypto). Device-to-device Signal messages are
   unchanged. A one-time sweep in `harness-sync` adds reader entries for every
   session key a device already holds, not only the ones it pushes.
+- **Reader entry format.** The reader public key is the raw 32-byte X25519
+  key, base64. An entry's ciphertext is base64 of the JSON
+  `{ v: 1, epk, iv, ct }`: the raw ephemeral public key, the 12-byte nonce,
+  and the AES-256-GCM ciphertext of the session key with its 16-byte tag
+  appended, each base64. The AES key is HKDF-SHA256 over the X25519 shared
+  secret, with salt `epk || readerPublicKey` and info
+  `chealt-reader:v1:<sessionId>`; the info is also the associated data
+  (`harness-sync/src/reader-key.js`).
 - **New browsers.** Any browser that signs in with a passkey of the account
   gets the PRF secret, unwraps the reader key and can read every session with
   a reader entry, with no other device online and no Signal state stored.
