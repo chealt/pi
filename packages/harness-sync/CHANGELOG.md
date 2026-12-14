@@ -1,3 +1,10 @@
+# [@chealt/harness-sync-v1.8.0](https://github.com/chealt/pi/compare/harness-sync-v1.7.0...harness-sync-v1.8.0) (2026-12-14)
+
+
+### Features
+
+* **harness-sync:** share, unshare and group CLI commands ([#56](https://github.com/chealt/pi/issues/56)) ([#185](https://github.com/chealt/pi/issues/185)) ([f381e33](https://github.com/chealt/pi/commit/f381e33acf624f829e01871d24d0b6532492eee0))
+
 # [@chealt/harness-sync-v1.7.0](https://github.com/chealt/pi/compare/harness-sync-v1.6.0...harness-sync-v1.7.0) (2026-12-14)
 
 
