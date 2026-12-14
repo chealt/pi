@@ -60,11 +60,11 @@ Authentication:
 ## End-to-end encryption and sharing (design)
 
 Status: in progress (parent #41). Implemented so far: device identity keys
-with a Kyber prekey (`device-keys.js`), prekey bundle endpoints, and 1:1
+with a Kyber prekey (`device-keys.js`), prekey bundle endpoints (#145), and 1:1
 libsignal sessions between devices (`signal-session.js`, #61), and opt-in
 snapshot encryption for the owner's own devices
 (`snapshot-encryption.js`, #55). Not yet: turning it on in the CLI (#143),
-decrypting in the web UI (#144), the cloud's prekey API (#145), sharing
+decrypting in the web UI with the account reader key (#144), sharing
 with other accounts (#46), and the mailbox below. Until the mailbox exists,
 session keys reach the owner's devices through the access list.
 
@@ -163,10 +163,45 @@ cannot be revoked.
 | Session entries and metadata            | ciphertext, sequence, id, type      |
 | Mailbox messages (key distribution)     | Signal ciphertext, deleted on fetch |
 | Group fan-out lists                     | group id → device mailboxes         |
+| Account reader key                      | public key, private half wrapped    |
+| Reader entries                          | session keys sealed to reader key   |
 
-Private keys, session keys and plaintext entries never leave devices. The
-browser UI becomes a device too: it registers its own identity, and renders
-only what it can decrypt locally.
+Private keys, session keys and plaintext entries never leave devices in the
+clear. The browser UI reads sessions with the account reader key below.
+
+### Reading in the browser (reader key)
+
+The browser is not a Signal device: `@signalapp/libsignal-client` is a
+native Node addon with no browser build, and per-browser ratchet state would
+leave a new browser (or cleared storage) blind to sessions created before it
+joined until another device came online to resend keys. Instead (#144):
+
+- **Reader key.** Each account has one X25519 key pair used only for reading.
+  Its public key is published on the cloud next to the prekeys
+  (`PUT/GET /v1/reader-key/:userId`).
+- **Wrapped per passkey.** The private half is stored on the cloud only
+  wrapped (AES-GCM) under a key derived with HKDF from that passkey's
+  WebAuthn PRF output, one wrapped copy per credential. The server never
+  sees it unwrapped. The first PRF-capable passkey sign-in creates the key;
+  adding a passkey while unlocked wraps it for the new credential too.
+- **Reader entries.** When a device sends a session key to the owner's
+  devices, it also writes an access-list entry `<userId>-reader`: the session
+  key sealed to the reader public key (ephemeral X25519 ECDH, HKDF, AES-GCM,
+  all available in WebCrypto). Device-to-device Signal messages are
+  unchanged. A one-time sweep in `harness-sync` adds reader entries for every
+  session key a device already holds, not only the ones it pushes.
+- **New browsers.** Any browser that signs in with a passkey of the account
+  gets the PRF secret, unwraps the reader key and can read every session with
+  a reader entry, with no other device online and no Signal state stored.
+- **Decrypting.** Server rendering sends ciphertext only. A client script
+  unwraps the reader key into a non-extractable WebCrypto key held for the
+  tab, opens the reader entry and decrypts entries and metadata with the same
+  associated data as `snapshot-encryption.js`. Without a PRF-capable passkey
+  the UI shows the session as encrypted.
+- **Trade-offs.** Anyone holding a PRF-capable passkey of the account can read
+  all its sessions, the same as signing in to the UI. Rotating the reader
+  key means resealing every reader entry from a device that holds the
+  session keys.
 
 ## Order of work
 
