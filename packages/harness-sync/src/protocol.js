@@ -56,6 +56,8 @@ const ACCESS_PREFIX = "/v1/sync/access";
 const ACCESS_KINDS = { recipients: "recipientId", groups: "groupId" };
 const HARNESS_CONFIG_ENTRY = "chealt-harness-config";
 const PREKEY_PREFIX = "/v1/prekeys";
+/** The account reader key: `GET`/`PUT` `<prefix>/:userId` (docs/architecture.md). */
+const READER_KEY_PREFIX = "/v1/reader-key";
 const KEY_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 
 const isKeyId = (value) => typeof value === "string" && KEY_ID_PATTERN.test(value);
@@ -181,6 +183,7 @@ export {
   HARNESS_CONFIG_ENTRY,
   KEY_ID_PATTERN,
   PREKEY_PREFIX,
+  READER_KEY_PREFIX,
   PROTOCOL_VERSION,
   SYNC_PREFIX,
   sameEntry,

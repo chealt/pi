@@ -6,6 +6,7 @@ import { MemorySessionStore } from "@chealt/harness-store/interface";
 import { createSyncClient } from "../src/client.js";
 import { generateDeviceKeys } from "../src/device-keys.js";
 import { createMemorySyncServer } from "../src/memory-server.js";
+import { generateReaderKey, openReaderEntry } from "../src/reader-key.js";
 import { createSignalDevice } from "../src/signal-session.js";
 import {
   createEncryptedSyncClient,
@@ -50,7 +51,7 @@ const setup = () => {
   const server = createMemorySyncServer({ token: TOKEN });
   const fetch = (url, init) => server.fetch(new Request(url, init));
   const dir = mkdtempSync(join(tmpdir(), "encrypted-sync-"));
-  const deviceFor = (userId, deviceId) => {
+  const deviceFor = (userId, deviceId, { now } = {}) => {
     const client = createSyncClient({
       url: "https://sync.test",
       token: TOKEN,
@@ -69,10 +70,18 @@ const setup = () => {
       device,
       userId,
       keysPath: join(dir, `${userId}-${deviceId}-keys.json`),
+      ...(now === undefined ? {} : { now }),
     });
   };
   const raw = createSyncClient({ url: "https://sync.test", token: TOKEN, fetch });
-  return { server, raw, deviceFor, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
+  return {
+    server,
+    raw,
+    dir,
+    fetch,
+    deviceFor,
+    cleanup: () => rmSync(dir, { recursive: true, force: true }),
+  };
 };
 
 /** What the server holds for a session, read without decrypting. */
@@ -173,6 +182,115 @@ describe("encrypted sync", () => {
       expect((await rejection(mallory.pull(SESSION, new MemorySessionStore()))).message).toContain(
         "no key was shared with this device"
       );
+    } finally {
+      cleanup();
+    }
+  });
+});
+
+describe("reader entries", () => {
+  const OTHER = "0198f3c2-aaaa-7bbb-8ccc-000000000002";
+
+  const putReader = (server, userId, publicKey) =>
+    server.fetch(
+      new Request(`https://sync.test/v1/reader-key/${userId}`, {
+        method: "PUT",
+        headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json" },
+        body: JSON.stringify({ publicKey, wrappedKeys: {} }),
+      })
+    );
+
+  const readerEntry = async (raw, sessionId) =>
+    (await raw.listAccessEntries(sessionId)).find(
+      ({ recipientId }) => recipientId === "alice-reader"
+    );
+
+  test("push seals the session key to the reader key, and the browser decrypts with it", async () => {
+    const { server, raw, deviceFor, cleanup } = setup();
+    try {
+      const reader = generateReaderKey();
+      await putReader(server, "alice", reader.publicKey);
+      const laptop = deviceFor("alice", 1);
+      await laptop.publish();
+      await laptop.push(SESSION, entries());
+
+      const entry = await readerEntry(raw, SESSION);
+      const key = openReaderEntry(reader.privateKey, SESSION, entry.ciphertext);
+      const stored = await serverEntries(raw);
+      expect(
+        stored.map((sealed, sequence) => decryptEntry(key, SESSION, sequence, sealed))
+      ).toEqual(entries());
+
+      // Sealed once per reader key, not on every push.
+      server.access.get(SESSION).delete("recipients:alice-reader");
+      await laptop.push(SESSION, entries());
+      expect(await readerEntry(raw, SESSION)).toBeUndefined();
+    } finally {
+      cleanup();
+    }
+  });
+
+  test("without a reader key there is no entry, and it is checked again later", async () => {
+    const { server, raw, deviceFor, cleanup } = setup();
+    try {
+      let clock = 0;
+      const laptop = deviceFor("alice", 1, { now: () => clock });
+      await laptop.publish();
+      await laptop.push(SESSION, entries());
+      expect(await readerEntry(raw, SESSION)).toBeUndefined();
+
+      const reader = generateReaderKey();
+      await putReader(server, "alice", reader.publicKey);
+      await laptop.push(SESSION, entries());
+      expect(await readerEntry(raw, SESSION)).toBeUndefined();
+
+      clock += 10 * 60 * 1000;
+      await laptop.push(SESSION, entries());
+      const entry = await readerEntry(raw, SESSION);
+      expect(openReaderEntry(reader.privateKey, SESSION, entry.ciphertext)).toHaveLength(32);
+    } finally {
+      cleanup();
+    }
+  });
+
+  test("the first push seals every key already in the key store", async () => {
+    const { server, raw, dir, fetch, deviceFor, cleanup } = setup();
+    try {
+      const laptop = deviceFor("alice", 1);
+      const desktop = deviceFor("alice", 2);
+      await laptop.publish();
+      await desktop.publish();
+      await laptop.push(SESSION, entries());
+      await desktop.pull(SESSION, new MemorySessionStore());
+
+      const reader = generateReaderKey();
+      await putReader(server, "alice", reader.publicKey);
+      // The desktop has not looked for a reader key yet: its first push sweeps.
+      await desktop.push(OTHER, entries());
+      for (const id of [SESSION, OTHER]) {
+        const entry = await readerEntry(raw, id);
+        expect(openReaderEntry(reader.privateKey, id, entry.ciphertext)).toHaveLength(32);
+      }
+      expect(await desktop.sealReaderEntries()).toEqual([]);
+
+      // A new reader key gets new entries (on a client that fetches it anew).
+      const next = generateReaderKey();
+      await putReader(server, "alice", next.publicKey);
+      // The desktop restarted: a new client over the same key store.
+      const desktopAgain = createEncryptedSyncClient({
+        client: createSyncClient({
+          url: "https://sync.test",
+          token: TOKEN,
+          userId: "alice",
+          fetch,
+        }),
+        device: { address: { userId: "alice", deviceId: 2 } },
+        userId: "alice",
+        keysPath: join(dir, "alice-2-keys.json"),
+      });
+      expect((await desktopAgain.sealReaderEntries()).sort()).toEqual([SESSION, OTHER].sort());
+      const entry = await readerEntry(raw, SESSION);
+      expect(openReaderEntry(next.privateKey, SESSION, entry.ciphertext)).toHaveLength(32);
     } finally {
       cleanup();
     }

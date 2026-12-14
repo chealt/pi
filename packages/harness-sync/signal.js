@@ -17,6 +17,12 @@ export {
   deviceRecipientId,
   encryptEntry,
 } from "./src/snapshot-encryption.js";
+export {
+  generateReaderKey,
+  openReaderEntry,
+  readerRecipientId,
+  sealToReader,
+} from "./src/reader-key.js";
 export { createSnapshotSharing } from "./src/share.js";
 export { createGroupSharing } from "./src/group.js";
 export { resolveEncryptedSyncClient } from "./src/e2e-config.js";
