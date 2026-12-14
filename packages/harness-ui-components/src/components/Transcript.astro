@@ -2,6 +2,7 @@
 /**
  * The messages of a session. While `streaming`, the last message is marked
  * as being written. The templates let `<pi-transcript class="transcript">` add streamed content.
+ * The "Follow output" toggle needs the element, so it is hidden until it runs.
  */
 import Block from "./Block.astro";
 import Message from "./Message.astro";
@@ -21,6 +22,10 @@ const { messages = [], streaming = false } = Astro.props;
       <Message message={message} streaming={streaming && index === messages.length - 1} />
     ))}
   </ol>
+  <label class="row" data-follow hidden>
+    <input type="checkbox" checked />
+    Follow output
+  </label>
   <template data-template="message-user">
     <Message message={{ role: "user" }} />
   </template>

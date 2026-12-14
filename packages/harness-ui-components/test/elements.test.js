@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import "./dom.js";
 import PromptInput from "../src/components/PromptInput.astro";
 import SessionList from "../src/components/SessionList.astro";
@@ -121,5 +121,36 @@ describe("custom elements", () => {
     bash.checked = true;
     bash.dispatchEvent(new Event("change", { bubbles: true }));
     expect(changes).toEqual([{ tools: ["read", "bash"] }]);
+  });
+
+  test("transcript follows its output until the reader scrolls up", async () => {
+    const scrollTo = vi.spyOn(window, "scrollTo");
+    const scrollY = vi.spyOn(window, "scrollY", "get").mockReturnValue(500);
+    const element = await mount(Transcript, {}, "pi-transcript");
+    await Promise.resolve();
+    const toggle = element.querySelector("[data-follow]");
+    const follow = toggle.querySelector("input");
+    expect(toggle.hidden).toBe(false);
+    expect(follow.checked).toBe(true);
+    scrollTo.mockClear();
+    element.addMessage("assistant");
+    element.appendText("Hi");
+    await Promise.resolve();
+    expect(scrollTo).toHaveBeenCalled();
+
+    scrollY.mockReturnValue(100);
+    window.dispatchEvent(new Event("scroll"));
+    expect(follow.checked).toBe(false);
+    scrollTo.mockClear();
+    element.appendText(" there");
+    await Promise.resolve();
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    follow.checked = true;
+    follow.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(scrollTo).toHaveBeenCalled();
+    element.remove();
+    scrollTo.mockRestore();
+    scrollY.mockRestore();
   });
 });

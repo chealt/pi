@@ -15,6 +15,7 @@ for (const name of [
   "CustomEvent",
   "Event",
   "KeyboardEvent",
+  "MutationObserver",
 ]) {
   globalThis[name] = name === "window" ? window : window[name];
 }
