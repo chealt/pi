@@ -1,35 +1,28 @@
 /*
- * The app's page styles: the shell (one column on small screens, the
- * session list beside the page on wider ones) and the few classes the
- * pages share (.notice, .config). Reusable component styles belong in
- * harness-ui-components.
+ * The app's page styles: the shell (the side nav as an overlay on small
+ * screens, beside the page on wider ones, collapsible to icons) and the few
+ * classes the pages share (.notice, .config). Reusable component styles
+ * belong in harness-ui-components. The shell classes are unique, so they sit
+ * at the top level; state on <html> is wrapped in :where() so it adds no
+ * specificity.
  */
 .app {
+  /* Room the fixed toggle takes above the page on small screens. */
+  --toggle-space: calc(var(--spacing-sm) * 4);
+  --sidebar-min-width: 12rem;
+  --sidebar-width: 20rem;
+  /* The overlay leaves some of the page in view. */
+  --sidebar-overlay-max-width: 85vw;
+  --sidebar-collapsed-width: 3rem;
+
   display: grid;
   gap: var(--spacing-sm);
   min-block-size: 100dvh;
   margin: 0;
   padding: var(--spacing-sm);
 
-  @media (width >= 48rem) {
-    grid-template-columns: minmax(12rem, 20rem) 1fr;
-  }
-
-  .sidebar,
-  .content {
-    align-content: start;
-  }
-
-  .content {
-    min-inline-size: 0;
-  }
-
   .theme-toggle {
     justify-self: start;
-  }
-
-  .home {
-    color: var(--color-accent);
   }
 
   .notice {
@@ -40,5 +33,104 @@
   .config {
     align-items: end;
     flex-wrap: wrap;
+  }
+}
+
+.sidebar-toggle {
+  position: fixed;
+  inset-block-start: var(--spacing-sm);
+  inset-inline-start: var(--spacing-sm);
+  z-index: var(--z-above-overlay);
+  align-self: start;
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border: var(--border);
+  cursor: pointer;
+}
+
+.sidebar,
+.content {
+  align-content: start;
+}
+
+/* An overlay on small screens, opened by the toggle. */
+.sidebar {
+  display: none;
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: var(--z-overlay);
+  inline-size: min(var(--sidebar-width), var(--sidebar-overlay-max-width));
+  overflow-y: auto;
+  padding-inline: var(--spacing-sm);
+  padding-block-start: calc(var(--toggle-space) + var(--spacing-sm));
+  padding-block-end: var(--spacing-sm);
+  border-inline-end: var(--border);
+  gap: var(--spacing-sm);
+  background: var(--color-background);
+
+  :where(:root[data-overlay="open"]) & {
+    display: grid;
+  }
+
+  .section {
+    display: flex;
+    gap: var(--spacing-xs);
+    cursor: pointer;
+    font-weight: var(--font-weight-bold);
+  }
+
+  .subnav {
+    padding-inline-start: var(--spacing-sm);
+  }
+
+  .link {
+    color: var(--color-text);
+
+    &.home {
+      color: var(--color-accent);
+    }
+
+    &[aria-current="page"] {
+      color: var(--color-accent);
+      font-weight: var(--font-weight-bold);
+    }
+  }
+}
+
+.content {
+  min-inline-size: 0;
+  padding-block-start: var(--toggle-space);
+}
+
+/* Wider screens: the nav sits beside the page, collapsible to icons. */
+@media (width >= 48rem) {
+  .app {
+    grid-template-columns: auto minmax(var(--sidebar-min-width), var(--sidebar-width)) 1fr;
+  }
+
+  :where(:root[data-sidebar="collapsed"]) .app {
+    grid-template-columns: auto var(--sidebar-collapsed-width) 1fr;
+  }
+
+  .sidebar-toggle {
+    position: static;
+  }
+
+  .sidebar {
+    display: grid;
+    position: static;
+    inline-size: auto;
+    overflow-y: visible;
+    padding: 0;
+    border-inline-end: none;
+    background: none;
+
+    :where(:root[data-sidebar="collapsed"]) & :is(.label, .pages) {
+      display: none;
+    }
+  }
+
+  .content {
+    padding-block-start: 0;
   }
 }

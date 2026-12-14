@@ -30,6 +30,9 @@
 
   --duration-blink: 1s;
 
+  --z-overlay: 10;
+  --z-above-overlay: calc(var(--z-overlay) + 1);
+
   &[data-theme="light"] {
     color-scheme: light;
   }
