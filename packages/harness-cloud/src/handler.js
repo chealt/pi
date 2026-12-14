@@ -373,6 +373,28 @@ const createCloudHandler = (env, options = {}) => {
       )
       .bind(...owners, ...(query ? [pattern, pattern, pattern] : []), limit)
       .all();
+    // Sessions indexed before the prompt column existed, and not pushed to
+    // since, have no prompt yet: read it from their log and store it.
+    await Promise.all(
+      results
+        .filter((row) => row.prompt === null || row.prompt === undefined)
+        .map(async (row) => {
+          const response = await callSession(row.owner, row.id, "/all");
+          if (!response.ok) {
+            return;
+          }
+          const prompt = firstPrompt((await response.json()).entries);
+          if (prompt !== null) {
+            row.prompt = prompt;
+            await db
+              .prepare(
+                "UPDATE sessions SET prompt = ? WHERE owner = ? AND id = ? AND prompt IS NULL"
+              )
+              .bind(prompt, row.owner, row.id)
+              .run();
+          }
+        })
+    );
     return json(results.map(rowSummary));
   };
 

@@ -140,6 +140,24 @@ describe("sync protocol", () => {
     expect(listed).toMatchObject([{ id: "s1", prompt: "Fix the bug" }]);
   });
 
+  test("backfills a missing prompt when listing sessions", async () => {
+    const cloud = createTestCloud();
+    const token = await loginToken(cloud, "alice");
+    const prompt = (n, text) => ({
+      type: "message",
+      id: `e${n}`,
+      message: { role: "user", content: [{ type: "text", text }] },
+    });
+    const client = clientFor(cloud, token);
+    await client.push("s1", [header(), prompt(0, "Fix the bug")]);
+    // An older session indexed before the prompt column, with no push since.
+    await cloud.env.DB.prepare("UPDATE sessions SET prompt = NULL WHERE id = 's1'").run();
+    const listed = await (await get(cloud, "/sessions", token)).json();
+    expect(listed).toMatchObject([{ id: "s1", prompt: "Fix the bug" }]);
+    const row = await cloud.env.DB.prepare("SELECT prompt FROM sessions WHERE id = 's1'").first();
+    expect(row.prompt).toBe("Fix the bug");
+  });
+
   test("resumes an interrupted push", async () => {
     const cloud = createTestCloud();
     const token = await loginToken(cloud, "alice");
