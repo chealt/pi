@@ -315,6 +315,13 @@
   font-family: var(--font-family-mono);
 }
 
+/* Text on one line, cut with an ellipsis. */
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Text that keeps its line breaks and wraps long words. */
 .pre-wrap {
   white-space: pre-wrap;

@@ -3,7 +3,8 @@ import "./dom.js";
 import PromptInput from "../src/components/PromptInput.astro";
 import SessionList from "../src/components/SessionList.astro";
 import Transcript from "../src/components/Transcript.astro";
-import { connectSession } from "../src/live.js";
+import { appendMessage, connectSession } from "../src/live.js";
+import { messagesFromEntries } from "../src/session-view.js";
 import { render } from "./render.js";
 
 await import("../src/elements/index.js");
@@ -113,5 +114,40 @@ describe("connectSession", () => {
     expect(call.querySelector(".output").textContent).toBe("file a");
     expect(root.querySelector("pi-prompt-input").running).toBe(false);
     expect(root.querySelector("[aria-busy]")).toBeNull();
+  });
+
+  test("renders entries live the same way as on the server", async () => {
+    const entries = [
+      entry({ role: "user", content: "Hi" }),
+      entry({
+        role: "assistant",
+        content: [
+          { type: "thinking", thinking: "Hmm" },
+          { type: "toolCall", id: "t1", name: "bash", arguments: { command: "ls" } },
+          { type: "toolCall", id: "t2", name: "read", arguments: { path: "a" } },
+          { type: "text", text: "Done" },
+        ],
+      }),
+      entry({ role: "toolResult", toolCallId: "t1", content: [{ type: "text", text: "a\nb" }] }),
+      entry({
+        role: "toolResult",
+        toolCallId: "t2",
+        isError: true,
+        content: [{ type: "text", text: "missing" }],
+      }),
+    ];
+    const messages = messagesFromEntries(entries);
+    document.body.innerHTML = await render(Transcript, { messages });
+    const server = document.querySelector(".messages").innerHTML;
+
+    document.body.innerHTML = await render(Transcript, {});
+    const transcript = document.querySelector("pi-transcript");
+    for (const message of messagesFromEntries(entries.slice(0, 2))) {
+      appendMessage(transcript, message);
+    }
+    transcript.toolCall("t1").setResult("a\nb");
+    transcript.toolCall("t2").setError("missing");
+    const normalize = (html) => html.replace(/\s+(?=<)|(?<=>)\s+/g, "").replace(/ open=""/g, "");
+    expect(normalize(document.querySelector(".messages").innerHTML)).toBe(normalize(server));
   });
 });

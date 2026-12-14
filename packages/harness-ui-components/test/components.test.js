@@ -67,10 +67,29 @@ describe("Astro components", () => {
     expect(pending.querySelector(".output").hidden).toBe(true);
     const done = await parse(ToolCall, { name: "bash", status: "done", result: { ok: true } });
     expect(done.querySelector("[data-kind=result]").textContent).toContain('"ok": true');
+    expect(done.querySelector(".preview").hidden).toBe(false);
     const failed = await parse(ToolCall, { name: "bash", status: "error", error: "boom" });
     expect(failed.querySelector("details").open).toBe(true);
     expect(failed.querySelector("[data-kind=error]").textContent).toBe("boom");
     expect(failed.querySelector(".output").classList.contains("error")).toBe(true);
+  });
+
+  test("tool call header and preview follow the TUI log", async () => {
+    const long = Array.from({ length: 12 }, (_, index) => `line ${index}`).join("\n");
+    const html = await parse(ToolCall, {
+      name: "bash",
+      arguments: { command: "ls -la" },
+      status: "done",
+      result: long,
+    });
+    expect(visibleStatus(html)).toBe("Done");
+    expect(html.querySelector(".name").textContent).toBe("bash");
+    expect(html.querySelector(".args").textContent).toBe("ls -la");
+    expect(html.querySelector(".preview").textContent).toBe(
+      `${long.split("\n").slice(0, 10).join("\n")}\n... (2 more lines)`
+    );
+    expect(html.querySelector(".output").textContent).toBe(long);
+    expect(html.querySelector("details").open).toBe(false);
   });
 
   test("prompt input shows abort only while running", async () => {
