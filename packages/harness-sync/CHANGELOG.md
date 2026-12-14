@@ -1,3 +1,10 @@
+# [@chealt/harness-sync-v1.6.0](https://github.com/chealt/pi/compare/harness-sync-v1.5.0...harness-sync-v1.6.0) (2026-12-14)
+
+
+### Features
+
+* **harness-sync:** publish the prekey bundle after login and top up one-time prekeys ([#183](https://github.com/chealt/pi/issues/183)) ([afc8a72](https://github.com/chealt/pi/commit/afc8a72caec8838d95ab7d361a7a71fb1a678e1e))
+
 # [@chealt/harness-sync-v1.5.0](https://github.com/chealt/pi/compare/harness-sync-v1.4.0...harness-sync-v1.5.0) (2026-12-14)
 
 
