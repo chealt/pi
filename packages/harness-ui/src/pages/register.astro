@@ -50,7 +50,7 @@ if (Astro.request.method === "POST") {
       </div>
     </form>
   ) : sentTo !== undefined ? (
-    <p role="status">
+    <p class="card raised" role="status">
       If <strong>{sentTo}</strong> can register, a confirmation link is on its way. Open it to
       finish; it works once and expires in 24 hours.
     </p>
