@@ -1,3 +1,10 @@
+# [@chealt/harness-sync-v1.9.0](https://github.com/chealt/pi/compare/harness-sync-v1.8.0...harness-sync-v1.9.0) (2026-12-14)
+
+
+### Features
+
+* **harness-sync:** seal session keys to the account reader key ([#199](https://github.com/chealt/pi/issues/199)) ([8ca5920](https://github.com/chealt/pi/commit/8ca5920381e655b93cbc4ceb76760511b554899f))
+
 # [@chealt/harness-sync-v1.8.0](https://github.com/chealt/pi/compare/harness-sync-v1.7.0...harness-sync-v1.8.0) (2026-12-14)
 
 
