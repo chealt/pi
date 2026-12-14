@@ -61,6 +61,10 @@ element, so even streamed content comes from Astro markup:
 - `<pi-prompt-input>`: `running` and `disabled`.
 - Pickers: `value`.
 
+While the transcript's "Follow output" checkbox is checked (by default) and
+once the element runs, it scrolls the page to the bottom as the transcript
+grows; scrolling up unchecks it.
+
 The element classes are exported from `@chealt/harness-ui-components/elements`.
 Elements never fetch; wire them to the client below.
 

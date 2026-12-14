@@ -10,6 +10,7 @@ import "./tool-call.js";
  */
 class PiTranscript extends PiElement {
   static tag = "pi-transcript";
+  static events = { change: "onChange" };
 
   #observer;
   #lastScrollY = 0;
@@ -33,7 +34,6 @@ class PiTranscript extends PiElement {
       return;
     }
     toggle.hidden = false;
-    toggle.addEventListener("change", () => this.#scrollToEnd());
     this.#observer = new MutationObserver(() => this.#scrollToEnd());
     this.#observer.observe(this.#list, { childList: true, subtree: true, characterData: true });
     this.#lastScrollY = window.scrollY;
@@ -45,6 +45,12 @@ class PiTranscript extends PiElement {
     this.#observer?.disconnect();
     this.#observer = undefined;
     window.removeEventListener("scroll", this.#onScroll);
+  }
+
+  onChange(event) {
+    if (event.target.matches("[data-follow] input")) {
+      this.#scrollToEnd();
+    }
   }
 
   /** The "Follow output" checkbox, if the transcript has one. */
