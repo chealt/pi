@@ -1,3 +1,10 @@
+# [@chealt/harness-core-v1.0.4](https://github.com/chealt/pi/compare/harness-core-v1.0.3...harness-core-v1.0.4) (2026-12-14)
+
+
+### Bug Fixes
+
+* **harness:** name inline extensions instead of <inline:N> ([#174](https://github.com/chealt/pi/issues/174)) ([407aac9](https://github.com/chealt/pi/commit/407aac9969b90e853dc842c804723d172d0efcbf))
+
 # [@chealt/harness-core-v1.0.3](https://github.com/chealt/pi/compare/harness-core-v1.0.2...harness-core-v1.0.3) (2026-12-13)
 
 # [@chealt/harness-core-v1.0.2](https://github.com/chealt/pi/compare/harness-core-v1.0.1...harness-core-v1.0.2) (2026-12-13)
