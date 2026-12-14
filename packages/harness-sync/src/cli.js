@@ -9,14 +9,16 @@ import { forgetSyncCredentials, resolveSyncConfig, syncServerUrl } from "./confi
 import { loginToSync } from "./machine-login.js";
 import { publishDevicePrekeys } from "./prekeys.js";
 import { detectOrigin } from "./origin.js";
+import { SHARE_USAGE, runShareCommand, validShareCommand } from "./share-cli.js";
 
-const USAGE = `Usage: chealt-harness-sync <push [id...] | pull <id> | login | logout> [options]
+const USAGE = `Usage: chealt-harness-sync <command> [options]
 
   push [id...]         Push sessions (default: all) the server has not acknowledged
   pull <id>            Download a session into the local store
   login                Sign in with a device code; stores a token in the agent dir
                        (same as \`chealt-harness login\`)
   logout               Forget the stored token (revoke it on the server's token page)
+${SHARE_USAGE}
   --url <url>          Sync server (default: $CHEALT_SYNC_URL, the stored one, or
                        the deployed harness-cloud)
   --database <path>    SQLite store (default: <agentDir>/harness/harness.sqlite)
@@ -27,7 +29,9 @@ const USAGE = `Usage: chealt-harness-sync <push [id...] | pull <id> | login | lo
 
 The token comes from $CHEALT_SYNC_TOKEN, the one \`login\` stored in
 <agentDir>/harness/sync.json, or on GitHub Actions from the workflow's OIDC
-token (the job needs "permissions: id-token: write").`;
+token (the job needs "permissions: id-token: write"). Sharing needs sessions
+pushed with end-to-end encryption (CHEALT_HARNESS_SYNC_E2E=1) and the device
+id \`login\` stored.`;
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -36,15 +40,19 @@ const { values, positionals } = parseArgs({
     database: { type: "string" },
     sessions: { type: "string" },
     auth: { type: "string" },
+    group: { type: "string" },
     help: { type: "boolean", short: "h" },
   },
 });
 
 const [command, ...ids] = positionals;
+const sharing = ["share", "unshare", "group"].includes(command);
 if (
   values.help ||
-  !["push", "pull", "login", "logout"].includes(command) ||
-  (command === "pull" && ids.length !== 1)
+  !["push", "pull", "login", "logout", "share", "unshare", "group"].includes(command) ||
+  (command === "pull" && ids.length !== 1) ||
+  (sharing && !validShareCommand(positionals, { group: values.group })) ||
+  (!sharing && values.group !== undefined)
 ) {
   console.warn(USAGE);
   process.exit(values.help ? 0 : 2);
@@ -73,6 +81,28 @@ if (command === "login") {
     console.warn(`Signed in; the token is in ${path}`);
     if (prekeys?.error !== undefined) {
       console.warn(`Could not publish this device's prekeys: ${prekeys.error.message}`);
+    }
+    process.exit(0);
+  } catch (error) {
+    console.error(error.message);
+    process.exit(1);
+  }
+}
+
+if (sharing) {
+  try {
+    const env = {
+      ...process.env,
+      CHEALT_SYNC: undefined,
+      ...(values.auth === undefined ? {} : { CHEALT_SYNC_AUTH: values.auth }),
+    };
+    for (const line of await runShareCommand(positionals, {
+      group: values.group,
+      agentDir,
+      url,
+      env,
+    })) {
+      console.warn(line);
     }
     process.exit(0);
   } catch (error) {

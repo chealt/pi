@@ -78,7 +78,21 @@ chealt-harness-sync login          # same as `chealt-harness login`
 chealt-harness-sync push
 chealt-harness-sync pull <session-id>
 chealt-harness-sync logout
+
+# Sharing (sessions pushed with CHEALT_HARNESS_SYNC_E2E=1)
+chealt-harness-sync share <session-id> <user-id>
+chealt-harness-sync unshare <session-id> <user-id>
+chealt-harness-sync group create <group-id> [user-id...]
+chealt-harness-sync group add <group-id> <user-id>
+chealt-harness-sync group remove <group-id> <user-id>  # rotates the sender key
+chealt-harness-sync group members <group-id>
+chealt-harness-sync share <session-id> --group <group-id>
 ```
+
+The sharing commands use this device's Signal keys and the `userId` and
+`deviceId` from `login`. Groups this device owns are kept in
+`<agentDir>/harness/groups.json`. `unshare` and `group remove` stop future
+access; keys already received stay readable to the recipient.
 
 `login` prints a URL on the UI and a code. Open it in any browser (this
 machine's or your phone's), sign in with your passkey (or register), and
