@@ -1,5 +1,6 @@
 import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
-import { prfOutput, setPrfOutput, withoutPrf, withPrf } from "./prf.js";
+import { currentPrfOutput, prfOutput, setPrfOutput, withoutPrf, withPrf } from "./prf.js";
+import { clearReaderKey, unlockReaderKey } from "./reader-key.js";
 
 /**
  * Passkey forms: `<form data-passkey="login|register">`. Submitting runs
@@ -47,7 +48,14 @@ for (const form of document.querySelectorAll("form[data-passkey]")) {
     button?.setAttribute("disabled", "");
     try {
       const fields = Object.fromEntries(new FormData(form));
-      await (form.dataset.passkey === "login" ? login() : register(fields));
+      const { username } = await (form.dataset.passkey === "login" ? login() : register(fields));
+      // Unlock before navigating: the PRF output doesn't survive the page.
+      const prf = currentPrfOutput();
+      if (prf !== null && username) {
+        await unlockReaderKey({ userId: username, prfOutput: prf }).catch((error) =>
+          console.warn("Could not unlock the reader key:", error)
+        );
+      }
       if (form.dataset.return) {
         location.assign(form.dataset.return);
       } else {
@@ -61,5 +69,14 @@ for (const form of document.querySelectorAll("form[data-passkey]")) {
     } finally {
       button?.removeAttribute("disabled");
     }
+  });
+}
+
+// Signing out forgets the unlocked reader key before the form posts.
+for (const form of document.querySelectorAll('form[action="/auth/logout"]')) {
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    await clearReaderKey().catch(() => {});
+    form.submit();
   });
 }
