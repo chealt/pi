@@ -49,9 +49,11 @@ const createAccounts = ({ env, db, now, HttpError, webauthn = simpleWebauthn, se
     return { origin, rpID: new URL(origin).hostname, rpName: "chealt harness" };
   };
 
-  const issueSession = async (username) => ({
+  // The session remembers the passkey it was signed in with, so the reader
+  // key API can return that passkey's wrapped copy.
+  const issueSession = async (username, credential) => ({
     username,
-    session: await sign(env.SESSION_SECRET, { user: username }, { now: now() }),
+    session: await sign(env.SESSION_SECRET, { user: username, credential }, { now: now() }),
     maxAge: COOKIE_TTL_MS / 1000,
   });
 
@@ -271,7 +273,7 @@ const createAccounts = ({ env, db, now, HttpError, webauthn = simpleWebauthn, se
         now()
       )
       .run();
-    return issueSession(pending.username);
+    return issueSession(pending.username, credential.id);
   };
 
   const loginOptions = async () => {
@@ -320,7 +322,7 @@ const createAccounts = ({ env, db, now, HttpError, webauthn = simpleWebauthn, se
       .prepare("UPDATE credentials SET counter = ?, last_used_at = ? WHERE id = ?")
       .bind(result.authenticationInfo.newCounter, now(), row.id)
       .run();
-    return issueSession(row.username);
+    return issueSession(row.username, row.id);
   };
 
   const me = async (who) => {
