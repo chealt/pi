@@ -14,6 +14,8 @@
   --sidebar-collapsed-width: 3.75rem;
   --page-width: 48rem;
   --field-min-width: 12rem;
+  /* The fixed toggle's footprint from the start edge, kept clear. */
+  --toggle-clearance: calc(var(--spacing-md) + var(--control-size));
 
   display: grid;
   grid-template-rows: auto 1fr;
@@ -50,10 +52,26 @@
   inset-block-start: var(--spacing-md);
   inset-inline-start: var(--spacing-md);
   z-index: var(--z-above-overlay);
-  inline-size: var(--control-size);
-  padding: 0;
   color: var(--color-text-muted);
+}
+
+/* A square, control-sized button or link with its icon centered. */
+.icon-control {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--control-size);
+  block-size: var(--control-size);
+  padding: 0;
   font-size: var(--font-size-md);
+}
+
+/* A full-width row of a nav list or menu; compose with .nav-row. */
+.menu-link {
+  display: block;
+  inline-size: 100%;
+  padding: var(--spacing-xs) var(--spacing-md);
+  color: var(--color-text);
+  text-align: start;
 }
 
 /* An overlay on small screens, opened by the toggle. */
@@ -69,7 +87,7 @@
   overflow-y: auto;
   padding: var(--spacing-md);
   /* Room below the fixed toggle. */
-  padding-block-start: calc(var(--spacing-md) + var(--control-size) + var(--spacing-lg));
+  padding-block-start: calc(var(--toggle-clearance) + var(--spacing-lg));
   border-inline-end: var(--border);
   background: var(--color-surface);
   box-shadow: var(--shadow);
@@ -85,9 +103,6 @@
     font-weight: var(--font-weight-bold);
     letter-spacing: var(--letter-spacing-wide);
     text-transform: uppercase;
-  }
-
-  .section {
     color: var(--color-text-muted);
 
     &:hover {
@@ -106,10 +121,6 @@
   }
 
   .link {
-    display: block;
-    padding: var(--spacing-xs) var(--spacing-md);
-    color: var(--color-text);
-
     &.home {
       color: var(--color-accent);
       font-weight: var(--font-weight-medium);
@@ -129,7 +140,7 @@
 .app-header {
   justify-content: space-between;
   padding: var(--spacing-md) var(--spacing-lg);
-  padding-inline-start: calc(var(--spacing-md) + var(--control-size) + var(--spacing-sm));
+  padding-inline-start: calc(var(--toggle-clearance) + var(--spacing-sm));
   border-block-end: var(--border);
   background: var(--color-surface);
 
@@ -142,12 +153,6 @@
 
   .logo {
     inline-size: 70%;
-  }
-
-  .action {
-    inline-size: var(--control-size);
-    padding: 0;
-    font-size: var(--font-size-md);
   }
 
   .sign-in {
@@ -175,15 +180,7 @@
     inset-inline-end: 0;
     z-index: var(--z-overlay);
     min-inline-size: var(--field-min-width);
-  }
-
-  .item {
-    display: block;
-    inline-size: 100%;
-    padding: var(--spacing-xs) var(--spacing-md);
-    color: var(--color-text);
     font-size: var(--font-size-sm);
-    text-align: start;
   }
 }
 

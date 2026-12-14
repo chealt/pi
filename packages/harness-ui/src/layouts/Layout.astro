@@ -57,7 +57,7 @@ const me =
   </head>
   <body class="app">
     <button
-      class="sidebar-toggle surface"
+      class="sidebar-toggle icon-control surface"
       type="button"
       aria-controls="sidebar"
       aria-expanded="true"
@@ -76,7 +76,7 @@ const me =
         <div class="pages stack">
           <ul class="unstyled-list stack">
             <li>
-              <a class="link home nav-row hoverable" href="/" aria-current={current("/")}>
+              <a class="link home menu-link nav-row hoverable" href="/" aria-current={current("/")}>
                 New session
               </a>
             </li>
@@ -95,7 +95,11 @@ const me =
           <div class="pages stack">
             <ul class="unstyled-list stack">
               <li>
-                <a class="link nav-row hoverable" href="/device" aria-current={current("/device")}>
+                <a
+                  class="link menu-link nav-row hoverable"
+                  href="/device"
+                  aria-current={current("/device")}
+                >
                   Approve a device
                 </a>
               </li>
@@ -115,7 +119,7 @@ const me =
             <ul class="unstyled-list stack">
               <li>
                 <a
-                  class="link nav-row hoverable"
+                  class="link menu-link nav-row hoverable"
                   href="/account"
                   aria-current={current("/account")}
                 >
@@ -146,7 +150,7 @@ const me =
       <div class="actions row">
         <button
           type="button"
-          class="action plain hoverable"
+          class="icon-control plain hoverable"
           data-theme-toggle
           aria-pressed="false"
           aria-label="Dark theme"
@@ -155,7 +159,7 @@ const me =
         </button>
         {accounts && (
           <a
-            class="action plain hoverable"
+            class="icon-control plain hoverable"
             href="/account"
             aria-label="Settings"
             aria-current={current("/account")}
@@ -173,11 +177,11 @@ const me =
                 {initials(me.username)}
               </summary>
               <div class="menu card raised stack tight">
-                <a class="item nav-row hoverable" href="/account">
+                <a class="menu-link nav-row hoverable" href="/account">
                   Account
                 </a>
                 <form method="post" action="/auth/logout">
-                  <button type="submit" class="item nav-row plain hoverable">
+                  <button type="submit" class="menu-link nav-row plain hoverable">
                     Log out
                   </button>
                 </form>
