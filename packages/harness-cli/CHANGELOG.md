@@ -1,3 +1,10 @@
+# [@chealt/harness-cli-v1.8.1](https://github.com/chealt/pi/compare/harness-cli-v1.8.0...harness-cli-v1.8.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **harness:** name inline extensions instead of <inline:N> ([#174](https://github.com/chealt/pi/issues/174)) ([407aac9](https://github.com/chealt/pi/commit/407aac9969b90e853dc842c804723d172d0efcbf))
+
 # [@chealt/harness-cli-v1.8.0](https://github.com/chealt/pi/compare/harness-cli-v1.7.0...harness-cli-v1.8.0) (2026-12-13)
 
 
