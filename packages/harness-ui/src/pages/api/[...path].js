@@ -39,7 +39,10 @@ const proxy = async ({ params, request, url }) => {
       responseHeaders.set(name, value);
     }
   }
-  return new Response(response.body, { status: response.status, headers: responseHeaders });
+  return new Response(response.body, {
+    status: response.status,
+    headers: responseHeaders,
+  });
 };
 
-export { proxy as GET, proxy as PATCH, proxy as POST };
+export { proxy as GET, proxy as PATCH, proxy as POST, proxy as PUT };

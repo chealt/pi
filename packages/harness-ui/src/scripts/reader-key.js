@@ -1,4 +1,10 @@
-import { deriveWrappingKey, unwrapReaderKey } from "./reader-wrap.js";
+import {
+  deriveWrappingKey,
+  exportReaderPublicKey,
+  generateReaderKey,
+  unwrapReaderKey,
+  wrapReaderKey,
+} from "./reader-wrap.js";
 
 /**
  * Unlocking the account reader key on sign-in (#194, docs/architecture.md,
@@ -41,22 +47,61 @@ const indexedDbStore = {
   clear: () => inStore("readwrite", (store) => store.delete(ENTRY)),
 };
 
+const readerKeyUrl = (userId) => `/api/v1/reader-key/${encodeURIComponent(userId)}`;
+
+/**
+ * Creates the account's first reader key (#197): generates an X25519 pair,
+ * wraps the private half under `prfOutput` and uploads it as the only copy,
+ * for `credentialId`. Keeps and returns a non-extractable private key.
+ * Uploading replaces every wrapped copy, so call it only when the account
+ * has no reader key.
+ */
+const createReaderKey = async ({
+  userId,
+  prfOutput,
+  credentialId,
+  fetch = globalThis.fetch,
+  store = indexedDbStore,
+}) => {
+  const wrappingKey = await deriveWrappingKey(prfOutput);
+  const pair = await generateReaderKey();
+  const wrapped = await wrapReaderKey(pair.privateKey, wrappingKey);
+  const response = await fetch(readerKeyUrl(userId), {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      publicKey: await exportReaderPublicKey(pair.publicKey),
+      wrappedKeys: { [credentialId]: wrapped },
+    }),
+  });
+  if (!response.ok) {
+    throw new Error(`Uploading the reader key failed (${response.status})`);
+  }
+  // Keep the non-extractable form, not the extractable generated key.
+  const privateKey = await unwrapReaderKey(wrapped, wrappingKey);
+  await store.set({ userId, privateKey });
+  return privateKey;
+};
+
 /**
  * Fetches this passkey's wrapped reader key for `userId` and unwraps it with
- * `prfOutput`; keeps and returns the private key. Returns null when the
- * account has no reader key or none wrapped for this passkey (#197 creates
- * one). Throws when the copy doesn't unwrap.
+ * `prfOutput`; keeps and returns the private key. When the account has no
+ * reader key yet and `credentialId` is given, creates one (createReaderKey).
+ * Returns null when there is none to unlock, or the account has a key but no
+ * copy for this passkey (#198 wraps it for new passkeys). Throws when the
+ * copy doesn't unwrap.
  */
 const unlockReaderKey = async ({
   userId,
   prfOutput,
+  credentialId,
   fetch = globalThis.fetch,
   store = indexedDbStore,
 }) => {
   await store.clear();
-  const response = await fetch(`/api/v1/reader-key/${encodeURIComponent(userId)}`);
+  const response = await fetch(readerKeyUrl(userId));
   if (response.status === 404) {
-    return null;
+    return credentialId ? createReaderKey({ userId, prfOutput, credentialId, fetch, store }) : null;
   }
   if (!response.ok) {
     throw new Error(`Fetching the reader key failed (${response.status})`);
@@ -79,4 +124,4 @@ const loadReaderKey = async (userId, store = indexedDbStore) => {
 /** Forgets the unlocked reader key (on sign-out). */
 const clearReaderKey = (store = indexedDbStore) => store.clear();
 
-export { clearReaderKey, indexedDbStore, loadReaderKey, unlockReaderKey };
+export { clearReaderKey, createReaderKey, indexedDbStore, loadReaderKey, unlockReaderKey };
