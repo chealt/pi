@@ -101,10 +101,6 @@
     }
   }
 
-  .icon {
-    font-size: var(--font-size-md);
-  }
-
   .pages {
     --stack-gap: var(--spacing-2xs);
 
@@ -151,6 +147,63 @@
   .sign-in {
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-medium);
+  }
+}
+
+/* A line icon at its parent's font size. */
+.glyph {
+  inline-size: 1.25em;
+  block-size: 1.25em;
+}
+
+/* The light/dark switch: a track whose thumb shows a sun, sliding to a moon. */
+.theme-switch {
+  --switch-inline-size: 3.25rem;
+  --thumb-size: 1.5rem;
+  --thumb-inset: var(--spacing-xs);
+
+  position: relative;
+  inline-size: var(--switch-inline-size);
+  min-block-size: calc(var(--thumb-size) + 2 * var(--thumb-inset));
+  padding: 0;
+  border: var(--border);
+  border-radius: var(--radius-full);
+  background: var(--color-hover);
+  transition: background-color var(--duration);
+
+  &[aria-pressed="true"] {
+    background: var(--color-accent-soft);
+  }
+
+  .thumb {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: var(--thumb-inset);
+    display: grid;
+    place-items: center;
+    inline-size: var(--thumb-size);
+    aspect-ratio: 1;
+    margin-block-start: calc(var(--thumb-size) / -2);
+    border-radius: var(--radius-full);
+    background: var(--color-raised);
+    box-shadow: var(--shadow);
+    color: var(--color-accent);
+    font-size: var(--font-size-xs);
+    transition: inset-inline-start var(--duration);
+
+    :where([aria-pressed="true"]) > & {
+      inset-inline-start: calc(100% - var(--thumb-size) - var(--thumb-inset));
+    }
+  }
+
+  /* The sun in light, the moon in dark. */
+  .glyph:last-child,
+  &[aria-pressed="true"] .glyph:first-child {
+    display: none;
+  }
+
+  &[aria-pressed="true"] .glyph:last-child {
+    display: block;
   }
 }
 
