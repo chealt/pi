@@ -1,3 +1,11 @@
+# [@chealt/harness-sync-v1.5.0](https://github.com/chealt/pi/compare/harness-sync-v1.4.0...harness-sync-v1.5.0) (2026-12-14)
+
+
+### Features
+
+* **harness-sync:** remove group members and rotate the group sender key ([#181](https://github.com/chealt/pi/issues/181)) ([#182](https://github.com/chealt/pi/issues/182)) ([2d05e32](https://github.com/chealt/pi/commit/2d05e320582fb78ac717ffbfa63c165e2b1655fb))
+* **harness-sync:** store userId and deviceId with the sync credentials at login ([#180](https://github.com/chealt/pi/issues/180)) ([6052795](https://github.com/chealt/pi/commit/605279500d6db84ab85325d88431dd47d3a2be60))
+
 # [@chealt/harness-sync-v1.4.0](https://github.com/chealt/pi/compare/harness-sync-v1.3.0...harness-sync-v1.4.0) (2026-12-14)
 
 
