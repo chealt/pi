@@ -591,3 +591,93 @@ describe("prekey bundles", () => {
     expect(await bob.fetchPrekeyBundles("carol")).toEqual([]);
   });
 });
+
+describe("access lists", () => {
+  const send = (cloud, token, method, path, body) =>
+    cloud.fetch(
+      new Request(`${BASE}${path}`, {
+        method,
+        headers: {
+          "content-type": "application/json",
+          ...(token === undefined ? {} : { authorization: `Bearer ${token}` }),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      })
+    );
+
+  test("puts, lists and deletes ciphertext entries per snapshot", async () => {
+    const cloud = createTestCloud();
+    const client = clientFor(cloud, await loginToken(cloud, "alice"));
+    expect(await client.listAccessEntries("snap1")).toEqual([]);
+    expect(
+      await client.putAccessEntry({ snapshotId: "snap1", recipientId: "alice", ciphertext: "c1" })
+    ).toEqual({ snapshotId: "snap1", recipientId: "alice", ciphertext: "c1" });
+    await client.putAccessEntry({ snapshotId: "snap1", groupId: "team", ciphertext: "c2" });
+    await client.putAccessEntry({ snapshotId: "snap2", recipientId: "bob", ciphertext: "c3" });
+    await client.putAccessEntry({ snapshotId: "snap1", recipientId: "alice", ciphertext: "c4" });
+    expect(await client.listAccessEntries("snap1")).toEqual([
+      { snapshotId: "snap1", recipientId: "alice", ciphertext: "c4" },
+      { snapshotId: "snap1", groupId: "team", ciphertext: "c2" },
+    ]);
+    expect(await client.deleteAccessEntry({ snapshotId: "snap1", recipientId: "alice" })).toBe(
+      true
+    );
+    expect(await client.deleteAccessEntry({ snapshotId: "snap1", recipientId: "alice" })).toBe(
+      false
+    );
+    expect(await client.listAccessEntries("snap1")).toEqual([
+      { snapshotId: "snap1", groupId: "team", ciphertext: "c2" },
+    ]);
+    expect(await client.listAccessEntries("snap2")).toHaveLength(1);
+  });
+
+  test("stores only the ciphertext, verbatim", async () => {
+    const cloud = createTestCloud();
+    const token = await loginToken(cloud, "alice");
+    const response = await send(cloud, token, "PUT", "/v1/sync/access/snap1/recipients/alice", {
+      ciphertext: "opaque",
+      key: "plaintext-key",
+    });
+    expect(await response.json()).toEqual({
+      snapshotId: "snap1",
+      recipientId: "alice",
+      ciphertext: "opaque",
+    });
+    const stored = await get(cloud, "/v1/sync/access/snap1", token);
+    expect(JSON.stringify(await stored.json())).not.toContain("plaintext");
+  });
+
+  test("keeps each owner's entries to themselves", async () => {
+    const cloud = createTestCloud();
+    const alice = clientFor(cloud, await loginToken(cloud, "alice"));
+    const bob = clientFor(cloud, await loginToken(cloud, "bob"));
+    await alice.putAccessEntry({ snapshotId: "snap1", recipientId: "alice", ciphertext: "a" });
+    expect(await bob.listAccessEntries("snap1")).toEqual([]);
+    expect(await bob.deleteAccessEntry({ snapshotId: "snap1", recipientId: "alice" })).toBe(false);
+    // The browser, signed in as alice, reads what her devices published.
+    const browser = await cloud.fetch(
+      new Request(`${BASE}/v1/sync/access/snap1`, {
+        headers: { cookie: await userCookie("alice") },
+      })
+    );
+    expect((await browser.json()).entries).toEqual([
+      { snapshotId: "snap1", recipientId: "alice", ciphertext: "a" },
+    ]);
+  });
+
+  test("rejects invalid entries", async () => {
+    const cloud = createTestCloud();
+    const token = await loginToken(cloud, "alice");
+    const bad = await send(cloud, token, "PUT", "/v1/sync/access/snap1/groups/g", {
+      ciphertext: 42,
+    });
+    expect(bad.status).toBe(400);
+    expect((await get(cloud, "/v1/sync/access/snap1/users/g", token)).status).toBe(404);
+    expect((await send(cloud, token, "POST", "/v1/sync/access/snap1")).status).toBe(405);
+  });
+
+  test("requires a token", async () => {
+    const cloud = createTestCloud();
+    expect((await get(cloud, "/v1/sync/access/snap1")).status).toBe(401);
+  });
+});
