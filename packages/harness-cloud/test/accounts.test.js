@@ -292,17 +292,25 @@ describe("account reader key", () => {
       404
     );
     const body = { publicKey: "pub-1", wrappedKeys: { "pk-alice": "w1", "pk-alice-2": "w2" } };
-    expect((await call("PUT", "/v1/reader-key/alice", { body, session: bob.body.session })).status).toBe(403);
+    expect(
+      (await call("PUT", "/v1/reader-key/alice", { body, session: bob.body.session })).status
+    ).toBe(403);
     expect((await call("PUT", "/v1/reader-key/alice", { body })).status).toBe(401);
     const bad = { publicKey: "pub-1", wrappedKeys: { "pk-bob": "w" } };
-    expect((await call("PUT", "/v1/reader-key/alice", { body: bad, session: alice.body.session })).status).toBe(400);
-    expect((await call("PUT", "/v1/reader-key/alice", { body: {}, session: alice.body.session })).status).toBe(400);
+    expect(
+      (await call("PUT", "/v1/reader-key/alice", { body: bad, session: alice.body.session })).status
+    ).toBe(400);
+    expect(
+      (await call("PUT", "/v1/reader-key/alice", { body: {}, session: alice.body.session })).status
+    ).toBe(400);
     const stored = await call("PUT", "/v1/reader-key/alice", { body, session: alice.body.session });
     expect(stored).toEqual({ status: 200, body: { userId: "alice", stored: 2 } });
 
     // The owner gets the copy for the passkey they signed in with.
     const second = await login("pk-alice-2");
-    expect((await call("GET", "/v1/reader-key/alice", { session: second.body.session })).body).toEqual({
+    expect(
+      (await call("GET", "/v1/reader-key/alice", { session: second.body.session })).body
+    ).toEqual({
       userId: "alice",
       publicKey: "pub-1",
       wrappedKey: "w2",
@@ -311,10 +319,12 @@ describe("account reader key", () => {
       (await call("GET", "/v1/reader-key/alice", { session: alice.body.session })).body.wrappedKey
     ).toBe("w1");
     // Others get only the public key.
-    expect((await call("GET", "/v1/reader-key/alice", { session: bob.body.session })).body).toEqual({
-      userId: "alice",
-      publicKey: "pub-1",
-    });
+    expect((await call("GET", "/v1/reader-key/alice", { session: bob.body.session })).body).toEqual(
+      {
+        userId: "alice",
+        publicKey: "pub-1",
+      }
+    );
 
     // A new key pair drops the old wrapped copies.
     await call("PUT", "/v1/reader-key/alice", {
