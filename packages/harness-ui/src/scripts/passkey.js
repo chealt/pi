@@ -1,4 +1,5 @@
 import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
+import { prfOutput, setPrfOutput, withoutPrf, withPrf } from "./prf.js";
 
 /**
  * Passkey forms: `<form data-passkey="login|register">`. Submitting runs
@@ -20,14 +21,22 @@ const post = async (path, body) => {
 
 const register = async (fields) => {
   const { challengeId, options } = await post("/auth/passkey/register/options", fields);
-  const response = await startRegistration({ optionsJSON: options });
-  return post("/auth/passkey/register/verify", { challengeId, response });
+  const response = await startRegistration({ optionsJSON: withPrf(options) });
+  setPrfOutput(prfOutput(response));
+  return post("/auth/passkey/register/verify", {
+    challengeId,
+    response: withoutPrf(response),
+  });
 };
 
 const login = async () => {
   const { challengeId, options } = await post("/auth/passkey/login/options", {});
-  const response = await startAuthentication({ optionsJSON: options });
-  return post("/auth/passkey/login/verify", { challengeId, response });
+  const response = await startAuthentication({ optionsJSON: withPrf(options) });
+  setPrfOutput(prfOutput(response));
+  return post("/auth/passkey/login/verify", {
+    challengeId,
+    response: withoutPrf(response),
+  });
 };
 
 for (const form of document.querySelectorAll("form[data-passkey]")) {
