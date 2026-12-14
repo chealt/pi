@@ -5,7 +5,12 @@ import "./global.css";
 import "./SessionList.css";
 
 interface Props {
-  sessions?: { id: string; title?: string; status?: "running" | "finished" | "interrupted" }[];
+  sessions?: {
+    id: string;
+    title?: string;
+    subtitle?: string;
+    status?: "running" | "finished" | "interrupted";
+  }[];
   selected?: string;
   /**
    * When set, each session is a link to `basePath` + its id, so the list
