@@ -6,7 +6,9 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * Device-code login against the cloud sync server: asks for a code, calls
  * `onCode({ userCode, verificationUri, verificationUriComplete })` so the
  * user can approve it in a browser, then polls until the server issues an
- * API token. Resolves to `{ token, tokenId }`. Runtime-agnostic.
+ * API token. Resolves to `{ token, tokenId, userId, deviceId }`: the account
+ * id (the Signal user id) and this machine's Signal device id (1–127), when
+ * the server returns them. Runtime-agnostic.
  */
 const deviceLogin = async ({
   url,
@@ -35,7 +37,13 @@ const deviceLogin = async ({
     await sleep(interval);
     const poll = await post("/v1/auth/device/token", { deviceCode });
     if (poll.response.ok) {
-      return { token: poll.body.token, tokenId: poll.body.tokenId };
+      const { token, tokenId, userId, deviceId } = poll.body;
+      return {
+        token,
+        tokenId,
+        ...(typeof userId === "string" ? { userId } : {}),
+        ...(Number.isInteger(deviceId) ? { deviceId } : {}),
+      };
     }
     if (poll.body.code === "slow_down") {
       interval += 5000;

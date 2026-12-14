@@ -82,8 +82,10 @@ chealt-harness-sync logout
 
 `login` prints a URL on the UI and a code. Open it in any browser (this
 machine's or your phone's), sign in with your passkey (or register), and
-approve the code. It then stores the API token and the server URL in
-`<agentDir>/harness/sync.json` (mode `600`); later commands use them when
+approve the code. It then stores the API token, the server URL, your account
+id (`userId`) and this machine's Signal device id (`deviceId`, 1–127, assigned
+by the server) in `<agentDir>/harness/sync.json` (mode `600`); later commands
+use them when
 `CHEALT_SYNC_URL` is unset or the same. Revoke a token with
 `DELETE /v1/tokens/:id` on the server. `CHEALT_SYNC_TOKEN` overrides the
 stored token. `deviceLogin()` is the same flow as a library function, and
