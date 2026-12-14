@@ -3,7 +3,8 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { MemorySessionStore } from "@chealt/harness-store/interface";
-import { createSyncClient, resolveSyncClient, saveSyncCredentials } from "../index.js";
+import { createSyncClient, saveSyncCredentials } from "../index.js";
+import { resolveEncryptedSyncClient as resolveSyncClient } from "../signal.js";
 import { createMemorySyncServer } from "../src/memory-server.js";
 
 const URL_BASE = "https://sync.test";

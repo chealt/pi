@@ -2,17 +2,10 @@ import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:
 import { hostname } from "node:os";
 import { dirname, join } from "node:path";
 import { createSyncClient } from "./client.js";
-import { loadOrCreateDeviceKeys } from "./device-keys.js";
 import { detectOrigin, githubActionsToken, githubOidcToken, usesGithubOidc } from "./origin.js";
-import { createSignalDevice } from "./signal-session.js";
-import { createEncryptedSyncClient } from "./snapshot-encryption.js";
 
 /** Where `login` stores `{ url, token, userId, deviceId }`, under the agent dir. */
 const SYNC_CREDENTIALS_PATH = "harness/sync.json";
-
-/** Signal session state and session keys for end-to-end encryption, under the agent dir. */
-const SIGNAL_STATE_PATH = "harness/signal-state.json";
-const SESSION_KEYS_PATH = "harness/session-keys.json";
 
 /** Whether end-to-end encryption is on: `encrypt`, or `$CHEALT_HARNESS_SYNC_E2E`. */
 const syncEncrypted = ({ encrypt, env = process.env } = {}) =>
@@ -99,43 +92,20 @@ const resolveSyncConfig = ({ agentDir, env = process.env, url } = {}) => {
 };
 
 /**
- * A sync client for `resolveSyncConfig`'s server, or `undefined`. With
- * `encrypt: true` or `$CHEALT_HARNESS_SYNC_E2E=1` (off by default until the
- * web UI can decrypt) it encrypts end to end (`createEncryptedSyncClient`),
- * with this device's keys under `<agentDir>/harness/` and the `userId` and
- * `deviceId` `login` stored; it throws when they are missing.
+ * A sync client for `resolveSyncConfig`'s server, or `undefined`. It doesn't
+ * encrypt: `resolveEncryptedSyncClient` in `@chealt/harness-sync/signal`
+ * does, since libsignal doesn't load in Workers.
  */
-const resolveSyncClient = ({ host = hostname(), fetch, encrypt, ...options } = {}) => {
+const resolveSyncClient = ({ host = hostname(), fetch, ...options } = {}) => {
   const config = resolveSyncConfig(options);
   if (config === undefined) {
     return undefined;
   }
-  const { deviceId, ...clientConfig } = config;
-  const client = createSyncClient({
+  const { deviceId: _deviceId, ...clientConfig } = config;
+  return createSyncClient({
     ...clientConfig,
     fetch,
     origin: detectOrigin(options.env ?? process.env, { host }),
-  });
-  if (!syncEncrypted({ encrypt, env: options.env })) {
-    return client;
-  }
-  const { agentDir } = options;
-  if (agentDir === undefined || config.userId === undefined || deviceId === undefined) {
-    throw new Error(
-      "End-to-end encrypted sync needs the userId and deviceId stored by login: run login again"
-    );
-  }
-  const device = createSignalDevice({
-    keys: loadOrCreateDeviceKeys(agentDir),
-    userId: config.userId,
-    deviceId,
-    statePath: join(agentDir, SIGNAL_STATE_PATH),
-  });
-  return createEncryptedSyncClient({
-    client,
-    device,
-    userId: config.userId,
-    keysPath: join(agentDir, SESSION_KEYS_PATH),
   });
 };
 

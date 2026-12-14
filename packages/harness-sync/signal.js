@@ -8,3 +8,4 @@ export {
 } from "./src/snapshot-encryption.js";
 export { createSnapshotSharing } from "./src/share.js";
 export { createGroupSharing } from "./src/group.js";
+export { resolveEncryptedSyncClient } from "./src/e2e-config.js";

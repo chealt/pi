@@ -105,10 +105,12 @@ pushes its session after every prompt and before closing whenever
 stored, with `CHEALT_SYNC_TOKEN`, the stored token or the GitHub Actions
 OIDC token. `CHEALT_SYNC=off` (or `chealt-harness --no-sync`) turns it off.
 
-`CHEALT_HARNESS_SYNC_E2E=1` (or `resolveSyncClient({ encrypt: true })`)
-encrypts end to end with `createEncryptedSyncClient`: the device's Signal
-keys, session state and session keys live in `<agentDir>/harness/`, and the
-`userId` and `deviceId` come from `login` (log in again if they are missing).
+`CHEALT_HARNESS_SYNC_E2E=1` (or
+`resolveEncryptedSyncClient({ encrypt: true })` from
+`@chealt/harness-sync/signal`, which Workers can't load) encrypts end to
+end with `createEncryptedSyncClient`: the device's Signal keys, session
+state and session keys live in `<agentDir>/harness/`, and the `userId` and
+`deviceId` come from `login` (log in again if they are missing).
 It is off by default until the web UI can decrypt.
 
 On Cloudflare, pass a service binding's `fetch` to `createSyncClient`.
