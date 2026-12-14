@@ -37,7 +37,8 @@
   --color-accent-soft: light-dark(oklch(95% 0.035 275), oklch(30% 0.07 278));
   --color-on-accent: light-dark(oklch(100% 0 0), oklch(18% 0.03 278));
   --color-brand-end: light-dark(oklch(65% 0.2 320), oklch(70% 0.17 320));
-  --color-on-brand: oklch(100% 0 0);
+  /* White on the brand gradient in both themes: the gradient is vivid in both. */
+  --color-on-brand: light-dark(oklch(100% 0 0), oklch(100% 0 0));
   --color-running: light-dark(oklch(55% 0.15 240), oklch(76% 0.12 240));
   --color-success: light-dark(oklch(54% 0.14 155), oklch(78% 0.15 155));
   --color-error: light-dark(oklch(55% 0.21 25), oklch(72% 0.17 25));
@@ -71,6 +72,8 @@
   --focus-ring: 0 0 0 3px light-dark(oklch(55% 0.22 275 / 25%), oklch(72% 0.16 278 / 35%));
 
   --duration: 150ms;
+  /* Looping animations read this, so reduced motion pauses them all. */
+  --animation-play-state: running;
   --duration-blink: 1s;
   --duration-pulse: 1.4s;
 
@@ -86,9 +89,10 @@
     color-scheme: dark;
   }
 
-  /* Transitions read --duration, so this stills them all. */
+  /* Transitions and animations read these, so this stills them all. */
   @media (prefers-reduced-motion: reduce) {
     --duration: 0s;
+    --animation-play-state: paused;
   }
 }
 
@@ -302,10 +306,9 @@
 
 /*
  * A bordered, padded box; .raised lifts it with more room and a shadow, as a
- * page's main block. Drops the fieldset's default inline margin.
+ * page's main block.
  */
 .card {
-  margin-inline: 0;
   padding: var(--spacing-lg);
   border: var(--border);
   border-radius: var(--radius-lg);

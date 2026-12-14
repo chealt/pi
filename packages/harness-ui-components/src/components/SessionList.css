@@ -9,8 +9,11 @@
     inline-size: 100%;
     padding: var(--spacing-sm) var(--spacing-md);
     color: inherit;
-    font-weight: normal;
     text-align: start;
+
+    &:not([aria-current]) {
+      font-weight: normal;
+    }
   }
 
   .titles {

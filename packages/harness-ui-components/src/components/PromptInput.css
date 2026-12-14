@@ -10,9 +10,6 @@
     --stack-gap: 0;
 
     padding: var(--spacing-sm);
-    border: var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--color-raised);
     box-shadow: var(--shadow);
     transition:
       border-color var(--duration),

@@ -24,11 +24,7 @@
     --status-color: var(--color-running);
 
     &::before {
-      animation: pi-pulse var(--duration-pulse) ease-in-out infinite;
-
-      @media (prefers-reduced-motion: reduce) {
-        animation: none;
-      }
+      animation: pi-pulse var(--duration-pulse) ease-in-out infinite var(--animation-play-state);
     }
   }
 

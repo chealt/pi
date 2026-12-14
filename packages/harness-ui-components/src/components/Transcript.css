@@ -34,19 +34,10 @@
     --stack-gap: var(--spacing-md);
   }
 
-  .text {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-
   .message[aria-busy="true"] .text:last-child::after {
     content: "▍";
     color: var(--color-accent);
-    animation: pi-blink var(--duration-blink) steps(2) infinite;
-
-    @media (prefers-reduced-motion: reduce) {
-      animation: none;
-    }
+    animation: pi-blink var(--duration-blink) steps(2) infinite var(--animation-play-state);
   }
 }
 

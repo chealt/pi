@@ -1,3 +1,9 @@
+/* A text block. */
+.text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* A thinking block: muted, behind a rule, collapsed to its summary. */
 .thinking {
   display: grid;
