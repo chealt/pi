@@ -76,9 +76,6 @@
 
   /* Next to the fixed toggle, with room below before the sections. */
   .brand {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-sm);
     min-block-size: var(--control-size);
     padding-inline-start: calc(var(--control-size) + var(--spacing-sm));
     margin-block-end: var(--spacing-lg);
@@ -89,9 +86,6 @@
   }
 
   .section {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-sm);
     padding: var(--spacing-sm);
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-bold);
@@ -115,10 +109,6 @@
     --stack-gap: var(--spacing-2xs);
 
     padding-block: var(--spacing-xs) var(--spacing-sm);
-  }
-
-  .subnav {
-    --stack-gap: var(--spacing-2xs);
   }
 
   .link {

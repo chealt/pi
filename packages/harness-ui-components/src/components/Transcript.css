@@ -1,55 +1,6 @@
-/* A chat: the user's messages as bubbles on the right, pi's in the open. */
+/* A chat's messages, one under the other (see Message.css). */
 .transcript {
   .messages {
     --stack-gap: var(--spacing-xl);
-  }
-
-  .message {
-    --stack-gap: var(--spacing-xs);
-
-    min-inline-size: 0;
-
-    &.user {
-      justify-self: end;
-      max-inline-size: 85%;
-      padding: var(--spacing-md) var(--spacing-lg);
-      border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
-      background: var(--color-accent-soft);
-
-      .role {
-        display: none;
-      }
-    }
-
-    &.assistant .role {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--spacing-sm);
-      color: var(--color-text);
-      font-weight: var(--font-weight-bold);
-    }
-  }
-
-  .blocks {
-    --stack-gap: var(--spacing-md);
-  }
-
-  /* The text of a text block and of a thinking block (see Block.css). */
-  :is(.text, .body) {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-
-  /* Only a text block, not the text inside a thinking block. */
-  .message[aria-busy="true"] .blocks > .text:last-child::after {
-    content: "▍";
-    color: var(--color-accent);
-    animation: pi-blink var(--duration-blink) steps(2) infinite var(--animation-play-state);
-  }
-}
-
-@keyframes pi-blink {
-  to {
-    visibility: hidden;
   }
 }

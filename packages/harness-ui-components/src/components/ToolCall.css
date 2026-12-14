@@ -10,9 +10,6 @@
   }
 
   .summary {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-sm);
     padding: var(--spacing-sm) var(--spacing-md);
     transition: background-color var(--duration);
 
@@ -50,8 +47,6 @@
     background: var(--color-raised);
     font-size: var(--font-size-xs);
     line-height: var(--line-height-code);
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
 
     &.error {
       background: var(--color-error-soft);

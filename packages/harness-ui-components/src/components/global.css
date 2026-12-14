@@ -279,10 +279,17 @@
   }
 }
 
-/* Children in a line. */
+/* Children in a line, centered across it. */
 .row {
   display: flex;
+  align-items: center;
   gap: var(--spacing-sm);
+}
+
+/* Text that keeps its line breaks and wraps long words. */
+.pre-wrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* A rounded, tinted background. */
