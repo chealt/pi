@@ -207,11 +207,14 @@ joined until another device came online to resend keys. Instead (#144):
 - **New browsers.** Any browser that signs in with a passkey of the account
   gets the PRF secret, unwraps the reader key and can read every session with
   a reader entry, with no other device online and no Signal state stored.
-- **Decrypting.** Server rendering sends ciphertext only. A client script
-  unwraps the reader key into a non-extractable WebCrypto key held for the
-  tab, opens the reader entry and decrypts entries and metadata with the same
-  associated data as `snapshot-encryption.js`. Without a PRF-capable passkey
-  the UI shows the session as encrypted.
+- **Decrypting.** Server rendering sends ciphertext only. Right after the
+  passkey ceremony, before navigating, a client script unwraps the reader key
+  into a non-extractable WebCrypto key and keeps it in IndexedDB (pages are
+  full loads; the stored key stays non-extractable) until sign-out
+  (`harness-ui/src/scripts/reader-key.js`). Session pages open the reader
+  entry and decrypt entries and metadata with the same associated data as
+  `snapshot-encryption.js`. Without a PRF-capable passkey the UI shows the
+  session as encrypted.
 - **Trade-offs.** Anyone holding a PRF-capable passkey of the account can read
   all its sessions, the same as signing in to the UI. Rotating the reader
   key means resealing every reader entry from a device that holds the
