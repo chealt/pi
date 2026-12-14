@@ -7,7 +7,10 @@ run-name: >-
 # reviews it with .github/pr-review.md: it resolves conflicts with main,
 # fixes failed checks, and checks that the pull request does what it and the
 # issues it closes ask for. This workflow commits and pushes its changes to
-# the pull request's branch and comments its review.
+# the pull request's branch and comments its review. Its result is a
+# "PR review" commit status on the pull request's head commit: runs
+# triggered by workflow_run belong to main, so the run itself doesn't show
+# on the pull request.
 #
 # Every listed workflow that completes triggers a run, and a run goes on
 # only once no check of the head commit is still pending, so the last one
@@ -44,6 +47,8 @@ permissions:
   contents: read
   actions: read
   checks: read
+  # The "PR review" commit status on the pull request's head commit.
+  statuses: write
   # Exchanged with the sync server for a short-lived sync token.
   id-token: write
 
@@ -123,6 +128,17 @@ jobs:
             echo "branch=$(jq -r .headRefName <<<"$json")"
             echo "marker=$marker"
           } >> "$GITHUB_OUTPUT"
+
+      - name: Mark the review as pending
+        if: steps.pr.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.pr.outputs.sha }}
+        run: >-
+          gh api "repos/$GH_REPO/statuses/$SHA"
+          -f state=pending -f context="PR review"
+          -f description="The harness is reviewing this pull request."
+          -f target_url="$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID"
 
       - uses: actions/checkout@v7
         if: steps.pr.outputs.skip == 'false'
@@ -269,3 +285,26 @@ jobs:
           } > "$RUNNER_TEMP/comment.md"
           gh pr comment "$NUMBER" --body-file "$RUNNER_TEMP/comment.md"
           echo "Reviewed #$NUMBER. $note" >> "$GITHUB_STEP_SUMMARY"
+
+      # READY passes; CHANGES NEEDED, or a failed run, fails.
+      - name: Report the review status
+        if: always() && steps.pr.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.pr.outputs.sha }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          set -euo pipefail
+          verdict=$(grep -oE 'VERDICT: (READY|CHANGES NEEDED)' "$RUNNER_TEMP/review.md" 2>/dev/null | tail -n 1 || true)
+          if [ "$JOB_STATUS" != success ]; then
+            state=failure description="The review run failed."
+          elif [ "$verdict" = "VERDICT: READY" ]; then
+            state=success description="Ready."
+          elif [ "$verdict" = "VERDICT: CHANGES NEEDED" ]; then
+            state=failure description="Changes needed; see the review comment."
+          else
+            state=failure description="The review has no verdict."
+          fi
+          gh api "repos/$GH_REPO/statuses/$SHA" \
+            -f state="$state" -f context="PR review" -f description="$description" \
+            -f target_url="$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID"
