@@ -222,7 +222,9 @@ joined until another device came online to resend keys. Instead (#144):
   non-extractable wrapping key. Registering a passkey while the key is
   unlocked unwraps it extractable only transiently, wraps it under the new
   passkey's PRF output and uploads that one copy
-  (`PUT /v1/reader-key/:userId/wraps/:credentialId`).
+  (`PUT /v1/reader-key/:userId/wraps/:credentialId`). A same-origin script
+  can take that same path to the raw key bytes, though it could already use
+  the key to read sessions.
 - **Trade-offs.** Anyone holding a PRF-capable passkey of the account can read
   all its sessions, the same as signing in to the UI. Rotating the reader
   key means resealing every reader entry from a device that holds the

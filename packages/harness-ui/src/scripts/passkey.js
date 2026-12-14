@@ -65,7 +65,7 @@ for (const form of document.querySelectorAll("form[data-passkey]")) {
           userId: username,
           prfOutput: prf,
           credentialId,
-        }).catch((error) => console.warn("Could not unlock the reader key:", error));
+        }).catch((error) => console.warn("Could not unlock or wrap the reader key:", error));
       }
       if (form.dataset.return) {
         location.assign(form.dataset.return);
