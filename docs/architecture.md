@@ -217,6 +217,12 @@ joined until another device came online to resend keys. Instead (#144):
   entry and decrypt entries and metadata with the same associated data as
   `snapshot-encryption.js`. Without a PRF-capable passkey the UI shows the
   session as encrypted.
+- **Adding a passkey.** WebCrypto can't wrap a non-extractable key, so
+  IndexedDB also keeps the unlocking passkey's wrapped copy and its
+  non-extractable wrapping key. Registering a passkey while the key is
+  unlocked unwraps it extractable only transiently, wraps it under the new
+  passkey's PRF output and uploads that one copy
+  (`PUT /v1/reader-key/:userId/wraps/:credentialId`).
 - **Trade-offs.** Anyone holding a PRF-capable passkey of the account can read
   all its sessions, the same as signing in to the UI. Rotating the reader
   key means resealing every reader entry from a device that holds the

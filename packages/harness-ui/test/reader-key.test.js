@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  addPasskeyWrap,
   clearReaderKey,
   createReaderKey,
   loadReaderKey,
@@ -190,5 +191,53 @@ describe("reader-key", () => {
       })
     ).rejects.toThrow("403");
     expect(await loadReaderKey("alice", store)).toBeNull();
+  });
+
+  test("wraps the unlocked key for a newly added passkey", async () => {
+    const store = memoryStore();
+    const created = api(200, {});
+    const key = await createReaderKey({
+      userId: "alice",
+      prfOutput: prf(5),
+      credentialId: "cred-1",
+      fetch: created.fetch,
+      store,
+    });
+    const requests = [];
+    const fetch = async (url, init) => {
+      requests.push({ url, method: init.method, body: JSON.parse(init.body) });
+      return new Response("{}", { status: 200 });
+    };
+
+    expect(
+      await addPasskeyWrap({
+        userId: "alice",
+        prfOutput: prf(9),
+        credentialId: "cred/2",
+        fetch,
+        store,
+      })
+    ).toBe(true);
+    expect(requests.map(({ url, method }) => [url, method])).toEqual([
+      ["/api/v1/reader-key/alice/wraps/cred%2F2", "PUT"],
+    ]);
+    const copy = await unwrapReaderKey(
+      requests[0].body.wrappedKey,
+      await deriveWrappingKey(prf(9))
+    );
+    const peer = await generateReaderKey();
+    expect(await shared(copy, peer.publicKey)).toEqual(await shared(key, peer.publicKey));
+    expect((await loadReaderKey("alice", store)).extractable).toBe(false);
+  });
+
+  test("adds no copy without an unlocked key, and throws on a failed upload", async () => {
+    const store = memoryStore();
+    const none = api(200, {});
+    const args = { userId: "alice", prfOutput: prf(9), credentialId: "c2", store };
+    expect(await addPasskeyWrap({ ...args, fetch: none.fetch })).toBe(false);
+    await createReaderKey({ ...args, prfOutput: prf(5), fetch: api(200, {}).fetch });
+    expect(await addPasskeyWrap({ ...args, userId: "bob", fetch: none.fetch })).toBe(false);
+    expect(none.calls).toEqual([]);
+    await expect(addPasskeyWrap({ ...args, fetch: api(409, {}).fetch })).rejects.toThrow("409");
   });
 });
