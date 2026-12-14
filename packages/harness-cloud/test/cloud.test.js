@@ -109,6 +109,20 @@ describe("sync protocol", () => {
     expect(store.read("s1")).toEqual(log(3));
   });
 
+  test("lists a session with its first user prompt", async () => {
+    const cloud = createTestCloud();
+    const token = await loginToken(cloud, "alice");
+    const prompt = (n, text) => ({
+      type: "message",
+      id: `e${n}`,
+      message: { role: "user", content: [{ type: "text", text }] },
+    });
+    const client = clientFor(cloud, token, { batchSize: 1 });
+    await client.push("s1", [header(), prompt(0, "  Fix the bug "), prompt(1, "Then more")]);
+    const listed = await (await get(cloud, "/sessions", token)).json();
+    expect(listed).toMatchObject([{ id: "s1", prompt: "Fix the bug" }]);
+  });
+
   test("resumes an interrupted push", async () => {
     const cloud = createTestCloud();
     const token = await loginToken(cloud, "alice");

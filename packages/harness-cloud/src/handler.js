@@ -187,14 +187,33 @@ const createCloudHandler = (env, options = {}) => {
   const callSession = (owner, id, path, init) =>
     stub(owner, id).fetch(new Request(`https://session${path}`, init));
 
-  const indexSession = async (owner, id, { sequence, metadata, header }) => {
+  /** The text of the first plaintext user prompt among `entries`, or null. */
+  const firstPrompt = (entries) => {
+    const entry = (Array.isArray(entries) ? entries : []).find(
+      (item) => item?.type === "message" && item.message?.role === "user"
+    );
+    const content = entry?.message.content;
+    const text =
+      typeof content === "string"
+        ? content
+        : Array.isArray(content)
+          ? content
+              .filter((block) => block?.type === "text")
+              .map((block) => block.text)
+              .join("\n")
+          : "";
+    return text.trim() === "" ? null : text.trim();
+  };
+
+  const indexSession = async (owner, id, { sequence, metadata, header }, prompt = null) => {
     await db
       .prepare(
-        `INSERT INTO sessions (owner, id, cwd, timestamp, sequence, metadata, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO sessions (owner, id, cwd, timestamp, sequence, metadata, prompt, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT (owner, id) DO UPDATE SET
            cwd = excluded.cwd, timestamp = excluded.timestamp, sequence = excluded.sequence,
-           metadata = excluded.metadata, updated_at = excluded.updated_at`
+           metadata = excluded.metadata, prompt = COALESCE(sessions.prompt, excluded.prompt),
+           updated_at = excluded.updated_at`
       )
       .bind(
         owner,
@@ -203,6 +222,7 @@ const createCloudHandler = (env, options = {}) => {
         header?.timestamp ?? null,
         sequence,
         metadata === undefined ? null : JSON.stringify(metadata),
+        prompt,
         now()
       )
       .run();
@@ -223,16 +243,23 @@ const createCloudHandler = (env, options = {}) => {
       return callSession(owner, id, `/entries?from=${url.searchParams.get("from") ?? 0}`);
     }
     if (route === "POST entries") {
+      const body = await request.text();
       const response = await callSession(owner, id, "/entries", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: await request.text(),
+        body,
       });
       if (!response.ok) {
         return response;
       }
       const result = await response.json();
-      await indexSession(owner, id, result);
+      let entries;
+      try {
+        entries = JSON.parse(body)?.entries;
+      } catch {
+        entries = undefined;
+      }
+      await indexSession(owner, id, result, firstPrompt(entries));
       return json({ sequence: result.sequence });
     }
     if (route === "POST agent-events") {
@@ -315,6 +342,7 @@ const createCloudHandler = (env, options = {}) => {
       id: row.id,
       cwd: row.cwd ?? undefined,
       timestamp: row.timestamp ?? undefined,
+      prompt: row.prompt ?? undefined,
       open: false,
       running: metadata?.status === "active",
       owner: row.owner,
