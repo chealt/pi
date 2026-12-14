@@ -134,6 +134,17 @@ on first use: a different key for a known device is refused. `statePath`
 (a JSON file, mode 0600) keeps sessions, pinned identities and used
 one-time prekeys across restarts.
 
+`login` publishes this device's prekey bundle, and `push`/`pull` keep its
+one-time prekeys topped up: `publishDevicePrekeys` (in
+`@chealt/harness-sync/signal` and `/login`) asks the server which one-time
+prekeys it still holds and, when there's no bundle yet or fewer than 20 are
+left, generates new ones up to 100 and publishes them. Prekeys the server
+handed out are never published again.
+
+```js
+await publishDevicePrekeys({ agentDir, client, userId, deviceId });
+```
+
 `createEncryptedSyncClient` wraps a sync client so the server stores only
 ciphertext. It's opt-in: nothing turns it on yet, since the web UI can't
 decrypt ([#143](https://github.com/chealt/pi/issues/143),

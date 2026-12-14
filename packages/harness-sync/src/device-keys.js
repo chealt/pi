@@ -25,6 +25,14 @@ const generateKyberPreKey = (identity, now = Date.now()) => {
   return { id: 1, record: b64(record.serialize()) };
 };
 
+/** `count` one-time prekeys with ids from `firstId`, as `{ id, record }` (base64). */
+const generatePreKeys = (count, firstId = 1) =>
+  Array.from({ length: count }, (_, index) => {
+    const id = firstId + index;
+    const key = PrivateKey.generate();
+    return { id, record: b64(PreKeyRecord.new(id, key.getPublicKey(), key).serialize()) };
+  });
+
 /**
  * Generates an identity key pair, registration id, signed prekey, last-resort
  * Kyber prekey and one-time prekeys.
@@ -41,13 +49,7 @@ const generateDeviceKeys = ({ preKeyCount = 100, now = Date.now() } = {}) => {
     signedKey,
     identity.sign(signedPub.serialize())
   );
-  const preKeys = Array.from({ length: preKeyCount }, (_, index) => {
-    const key = PrivateKey.generate();
-    return {
-      id: index + 1,
-      record: b64(PreKeyRecord.new(index + 1, key.getPublicKey(), key).serialize()),
-    };
-  });
+  const preKeys = generatePreKeys(preKeyCount);
   return {
     version: 1,
     registrationId,
@@ -90,4 +92,10 @@ const loadOrCreateDeviceKeys = (agentDir, options) => {
   return keys;
 };
 
-export { DEVICE_KEYS_PATH, generateDeviceKeys, loadOrCreateDeviceKeys };
+export {
+  DEVICE_KEYS_PATH,
+  generateDeviceKeys,
+  generatePreKeys,
+  loadOrCreateDeviceKeys,
+  saveDeviceKeys,
+};

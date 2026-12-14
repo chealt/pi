@@ -53,6 +53,12 @@ const createMemorySyncServer = ({ token, pageSize = 500 } = {}) => {
       return json(200, { userId, bundles });
     }
     if (devices === "devices" && KEY_ID_PATTERN.test(deviceId ?? "")) {
+      if (request.method === "GET") {
+        const bundle = prekeys.get(userId)?.get(deviceId);
+        return bundle === undefined
+          ? json(404, { error: "no bundle for this device" })
+          : json(200, { deviceId, oneTimePrekeyIds: bundle.oneTimePrekeys.map(({ id }) => id) });
+      }
       if (request.method !== "PUT") {
         return json(405, { error: "method not allowed" });
       }

@@ -2,7 +2,12 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { resolveSyncConfig, saveSyncCredentials, SYNC_CREDENTIALS_PATH } from "../index.js";
+import {
+  createMemorySyncServer,
+  resolveSyncConfig,
+  saveSyncCredentials,
+  SYNC_CREDENTIALS_PATH,
+} from "../index.js";
 import { loginToSync } from "../src/machine-login.js";
 
 const URL_BASE = "https://sync.test";
@@ -45,6 +50,37 @@ describe("login", () => {
         userId: "u1",
         deviceId: 3,
       });
+    });
+  });
+
+  test("publishes the device's prekey bundle", async () => {
+    await withAgentDir(async (agentDir) => {
+      const server = createMemorySyncServer({ token: "chs_x" });
+      const login = approvingServer({ token: "chs_x", tokenId: "t1", userId: "u1", deviceId: 3 });
+      const result = await loginToSync({
+        agentDir,
+        url: URL_BASE,
+        env: {},
+        fetch: (url, init) =>
+          String(url).includes("/v1/prekeys/")
+            ? server.fetch(new Request(url, init))
+            : login(url, init),
+      });
+      expect(result.prekeys).toEqual({ published: true, oneTimePrekeys: 100, added: 0 });
+      expect(server.prekeys.get("u1").get("3").oneTimePrekeys).toHaveLength(100);
+    });
+  });
+
+  test("a failed prekey publish doesn't fail the login", async () => {
+    await withAgentDir(async (agentDir) => {
+      const result = await loginToSync({
+        agentDir,
+        url: URL_BASE,
+        env: {},
+        fetch: approvingServer({ token: "chs_x", tokenId: "t1", userId: "u1", deviceId: 3 }),
+      });
+      expect(result.prekeys.error).toBeInstanceOf(Error);
+      expect(resolveSyncConfig({ agentDir, env: {} })).toMatchObject({ userId: "u1" });
     });
   });
 

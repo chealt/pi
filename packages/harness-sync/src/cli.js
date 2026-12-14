@@ -7,6 +7,7 @@ import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { createSyncClient } from "./client.js";
 import { forgetSyncCredentials, resolveSyncConfig, syncServerUrl } from "./config.js";
 import { loginToSync } from "./machine-login.js";
+import { publishDevicePrekeys } from "./prekeys.js";
 import { detectOrigin } from "./origin.js";
 
 const USAGE = `Usage: chealt-harness-sync <push [id...] | pull <id> | login | logout> [options]
@@ -60,7 +61,7 @@ const url = syncServerUrl({ agentDir, url: values.url });
 
 if (command === "login") {
   try {
-    const { path } = await loginToSync({
+    const { path, prekeys } = await loginToSync({
       agentDir,
       url,
       label: `chealt-harness-sync on ${hostname()}`,
@@ -70,6 +71,9 @@ if (command === "login") {
         ),
     });
     console.warn(`Signed in; the token is in ${path}`);
+    if (prekeys?.error !== undefined) {
+      console.warn(`Could not publish this device's prekeys: ${prekeys.error.message}`);
+    }
     process.exit(0);
   } catch (error) {
     console.error(error.message);
@@ -77,7 +81,7 @@ if (command === "login") {
   }
 }
 
-const { token } = resolveSyncConfig({
+const { token, userId, deviceId } = resolveSyncConfig({
   agentDir,
   env: {
     ...process.env,
@@ -97,6 +101,19 @@ const client = createSyncClient({
   token,
   origin: detectOrigin(process.env, { host: hostname() }),
 });
+
+if (userId !== undefined && deviceId !== undefined) {
+  try {
+    await publishDevicePrekeys({
+      agentDir,
+      client: createSyncClient({ url, token, userId }),
+      userId,
+      deviceId,
+    });
+  } catch (error) {
+    console.warn(`Could not publish this device's prekeys: ${error.message}`);
+  }
+}
 
 let failed = false;
 try {
