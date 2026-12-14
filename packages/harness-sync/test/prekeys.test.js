@@ -217,3 +217,22 @@ describe("libsignal bundle fields", () => {
     }
   });
 });
+
+describe("prekey status", () => {
+  test("lists the device's one-time prekeys left", async () => {
+    const { server } = setup();
+    const client = createSyncClient({
+      url: "https://sync.test",
+      token: TOKEN,
+      userId: "alice",
+      fetch: (url, init) => server.fetch(new Request(url, init)),
+    });
+    expect(await client.prekeyStatus({ deviceId: "d1" })).toBeUndefined();
+    await client.uploadPrekeys(bundle("d1", 3));
+    await client.fetchPrekeyBundles("alice");
+    expect(await client.prekeyStatus({ deviceId: "d1" })).toEqual({
+      deviceId: "d1",
+      oneTimePrekeyIds: ["otk1", "otk2"],
+    });
+  });
+});

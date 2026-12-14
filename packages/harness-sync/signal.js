@@ -1,4 +1,15 @@
-export { DEVICE_KEYS_PATH, generateDeviceKeys, loadOrCreateDeviceKeys } from "./src/device-keys.js";
+export {
+  DEVICE_KEYS_PATH,
+  generateDeviceKeys,
+  generatePreKeys,
+  loadOrCreateDeviceKeys,
+} from "./src/device-keys.js";
+export {
+  MIN_ONE_TIME_PREKEYS,
+  SIGNAL_STATE_PATH,
+  TARGET_ONE_TIME_PREKEYS,
+  publishDevicePrekeys,
+} from "./src/prekeys.js";
 export { createSignalDevice } from "./src/signal-session.js";
 export {
   createEncryptedSyncClient,

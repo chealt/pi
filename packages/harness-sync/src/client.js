@@ -298,6 +298,30 @@ const createSyncClient = ({
   };
 
   /**
+   * The ids of the one-time prekeys a device of `userId` (the owner by
+   * default) still has on the server, or `undefined` when it published no
+   * bundle.
+   */
+  const prekeyStatus = async ({ userId, deviceId }) => {
+    const target = `${PREKEY_PREFIX}/${prekeyUser(userId)}/devices/${encodeURIComponent(deviceId)}`;
+    const { response, body } = await request(target);
+    if (response.status === 404) {
+      return undefined;
+    }
+    if (!response.ok) {
+      throw fail(String(deviceId), response, body);
+    }
+    const ids = body?.oneTimePrekeyIds;
+    if (!Array.isArray(ids) || !ids.every((id) => typeof id === "string")) {
+      throw new SyncError("Sync server sent an invalid prekey status", {
+        code: "http",
+        status: response.status,
+      });
+    }
+    return { deviceId: String(deviceId), oneTimePrekeyIds: ids };
+  };
+
+  /**
    * The prekey bundles of every device of `userId` (the owner by default):
    * `[{ deviceId, identityKey, signedPrekey, oneTimePrekey? }]`. Each fetch
    * uses up one one-time prekey per device; once they run out a bundle has
@@ -334,6 +358,7 @@ const createSyncClient = ({
     listAccessEntries,
     deleteAccessEntry,
     uploadPrekeys,
+    prekeyStatus,
     fetchPrekeyBundles,
   };
 };

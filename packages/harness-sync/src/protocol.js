@@ -39,6 +39,9 @@
  *   device's previous bundle. `registrationId` (a positive integer) and
  *   `kyberPrekey` (`{ id, key, signature }`, a last-resort PQXDH prekey)
  *   are what libsignal needs to start a session; they are returned as given.
+ * - `GET  /v1/prekeys/:userId/devices/:deviceId` → `200 { deviceId,
+ *   oneTimePrekeyIds }`, the ids of the device's one-time prekeys not handed
+ *   out yet, so the device can top them up. `404` when it has no bundle.
  * - `GET  /v1/prekeys/:userId` → `200 { userId, bundles }`, one bundle per
  *   device: `{ deviceId, identityKey, signedPrekey, oneTimePrekey?,
  *   registrationId?, kyberPrekey? }`. The returned one-time prekey is
