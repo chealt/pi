@@ -1,0 +1,79 @@
+---
+name: css-sustainability
+description: Write and self-review CSS so the "CSS sustainability check" on pull requests passes. Use whenever you add, change, move or delete CSS (*.css files, global.css, or class names in *.astro and src/elements/*.js), and before pushing a branch that touches CSS.
+---
+
+# CSS sustainability
+
+Every pull request that changes a `.css` file is reviewed by an LLM against
+`docs/CSS_GUIDELINES.md` (prompt: `.github/css-sustainability-check.md`).
+It fails on `VERDICT: CHANGES NEEDED`. Catch what it would catch before you
+push.
+
+## Before writing CSS
+
+1. Read `docs/CSS_GUIDELINES.md` in full.
+2. Skim `packages/harness-ui-components/src/components/global.css` for the
+   tokens, base rules (`:where(...)`) and utilities (`.stack`, `.row`,
+   `.card`, `.plain`, `.nav-row`, `.mono`, `.visually-hidden`, …) that
+   already exist. Compose them instead of writing new declarations.
+
+## Checklist for every rule you add or change
+
+The check flags problems in what the pull request touches, so review the
+whole rule you edit, not only your new lines.
+
+- **Repetition**: grep `packages/harness-ui*` and `packages/pi-ui-*` for
+  the same declarations. Used in two places → one base rule, utility or
+  token in `global.css`. Moving CSS between files means deleting the
+  original.
+- **Redundancy**: don't restate what a base rule, utility, the block, or
+  the browser default already sets. Check the cascade: e.g. a
+  `&:hover { text-decoration: none }` under a class that already sets it
+  after `:where(a):hover` changes nothing — delete it.
+- **Spacing**: in a flex/grid parent with `gap`, don't add margins to
+  children (`margin-block-end` on one child is a common failure). Adjust
+  the gap, or use padding inside the child.
+- **Logical properties**: `margin-inline`, `padding-block`,
+  `inset-inline-start`, and logical corners (`border-end-end-radius`, not a
+  four-value physical `border-radius` that encodes a direction).
+- **Specificity**: classes only (no IDs, tags, `div.card`); nest one level
+  under the component's block; don't nest a block that is already unique
+  under another block; no `!important` outside documented base rules.
+- **Values**: colors, spacing, sizes, radii, durations, z-index from
+  `var(--…)`; `px` only inside a custom property; colors as
+  `oklch()`/`light-dark()` tokens in `global.css`.
+- **Placement**: component CSS is co-located with its component, imported
+  in its frontmatter, and styles only that component's classes. Don't
+  style another component's children from your stylesheet; give it a hook
+  of its own.
+- **Naming**: no BEM; block class + short children + modifiers styled only
+  in combination (`&.active`); a modifier must not share a name with
+  another component's block.
+- **Dead CSS**: when markup loses a class, delete its rules in the same
+  change. Grep `.astro` and `src/elements/*.js` before calling a class
+  unused or used.
+- **Robustness**: `min-`/`max-` sizes over fixed sizes, mobile-first
+  `min-width` queries, merged media queries, `prefers-reduced-motion`,
+  `:focus-visible` (and beware `overflow: hidden` clipping focus rings).
+
+## Before pushing
+
+1. `bun run lint` in each package whose CSS changed (Biome catches hex
+   colors, `px`, duplicate properties).
+
+2. Run the check locally, the same way CI does (needs Radius credentials in
+   `~/.pi/agent/auth.json`), from the repository root:
+
+   ```sh
+   packages/pi-config/skills/css-sustainability/scripts/check.sh
+   ```
+
+   It prints the report and exits non-zero on `CHANGES NEEDED`. Fix every
+   problem listed under what the pull request introduces; "follow-up" items
+   don't fail the check.
+
+3. If CI still fails, read the report comment on the pull request
+   (`<!-- css-sustainability-check -->`), fix those points, and look for the
+   same pattern elsewhere in your diff before pushing again: each push
+   re-reviews the whole diff, so new findings can appear.

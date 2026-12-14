@@ -4,6 +4,13 @@ The [pi](https://pi.dev) coding agent's setup for working on this repository,
 as a pi package. The repository's `.pi/settings.json` loads it, so pi picks it up
 in this project once you trust it (pi asks on the first start here).
 
+## Skills
+
+- **css-sustainability** (`skills/css-sustainability`): what the CSS
+  sustainability check on pull requests looks for, as a checklist the agent
+  follows when it writes CSS, and `scripts/check.sh`, which runs the same
+  check locally before a push.
+
 ## Extensions
 
 - **model-fallback** (`extensions/model-fallback`): a virtual model,
