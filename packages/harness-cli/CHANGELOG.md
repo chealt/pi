@@ -1,3 +1,10 @@
+# [@chealt/harness-cli-v1.9.0](https://github.com/chealt/pi/compare/harness-cli-v1.8.1...harness-cli-v1.9.0) (2026-12-14)
+
+
+### Features
+
+* **harness-sync:** opt-in end-to-end encrypted sync client ([#149](https://github.com/chealt/pi/issues/149)) ([#184](https://github.com/chealt/pi/issues/184)) ([9300960](https://github.com/chealt/pi/commit/9300960f11aee3a37288b948de8bb1b57c711355))
+
 # [@chealt/harness-cli-v1.8.1](https://github.com/chealt/pi/compare/harness-cli-v1.8.0...harness-cli-v1.8.1) (2026-12-14)
 
 
