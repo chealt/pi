@@ -14,7 +14,12 @@ const appendMessage = (transcript, message) => {
     } else if (block.type === "thinking") {
       transcript.appendThinking(block.text);
     } else if (block.type === "tool") {
-      transcript.addToolCall(block);
+      const call = transcript.addToolCall(block);
+      if (block.status === "error") {
+        call.setError(block.error ?? block.result);
+      } else if (block.status === "done") {
+        call.setResult(block.result);
+      }
     }
   }
 };

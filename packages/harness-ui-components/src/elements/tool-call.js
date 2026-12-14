@@ -35,9 +35,9 @@ class PiToolCall extends PiElement {
     const failed = status === "error";
     const output = this.querySelector(".output");
     output.dataset.kind = failed ? "error" : "result";
-    output.textContent = formatValue(value);
+    output.textContent = value === undefined ? "" : formatValue(value);
     const preview = this.querySelector(".preview");
-    preview.textContent = previewText(value);
+    preview.textContent = value === undefined ? "" : previewText(value);
     for (const element of [output, preview]) {
       element.classList.toggle("error", failed);
       element.hidden = false;

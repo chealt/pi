@@ -17,7 +17,8 @@ interface Props {
   result?: unknown;
   error?: unknown;
 }
-const { id, name, arguments: args = {}, result, error } = Astro.props;
+const { id, name, result, error } = Astro.props;
+const args = Astro.props.arguments ?? {};
 const status =
   Astro.props.status && TOOL_STATUS[Astro.props.status] ? Astro.props.status : "pending";
 const failed = status === "error";

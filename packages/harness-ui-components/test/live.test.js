@@ -125,6 +125,7 @@ describe("connectSession", () => {
           { type: "thinking", thinking: "Hmm" },
           { type: "toolCall", id: "t1", name: "bash", arguments: { command: "ls" } },
           { type: "toolCall", id: "t2", name: "read", arguments: { path: "a" } },
+          { type: "toolCall", id: "t3", name: "ls", arguments: null },
           { type: "text", text: "Done" },
         ],
       }),
@@ -135,6 +136,7 @@ describe("connectSession", () => {
         isError: true,
         content: [{ type: "text", text: "missing" }],
       }),
+      entry({ role: "toolResult", toolCallId: "t3", content: [] }),
     ];
     const messages = messagesFromEntries(entries);
     document.body.innerHTML = await render(Transcript, { messages });
@@ -142,11 +144,9 @@ describe("connectSession", () => {
 
     document.body.innerHTML = await render(Transcript, {});
     const transcript = document.querySelector("pi-transcript");
-    for (const message of messagesFromEntries(entries.slice(0, 2))) {
+    for (const message of messages) {
       appendMessage(transcript, message);
     }
-    transcript.toolCall("t1").setResult("a\nb");
-    transcript.toolCall("t2").setError("missing");
     const normalize = (html) => html.replace(/\s+(?=<)|(?<=>)\s+/g, "").replace(/ open=""/g, "");
     expect(normalize(document.querySelector(".messages").innerHTML)).toBe(normalize(server));
   });
