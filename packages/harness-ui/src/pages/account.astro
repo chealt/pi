@@ -21,7 +21,7 @@ const when = (iso?: string) => (iso === undefined ? "never" : new Date(iso).toLo
 <Layout title="Account" sessions={listItems(sessions)}>
   <h1>{me.username}</h1>
   {me.email && <p>{me.email}</p>}
-  <section class="stack">
+  <section class="stack panel">
     <h2>Passkeys</h2>
     <ul>
       {me.passkeys.map((passkey: { id: string; createdAt: string; lastUsedAt?: string }) => (
@@ -37,7 +37,7 @@ const when = (iso?: string) => (iso === undefined ? "never" : new Date(iso).toLo
       </div>
     </form>
   </section>
-  <form method="post" action="/auth/logout">
+  <form class="panel" method="post" action="/auth/logout">
     <button type="submit">Sign out</button>
   </form>
   <script src="../scripts/passkey.js"></script>

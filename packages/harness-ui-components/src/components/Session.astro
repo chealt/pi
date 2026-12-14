@@ -21,8 +21,8 @@ const status = session.status && SESSION_STATUS[session.status] ? session.status
 
 <li data-session-id={session.id}>
   {href === undefined ? (
-    <button type="button" class="item row card" aria-current={selected ? "true" : undefined}>
-      <span class="stack">
+    <button type="button" class="item row" aria-current={selected ? "true" : undefined}>
+      <span class="titles stack">
         <span class="title">{session.title ?? session.id}</span>
         <span class="subtitle caption" hidden={session.subtitle === undefined}>
           {session.subtitle}
@@ -31,8 +31,8 @@ const status = session.status && SESSION_STATUS[session.status] ? session.status
       <Status labels={SESSION_STATUS} status={status} />
     </button>
   ) : (
-    <a class="item row card" href={href} aria-current={selected ? "page" : undefined}>
-      <span class="stack">
+    <a class="item row" href={href} aria-current={selected ? "page" : undefined}>
+      <span class="titles stack">
         <span class="title">{session.title ?? session.id}</span>
         <span class="subtitle caption" hidden={session.subtitle === undefined}>
           {session.subtitle}

@@ -23,9 +23,9 @@ const posts = action !== undefined;
   running={running || undefined}
   disabled={disabled || undefined}
 >
-  <form class="form stack" method={posts ? "post" : undefined} action={action}>
+  <form class="form stack panel" method={posts ? "post" : undefined} action={action}>
     <label class="label stack">
-      <span class="caption">Prompt</span>
+      <span class="visually-hidden">Prompt</span>
       <textarea
         class="textarea"
         name="text"

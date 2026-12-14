@@ -13,12 +13,12 @@ const active = new Set(value ?? tools.filter((tool) => tool.default).map((tool) 
 ---
 
 <pi-tool-picker class="tool-picker">
-  <fieldset class="field stack tight card" disabled={disabled}>
+  <fieldset class="field stack tight" disabled={disabled}>
     <legend class="caption">Tools</legend>
-    <ul class="options unstyled-list stack tight">
+    <ul class="options unstyled-list row">
       {tools.map((tool) => (
         <li>
-          <label title={tool.description}>
+          <label class="option" title={tool.description}>
             <input type="checkbox" name="tools" value={tool.name} checked={active.has(tool.name)} />{" "}
             {tool.name}
           </label>
