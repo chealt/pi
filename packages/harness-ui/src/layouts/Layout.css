@@ -55,23 +55,10 @@
   color: var(--color-text-muted);
 }
 
-/* A square, control-sized button or link with its icon centered. */
-.icon-control {
-  display: inline-grid;
-  place-items: center;
-  inline-size: var(--control-size);
-  block-size: var(--control-size);
-  padding: 0;
-  font-size: var(--font-size-md);
-}
-
-/* A full-width row of a nav list or menu; compose with .nav-row. */
+/* A link or button row of the nav or a menu; compose with .nav-row. */
 .menu-link {
   display: block;
-  inline-size: 100%;
-  padding: var(--spacing-xs) var(--spacing-md);
-  color: var(--color-text);
-  text-align: start;
+  padding-block: var(--spacing-xs);
 }
 
 /* An overlay on small screens, opened by the toggle. */
@@ -151,8 +138,10 @@
     letter-spacing: var(--letter-spacing-tight);
   }
 
+  /* The mark's box, less a margin that keeps the strokes off its edge. */
   .logo {
-    inline-size: 70%;
+    inline-size: 100%;
+    padding: var(--spacing-xs);
   }
 
   .sign-in {
@@ -167,7 +156,6 @@
 
   /* A round, control-sized .brand-mark. */
   .avatar {
-    inline-size: var(--control-size);
     block-size: var(--control-size);
     border-radius: var(--radius-full);
   }
@@ -178,7 +166,7 @@
     position: absolute;
     inset-block-start: calc(100% + var(--spacing-xs));
     inset-inline-end: 0;
-    z-index: var(--z-overlay);
+    z-index: var(--z-dropdown);
     min-inline-size: var(--field-min-width);
     font-size: var(--font-size-sm);
   }
@@ -205,7 +193,7 @@
 
   /* The toggle sits over the nav now. */
   .app-header {
-    padding-inline-start: var(--spacing-2xl);
+    padding-inline: var(--spacing-2xl);
   }
 
   :where(:root[data-sidebar="collapsed"]) .app {

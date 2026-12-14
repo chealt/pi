@@ -81,7 +81,8 @@
 
   --z-sticky: 1;
   --z-overlay: 10;
-  --z-above-overlay: calc(var(--z-overlay) + 1);
+  --z-dropdown: calc(var(--z-overlay) + 1);
+  --z-above-overlay: calc(var(--z-dropdown) + 1);
 
   &[data-theme="light"] {
     color-scheme: light;
@@ -377,11 +378,15 @@
 }
 
 /*
- * A row of a nav list, a pill without a link's underline, highlighted when
- * it's the current one. Compose with .hoverable.
+ * A full-width row of a nav list or menu, a pill without a link's
+ * underline, highlighted when it's the current one. Compose with .hoverable.
  */
 .nav-row {
+  inline-size: 100%;
+  padding-inline: var(--spacing-md);
   border-radius: var(--radius);
+  color: var(--color-text);
+  text-align: start;
   text-decoration: none;
 
   &[aria-current="true"],
@@ -397,6 +402,17 @@
   flex-shrink: 0;
   place-items: center;
   inline-size: var(--icon-size);
+}
+
+/* A square, control-sized button or link with its content centered. */
+.icon-control {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: var(--control-size);
+  block-size: var(--control-size);
+  padding: 0;
+  font-size: var(--font-size-md);
 }
 
 /* pi's mark: a π on the brand gradient. Compose with .icon-box. */
