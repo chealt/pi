@@ -1,3 +1,10 @@
+# [@chealt/harness-server-v1.1.0](https://github.com/chealt/pi/compare/harness-server-v1.0.2...harness-server-v1.1.0) (2026-12-14)
+
+
+### Features
+
+* **harness-ui:** title sessions by date and time with first prompt subtitle ([#172](https://github.com/chealt/pi/issues/172)) ([#173](https://github.com/chealt/pi/issues/173)) ([725b445](https://github.com/chealt/pi/commit/725b445d1260cb861a574be6a2f4eb38fccce804))
+
 # [@chealt/harness-server-v1.0.2](https://github.com/chealt/pi/compare/harness-server-v1.0.1...harness-server-v1.0.2) (2026-12-13)
 
 # [@chealt/harness-server-v1.0.1](https://github.com/chealt/pi/compare/harness-server-v1.0.0...harness-server-v1.0.1) (2026-12-13)
