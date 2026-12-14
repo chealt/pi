@@ -198,6 +198,12 @@ joined until another device came online to resend keys. Instead (#144):
   secret, with salt `epk || readerPublicKey` and info
   `chealt-reader:v1:<sessionId>`; the info is also the associated data
   (`harness-sync/src/reader-key.js`).
+- **Wrapped key format.** A wrapped copy is base64 of the JSON
+  `{ v: 1, iv, ct }`: the 12-byte nonce and the AES-256-GCM ciphertext of
+  the PKCS #8 private key with its tag appended, each base64. The AES key is
+  HKDF-SHA256 over the 32-byte PRF output, with an empty salt and info
+  `chealt-reader:v1:wrap`; the info is also the associated data
+  (`harness-ui/src/scripts/reader-wrap.js`).
 - **New browsers.** Any browser that signs in with a passkey of the account
   gets the PRF secret, unwraps the reader key and can read every session with
   a reader entry, with no other device online and no Signal state stored.
