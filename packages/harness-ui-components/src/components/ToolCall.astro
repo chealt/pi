@@ -25,22 +25,22 @@ const failed = status === "error";
 const output = status === "pending" ? undefined : failed ? (error ?? result) : result;
 ---
 
-<pi-tool-call class="tool-call card mono" data-status={status} data-tool-call-id={id}>
+<pi-tool-call class="tool-call card" data-status={status} data-tool-call-id={id}>
   <details class="details" open={failed}>
-    <summary class="summary unstyled-summary row hoverable">
+    <summary class="summary unstyled-summary row hoverable mono">
       <span class="name">{name}</span>
       <span class="args truncate">{toolSummary(args)}</span>
       <Status labels={TOOL_STATUS} status={status} />
     </summary>
-    <pre class="code arguments pre-wrap">{formatValue(args)}</pre>
+    <pre class="code arguments pre-wrap mono">{formatValue(args)}</pre>
     <pre
-      class={failed ? "code output pre-wrap error" : "code output pre-wrap"}
+      class={failed ? "code output pre-wrap mono error" : "code output pre-wrap mono"}
       data-kind={failed ? "error" : "result"}
       hidden={status === "pending"}
     >{output === undefined ? "" : formatValue(output)}</pre>
   </details>
   <pre
-    class={failed ? "code preview pre-wrap error" : "code preview pre-wrap"}
+    class={failed ? "code preview pre-wrap mono error" : "code preview pre-wrap mono"}
     hidden={status === "pending"}
   >{output === undefined ? "" : previewText(output)}</pre>
 </pi-tool-call>
