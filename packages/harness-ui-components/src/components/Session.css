@@ -2,10 +2,7 @@
 .session {
   .item {
     justify-content: space-between;
-    inline-size: 100%;
-    padding: var(--spacing-sm) var(--spacing-md);
-    color: inherit;
-    text-align: start;
+    padding-block: var(--spacing-sm);
   }
 
   .titles {

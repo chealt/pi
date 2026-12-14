@@ -81,7 +81,8 @@
 
   --z-sticky: 1;
   --z-overlay: 10;
-  --z-above-overlay: calc(var(--z-overlay) + 1);
+  --z-dropdown: calc(var(--z-overlay) + 1);
+  --z-above-overlay: calc(var(--z-dropdown) + 1);
 
   &[data-theme="light"] {
     color-scheme: light;
@@ -377,11 +378,15 @@
 }
 
 /*
- * A row of a nav list, a pill without a link's underline, highlighted when
- * it's the current one. Compose with .hoverable.
+ * A full-width row of a nav list or menu, a pill without a link's
+ * underline, highlighted when it's the current one. Compose with .hoverable.
  */
 .nav-row {
+  inline-size: 100%;
+  padding-inline: var(--spacing-md);
   border-radius: var(--radius);
+  color: var(--color-text);
+  text-align: start;
   text-decoration: none;
 
   &[aria-current="true"],
@@ -391,17 +396,34 @@
   }
 }
 
-/* An icon-sized box with its content centered. */
-.icon-box {
+/*
+ * A box with its content centered: .icon-box is icon-sized; .icon-control is
+ * a square, control-sized button or link.
+ */
+.icon-box,
+.icon-control {
   display: inline-grid;
   flex-shrink: 0;
   place-items: center;
+}
+
+.icon-box {
   inline-size: var(--icon-size);
 }
 
-/* pi's mark: a π on the brand gradient. Compose with .icon-box. */
+.icon-control {
+  inline-size: var(--control-size);
+  block-size: var(--control-size);
+  padding: 0;
+  font-size: var(--font-size-md);
+}
+
+/*
+ * pi's mark on the brand gradient, square in the box it's composed with
+ * (.icon-box, .icon-control).
+ */
 .brand-mark {
-  block-size: var(--icon-size);
+  aspect-ratio: 1;
   border-radius: var(--radius-sm);
   background: var(--gradient-brand);
   color: var(--color-on-brand);

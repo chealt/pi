@@ -1,11 +1,14 @@
 ---
 /**
- * The page shell: a collapsible side nav (Sessions, Devices, Account, each
- * with its own pages) beside the page's content.
+ * The page shell: a header (logo and title; theme toggle, settings and the
+ * signed-in user's avatar menu) over the page's content, beside a
+ * collapsible side nav (Sessions, Devices, Account, each with its own pages).
  */
 import SessionList from "@chealt/harness-ui-components/SessionList.astro";
 import "@chealt/harness-ui-components/global.css";
-import { viaBinding } from "../lib/harness.js";
+import { cloud } from "../lib/account.js";
+import { SESSION_COOKIE, viaBinding } from "../lib/harness.js";
+import { initials } from "../lib/initials.js";
 import "./Layout.css";
 
 interface Props {
@@ -24,6 +27,11 @@ const accounts = viaBinding();
 const path = Astro.url.pathname;
 const current = (href: string) => (path === href ? "page" : undefined);
 const recent = sessions.slice(0, 10);
+// Signed in: a session cookie harness-cloud still accepts.
+const me =
+  accounts && Astro.cookies.has(SESSION_COOKIE)
+    ? await cloud(Astro.request, "/v1/accounts/me").catch(() => undefined)
+    : undefined;
 ---
 
 <!doctype html>
@@ -49,7 +57,7 @@ const recent = sessions.slice(0, 10);
   </head>
   <body class="app">
     <button
-      class="sidebar-toggle surface"
+      class="sidebar-toggle icon-control surface"
       type="button"
       aria-controls="sidebar"
       aria-expanded="true"
@@ -58,12 +66,6 @@ const recent = sessions.slice(0, 10);
       ☰
     </button>
     <nav id="sidebar" class="sidebar" aria-label="Main">
-      <a class="brand plain row" href="/">
-        <span class="icon-box brand-mark" aria-hidden="true">
-          π
-        </span>
-        <span class="label">pi</span>
-      </a>
       <details open={path === "/" || path.startsWith("/sessions/") || undefined}>
         <summary class="section unstyled-summary nav-row hoverable row">
           <span class="icon icon-box" aria-hidden="true">
@@ -74,7 +76,7 @@ const recent = sessions.slice(0, 10);
         <div class="pages stack">
           <ul class="unstyled-list stack">
             <li>
-              <a class="link home nav-row hoverable" href="/" aria-current={current("/")}>
+              <a class="link home menu-link nav-row hoverable" href="/" aria-current={current("/")}>
                 New session
               </a>
             </li>
@@ -93,7 +95,11 @@ const recent = sessions.slice(0, 10);
           <div class="pages stack">
             <ul class="unstyled-list stack">
               <li>
-                <a class="link nav-row hoverable" href="/device" aria-current={current("/device")}>
+                <a
+                  class="link menu-link nav-row hoverable"
+                  href="/device"
+                  aria-current={current("/device")}
+                >
                   Approve a device
                 </a>
               </li>
@@ -113,7 +119,7 @@ const recent = sessions.slice(0, 10);
             <ul class="unstyled-list stack">
               <li>
                 <a
-                  class="link nav-row hoverable"
+                  class="link menu-link nav-row hoverable"
                   href="/account"
                   aria-current={current("/account")}
                 >
@@ -124,18 +130,70 @@ const recent = sessions.slice(0, 10);
           </div>
         </details>
       )}
-      <button
-        type="button"
-        class="theme-toggle plain nav-row hoverable"
-        data-theme-toggle
-        aria-pressed="false"
-      >
-        <span class="icon icon-box" aria-hidden="true">
-          🌓
-        </span>
-        <span class="label">Dark theme</span>
-      </button>
     </nav>
+    <header class="app-header row">
+      <a class="brand plain row" href="/">
+        <span class="icon-box brand-mark" aria-hidden="true">
+          <svg
+            class="logo"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          >
+            <path d="M3 4.5h10M6 4.5v8M10 4.5v6.5q0 1.5 1.5 1.5" />
+          </svg>
+        </span>
+        <span>Harness</span>
+      </a>
+      <div class="actions row">
+        <button
+          type="button"
+          class="icon-control plain hoverable"
+          data-theme-toggle
+          aria-pressed="false"
+          aria-label="Dark theme"
+        >
+          <span aria-hidden="true">🌓</span>
+        </button>
+        {accounts && (
+          <a
+            class="icon-control plain hoverable"
+            href="/account"
+            aria-label="Settings"
+            aria-current={current("/account")}
+          >
+            <span aria-hidden="true">⚙️</span>
+          </a>
+        )}
+        {accounts &&
+          (me ? (
+            <details class="account-menu">
+              <summary
+                class="avatar icon-control brand-mark unstyled-summary"
+                aria-label={`Account menu for ${me.username}`}
+              >
+                {initials(me.username)}
+              </summary>
+              <div class="menu card raised stack tight">
+                <a class="menu-link nav-row hoverable" href="/account">
+                  Account
+                </a>
+                <form method="post" action="/auth/logout">
+                  <button type="submit" class="menu-link nav-row plain hoverable">
+                    Log out
+                  </button>
+                </form>
+              </div>
+            </details>
+          ) : (
+            <a class="sign-in" href="/login">
+              Sign in
+            </a>
+          ))}
+      </div>
+    </header>
     <main class="content">
       <div class="page stack">
         <slot />
