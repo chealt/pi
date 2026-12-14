@@ -7,7 +7,7 @@
 // is kept by the owner's client.
 import { randomUUID } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
-import { receiveKey, sendKey } from "./share.js";
+import { isDeviceOf, receiveKey, sendKey } from "./share.js";
 
 const ENVELOPE_VERSION = 1;
 
@@ -44,6 +44,14 @@ const createGroupState = (path) => {
  * - `addMember(groupId, userId)`: send the distribution message to the new
  *   member's devices, and re-encrypt the keys of the snapshots already shared
  *   with the group so the new member can read them too.
+ * - `removeMember(groupId, userId)`: remove the member's distribution
+ *   entries, create a new sender key (new `distributionId`), send it to the
+ *   remaining members' devices and re-encrypt the group's snapshot keys with
+ *   it. Keys the removed member already received stay readable to them: rotate
+ *   those snapshots' session keys and call `rekeySnapshot`.
+ * - `rekeySnapshot(snapshotId)`: re-encrypt the snapshot's current session
+ *   key (after the caller rotated it) for every owned group sharing it.
+ *   Resolves to the group ids updated.
  * - `shareWithGroup(snapshotId, groupId)`: encrypt the snapshot's key once
  *   with the sender key and store it as the snapshot's group entry.
  * - `openGroupShared(snapshotId, groupId)`: on a member's device, the shared
@@ -113,6 +121,39 @@ const createGroupSharing = ({ client, device, sessionKey, statePath }) => {
     return { groupId, members: [...group.members], sent };
   };
 
+  const removeMember = async (groupId, userId) => {
+    const group = owned(groupId);
+    if (!group.members.includes(userId)) {
+      return { groupId, members: [...group.members] };
+    }
+    for (const { recipientId } of await client.listAccessEntries(groupId)) {
+      if (isDeviceOf(recipientId, userId)) {
+        await client.deleteAccessEntry({ snapshotId: groupId, recipientId });
+      }
+    }
+    group.members = group.members.filter((member) => member !== userId);
+    group.distributionId = randomUUID();
+    save();
+    for (const member of group.members) {
+      await distribute(groupId, group, member);
+    }
+    for (const snapshotId of group.snapshots) {
+      await putGroupEntry(snapshotId, groupId, group);
+    }
+    return { groupId, members: [...group.members] };
+  };
+
+  const rekeySnapshot = async (snapshotId) => {
+    const updated = [];
+    for (const [groupId, group] of Object.entries(groups)) {
+      if (group.snapshots.includes(snapshotId)) {
+        await putGroupEntry(snapshotId, groupId, group);
+        updated.push(groupId);
+      }
+    }
+    return updated;
+  };
+
   const shareWithGroup = async (snapshotId, groupId) => {
     const group = owned(groupId);
     await putGroupEntry(snapshotId, groupId, group);
@@ -142,7 +183,15 @@ const createGroupSharing = ({ client, device, sessionKey, statePath }) => {
 
   const members = (groupId) => [...owned(groupId).members];
 
-  return { createGroup, addMember, shareWithGroup, openGroupShared, members };
+  return {
+    createGroup,
+    addMember,
+    removeMember,
+    rekeySnapshot,
+    shareWithGroup,
+    openGroupShared,
+    members,
+  };
 };
 
 export { createGroupSharing };

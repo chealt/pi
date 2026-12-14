@@ -122,6 +122,49 @@ describe("group sharing", () => {
     }
   });
 
+  test("removing a member rotates the sender key for the rest", async () => {
+    const { keys, user, cleanup } = setup();
+    try {
+      const [alice, bob, carol] = await Promise.all(["alice", "bob", "carol"].map((u) => user(u)));
+      await alice.createGroup(GROUP, ["bob", "carol"]);
+      await alice.shareWithGroup(FIRST, GROUP);
+      expect((await carol.openGroupShared(FIRST, GROUP)).key.equals(keys[FIRST])).toBe(true);
+
+      expect(await alice.removeMember(GROUP, "carol")).toEqual({
+        groupId: GROUP,
+        members: ["bob"],
+      });
+      expect(alice.members(GROUP)).toEqual(["bob"]);
+      // Bob gets the new sender key; earlier snapshots are re-encrypted with it.
+      expect((await bob.openGroupShared(FIRST, GROUP)).key.equals(keys[FIRST])).toBe(true);
+
+      await alice.shareWithGroup(SECOND, GROUP);
+      expect((await bob.openGroupShared(SECOND, GROUP)).key.equals(keys[SECOND])).toBe(true);
+      expect((await rejection(carol.openGroupShared(SECOND, GROUP))).message).toContain(
+        "no key was shared with this device"
+      );
+    } finally {
+      cleanup();
+    }
+  });
+
+  test("rekeySnapshot re-encrypts a rotated session key", async () => {
+    const { keys, user, cleanup } = setup();
+    try {
+      const [alice, bob] = await Promise.all(["alice", "bob"].map((u) => user(u)));
+      await alice.createGroup(GROUP, ["bob"]);
+      await alice.shareWithGroup(FIRST, GROUP);
+      expect((await bob.openGroupShared(FIRST, GROUP)).key.equals(keys[FIRST])).toBe(true);
+
+      keys[FIRST] = Buffer.alloc(32, 9);
+      expect(await alice.rekeySnapshot(FIRST)).toEqual([GROUP]);
+      expect(await alice.rekeySnapshot(SECOND)).toEqual([]);
+      expect((await bob.openGroupShared(FIRST, GROUP)).key.equals(keys[FIRST])).toBe(true);
+    } finally {
+      cleanup();
+    }
+  });
+
   test("distributes to every device of a member", async () => {
     const { keys, user, cleanup } = setup();
     try {
