@@ -142,4 +142,4 @@ const connectSession = ({ root, client, sessionId, lastEventId, onStatus, onErro
   };
 };
 
-export { connectSession };
+export { appendMessage, connectSession };

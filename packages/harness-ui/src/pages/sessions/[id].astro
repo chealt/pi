@@ -12,7 +12,8 @@ import ThinkingPicker from "@chealt/harness-ui-components/ThinkingPicker.astro";
 import ToolPicker from "@chealt/harness-ui-components/ToolPicker.astro";
 import Transcript from "@chealt/harness-ui-components/Transcript.astro";
 import Layout from "../../layouts/Layout.astro";
-import { harnessClient } from "../../lib/harness.js";
+import { cloud } from "../../lib/account.js";
+import { harnessClient, viaBinding } from "../../lib/harness.js";
 import { configFromForm, listItems } from "../../lib/sessions.js";
 
 const id = Astro.params.id ?? "";
@@ -58,6 +59,16 @@ const [session, sessions, models, tools] = await Promise.all([
 if (session === undefined) {
   Astro.response.status = 404;
 }
+// End-to-end encrypted entries are sent as they are; the page script
+// decrypts them with the browser's reader key (scripts/session-decrypt.js).
+const encrypted = session?.entries.some((entry: any) => typeof entry?.ciphertext === "string");
+const userId =
+  encrypted && viaBinding()
+    ? await cloud(Astro.request, "/v1/accounts/me").then(
+        (me: any) => me.username,
+        () => undefined
+      )
+    : undefined;
 const values = pickerValues(session?.config);
 const running = session?.running === true;
 const items = listItems(sessions).map((item) =>
@@ -73,7 +84,27 @@ const items = listItems(sessions).map((item) =>
       <p class="notice" role="alert" hidden={notice === undefined}>
         {notice}
       </p>
-      <Transcript messages={messagesFromEntries(session.entries)} streaming={running} />
+      {encrypted && (
+        <>
+          <p class="notice" data-encrypted>
+            This session is end-to-end encrypted. Sign in with a passkey that supports encryption to
+            read it here.
+          </p>
+          <script
+            type="application/json"
+            data-encrypted-session
+            set:html={JSON.stringify({
+              userId,
+              entries: session.entries,
+              metadata: session.metadata,
+            }).replaceAll("<", "\\u003c")}
+          />
+        </>
+      )}
+      <Transcript
+        messages={encrypted ? [] : messagesFromEntries(session.entries)}
+        streaming={running}
+      />
       <form class="row" method="post" action={path} data-resume hidden={!session.needsResume}>
         <span>The last run was interrupted.</span>
         <button type="submit" name="intent" value="resume">
@@ -99,12 +130,45 @@ const items = listItems(sessions).map((item) =>
 
 <script>
   import { createHarnessClient } from "@chealt/harness-ui-components/client";
-  import { connectSession } from "@chealt/harness-ui-components/live";
+  import { messagesFromEntries } from "@chealt/harness-ui-components";
+  import { appendMessage, connectSession } from "@chealt/harness-ui-components/live";
+  import { decryptSession } from "../../scripts/session-decrypt.js";
+
+  /** Decrypts an end-to-end encrypted session into the transcript, if it can. */
+  const decryptInto = async (page: HTMLElement) => {
+    const data = page.querySelector<HTMLScriptElement>("[data-encrypted-session]");
+    const placeholder = page.querySelector<HTMLElement>("[data-encrypted]");
+    const transcript = page.querySelector<any>("pi-transcript");
+    if (data === null || placeholder === null || transcript === null) {
+      return;
+    }
+    const { userId, entries, metadata } = JSON.parse(data.textContent ?? "{}");
+    try {
+      const session =
+        userId === undefined
+          ? null
+          : await decryptSession({
+              userId,
+              sessionId: page.dataset.sessionId ?? "",
+              entries,
+              metadata,
+            });
+      if (session !== null) {
+        for (const message of messagesFromEntries(session.entries)) {
+          appendMessage(transcript, message);
+        }
+        placeholder.hidden = true;
+      }
+    } catch (error) {
+      placeholder.textContent = `This session could not be decrypted: ${(error as Error).message}`;
+    }
+  };
 
   const page = document.querySelector<HTMLElement>("[data-session-id]");
   if (page !== null) {
     const notice = page.querySelector<HTMLElement>(".notice");
     const resume = page.querySelector<HTMLElement>("[data-resume]");
+    decryptInto(page);
     connectSession({
       root: document.body,
       client: createHarnessClient({ baseUrl: new URL("/api", location.href).href }),
