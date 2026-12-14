@@ -45,6 +45,7 @@
     padding: var(--spacing-md);
     border-block-start: var(--border);
     background: var(--color-raised);
+    font-family: var(--font-family-mono);
     font-size: var(--font-size-xs);
     line-height: var(--line-height-code);
 
