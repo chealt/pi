@@ -1,3 +1,10 @@
+# [@chealt/harness-cli-v1.9.1](https://github.com/chealt/pi/compare/harness-cli-v1.9.0...harness-cli-v1.9.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **harness-sync:** mark a session idle when it shuts down ([#222](https://github.com/chealt/pi/issues/222)) ([5e4ac65](https://github.com/chealt/pi/commit/5e4ac65905b33deb28e9d6afbc62c1f69a8229fd))
+
 # [@chealt/harness-cli-v1.9.0](https://github.com/chealt/pi/compare/harness-cli-v1.8.1...harness-cli-v1.9.0) (2026-12-14)
 
 
