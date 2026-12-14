@@ -1,3 +1,10 @@
+# [@chealt/harness-ui-components-v1.4.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.3.0...harness-ui-components-v1.4.0) (2026-12-14)
+
+
+### Features
+
+* **harness-ui-components:** render transcript entries like the TUI logs ([#213](https://github.com/chealt/pi/issues/213)) ([db8cd20](https://github.com/chealt/pi/commit/db8cd20d090d1a7e5665559a96592ae17d74eea2))
+
 # [@chealt/harness-ui-components-v1.3.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.2.0...harness-ui-components-v1.3.0) (2026-12-14)
 
 
