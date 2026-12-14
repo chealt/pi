@@ -396,19 +396,22 @@
   }
 }
 
-/* An icon-sized box with its content centered. */
-.icon-box {
-  display: inline-grid;
-  flex-shrink: 0;
-  place-items: center;
-  inline-size: var(--icon-size);
-}
-
-/* A square, control-sized button or link with its content centered. */
+/*
+ * A box with its content centered: .icon-box is icon-sized; .icon-control is
+ * a square, control-sized button or link.
+ */
+.icon-box,
 .icon-control {
   display: inline-grid;
   flex-shrink: 0;
   place-items: center;
+}
+
+.icon-box {
+  inline-size: var(--icon-size);
+}
+
+.icon-control {
   inline-size: var(--control-size);
   block-size: var(--control-size);
   padding: 0;
