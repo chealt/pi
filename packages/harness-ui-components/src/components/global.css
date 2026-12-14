@@ -183,6 +183,8 @@
   --button-background-hover: var(--color-accent-hover);
   --button-color: var(--color-on-accent);
   --button-border: transparent;
+
+  font-weight: var(--font-weight-medium);
 }
 
 :where(button) {
@@ -197,7 +199,6 @@
   background: var(--button-background, var(--color-raised));
   color: var(--button-color, var(--color-text));
   font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
   cursor: pointer;
   box-shadow: var(--shadow-sm);
   transition:
@@ -239,20 +240,6 @@
 
 :where(input[type="checkbox"], input[type="radio"]) {
   accent-color: var(--color-accent);
-}
-
-/* Checkboxes and radios leave the ring to their label (see .option in ToolPicker.css). */
-:where(
-  button,
-  input:not([type="checkbox"], [type="radio"]),
-  select,
-  textarea,
-  summary,
-  a
-):focus-visible {
-  outline: none;
-  border-color: var(--color-accent);
-  box-shadow: var(--focus-ring);
 }
 
 /* Utilities */
@@ -306,36 +293,39 @@
 
 /*
  * A bordered, padded box; .raised lifts it with more room and a shadow, as a
- * page's main block.
+ * page's main block. --card-padding and --card-background adjust it.
  */
 .card {
-  padding: var(--spacing-lg);
+  padding: var(--card-padding, var(--spacing-lg));
   border: var(--border);
   border-radius: var(--radius-lg);
-  background: var(--color-raised);
+  background: var(--card-background, var(--color-raised));
 
   &.raised {
-    padding: var(--spacing-xl);
+    padding: var(--card-padding, var(--spacing-xl));
     box-shadow: var(--shadow);
   }
 }
 
-/* A control without its chrome: no border, background or shadow. */
+/* A control or link without its chrome: no border, background, shadow or underline. */
 .plain {
   border: none;
   background: transparent;
   box-shadow: none;
+
+  &,
+  &:hover {
+    text-decoration: none;
+  }
 }
 
 /* A row of a nav list: highlighted on hover and when it's the current one. */
 .nav-row {
   border-radius: var(--radius);
-  text-decoration: none;
   transition: background-color var(--duration);
 
   &:hover {
     background: var(--color-hover);
-    text-decoration: none;
   }
 
   &[aria-current="true"],
@@ -345,12 +335,16 @@
   }
 }
 
-/* pi's mark: a π on the brand gradient. */
-.brand-mark {
+/* An icon-sized box with its content centered. */
+.icon-box {
   display: inline-grid;
   flex-shrink: 0;
   place-items: center;
   inline-size: var(--icon-size);
+}
+
+/* pi's mark: a π on the brand gradient. Compose with .icon-box. */
+.brand-mark {
   block-size: var(--icon-size);
   border-radius: var(--radius-sm);
   background: var(--gradient-brand);
@@ -363,4 +357,22 @@
 .caption {
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
+}
+
+/*
+ * After the utilities, so one that drops a control's chrome (.plain) keeps
+ * the focus ring.
+ */
+/* Checkboxes and radios leave the ring to their label (see .option in ToolPicker.css). */
+:where(
+  button,
+  input:not([type="checkbox"], [type="radio"]),
+  select,
+  textarea,
+  summary,
+  a
+):focus-visible {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: var(--focus-ring);
 }

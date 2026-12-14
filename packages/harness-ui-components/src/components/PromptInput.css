@@ -9,8 +9,8 @@
   .form {
     --stack-gap: 0;
 
-    padding: var(--spacing-sm);
-    box-shadow: var(--shadow);
+    --card-padding: var(--spacing-sm);
+
     transition:
       border-color var(--duration),
       box-shadow var(--duration);
@@ -27,6 +27,11 @@
     padding: var(--spacing-sm);
     resize: vertical;
     field-sizing: content;
+
+    /* The form shows the ring around the whole composer (:focus-within). */
+    &:focus-visible {
+      box-shadow: none;
+    }
   }
 
   .actions {

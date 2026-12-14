@@ -34,7 +34,14 @@
     --stack-gap: var(--spacing-md);
   }
 
-  .message[aria-busy="true"] .text:last-child::after {
+  /* The text of a text block and of a thinking block (see Block.css). */
+  :is(.text, .body) {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* Only a text block, not the text inside a thinking block. */
+  .message[aria-busy="true"] .blocks > .text:last-child::after {
     content: "▍";
     color: var(--color-accent);
     animation: pi-blink var(--duration-blink) steps(2) infinite var(--animation-play-state);

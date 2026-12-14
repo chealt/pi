@@ -58,15 +58,15 @@ const recent = sessions.slice(0, 10);
       ☰
     </button>
     <nav id="sidebar" class="sidebar" aria-label="Main">
-      <a class="brand" href="/">
-        <span class="brand-mark" aria-hidden="true">
+      <a class="brand plain" href="/">
+        <span class="icon-box brand-mark" aria-hidden="true">
           π
         </span>
         <span class="label">pi</span>
       </a>
       <details open={path === "/" || path.startsWith("/sessions/") || undefined}>
         <summary class="section unstyled-summary nav-row">
-          <span class="icon" aria-hidden="true">
+          <span class="icon icon-box" aria-hidden="true">
             💬
           </span>
           <span class="label">Sessions</span>
@@ -85,7 +85,7 @@ const recent = sessions.slice(0, 10);
       {accounts && (
         <details open={path === "/device" || undefined}>
           <summary class="section unstyled-summary nav-row">
-            <span class="icon" aria-hidden="true">
+            <span class="icon icon-box" aria-hidden="true">
               📱
             </span>
             <span class="label">Devices</span>
@@ -104,7 +104,7 @@ const recent = sessions.slice(0, 10);
       {accounts && (
         <details open={path === "/account" || undefined}>
           <summary class="section unstyled-summary nav-row">
-            <span class="icon" aria-hidden="true">
+            <span class="icon icon-box" aria-hidden="true">
               👤
             </span>
             <span class="label">Account</span>
@@ -126,7 +126,7 @@ const recent = sessions.slice(0, 10);
         data-theme-toggle
         aria-pressed="false"
       >
-        <span class="icon" aria-hidden="true">
+        <span class="icon icon-box" aria-hidden="true">
           🌓
         </span>
         <span class="label">Dark theme</span>

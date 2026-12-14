@@ -10,10 +10,6 @@
     padding: var(--spacing-sm) var(--spacing-md);
     color: inherit;
     text-align: start;
-
-    &:not([aria-current]) {
-      font-weight: normal;
-    }
   }
 
   .titles {

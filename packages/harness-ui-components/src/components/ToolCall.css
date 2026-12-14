@@ -1,6 +1,8 @@
 .tool-call {
+  --card-padding: 0;
+  --card-background: var(--color-surface);
+
   overflow: hidden;
-  border: var(--border);
   font-size: var(--font-size-sm);
 
   &[data-status="error"] {

@@ -14,7 +14,7 @@ const { message, streaming = false } = Astro.props;
 <li class={`message stack ${message.role}`} aria-busy={streaming ? "true" : undefined}>
   <span class="role caption">
     {message.role === "assistant" && (
-      <span class="brand-mark" aria-hidden="true">
+      <span class="icon-box brand-mark" aria-hidden="true">
         π
       </span>
     )}

@@ -86,10 +86,6 @@
     font-size: var(--font-size-lg);
     font-weight: var(--font-weight-heavy);
     letter-spacing: var(--letter-spacing-tight);
-
-    &:hover {
-      text-decoration: none;
-    }
   }
 
   .section {
@@ -97,11 +93,14 @@
     align-items: center;
     gap: var(--spacing-sm);
     padding: var(--spacing-sm);
-    color: var(--color-text-muted);
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-bold);
     letter-spacing: var(--letter-spacing-wide);
     text-transform: uppercase;
+  }
+
+  :is(.section, .theme-toggle) {
+    color: var(--color-text-muted);
 
     &:hover {
       color: var(--color-text);
@@ -109,9 +108,6 @@
   }
 
   .icon {
-    display: inline-grid;
-    place-items: center;
-    inline-size: var(--icon-size);
     font-size: var(--font-size-md);
   }
 
@@ -148,11 +144,6 @@
     justify-content: flex-start;
     gap: var(--spacing-sm);
     padding-inline: var(--spacing-sm);
-    color: var(--color-text-muted);
-
-    &:hover {
-      color: var(--color-text);
-    }
   }
 }
 
