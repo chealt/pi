@@ -74,9 +74,9 @@
   align-content: start;
   gap: var(--spacing-xs);
   overflow-y: auto;
-  padding: var(--spacing-md);
   /* Room below the fixed toggle. */
-  padding-block-start: calc(var(--toggle-clearance) + var(--spacing-lg));
+  padding-block: calc(var(--toggle-clearance) + var(--spacing-lg)) var(--spacing-md);
+  padding-inline: var(--spacing-md);
   border-inline-end: var(--border);
   background: var(--color-surface);
   box-shadow: var(--shadow);
