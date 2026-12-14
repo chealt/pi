@@ -1,0 +1,18 @@
+/* A thinking block: muted, behind a rule, collapsed to its summary. */
+.thinking {
+  display: grid;
+  gap: var(--spacing-xs);
+  padding-inline-start: var(--spacing-md);
+  border-inline-start: var(--border-width-thick) solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+
+  .summary {
+    font-weight: var(--font-weight-medium);
+  }
+
+  .body {
+    font-style: italic;
+    white-space: pre-wrap;
+  }
+}

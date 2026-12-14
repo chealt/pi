@@ -37,7 +37,7 @@ if (Astro.request.method === "POST") {
   {approved ? (
     <p>Approved. Return to your terminal.</p>
   ) : (
-    <form class="stack panel" method="post">
+    <form class="stack card raised" method="post">
       <p class="notice" role="alert" hidden={notice === undefined}>
         {notice}
       </p>

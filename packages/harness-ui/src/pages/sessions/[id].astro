@@ -80,12 +80,12 @@ const items = listItems(sessions).map((item) =>
           Resume
         </button>
       </form>
-      <PromptInput running={running} action={path} />
+      <PromptInput running={running} action={path} sticky />
       <form class="stack" method="post" action={path}>
         <div class="config row">
           <ModelPicker models={models} value={values.model} />
           <ThinkingPicker value={values.thinking} />
-          <noscript>
+          <noscript class="apply">
             <button type="submit" name="intent" value="config">
               Apply
             </button>

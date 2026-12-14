@@ -64,17 +64,17 @@ const recent = sessions.slice(0, 10);
         </span>
         <span class="label">pi</span>
       </a>
-      <details class="group" open={path === "/" || path.startsWith("/sessions/") || undefined}>
-        <summary class="section unstyled-summary">
+      <details open={path === "/" || path.startsWith("/sessions/") || undefined}>
+        <summary class="section unstyled-summary nav-row">
           <span class="icon" aria-hidden="true">
             💬
           </span>
           <span class="label">Sessions</span>
         </summary>
         <div class="pages stack">
-          <ul class="subnav unstyled-list">
+          <ul class="subnav unstyled-list stack">
             <li>
-              <a class="link home" href="/" aria-current={current("/")}>
+              <a class="link home nav-row" href="/" aria-current={current("/")}>
                 New session
               </a>
             </li>
@@ -83,17 +83,17 @@ const recent = sessions.slice(0, 10);
         </div>
       </details>
       {accounts && (
-        <details class="group" open={path === "/device" || undefined}>
-          <summary class="section unstyled-summary">
+        <details open={path === "/device" || undefined}>
+          <summary class="section unstyled-summary nav-row">
             <span class="icon" aria-hidden="true">
               📱
             </span>
             <span class="label">Devices</span>
           </summary>
           <div class="pages stack">
-            <ul class="subnav unstyled-list">
+            <ul class="subnav unstyled-list stack">
               <li>
-                <a class="link" href="/device" aria-current={current("/device")}>
+                <a class="link nav-row" href="/device" aria-current={current("/device")}>
                   Approve a device
                 </a>
               </li>
@@ -102,17 +102,17 @@ const recent = sessions.slice(0, 10);
         </details>
       )}
       {accounts && (
-        <details class="group" open={path === "/account" || undefined}>
-          <summary class="section unstyled-summary">
+        <details open={path === "/account" || undefined}>
+          <summary class="section unstyled-summary nav-row">
             <span class="icon" aria-hidden="true">
               👤
             </span>
             <span class="label">Account</span>
           </summary>
           <div class="pages stack">
-            <ul class="subnav unstyled-list">
+            <ul class="subnav unstyled-list stack">
               <li>
-                <a class="link" href="/account" aria-current={current("/account")}>
+                <a class="link nav-row" href="/account" aria-current={current("/account")}>
                   Account
                 </a>
               </li>
@@ -120,7 +120,12 @@ const recent = sessions.slice(0, 10);
           </div>
         </details>
       )}
-      <button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false">
+      <button
+        type="button"
+        class="theme-toggle plain nav-row"
+        data-theme-toggle
+        aria-pressed="false"
+      >
         <span class="icon" aria-hidden="true">
           🌓
         </span>

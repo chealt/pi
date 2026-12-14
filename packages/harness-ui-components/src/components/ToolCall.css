@@ -1,6 +1,7 @@
 .tool-call {
-  padding: 0;
   overflow: hidden;
+  border: var(--border);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
   font-size: var(--font-size-sm);
 

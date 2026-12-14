@@ -1,9 +1,19 @@
-/* A composer: one panel holding the textarea and its actions. */
+/* A composer: one raised box holding the textarea and its actions. */
 .prompt-input {
+  &.sticky {
+    position: sticky;
+    inset-block-end: var(--spacing-lg);
+    z-index: var(--z-sticky);
+  }
+
   .form {
     --stack-gap: 0;
 
     padding: var(--spacing-sm);
+    border: var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--color-raised);
+    box-shadow: var(--shadow);
     transition:
       border-color var(--duration),
       box-shadow var(--duration);
@@ -18,9 +28,6 @@
     min-block-size: calc(var(--control-size) * 2);
     max-block-size: 40vh;
     padding: var(--spacing-sm);
-    border: none;
-    background: transparent;
-    box-shadow: none;
     resize: vertical;
     field-sizing: content;
   }

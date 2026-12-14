@@ -3,31 +3,14 @@
     --stack-gap: var(--spacing-2xs);
   }
 
-  /* A row of the nav: a link, or a button without the button look. */
   .item {
     align-items: center;
     justify-content: space-between;
     inline-size: 100%;
     padding: var(--spacing-sm) var(--spacing-md);
-    border: none;
-    border-radius: var(--radius);
-    background: transparent;
-    box-shadow: none;
     color: inherit;
     font-weight: normal;
     text-align: start;
-    text-decoration: none;
-    transition: background-color var(--duration);
-
-    &:hover {
-      background: var(--color-hover);
-    }
-
-    &[aria-current="true"],
-    &[aria-current="page"] {
-      background: var(--color-accent-soft);
-      font-weight: var(--font-weight-medium);
-    }
   }
 
   .titles {

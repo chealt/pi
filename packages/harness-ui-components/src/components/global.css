@@ -237,7 +237,15 @@
   accent-color: var(--color-accent);
 }
 
-:where(button, input, select, textarea, summary, a):focus-visible {
+/* Checkboxes and radios leave the ring to their label (see .option in ToolPicker.css). */
+:where(
+  button,
+  input:not([type="checkbox"], [type="radio"]),
+  select,
+  textarea,
+  summary,
+  a
+):focus-visible {
   outline: none;
   border-color: var(--color-accent);
   box-shadow: var(--focus-ring);
@@ -292,22 +300,46 @@
   background: var(--color-surface);
 }
 
-/* A bordered, padded box. Drops the fieldset's default inline margin. */
+/*
+ * A bordered, padded box; .raised lifts it with more room and a shadow, as a
+ * page's main block. Drops the fieldset's default inline margin.
+ */
 .card {
   margin-inline: 0;
   padding: var(--spacing-lg);
   border: var(--border);
   border-radius: var(--radius-lg);
   background: var(--color-raised);
+
+  &.raised {
+    padding: var(--spacing-xl);
+    box-shadow: var(--shadow);
+  }
 }
 
-/* A raised card: a page's main block. */
-.panel {
-  padding: var(--spacing-xl);
-  border: var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--color-raised);
-  box-shadow: var(--shadow);
+/* A control without its chrome: no border, background or shadow. */
+.plain {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* A row of a nav list: highlighted on hover and when it's the current one. */
+.nav-row {
+  border-radius: var(--radius);
+  text-decoration: none;
+  transition: background-color var(--duration);
+
+  &:hover {
+    background: var(--color-hover);
+    text-decoration: none;
+  }
+
+  &[aria-current="true"],
+  &[aria-current="page"] {
+    background: var(--color-accent-soft);
+    font-weight: var(--font-weight-medium);
+  }
 }
 
 /* pi's mark: a π on the brand gradient. */
