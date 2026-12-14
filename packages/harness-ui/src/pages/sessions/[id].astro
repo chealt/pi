@@ -78,7 +78,7 @@ const items = listItems(sessions).map((item) =>
 
 <Layout title={session === undefined ? "Not found" : id} sessions={items} selected={id}>
   {session === undefined ? (
-    <p>There is no session {id}.</p>
+    <p class="card raised">There is no session {id}.</p>
   ) : (
     <div class="stack" data-session-id={id} data-last-event-id={String(session.entries.length - 1)}>
       <p class="notice" role="alert" hidden={notice === undefined}>

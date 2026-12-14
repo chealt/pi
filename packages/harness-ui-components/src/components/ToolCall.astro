@@ -27,9 +27,9 @@ const output = status === "pending" ? undefined : failed ? (error ?? result) : r
 
 <pi-tool-call class="tool-call card" data-status={status} data-tool-call-id={id}>
   <details class="details" open={failed}>
-    <summary class="summary unstyled-summary row hoverable mono">
-      <span class="name">{name}</span>
-      <span class="args truncate">{toolSummary(args)}</span>
+    <summary class="summary unstyled-summary row hoverable">
+      <span class="name mono">{name}</span>
+      <span class="args truncate mono">{toolSummary(args)}</span>
       <Status labels={TOOL_STATUS} status={status} />
     </summary>
     <pre class="code arguments pre-wrap mono">{formatValue(args)}</pre>

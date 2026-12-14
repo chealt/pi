@@ -20,12 +20,12 @@ const when = (iso?: string) => (iso === undefined ? "never" : new Date(iso).toLo
 
 <Layout title="Account" sessions={listItems(sessions)}>
   <h1>{me.username}</h1>
-  {me.email && <p>{me.email}</p>}
+  {me.email && <p class="caption">{me.email}</p>}
   <section class="stack card raised">
     <h2>Passkeys</h2>
-    <ul>
+    <ul class="unstyled-list stack tight">
       {me.passkeys.map((passkey: { id: string; createdAt: string; lastUsedAt?: string }) => (
-        <li>
+        <li class="card">
           Added {when(passkey.createdAt)}, last used {when(passkey.lastUsedAt)}
         </li>
       ))}

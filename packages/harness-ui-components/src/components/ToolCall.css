@@ -12,6 +12,11 @@
   .summary {
     padding: var(--spacing-sm) var(--spacing-md);
 
+    /* Inset, so the card's clipping (overflow: hidden) keeps the ring. */
+    &:focus-visible {
+      box-shadow: inset var(--focus-ring);
+    }
+
     &::before {
       content: "›";
       color: var(--color-text-muted);
