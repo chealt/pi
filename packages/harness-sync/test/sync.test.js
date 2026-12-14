@@ -294,7 +294,7 @@ describe("device login", () => {
     const answers = [
       [400, { code: "authorization_pending" }],
       [400, { code: "slow_down" }],
-      [200, { token: "chs_x", tokenId: "t1" }],
+      [200, { token: "chs_x", tokenId: "t1", userId: "u1", deviceId: 3 }],
     ];
     const fetch = async (url, init) => {
       if (String(url).endsWith("/v1/auth/device")) {
@@ -321,10 +321,21 @@ describe("device login", () => {
         shown = code;
       },
     });
-    expect(result).toEqual({ token: "chs_x", tokenId: "t1" });
+    expect(result).toEqual({ token: "chs_x", tokenId: "t1", userId: "u1", deviceId: 3 });
     expect(shown.userCode).toBe("ABCD-EFGH");
     expect(polls).toEqual([{ deviceCode: "dc" }, { deviceCode: "dc" }, { deviceCode: "dc" }]);
     expect(sleeps).toEqual([1000, 1000, 6000]);
+  });
+
+  test("leaves out a user id and device id the server does not return", async () => {
+    const fetch = async (url) =>
+      String(url).endsWith("/device")
+        ? Response.json({ deviceCode: "dc", userCode: "A", interval: 0 })
+        : Response.json({ token: "chs_x", tokenId: "t1", deviceId: "3" });
+    expect(await deviceLogin({ url: URL_BASE, fetch, sleep: async () => {} })).toEqual({
+      token: "chs_x",
+      tokenId: "t1",
+    });
   });
 
   test("stops when the code expires", async () => {

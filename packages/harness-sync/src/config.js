@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { createSyncClient } from "./client.js";
 import { detectOrigin, githubActionsToken, githubOidcToken, usesGithubOidc } from "./origin.js";
 
-/** Where `login` stores `{ url, token }`, under the agent dir. */
+/** Where `login` stores `{ url, token, userId, deviceId }`, under the agent dir. */
 const SYNC_CREDENTIALS_PATH = "harness/sync.json";
 
 /** The sync server when none is configured: the deployed harness-cloud. */
@@ -36,7 +36,8 @@ const readSyncCredentials = (agentDir) => {
  * server. With `$CHEALT_SYNC_AUTH=github-oidc` the workflow's OIDC ID token
  * (audience `$CHEALT_SYNC_OIDC_AUDIENCE`, default `harness-cloud`) is sent
  * as the Bearer token directly, refreshed near expiry; no stored secret.
- * `$CHEALT_SYNC=off` disables sync.
+ * `$CHEALT_SYNC=off` disables sync. With the stored token, the result also
+ * has the stored `userId` and `deviceId` (this machine's Signal address).
  */
 /** Whether `$CHEALT_SYNC` turns sync off. */
 const syncDisabled = (env = process.env) =>
@@ -76,7 +77,14 @@ const resolveSyncConfig = ({ agentDir, env = process.env, url } = {}) => {
   if (token === undefined) {
     return undefined;
   }
-  return { url: serverUrl, token };
+  const device =
+    token === saved.token && saved.url === serverUrl
+      ? {
+          ...(typeof saved.userId === "string" ? { userId: saved.userId } : {}),
+          ...(Number.isInteger(saved.deviceId) ? { deviceId: saved.deviceId } : {}),
+        }
+      : {};
+  return { url: serverUrl, token, ...device };
 };
 
 /** A sync client for `resolveSyncConfig`'s server, or `undefined`. */
@@ -85,18 +93,24 @@ const resolveSyncClient = ({ host = hostname(), fetch, ...options } = {}) => {
   if (config === undefined) {
     return undefined;
   }
+  const { deviceId: _deviceId, ...clientConfig } = config;
   return createSyncClient({
-    ...config,
+    ...clientConfig,
     fetch,
     origin: detectOrigin(options.env ?? process.env, { host }),
   });
 };
 
-/** Store `{ url, token }` for later runs, readable only by this user. */
-const saveSyncCredentials = (agentDir, { url, token }) => {
+/**
+ * Store `{ url, token }`, and the account `userId` and Signal `deviceId` when
+ * given, for later runs, readable only by this user.
+ */
+const saveSyncCredentials = (agentDir, { url, token, userId, deviceId }) => {
   const path = join(agentDir, SYNC_CREDENTIALS_PATH);
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, `${JSON.stringify({ url, token }, null, 2)}\n`, { mode: 0o600 });
+  writeFileSync(path, `${JSON.stringify({ url, token, userId, deviceId }, null, 2)}\n`, {
+    mode: 0o600,
+  });
   chmodSync(path, 0o600);
   return path;
 };
