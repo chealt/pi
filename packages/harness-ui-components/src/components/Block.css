@@ -2,8 +2,6 @@
 .thinking {
   padding-inline-start: var(--spacing-md);
   border-inline-start: var(--border-width-thick) solid var(--color-border);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
 
   .summary {
     font-weight: var(--font-weight-medium);
