@@ -107,7 +107,9 @@ const createKeyStore = (path) => {
  * from this device's access-list entry when it does not hold it. `publish()`
  * uploads this device's prekey bundle. `share`, `unshare` and `openShared`
  * share a session with another user (share.js); `openShared` keeps the key,
- * so the recipient's `pull` decrypts. Other methods pass through.
+ * so the recipient's `pull` decrypts. `sessionKey(sessionId)` resolves to the
+ * key this device holds or was sent (for `createGroupSharing`). Other methods
+ * pass through.
  */
 const createEncryptedSyncClient = ({ client, device, userId, keysPath }) => {
   const keys = createKeyStore(keysPath);
@@ -153,11 +155,8 @@ const createEncryptedSyncClient = ({ client, device, userId, keysPath }) => {
   };
 
   // Only a key this device holds or was sent: share after the first push.
-  const sharing = createSnapshotSharing({
-    client,
-    device,
-    sessionKey: async (sessionId) => keys.get(sessionId) ?? (await ownKey(sessionId)),
-  });
+  const heldKey = async (sessionId) => keys.get(sessionId) ?? (await ownKey(sessionId));
+  const sharing = createSnapshotSharing({ client, device, sessionKey: heldKey });
 
   /** Take a key another user shared, so `pull` and `openMetadata` can decrypt. */
   const openShared = async (sessionId) => {
@@ -225,6 +224,7 @@ const createEncryptedSyncClient = ({ client, device, userId, keysPath }) => {
     pushStore,
     pull,
     openMetadata,
+    sessionKey: heldKey,
     share: sharing.share,
     unshare: sharing.unshare,
     openShared,
