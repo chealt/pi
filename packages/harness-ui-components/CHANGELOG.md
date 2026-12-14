@@ -1,3 +1,10 @@
+# [@chealt/harness-ui-components-v1.3.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.2.0...harness-ui-components-v1.3.0) (2026-12-14)
+
+
+### Features
+
+* **harness-ui:** modern restyle of the cloud UI ([#175](https://github.com/chealt/pi/issues/175)) ([de90a23](https://github.com/chealt/pi/commit/de90a23513089c5220b255a90a6a0cb968cb94c9))
+
 # [@chealt/harness-ui-components-v1.2.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.1.0...harness-ui-components-v1.2.0) (2026-12-14)
 
 
