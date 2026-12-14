@@ -1,5 +1,7 @@
 import { SESSION_ID_PATTERN } from "@chealt/harness-store/interface";
 import {
+  ACCESS_KINDS,
+  ACCESS_PREFIX,
   KEY_ID_PATTERN,
   PREKEY_PREFIX,
   SYNC_PREFIX,
@@ -239,6 +241,68 @@ const createCloudHandler = (env, options = {}) => {
         headers: { "content-type": "application/json" },
         body: await request.text(),
       });
+    }
+    throw new HttpError(405, "method not allowed");
+  };
+
+  // Access lists (@chealt/harness-sync/protocol): snapshot keys wrapped per
+  // recipient or group, stored verbatim and only for the snapshot's owner.
+
+  const accessApi = async (request, url) => {
+    const { owner } = await requirePrincipal(request, url);
+    const [snapshotId, kind, targetId, ...rest] = url.pathname
+      .slice(ACCESS_PREFIX.length + 1)
+      .split("/")
+      .map(decodeURIComponent);
+    if (!SESSION_ID_PATTERN.test(snapshotId ?? "") || rest.length > 0) {
+      throw new HttpError(404, "not found");
+    }
+    if (kind === undefined) {
+      if (request.method !== "GET") {
+        throw new HttpError(405, "method not allowed");
+      }
+      const { results } = await db
+        .prepare(
+          "SELECT kind, target_id, ciphertext FROM sync_access WHERE owner = ? AND snapshot_id = ? ORDER BY rowid"
+        )
+        .bind(owner, snapshotId)
+        .all();
+      return json({
+        entries: results.map((row) => ({
+          snapshotId,
+          [ACCESS_KINDS[row.kind]]: row.target_id,
+          ciphertext: row.ciphertext,
+        })),
+      });
+    }
+    const field = Object.hasOwn(ACCESS_KINDS, kind) ? ACCESS_KINDS[kind] : undefined;
+    if (field === undefined || !SESSION_ID_PATTERN.test(targetId ?? "")) {
+      throw new HttpError(404, "not found");
+    }
+    if (request.method === "PUT") {
+      const body = await request.json().catch(() => undefined);
+      if (typeof body?.ciphertext !== "string" || body.ciphertext.length === 0) {
+        throw new HttpError(400, "expected { ciphertext }");
+      }
+      await db
+        .prepare(
+          `INSERT INTO sync_access (owner, snapshot_id, kind, target_id, ciphertext, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?)
+           ON CONFLICT (owner, snapshot_id, kind, target_id) DO UPDATE SET
+             ciphertext = excluded.ciphertext, updated_at = excluded.updated_at`
+        )
+        .bind(owner, snapshotId, kind, targetId, body.ciphertext, now())
+        .run();
+      return json({ snapshotId, [field]: targetId, ciphertext: body.ciphertext });
+    }
+    if (request.method === "DELETE") {
+      const { meta } = await db
+        .prepare(
+          "DELETE FROM sync_access WHERE owner = ? AND snapshot_id = ? AND kind = ? AND target_id = ?"
+        )
+        .bind(owner, snapshotId, kind, targetId)
+        .run();
+      return json({ deleted: (meta?.changes ?? 0) > 0 });
     }
     throw new HttpError(405, "method not allowed");
   };
@@ -747,6 +811,9 @@ const createCloudHandler = (env, options = {}) => {
   const route = (request, url) => {
     const { pathname } = url;
     const method = request.method;
+    if (pathname.startsWith(`${ACCESS_PREFIX}/`)) {
+      return accessApi(request, url);
+    }
     if (pathname.startsWith(`${SYNC_PREFIX}/`)) {
       return sync(request, url);
     }
