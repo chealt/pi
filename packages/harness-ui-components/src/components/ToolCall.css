@@ -30,7 +30,6 @@
   /* The arguments on one line, cut to the space the header leaves. */
   .args {
     flex: 1;
-    min-inline-size: 0;
     color: var(--color-text-muted);
   }
 
