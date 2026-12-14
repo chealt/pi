@@ -29,8 +29,9 @@
 
   .config {
     flex-wrap: wrap;
+    --row-gap: var(--spacing-lg);
+
     align-items: end;
-    gap: var(--spacing-lg);
 
     > * {
       flex: 1 1 var(--field-min-width);

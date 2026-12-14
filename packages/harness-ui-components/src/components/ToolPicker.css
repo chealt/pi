@@ -11,14 +11,12 @@
   }
 
   .option {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-xs);
+    --row-gap: var(--spacing-xs);
+
     padding: var(--spacing-xs) var(--spacing-md);
     border: var(--border);
     border-radius: var(--radius-full);
     background: var(--color-raised);
-    font-family: var(--font-family-mono);
     font-size: var(--font-size-xs);
     cursor: pointer;
     transition:

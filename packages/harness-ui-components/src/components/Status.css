@@ -2,10 +2,9 @@
 .status-label {
   --status-color: var(--color-text-muted);
 
-  display: inline-flex;
+  --row-gap: var(--spacing-xs);
+
   flex-shrink: 0;
-  align-items: center;
-  gap: var(--spacing-xs);
   color: var(--status-color);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
@@ -28,6 +27,7 @@
     }
   }
 
+  /* A finished session is the resting state: it keeps the muted dot. */
   &[data-status="done"] {
     --status-color: var(--color-success);
   }

@@ -242,6 +242,24 @@
   accent-color: var(--color-accent);
 }
 
+/* Checkboxes and radios leave the ring to their label (see .option in ToolPicker.css). */
+:where(
+  button,
+  input:not([type="checkbox"], [type="radio"]),
+  select,
+  textarea,
+  summary,
+  a
+):focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Controls with a border also color it. */
+:where(button, input, select, textarea):focus-visible {
+  border-color: var(--color-accent);
+}
+
 /* Utilities */
 
 .unstyled-list {
@@ -250,7 +268,10 @@
   padding: 0;
 }
 
-/* A <summary> without the disclosure marker. */
+/*
+ * A <summary> without the disclosure marker. A flex summary (.row) drops
+ * it in most browsers, but Safari still draws ::-webkit-details-marker.
+ */
 .unstyled-summary {
   list-style: none;
 
@@ -283,7 +304,12 @@
 .row {
   display: flex;
   align-items: center;
-  gap: var(--spacing-sm);
+  gap: var(--row-gap, var(--spacing-sm));
+}
+
+/* Monospaced text: code, tool names. */
+.mono {
+  font-family: var(--font-family-mono);
 }
 
 /* Text that keeps its line breaks and wraps long words. */
@@ -303,26 +329,35 @@
  * page's main block. --card-padding and --card-background adjust it.
  */
 .card {
-  padding: var(--card-padding, var(--spacing-lg));
+  --card-padding-default: var(--spacing-lg);
+
+  padding: var(--card-padding, var(--card-padding-default));
   border: var(--border);
   border-radius: var(--radius-lg);
   background: var(--card-background, var(--color-raised));
 
   &.raised {
-    padding: var(--card-padding, var(--spacing-xl));
+    --card-padding-default: var(--spacing-xl);
+
     box-shadow: var(--shadow);
   }
 }
 
-/* A control or link without its chrome: no border, background, shadow or underline. */
+/*
+ * A control or link without its chrome: no border, background, shadow or
+ * underline. The shadow stays for the focus ring.
+ */
 .plain {
   border: none;
   background: transparent;
-  box-shadow: none;
+  text-decoration: none;
 
-  &,
   &:hover {
     text-decoration: none;
+  }
+
+  &:not(:focus-visible) {
+    box-shadow: none;
   }
 }
 
@@ -364,22 +399,4 @@
 .caption {
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
-}
-
-/*
- * After the utilities, so one that drops a control's chrome (.plain) keeps
- * the focus ring.
- */
-/* Checkboxes and radios leave the ring to their label (see .option in ToolPicker.css). */
-:where(
-  button,
-  input:not([type="checkbox"], [type="radio"]),
-  select,
-  textarea,
-  summary,
-  a
-):focus-visible {
-  outline: none;
-  border-color: var(--color-accent);
-  box-shadow: var(--focus-ring);
 }
