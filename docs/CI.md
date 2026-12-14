@@ -37,6 +37,11 @@ deploy workflows:
   and the issues it closes ask for. The workflow pushes its changes to the
   branch and comments the review. Each head commit is reviewed once, and a
   pull request gets at most three review commits
+- `.github/workflows/security.yml` — weekly and on demand, the durable
+  harness reviews `main` for security issues and fixes them in place. It
+  never opens issues; when it changes something, the workflow pushes
+  `fix/security` and opens a pull request labelled `security`. While that
+  pull request is open, later runs are skipped
 - `.github/workflows/pi-config.yml` — lint and formatting for
   `packages/pi-config`
 - `.github/workflows/dev-config.yml` — lint and formatting for
