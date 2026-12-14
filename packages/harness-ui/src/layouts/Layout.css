@@ -16,7 +16,6 @@
 
   display: grid;
   min-block-size: 100dvh;
-  margin: 0;
 
   .notice {
     padding: var(--spacing-md) var(--spacing-lg);

@@ -1,7 +1,5 @@
 /* A chat message: the user's as a bubble on the right, pi's in the open. */
 .message {
-  --stack-gap: var(--spacing-xs);
-
   min-inline-size: 0;
 
   &.user {

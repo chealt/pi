@@ -62,7 +62,7 @@
   --radius-sm: 0.375rem;
   --radius: 0.625rem;
   --radius-lg: 1rem;
-  --radius-full: calc(infinity * 1rem);
+  --radius-full: 100rem;
   --border-width: 1px;
   --border-width-thick: 2px;
   --border: var(--border-width) solid var(--color-border);
@@ -124,6 +124,7 @@
 
 /* A page using the components takes their text style and background. */
 :where(body) {
+  margin: 0;
   font-family: var(--font-family);
   line-height: var(--line-height);
   color: var(--color-text);
@@ -372,9 +373,17 @@
   }
 }
 
-/* A row of a nav list, highlighted when it's the current one. Compose with .hoverable. */
+/*
+ * A row of a nav list, a pill without a link's underline, highlighted when
+ * it's the current one. Compose with .hoverable.
+ */
 .nav-row {
   border-radius: var(--radius);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: none;
+  }
 
   &[aria-current="true"],
   &[aria-current="page"] {
