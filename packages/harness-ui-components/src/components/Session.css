@@ -1,0 +1,23 @@
+/* One session of a list: its titles and its status, in a nav row. */
+.session {
+  .item {
+    justify-content: space-between;
+    inline-size: 100%;
+    padding: var(--spacing-sm) var(--spacing-md);
+    color: inherit;
+    text-align: start;
+  }
+
+  .titles {
+    --stack-gap: 0;
+
+    min-inline-size: 0;
+  }
+
+  .title,
+  .subtitle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

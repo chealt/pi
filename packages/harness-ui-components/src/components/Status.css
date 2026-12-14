@@ -1,15 +1,48 @@
+/*
+ * A small label with a dot in the status color. A finished session, the
+ * resting state, has no rule of its own and keeps the muted dot.
+ */
 .status-label {
+  --status-color: var(--color-text-muted);
+
+  --row-gap: var(--spacing-xs);
+
+  flex-shrink: 0;
+  color: var(--status-color);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+
+  &::before {
+    content: "";
+    inline-size: var(--dot-size);
+    block-size: var(--dot-size);
+    border-radius: var(--radius-full);
+    background: currentColor;
+  }
+
   &[data-status="running"],
   &[data-status="pending"] {
-    color: var(--color-running);
+    --status-color: var(--color-running);
+
+    &::before {
+      animation: pi-pulse var(--duration-pulse) ease-in-out infinite var(--animation-play-state);
+    }
   }
 
   &[data-status="done"] {
-    color: var(--color-success);
+    --status-color: var(--color-success);
   }
 
   &[data-status="interrupted"],
   &[data-status="error"] {
-    color: var(--color-error);
+    --status-color: var(--color-error);
+  }
+}
+
+@keyframes pi-pulse {
+  50% {
+    opacity: 0.35;
+    scale: 0.8;
   }
 }

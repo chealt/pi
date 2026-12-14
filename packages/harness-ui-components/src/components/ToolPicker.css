@@ -1,0 +1,40 @@
+/* Tools as toggleable chips. */
+.tool-picker {
+  .field {
+    margin: 0;
+    padding: 0;
+    border: none;
+  }
+
+  .options {
+    flex-wrap: wrap;
+  }
+
+  .option {
+    --row-gap: var(--spacing-xs);
+
+    padding: var(--spacing-xs) var(--spacing-md);
+    border: var(--border);
+    border-radius: var(--radius-full);
+    background: var(--color-raised);
+    font-size: var(--font-size-xs);
+    cursor: pointer;
+    transition:
+      background-color var(--duration),
+      border-color var(--duration);
+
+    &:hover {
+      border-color: var(--color-border-strong);
+    }
+
+    &:has(:checked) {
+      border-color: var(--color-accent);
+      background: var(--color-accent-soft);
+      color: var(--color-accent);
+    }
+
+    &:has(:focus-visible) {
+      box-shadow: var(--focus-ring);
+    }
+  }
+}

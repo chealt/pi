@@ -1,34 +1,6 @@
+/* A chat's messages, one under the other (see Message.css). */
 .transcript {
-  .message {
-    padding: var(--spacing-sm);
-  }
-
-  .role {
-    font-weight: var(--font-weight-bold);
-  }
-
-  .text {
-    margin: 0;
-    white-space: pre-wrap;
-  }
-
-  .message[aria-busy="true"] .text:last-child::after {
-    content: "▍";
-    animation: pi-blink var(--duration-blink) steps(2) infinite;
-
-    @media (prefers-reduced-motion: reduce) {
-      animation: none;
-    }
-  }
-
-  .thinking {
-    color: var(--color-text-muted);
-    font-style: italic;
-  }
-}
-
-@keyframes pi-blink {
-  to {
-    visibility: hidden;
+  .messages {
+    --stack-gap: var(--spacing-xl);
   }
 }

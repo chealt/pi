@@ -6,30 +6,80 @@
 :root {
   color-scheme: light dark;
 
-  --font-family: system-ui, sans-serif;
-  --font-family-mono: ui-monospace, monospace;
+  --font-family:
+    "Inter", "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    sans-serif;
+  --font-family-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.75rem;
+  --font-weight-medium: 500;
   --font-weight-bold: 600;
+  --font-weight-heavy: 700;
+  --line-height: 1.6;
+  --line-height-tight: 1.25;
+  --line-height-code: 1.5;
+  --letter-spacing-tight: -0.015em;
+  --letter-spacing-wide: 0.06em;
 
-  --color-text: light-dark(oklch(21% 0.03 265), oklch(93% 0.01 265));
-  --color-text-muted: light-dark(oklch(50% 0.03 265), oklch(72% 0.02 265));
-  --color-background: light-dark(oklch(100% 0 0), oklch(18% 0.02 265));
-  --color-surface: light-dark(oklch(96% 0.01 265), oklch(25% 0.02 265));
-  --color-border: light-dark(oklch(88% 0.01 265), oklch(36% 0.02 265));
-  --color-accent: light-dark(oklch(52% 0.2 260), oklch(72% 0.14 260));
-  --color-running: light-dark(oklch(52% 0.15 240), oklch(74% 0.12 240));
-  --color-success: light-dark(oklch(50% 0.13 150), oklch(76% 0.15 150));
-  --color-error: light-dark(oklch(52% 0.2 25), oklch(72% 0.17 25));
+  --color-text: light-dark(oklch(22% 0.02 270), oklch(94% 0.008 270));
+  --color-text-muted: light-dark(oklch(52% 0.02 270), oklch(70% 0.015 270));
+  --color-background: light-dark(oklch(98.5% 0.003 270), oklch(16% 0.012 270));
+  --color-surface: light-dark(oklch(95.5% 0.006 270), oklch(22% 0.014 270));
+  --color-raised: light-dark(oklch(100% 0 0), oklch(20% 0.013 270));
+  --color-hover: light-dark(oklch(93% 0.01 270), oklch(26% 0.016 270));
+  --color-border: light-dark(oklch(90% 0.008 270), oklch(30% 0.014 270));
+  --color-border-strong: light-dark(oklch(82% 0.012 270), oklch(40% 0.016 270));
+  --color-accent: light-dark(oklch(55% 0.22 275), oklch(72% 0.16 278));
+  --color-accent-hover: light-dark(oklch(49% 0.22 275), oklch(78% 0.14 278));
+  --color-accent-soft: light-dark(oklch(95% 0.035 275), oklch(30% 0.07 278));
+  --color-on-accent: light-dark(oklch(100% 0 0), oklch(18% 0.03 278));
+  --color-brand-end: light-dark(oklch(65% 0.2 320), oklch(70% 0.17 320));
+  /* White on the brand gradient in both themes: the gradient is vivid in both. */
+  --color-on-brand: light-dark(oklch(100% 0 0), oklch(100% 0 0));
+  --color-running: light-dark(oklch(55% 0.15 240), oklch(76% 0.12 240));
+  --color-success: light-dark(oklch(54% 0.14 155), oklch(78% 0.15 155));
+  --color-error: light-dark(oklch(55% 0.21 25), oklch(72% 0.17 25));
+  --color-error-soft: light-dark(oklch(96% 0.025 25), oklch(28% 0.06 25));
+  --gradient-brand: linear-gradient(135deg, var(--color-accent), var(--color-brand-end));
 
+  --spacing-2xs: 0.125rem;
   --spacing-xs: 0.25rem;
   --spacing-sm: 0.5rem;
+  --spacing-md: 0.75rem;
+  --spacing-lg: 1rem;
+  --spacing-xl: 1.5rem;
+  --spacing-2xl: 2.5rem;
 
-  --radius: 0.375rem;
+  --control-size: 2.25rem;
+  --icon-size: 1.5rem;
+  --dot-size: 0.5rem;
+  /* The tallest a scrolling box (code, a growing textarea) gets. */
+  --scroll-max-block-size: 50vh;
+
+  --radius-sm: 0.375rem;
+  --radius: 0.625rem;
+  --radius-lg: 1rem;
+  --radius-full: 100rem;
   --border-width: 1px;
+  --border-width-thick: 2px;
   --border: var(--border-width) solid var(--color-border);
 
-  --duration-blink: 1s;
+  --shadow-sm: 0 0.0625rem 0.125rem light-dark(oklch(20% 0.02 270 / 6%), oklch(0% 0 0 / 30%));
+  --shadow:
+    0 0.0625rem 0.125rem light-dark(oklch(20% 0.02 270 / 5%), oklch(0% 0 0 / 25%)),
+    0 0.25rem 1rem light-dark(oklch(20% 0.02 270 / 6%), oklch(0% 0 0 / 25%));
+  --focus-ring: 0 0 0 0.1875rem color-mix(in oklch, var(--color-accent) 30%, transparent);
 
+  --duration: 150ms;
+  /* Looping animations read this, so reduced motion pauses them all. */
+  --animation-play-state: running;
+  --duration-blink: 1s;
+  --duration-pulse: 1.4s;
+
+  --z-sticky: 1;
   --z-overlay: 10;
   --z-above-overlay: calc(var(--z-overlay) + 1);
 
@@ -39,6 +89,12 @@
 
   &[data-theme="dark"] {
     color-scheme: dark;
+  }
+
+  /* Transitions and animations read these, so this stills them all. */
+  @media (prefers-reduced-motion: reduce) {
+    --duration: 0s;
+    --animation-play-state: paused;
   }
 }
 
@@ -68,9 +124,46 @@
 
 /* A page using the components takes their text style and background. */
 :where(body) {
+  margin: 0;
   font-family: var(--font-family);
+  line-height: var(--line-height);
   color: var(--color-text);
   background: var(--color-background);
+  -webkit-font-smoothing: antialiased;
+}
+
+:where(h1, h2, h3) {
+  margin: 0;
+  line-height: var(--line-height-tight);
+  letter-spacing: var(--letter-spacing-tight);
+}
+
+:where(h1) {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-heavy);
+}
+
+:where(h2) {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+
+:where(p) {
+  margin: 0;
+}
+
+:where(a) {
+  color: var(--color-accent);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+
+:where(summary) {
+  cursor: pointer;
 }
 
 [hidden] {
@@ -84,12 +177,120 @@
   color: inherit;
 }
 
+/*
+ * Buttons: outlined by default, filled with the accent when they submit.
+ * A component recolors one through the --button-* variables.
+ */
+:where(button[type="submit"], button:not([type])) {
+  --button-background: var(--color-accent);
+  --button-background-hover: var(--color-accent-hover);
+  --button-color: var(--color-on-accent);
+  --button-border: transparent;
+
+  font-weight: var(--font-weight-medium);
+}
+
+:where(button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-xs);
+  min-block-size: var(--control-size);
+  padding-inline: var(--spacing-lg);
+  border: var(--border-width) solid var(--button-border, var(--color-border));
+  border-radius: var(--radius);
+  background: var(--button-background, var(--color-raised));
+  color: var(--button-color, var(--color-text));
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition:
+    background-color var(--duration),
+    border-color var(--duration),
+    box-shadow var(--duration);
+
+  &:hover:not(:disabled) {
+    border-color: var(--button-border, var(--color-border-strong));
+    background: var(--button-background-hover, var(--color-hover));
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+:where(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
+  inline-size: 100%;
+  min-block-size: var(--control-size);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--color-raised);
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color var(--duration),
+    box-shadow var(--duration);
+
+  &:hover:not(:disabled) {
+    border-color: var(--color-border-strong);
+  }
+}
+
+:where(textarea) {
+  line-height: var(--line-height-code);
+}
+
+:where(input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--color-accent);
+}
+
+/* Checkboxes and radios leave the ring to their label (see .option in ToolPicker.css). */
+:where(
+  button,
+  input:not([type="checkbox"], [type="radio"]),
+  select,
+  textarea,
+  summary,
+  a
+):focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Controls with a border also color it. */
+:where(button, input, select, textarea):focus-visible {
+  border-color: var(--color-accent);
+}
+
 /* Utilities */
 
 .unstyled-list {
   list-style: none;
   margin: 0;
   padding: 0;
+}
+
+/*
+ * A <summary> without the disclosure marker. A flex summary (.row) drops
+ * it in most browsers, but Safari still draws ::-webkit-details-marker.
+ */
+.unstyled-summary {
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+}
+
+/* Hidden on screen, still read by assistive technology. */
+.visually-hidden {
+  position: absolute;
+  inline-size: 0.0625rem;
+  block-size: 0.0625rem;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* Children in a column; .tight for the small gap. */
@@ -102,24 +303,104 @@
   }
 }
 
-/* Children in a line. */
+/* Children in a line, centered across it. */
 .row {
   display: flex;
-  gap: var(--spacing-sm);
+  align-items: center;
+  gap: var(--row-gap, var(--spacing-sm));
+}
+
+/* Monospaced text: code, tool names. */
+.mono {
+  font-family: var(--font-family-mono);
+}
+
+/* Text that keeps its line breaks and wraps long words. */
+.pre-wrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* A rounded, tinted background. */
 .surface {
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
 }
 
-/* A bordered, padded box. Drops the fieldset's default inline margin. */
+/*
+ * A bordered, padded box; .raised lifts it with more room and a shadow, as a
+ * page's main block. --card-padding and --card-background adjust it.
+ */
 .card {
-  margin-inline: 0;
-  padding: var(--spacing-sm);
+  --card-padding-default: var(--spacing-lg);
+
+  padding: var(--card-padding, var(--card-padding-default));
   border: var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card-background, var(--color-raised));
+
+  &.raised {
+    --card-padding-default: var(--spacing-xl);
+
+    box-shadow: var(--shadow);
+  }
+}
+
+/*
+ * A control or link without its chrome: no border, background, shadow or
+ * underline. The shadow stays for the focus ring.
+ */
+.plain {
+  border: none;
+  background: transparent;
+  text-decoration: none;
+
+  &:not(:focus-visible) {
+    box-shadow: none;
+  }
+}
+
+/* Tinted on hover. */
+.hoverable {
+  transition: background-color var(--duration);
+
+  &:hover {
+    background: var(--color-hover);
+  }
+}
+
+/*
+ * A row of a nav list, a pill without a link's underline, highlighted when
+ * it's the current one. Compose with .hoverable.
+ */
+.nav-row {
   border-radius: var(--radius);
+  text-decoration: none;
+
+  &[aria-current="true"],
+  &[aria-current="page"] {
+    background: var(--color-accent-soft);
+    font-weight: var(--font-weight-medium);
+  }
+}
+
+/* An icon-sized box with its content centered. */
+.icon-box {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: var(--icon-size);
+}
+
+/* pi's mark: a π on the brand gradient. Compose with .icon-box. */
+.brand-mark {
+  block-size: var(--icon-size);
+  border-radius: var(--radius-sm);
+  background: var(--gradient-brand);
+  color: var(--color-on-brand);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  box-shadow: var(--shadow-sm);
 }
 
 .caption {

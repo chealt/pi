@@ -39,7 +39,7 @@ const [sessions, models, tools] = await Promise.all([
   <p class="notice" role="alert" hidden={notice === undefined}>
     {notice}
   </p>
-  <form class="stack" method="post">
+  <form class="stack card raised" method="post">
     <div class="config row">
       <ModelPicker models={models} />
       <ThinkingPicker />

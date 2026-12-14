@@ -20,14 +20,14 @@ const failed = status === "error";
 ---
 
 <pi-tool-call class="tool-call card" data-status={status} data-tool-call-id={id}>
-  <details class="stack" open={failed}>
-    <summary>
-      <span class="name">{name}</span>
+  <details class="details" open={failed}>
+    <summary class="summary unstyled-summary row hoverable">
+      <span class="name mono">{name}</span>
       <Status labels={TOOL_STATUS} status={status} />
     </summary>
-    <pre class="code arguments surface">{formatValue(args)}</pre>
+    <pre class="code arguments pre-wrap mono">{formatValue(args)}</pre>
     <pre
-      class={failed ? "code output surface error" : "code output surface"}
+      class={failed ? "code output pre-wrap mono error" : "code output pre-wrap mono"}
       data-kind={failed ? "error" : "result"}
       hidden={status === "pending"}
     >{status === "pending" ? "" : formatValue(failed ? (error ?? result) : result)}</pre>

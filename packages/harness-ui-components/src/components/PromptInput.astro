@@ -13,21 +13,29 @@ interface Props {
    * `abort`) and `text`. Without it the form only works through the element.
    */
   action?: string;
+  /** Keeps the input at the bottom of the viewport while the page scrolls. */
+  sticky?: boolean;
 }
-const { running = false, disabled = false, placeholder = "Ask pi…", action } = Astro.props;
+const {
+  running = false,
+  disabled = false,
+  placeholder = "Ask pi…",
+  action,
+  sticky = false,
+} = Astro.props;
 const posts = action !== undefined;
 ---
 
 <pi-prompt-input
-  class="prompt-input"
+  class={sticky ? "prompt-input sticky" : "prompt-input"}
   running={running || undefined}
   disabled={disabled || undefined}
 >
-  <form class="form stack" method={posts ? "post" : undefined} action={action}>
+  <form class="form stack card raised" method={posts ? "post" : undefined} action={action}>
     <label class="label stack">
-      <span class="caption">Prompt</span>
+      <span class="visually-hidden">Prompt</span>
       <textarea
-        class="textarea"
+        class="textarea plain"
         name="text"
         rows="3"
         placeholder={placeholder}

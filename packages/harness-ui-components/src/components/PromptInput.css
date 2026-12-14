@@ -1,10 +1,47 @@
+/* A composer: one raised box holding the textarea and its actions. */
 .prompt-input {
+  &.sticky {
+    position: sticky;
+    inset-block-end: var(--spacing-lg);
+    z-index: var(--z-sticky);
+  }
+
+  .form {
+    --stack-gap: 0;
+
+    --card-padding: var(--spacing-sm);
+
+    transition:
+      border-color var(--duration),
+      box-shadow var(--duration);
+
+    &:focus-within {
+      border-color: var(--color-accent);
+      box-shadow: var(--shadow), var(--focus-ring);
+    }
+  }
+
   .textarea {
-    inline-size: 100%;
+    min-block-size: calc(var(--control-size) * 2);
+    max-block-size: var(--scroll-max-block-size);
+    padding: var(--spacing-sm);
     resize: vertical;
+    field-sizing: content;
+
+    /* The form shows the ring around the whole composer (:focus-within). */
+    &:focus-visible {
+      box-shadow: none;
+    }
   }
 
   .actions {
     justify-content: flex-end;
+  }
+
+  .abort {
+    --button-background: var(--color-error-soft);
+    --button-background-hover: var(--color-error-soft);
+    --button-color: var(--color-error);
+    --button-border: transparent;
   }
 }
