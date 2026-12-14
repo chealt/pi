@@ -181,9 +181,9 @@ const runInteractive = async (parsed, agentDir) => {
   const { runtime, harness } = await openDurableRuntime({
     ...openOptions(parsed, agentDir),
     extensionFactories: [
-      createBrandingExtension(),
-      createUpgradeExtension({ valueFlags: VALUE_FLAGS }),
-      createUpdateBannerExtension(),
+      { name: "branding", factory: createBrandingExtension() },
+      { name: "upgrade", factory: createUpgradeExtension({ valueFlags: VALUE_FLAGS }) },
+      { name: "update-banner", factory: createUpdateBannerExtension() },
     ],
   });
   const mode = new InteractiveMode(runtime, {});

@@ -63,7 +63,11 @@ const builtinExtensionFactories = (options) => {
   if (options.builtinExtensions === false) {
     return [];
   }
-  return [createCodemodeExtension(), createToolSearchExtension(), createMcpExtension()];
+  return [
+    { name: "codemode", factory: createCodemodeExtension() },
+    { name: "tool-search", factory: createToolSearchExtension() },
+    { name: "mcp", factory: createMcpExtension() },
+  ];
 };
 
 /**
