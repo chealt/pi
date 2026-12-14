@@ -150,21 +150,14 @@
   }
 }
 
-/* A line icon at its parent's font size. */
-.glyph {
-  inline-size: 1.25em;
-  block-size: 1.25em;
-}
-
 /* The light/dark switch: a track whose thumb shows a sun, sliding to a moon. */
 .theme-switch {
   --switch-inline-size: 3.25rem;
-  --thumb-inset: calc((var(--control-size) - var(--icon-size)) / 2);
+  --thumb-inset: calc((var(--control-size) - var(--icon-size) - 2 * var(--border-width)) / 2);
   --button-background: var(--color-surface);
 
   position: relative;
   inline-size: var(--switch-inline-size);
-  padding-inline: 0;
   border-radius: var(--radius-full);
   flex-shrink: 0;
 
@@ -195,13 +188,9 @@
   }
 
   /* The sun in light, the moon in dark. */
-  .glyph:last-child,
+  &[aria-pressed="false"] .glyph:last-child,
   &[aria-pressed="true"] .glyph:first-child {
     display: none;
-  }
-
-  &[aria-pressed="true"] .glyph:last-child {
-    display: block;
   }
 }
 
