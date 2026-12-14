@@ -34,6 +34,9 @@ class HttpError extends Error {
   }
 }
 
+/** The account reader key API (docs/architecture.md). */
+const READER_KEY_PREFIX = "/v1/reader-key";
+
 const json = (body, status = 200, headers = {}) =>
   new Response(JSON.stringify(body), {
     status,
@@ -159,7 +162,11 @@ const createCloudHandler = (env, options = {}) => {
       now: now(),
     });
     return typeof session?.user === "string"
-      ? { ...userPrincipal(session.user), kind: "user" }
+      ? {
+          ...userPrincipal(session.user),
+          kind: "user",
+          ...(typeof session.credential === "string" ? { credentialId: session.credential } : {}),
+        }
       : undefined;
   };
 
@@ -652,6 +659,91 @@ const createCloudHandler = (env, options = {}) => {
     throw new HttpError(405, "method not allowed");
   };
 
+  // The account reader key: an X25519 public key anyone signed in may fetch,
+  // and the private key wrapped once per passkey. Only the owner stores
+  // them, and only the owner gets back the copy for the passkey they signed
+  // in with.
+
+  const readerKeyApi = async (request, url) => {
+    const userId = decodeURIComponent(url.pathname.slice(READER_KEY_PREFIX.length + 1));
+    if (!KEY_ID_PATTERN.test(userId)) {
+      throw new HttpError(404, "not found");
+    }
+    const owner = prekeyOwner(userId);
+    if (request.method === "PUT") {
+      const who = await requirePrincipal(request, url);
+      if (who.owner !== owner) {
+        throw new HttpError(403, "Only the user stores their reader key");
+      }
+      const body = await request.json().catch(() => undefined);
+      const wrapped = body?.wrappedKeys ?? {};
+      if (
+        typeof body?.publicKey !== "string" ||
+        body.publicKey === "" ||
+        typeof wrapped !== "object" ||
+        Array.isArray(wrapped) ||
+        Object.values(wrapped).some((value) => typeof value !== "string" || value === "")
+      ) {
+        throw new HttpError(400, "expected { publicKey, wrappedKeys: { [credentialId]: string } }");
+      }
+      const { results: passkeys } = await db
+        .prepare(
+          "SELECT credentials.id FROM credentials JOIN users ON users.id = credentials.user_id WHERE lower(users.username) = ?"
+        )
+        .bind(userId.toLowerCase())
+        .all();
+      const known = new Set(passkeys.map(({ id }) => id));
+      const unknown = Object.keys(wrapped).filter((id) => !known.has(id));
+      if (unknown.length > 0) {
+        throw new HttpError(400, `not a passkey of ${userId}: ${unknown.join(", ")}`);
+      }
+      // A new key pair replaces every wrapped copy of the old one.
+      await db.batch([
+        db
+          .prepare(
+            `INSERT INTO reader_keys (owner, public_key, updated_at) VALUES (?, ?, ?)
+             ON CONFLICT (owner) DO UPDATE SET
+               public_key = excluded.public_key, updated_at = excluded.updated_at`
+          )
+          .bind(owner, body.publicKey, now()),
+        db.prepare("DELETE FROM reader_key_wraps WHERE owner = ?").bind(owner),
+        ...Object.entries(wrapped).map(([credentialId, key]) =>
+          db
+            .prepare(
+              "INSERT INTO reader_key_wraps (owner, credential_id, wrapped_key, updated_at) VALUES (?, ?, ?, ?)"
+            )
+            .bind(owner, credentialId, key, now())
+        ),
+      ]);
+      return json({ userId, stored: Object.keys(wrapped).length });
+    }
+    if (request.method === "GET") {
+      const who = await requirePrincipal(request, url);
+      const row = await db
+        .prepare("SELECT public_key FROM reader_keys WHERE owner = ?")
+        .bind(owner)
+        .first();
+      if (row === null) {
+        throw new HttpError(404, `No reader key for ${userId}`);
+      }
+      const wrap =
+        who.owner === owner && who.credentialId !== undefined
+          ? await db
+              .prepare(
+                "SELECT wrapped_key FROM reader_key_wraps WHERE owner = ? AND credential_id = ?"
+              )
+              .bind(owner, who.credentialId)
+              .first()
+          : null;
+      return json({
+        userId,
+        publicKey: row.public_key,
+        ...(wrap === null ? {} : { wrappedKey: wrap.wrapped_key }),
+      });
+    }
+    throw new HttpError(405, "method not allowed");
+  };
+
   const route = (request, url) => {
     const { pathname } = url;
     const method = request.method;
@@ -666,6 +758,9 @@ const createCloudHandler = (env, options = {}) => {
     }
     if (pathname.startsWith(`${PREKEY_PREFIX}/`)) {
       return prekeysApi(request, url);
+    }
+    if (pathname.startsWith(`${READER_KEY_PREFIX}/`)) {
+      return readerKeyApi(request, url);
     }
     const routes = {
       "POST /v1/auth/github-actions": () => githubActions(request),
