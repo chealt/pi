@@ -196,7 +196,7 @@ describe("auth", () => {
     const issued = await post("/v1/auth/device/token", { deviceCode: start.deviceCode });
     const { token: aliceToken, userId, deviceId } = await issued.json();
     expect(aliceToken).toStartWith("chs_");
-    expect(userId).toBe("user:alice");
+    expect(userId).toBe("alice");
     expect(deviceId).toBe(1);
     const again = await post("/v1/auth/device/token", { deviceCode: start.deviceCode });
     expect(await again.json()).toMatchObject({ code: "expired_token" });
@@ -234,7 +234,7 @@ describe("auth", () => {
       new Request(`${BASE}/v1/tokens/${first.tokenId}`, { method: "DELETE", headers: { cookie } })
     );
     expect(revoked.status).toBeLessThan(300);
-    expect(await (await login()).json()).toMatchObject({ userId: "user:alice", deviceId: 1 });
+    expect(await (await login()).json()).toMatchObject({ userId: "alice", deviceId: 1 });
   });
 
   test("has no GitHub sign-in", async () => {
@@ -480,19 +480,20 @@ describe("read API", () => {
 });
 
 describe("prekey bundles", () => {
-  const bundle = (oneTime = 2) => ({
-    deviceId: "laptop",
+  const bundle = (oneTime = 2, extra = {}) => ({
+    deviceId: "1",
     identityKey: "identity-pub",
-    signedPrekey: { keyId: 1, publicKey: "signed-pub", signature: "sig" },
+    signedPrekey: { id: "1", key: "signed-pub", signature: "sig" },
     oneTimePrekeys: Array.from({ length: oneTime }, (_, n) => ({
-      keyId: n + 1,
-      publicKey: `otk-${n + 1}`,
+      id: String(n + 1),
+      key: `otk-${n + 1}`,
     })),
+    ...extra,
   });
-  const publish = (cloud, token, body) =>
+  const put = (cloud, token, path, body) =>
     cloud.fetch(
-      new Request(`${BASE}/v1/prekeys`, {
-        method: "POST",
+      new Request(`${BASE}${path}`, {
+        method: "PUT",
         headers: {
           "content-type": "application/json",
           ...(token === undefined ? {} : { authorization: `Bearer ${token}` }),
@@ -500,19 +501,50 @@ describe("prekey bundles", () => {
         body: JSON.stringify(body),
       })
     );
+  const publish = (cloud, token, body, user = "alice") =>
+    put(cloud, token, `/v1/prekeys/${user}/devices/${body.deviceId}`, body);
 
-  test("publishes the caller's device bundle", async () => {
+  test("publishes the caller's device bundle, replacing the previous one", async () => {
     const cloud = createTestCloud();
     const token = await loginToken(cloud, "alice");
     const response = await publish(cloud, token, bundle());
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ deviceId: "laptop", oneTimePrekeys: 2 });
-    expect((await publish(cloud, token, { deviceId: "laptop" })).status).toBe(400);
+    expect(await response.json()).toEqual({ deviceId: "1", oneTimePrekeys: 2 });
+    expect((await publish(cloud, token, { deviceId: "1" })).status).toBe(400);
+    expect((await put(cloud, token, "/v1/prekeys/alice/devices/2", bundle())).status).toBe(400);
+    expect((await publish(cloud, token, bundle(), "bob")).status).toBe(403);
+    expect((await publish(cloud, undefined, bundle())).status).toBe(401);
+
+    const replaced = bundle(0, { oneTimePrekeys: [{ id: "7", key: "otk-7" }] });
+    expect(await (await publish(cloud, token, replaced)).json()).toEqual({
+      deviceId: "1",
+      oneTimePrekeys: 1,
+    });
+    const status = await get(cloud, "/v1/prekeys/alice/devices/1", token);
+    expect(await status.json()).toEqual({ deviceId: "1", oneTimePrekeyIds: ["7"] });
+  });
+
+  test("reports a device's remaining one-time prekeys to its owner", async () => {
+    const cloud = createTestCloud();
+    const alice = await loginToken(cloud, "alice");
+    expect((await get(cloud, "/v1/prekeys/alice/devices/1", alice)).status).toBe(404);
+    await publish(cloud, alice, bundle(3));
+    await get(cloud, "/v1/prekeys/alice", await loginToken(cloud, "bob"));
+    const status = await get(cloud, "/v1/prekeys/alice/devices/1", alice);
+    expect(status.status).toBe(200);
+    expect(await status.json()).toEqual({ deviceId: "1", oneTimePrekeyIds: ["2", "3"] });
+    const bob = await loginToken(cloud, "bob");
+    expect((await get(cloud, "/v1/prekeys/alice/devices/1", bob)).status).toBe(403);
   });
 
   test("fetching consumes one one-time prekey until they run out", async () => {
     const cloud = createTestCloud();
-    await publish(cloud, await loginToken(cloud, "alice"), bundle(2));
+    const kyberPrekey = { id: "9", key: "kyber-pub", signature: "kyber-sig" };
+    await publish(
+      cloud,
+      await loginToken(cloud, "alice"),
+      bundle(2, { registrationId: 4242, kyberPrekey })
+    );
     const bob = await loginToken(cloud, "bob");
     const fetched = [];
     for (let n = 0; n < 3; n++) {
@@ -521,28 +553,41 @@ describe("prekey bundles", () => {
       fetched.push(await response.json());
     }
     expect(fetched[0]).toEqual({
-      owner: "user:alice",
-      devices: [
+      userId: "alice",
+      bundles: [
         {
-          deviceId: "laptop",
+          deviceId: "1",
           identityKey: "identity-pub",
-          signedPrekey: { keyId: 1, publicKey: "signed-pub", signature: "sig" },
-          oneTimePrekey: { keyId: "1", publicKey: "otk-1" },
+          signedPrekey: { id: "1", key: "signed-pub", signature: "sig" },
+          oneTimePrekey: { id: "1", key: "otk-1" },
+          registrationId: 4242,
+          kyberPrekey,
         },
       ],
     });
-    expect(fetched[1].devices[0].oneTimePrekey).toEqual({ keyId: "2", publicKey: "otk-2" });
-    expect(fetched[2].devices[0].oneTimePrekey).toBeNull();
-    expect(fetched[2].devices[0].signedPrekey.publicKey).toBe("signed-pub");
+    expect(fetched[1].bundles[0].oneTimePrekey).toEqual({ id: "2", key: "otk-2" });
+    expect(fetched[2].bundles[0]).not.toHaveProperty("oneTimePrekey");
+    expect(fetched[2].bundles[0].kyberPrekey).toEqual(kyberPrekey);
     expect((await get(cloud, "/v1/prekeys/carol", bob)).status).toBe(404);
+    expect((await get(cloud, "/v1/prekeys/alice")).status).toBe(401);
   });
 
-  test("rejects unauthenticated requests", async () => {
+  test("the sync client publishes, tops up and fetches bundles", async () => {
     const cloud = createTestCloud();
-    await publish(cloud, await loginToken(cloud, "alice"), bundle(1));
-    expect((await publish(cloud, undefined, bundle())).status).toBe(401);
-    expect((await get(cloud, "/v1/prekeys/alice")).status).toBe(401);
-    const response = await get(cloud, "/v1/prekeys/alice", await loginToken(cloud, "bob"));
-    expect((await response.json()).devices[0].oneTimePrekey).not.toBeNull();
+    const alice = clientFor(cloud, await loginToken(cloud, "alice"), { userId: "alice" });
+    expect(await alice.prekeyStatus({ deviceId: "1" })).toBeUndefined();
+    const { deviceId: _deviceId, ...rest } = bundle(2, { registrationId: 7 });
+    expect(await alice.uploadPrekeys({ deviceId: "1", ...rest })).toEqual({
+      deviceId: "1",
+      oneTimePrekeys: 2,
+    });
+    expect(await alice.prekeyStatus({ deviceId: "1" })).toEqual({
+      deviceId: "1",
+      oneTimePrekeyIds: ["1", "2"],
+    });
+    const bob = clientFor(cloud, await loginToken(cloud, "bob"), { userId: "bob" });
+    const [fetched] = await bob.fetchPrekeyBundles("alice");
+    expect(fetched).toMatchObject({ deviceId: "1", registrationId: 7, oneTimePrekey: { id: "1" } });
+    expect(await bob.fetchPrekeyBundles("carol")).toEqual([]);
   });
 });

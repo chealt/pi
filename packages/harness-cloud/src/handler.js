@@ -1,5 +1,10 @@
 import { SESSION_ID_PATTERN } from "@chealt/harness-store/interface";
-import { SYNC_PREFIX } from "@chealt/harness-sync/protocol";
+import {
+  KEY_ID_PATTERN,
+  PREKEY_PREFIX,
+  SYNC_PREFIX,
+  validatePrekeyBundle,
+} from "@chealt/harness-sync/protocol";
 import {
   ACTIONS_TOKEN_TTL_MS,
   COOKIE_NAME,
@@ -17,6 +22,8 @@ const DEVICE_CODE_TTL_MS = 15 * 60 * 1000;
 const DEVICE_POLL_SECONDS = 5;
 /** Signal device ids run 1-127. */
 const MAX_DEVICE_ID = 127;
+/** One-time prekeys a device may publish at once. */
+const MAX_ONE_TIME_PREKEYS = 500;
 const USER_CODE_ALPHABET = "BCDFGHJKLMNPQRSTVWXZ";
 
 class HttpError extends Error {
@@ -423,7 +430,9 @@ const createCloudHandler = (env, options = {}) => {
       label: row.label ?? "device login",
       deviceId,
     });
-    return json({ token: issued.token, tokenId: issued.id, userId: row.owner, deviceId });
+    // The Signal address name, and the `:userId` of the prekey API: the username.
+    const userId = row.owner.startsWith("user:") ? row.owner.slice("user:".length) : row.owner;
+    return json({ token: issued.token, tokenId: issued.id, userId, deviceId });
   };
 
   /** A signed-in user approves a CLI login by its user code. */
@@ -490,74 +499,109 @@ const createCloudHandler = (env, options = {}) => {
     throw new HttpError(405, "method not allowed");
   };
 
-  // Prekey bundles for end-to-end encryption.
+  // Prekey bundles for end-to-end encryption, as in the sync protocol
+  // (@chealt/harness-sync/protocol). `:userId` is a username; a user only
+  // publishes and inspects their own devices' bundles.
 
-  const isKey = (value) => typeof value === "string" && value.length > 0 && value.length <= 4096;
-  const isKeyId = (value) =>
-    (typeof value === "string" && value.length > 0 && value.length <= 200) ||
-    Number.isSafeInteger(value);
+  const prekeyOwner = (userId) => `user:${userId.toLowerCase()}`;
 
-  const publishPrekeys = async (request, url) => {
-    const { owner } = await requirePrincipal(request, url);
-    const body = await readJson(request);
-    const { deviceId, identityKey, signedPrekey, oneTimePrekeys = [] } = body ?? {};
-    const valid =
-      isKeyId(deviceId) &&
-      isKey(identityKey) &&
-      isKeyId(signedPrekey?.keyId) &&
-      isKey(signedPrekey?.publicKey) &&
-      isKey(signedPrekey?.signature) &&
-      Array.isArray(oneTimePrekeys) &&
-      oneTimePrekeys.length <= 500 &&
-      oneTimePrekeys.every((key) => isKeyId(key?.keyId) && isKey(key?.publicKey));
-    if (!valid) {
-      throw new HttpError(400, "invalid prekey bundle");
+  const requirePrekeyOwner = async (request, url, userId) => {
+    const who = await requirePrincipal(request, url);
+    if (who.owner !== prekeyOwner(userId)) {
+      throw new HttpError(403, "Only the user publishes their prekeys");
     }
-    const device = String(deviceId);
-    const signed = {
-      keyId: signedPrekey.keyId,
-      publicKey: signedPrekey.publicKey,
-      signature: signedPrekey.signature,
-    };
-    await db
-      .prepare(
-        `INSERT INTO prekey_bundles (owner, device_id, identity_key, signed_prekey, updated_at)
-         VALUES (?, ?, ?, ?, ?)
-         ON CONFLICT (owner, device_id) DO UPDATE SET
-           identity_key = excluded.identity_key, signed_prekey = excluded.signed_prekey,
-           updated_at = excluded.updated_at`
-      )
-      .bind(owner, device, identityKey, JSON.stringify(signed), now())
-      .run();
-    for (const key of oneTimePrekeys) {
-      await db
-        .prepare(
-          `INSERT INTO one_time_prekeys (owner, device_id, key_id, public_key) VALUES (?, ?, ?, ?)
-           ON CONFLICT (owner, device_id, key_id) DO UPDATE SET public_key = excluded.public_key`
-        )
-        .bind(owner, device, String(key.keyId), key.publicKey)
-        .run();
-    }
-    const { count } = await db
-      .prepare("SELECT COUNT(*) AS count FROM one_time_prekeys WHERE owner = ? AND device_id = ?")
-      .bind(owner, device)
-      .first();
-    return json({ deviceId: device, oneTimePrekeys: count });
+    return who.owner;
   };
 
-  const fetchPrekeys = async (request, url, username) => {
-    await requirePrincipal(request, url);
-    const owner = `user:${username.toLowerCase()}`;
+  const publishPrekeys = async (request, url, userId, deviceId) => {
+    const owner = await requirePrekeyOwner(request, url, userId);
+    const body = await readJson(request);
+    const error = validatePrekeyBundle(body);
+    if (error !== undefined) {
+      throw new HttpError(400, error);
+    }
+    if (body.oneTimePrekeys.length > MAX_ONE_TIME_PREKEYS) {
+      throw new HttpError(400, `at most ${MAX_ONE_TIME_PREKEYS} one-time prekeys`);
+    }
+    if (body.deviceId !== deviceId) {
+      throw new HttpError(400, "deviceId does not match the path");
+    }
+    const { id, key, signature } = body.signedPrekey;
+    const kyber =
+      body.kyberPrekey === undefined
+        ? null
+        : JSON.stringify({
+            id: body.kyberPrekey.id,
+            key: body.kyberPrekey.key,
+            signature: body.kyberPrekey.signature,
+          });
+    // The bundle replaces the device's previous one, one-time prekeys included.
+    await db.batch([
+      db
+        .prepare(
+          `INSERT INTO prekey_bundles
+             (owner, device_id, identity_key, signed_prekey, registration_id, kyber_prekey, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT (owner, device_id) DO UPDATE SET
+             identity_key = excluded.identity_key, signed_prekey = excluded.signed_prekey,
+             registration_id = excluded.registration_id, kyber_prekey = excluded.kyber_prekey,
+             updated_at = excluded.updated_at`
+        )
+        .bind(
+          owner,
+          deviceId,
+          body.identityKey,
+          JSON.stringify({ id, key, signature }),
+          body.registrationId ?? null,
+          kyber,
+          now()
+        ),
+      db
+        .prepare("DELETE FROM one_time_prekeys WHERE owner = ? AND device_id = ?")
+        .bind(owner, deviceId),
+      ...body.oneTimePrekeys.map((prekey) =>
+        db
+          .prepare(
+            "INSERT INTO one_time_prekeys (owner, device_id, key_id, public_key) VALUES (?, ?, ?, ?)"
+          )
+          .bind(owner, deviceId, prekey.id, prekey.key)
+      ),
+    ]);
+    return json({ deviceId, oneTimePrekeys: body.oneTimePrekeys.length });
+  };
+
+  const prekeyStatus = async (request, url, userId, deviceId) => {
+    const owner = await requirePrekeyOwner(request, url, userId);
+    const bundle = await db
+      .prepare("SELECT 1 FROM prekey_bundles WHERE owner = ? AND device_id = ?")
+      .bind(owner, deviceId)
+      .first();
+    if (bundle === null) {
+      throw new HttpError(404, "No prekey bundle for this device");
+    }
     const { results } = await db
       .prepare(
-        "SELECT device_id, identity_key, signed_prekey FROM prekey_bundles WHERE owner = ? ORDER BY device_id"
+        "SELECT key_id FROM one_time_prekeys WHERE owner = ? AND device_id = ? ORDER BY rowid"
+      )
+      .bind(owner, deviceId)
+      .all();
+    return json({ deviceId, oneTimePrekeyIds: results.map((row) => row.key_id) });
+  };
+
+  const fetchPrekeys = async (request, url, userId) => {
+    await requirePrincipal(request, url);
+    const owner = prekeyOwner(userId);
+    const { results } = await db
+      .prepare(
+        `SELECT device_id, identity_key, signed_prekey, registration_id, kyber_prekey
+         FROM prekey_bundles WHERE owner = ? ORDER BY device_id`
       )
       .bind(owner)
       .all();
     if (results.length === 0) {
-      throw new HttpError(404, `No prekey bundle for ${username}`);
+      throw new HttpError(404, `No prekey bundle for ${userId}`);
     }
-    const devices = [];
+    const bundles = [];
     for (const row of results) {
       // One statement, so concurrent fetches never hand out the same key.
       const consumed = await db
@@ -568,24 +612,42 @@ const createCloudHandler = (env, options = {}) => {
         )
         .bind(owner, row.device_id)
         .first();
-      devices.push({
+      bundles.push({
         deviceId: row.device_id,
         identityKey: row.identity_key,
         signedPrekey: JSON.parse(row.signed_prekey),
-        oneTimePrekey:
-          consumed === null ? null : { keyId: consumed.key_id, publicKey: consumed.public_key },
+        ...(consumed === null
+          ? {}
+          : { oneTimePrekey: { id: consumed.key_id, key: consumed.public_key } }),
+        ...(row.registration_id === null ? {} : { registrationId: row.registration_id }),
+        ...(row.kyber_prekey === null ? {} : { kyberPrekey: JSON.parse(row.kyber_prekey) }),
       });
     }
-    return json({ owner, devices });
+    return json({ userId, bundles });
   };
 
   const prekeysApi = (request, url) => {
-    const [, , username, extra] = url.pathname.split("/").filter(Boolean).map(decodeURIComponent);
-    if (username === undefined && request.method === "POST") {
-      return publishPrekeys(request, url);
+    const [userId, devices, deviceId, ...rest] = url.pathname
+      .slice(PREKEY_PREFIX.length + 1)
+      .split("/")
+      .map(decodeURIComponent);
+    if (!KEY_ID_PATTERN.test(userId ?? "") || rest.length > 0) {
+      throw new HttpError(404, "not found");
     }
-    if (username !== undefined && extra === undefined && request.method === "GET") {
-      return fetchPrekeys(request, url, username);
+    if (devices === undefined) {
+      if (request.method === "GET") {
+        return fetchPrekeys(request, url, userId);
+      }
+      throw new HttpError(405, "method not allowed");
+    }
+    if (devices !== "devices" || !KEY_ID_PATTERN.test(deviceId ?? "")) {
+      throw new HttpError(404, "not found");
+    }
+    if (request.method === "PUT") {
+      return publishPrekeys(request, url, userId, deviceId);
+    }
+    if (request.method === "GET") {
+      return prekeyStatus(request, url, userId, deviceId);
     }
     throw new HttpError(405, "method not allowed");
   };
@@ -602,7 +664,7 @@ const createCloudHandler = (env, options = {}) => {
     if (pathname === "/v1/tokens" || pathname.startsWith("/v1/tokens/")) {
       return tokensApi(request, url);
     }
-    if (pathname === "/v1/prekeys" || pathname.startsWith("/v1/prekeys/")) {
+    if (pathname.startsWith(`${PREKEY_PREFIX}/`)) {
       return prekeysApi(request, url);
     }
     const routes = {

@@ -21,20 +21,23 @@ The sync endpoints implement the protocol in
 `createMemorySyncServer` does: replays are no-ops, a diverging entry is
 `409 conflict` and a push past the end is `409 gap`.
 
-| Request                                            | Who                                                                                                                         |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `GET/POST /v1/sync/sessions/:id[/entries]`         | an API token                                                                                                                |
-| `GET /sessions[?q=&limit=]`                        | a token or a user cookie                                                                                                    |
-| `GET /sessions/:id`                                | a token or a user cookie                                                                                                    |
-| `GET /sessions/:id/events` (SSE)                   | a token (`?token=`) or a cookie                                                                                             |
-| `POST /v1/auth/github-actions` `{token}`           | a GitHub Actions OIDC token                                                                                                 |
-| `POST /v1/auth/device`, `/v1/auth/device/token`    | the CLI's device-code login; the token response carries `userId` and a Signal `deviceId` (1-127, `409` when all are in use) |
-| `POST /v1/auth/device/approve` `{userCode}`        | a signed-in user approves a code                                                                                            |
-| `POST /v1/accounts/email` `{email}`                | the UI: send a confirmation link                                                                                            |
-| `POST /v1/accounts/register/options`, `.../verify` | the UI: register, or add a passkey                                                                                          |
-| `POST /v1/accounts/login/options`, `.../verify`    | the UI: sign in with a passkey                                                                                              |
-| `GET /v1/accounts/me`                              | a signed-in user                                                                                                            |
-| `GET /v1/tokens`, `DELETE /v1/tokens/:id`          | a user lists and revokes their tokens                                                                                       |
+| Request                                            | Who                                                                                                                                                                                                |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET/POST /v1/sync/sessions/:id[/entries]`         | an API token                                                                                                                                                                                       |
+| `GET /sessions[?q=&limit=]`                        | a token or a user cookie                                                                                                                                                                           |
+| `GET /sessions/:id`                                | a token or a user cookie                                                                                                                                                                           |
+| `GET /sessions/:id/events` (SSE)                   | a token (`?token=`) or a cookie                                                                                                                                                                    |
+| `POST /v1/auth/github-actions` `{token}`           | a GitHub Actions OIDC token                                                                                                                                                                        |
+| `POST /v1/auth/device`, `/v1/auth/device/token`    | the CLI's device-code login; the token response carries `userId` (the username, the Signal address name and the prekey API's `:userId`) and a Signal `deviceId` (1-127, `409` when all are in use) |
+| `POST /v1/auth/device/approve` `{userCode}`        | a signed-in user approves a code                                                                                                                                                                   |
+| `POST /v1/accounts/email` `{email}`                | the UI: send a confirmation link                                                                                                                                                                   |
+| `POST /v1/accounts/register/options`, `.../verify` | the UI: register, or add a passkey                                                                                                                                                                 |
+| `POST /v1/accounts/login/options`, `.../verify`    | the UI: sign in with a passkey                                                                                                                                                                     |
+| `GET /v1/accounts/me`                              | a signed-in user                                                                                                                                                                                   |
+| `GET /v1/tokens`, `DELETE /v1/tokens/:id`          | a user lists and revokes their tokens                                                                                                                                                              |
+| `PUT /v1/prekeys/:userId/devices/:deviceId`        | the user publishes a device's prekey bundle (with `registrationId` and `kyberPrekey`), replacing the previous one                                                                                  |
+| `GET /v1/prekeys/:userId/devices/:deviceId`        | the user: `{ deviceId, oneTimePrekeyIds }`, to top up one-time prekeys                                                                                                                             |
+| `GET /v1/prekeys/:userId`                          | any signed-in caller: one bundle per device, each consuming a one-time prekey                                                                                                                      |
 
 The read API is read-only: `GET /sessions/:id` answers like
 `harness-server` (`id`, `cwd`, `config`, `running`, `needsResume`,

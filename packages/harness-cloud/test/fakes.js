@@ -32,12 +32,17 @@ const d1 = () => {
     db.exec(readFileSync(new URL(file, dir), "utf8"));
   }
   const statement = (query, params = []) => ({
+    query,
+    params,
     bind: (...values) => statement(query, values),
     first: async () => db.query(query).get(...params) ?? null,
     all: async () => ({ results: db.query(query).all(...params) }),
     run: async () => ({ meta: { changes: db.query(query).run(...params).changes } }),
   });
-  return { prepare: (query) => statement(query), raw: db };
+  // Like D1, a batch runs in one transaction.
+  const batch = async (statements) =>
+    db.transaction(() => statements.map(({ query, params }) => db.query(query).all(...params)))();
+  return { prepare: (query) => statement(query), batch, raw: db };
 };
 
 /** A Durable Object namespace that keeps one `SessionObject` per name. */
