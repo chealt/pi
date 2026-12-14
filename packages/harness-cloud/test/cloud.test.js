@@ -488,7 +488,7 @@ describe("read API", () => {
     await readUntil("id: 2\n");
     expect(text).toContain(JSON.stringify(entry(1)));
     await client.push("s1", log(2), { ended: true });
-    await readUntil("data: {\"running\":false}");
+    await readUntil('data: {"running":false}');
     abort.abort();
     await reader.cancel();
   });
