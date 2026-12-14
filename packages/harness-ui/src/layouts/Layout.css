@@ -154,9 +154,8 @@
 .account-menu {
   position: relative;
 
-  /* A round, control-sized .brand-mark. */
+  /* A round .brand-mark. */
   .avatar {
-    block-size: var(--control-size);
     border-radius: var(--radius-full);
   }
 
