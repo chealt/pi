@@ -1,6 +1,6 @@
 {
   "name": "@chealt/harness-sync",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Sync protocol and client that pushes and pulls pi durable harness sessions to and from the cloud",
   "keywords": [
     "coding-agent",

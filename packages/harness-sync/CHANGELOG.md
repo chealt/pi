@@ -1,3 +1,10 @@
+# [@chealt/harness-sync-v1.4.0](https://github.com/chealt/pi/compare/harness-sync-v1.3.0...harness-sync-v1.4.0) (2026-12-14)
+
+
+### Features
+
+* **harness-sync:** share snapshots with groups over Signal sender keys ([#179](https://github.com/chealt/pi/issues/179)) ([e2f5d64](https://github.com/chealt/pi/commit/e2f5d6466de2c0c8a517945fe0b15febdef5b2d3))
+
 # [@chealt/harness-sync-v1.3.0](https://github.com/chealt/pi/compare/harness-sync-v1.2.0...harness-sync-v1.3.0) (2026-12-14)
 
 
