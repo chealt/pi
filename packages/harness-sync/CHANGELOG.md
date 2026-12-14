@@ -1,3 +1,10 @@
+# [@chealt/harness-sync-v1.3.0](https://github.com/chealt/pi/compare/harness-sync-v1.2.0...harness-sync-v1.3.0) (2026-12-14)
+
+
+### Features
+
+* **harness-sync:** share snapshots 1:1 over Signal sessions ([#177](https://github.com/chealt/pi/issues/177)) ([9f01419](https://github.com/chealt/pi/commit/9f014196e03728cce96cb364961f511d01602149))
+
 # [@chealt/harness-sync-v1.2.0](https://github.com/chealt/pi/compare/harness-sync-v1.1.0...harness-sync-v1.2.0) (2026-12-13)
 
 
