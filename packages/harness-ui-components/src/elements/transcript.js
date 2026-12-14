@@ -4,9 +4,60 @@ import "./tool-call.js";
 /**
  * Grows a transcript rendered by `Transcript.astro` as a run streams:
  * messages, text and thinking deltas, and tool calls.
+ *
+ * While "Follow output" is checked, the page scrolls to the bottom whenever
+ * the transcript grows. Scrolling up unchecks it.
  */
 class PiTranscript extends PiElement {
   static tag = "pi-transcript";
+
+  #observer;
+  #lastScrollY = 0;
+  #onScroll = () => {
+    const { scrollY } = window;
+    if (scrollY < this.#lastScrollY && this.#follow !== null) {
+      this.#follow.checked = false;
+    }
+    this.#lastScrollY = scrollY;
+  };
+
+  connectedCallback() {
+    super.connectedCallback();
+    // Children may be parsed after the element connects.
+    queueMicrotask(() => this.#startFollowing());
+  }
+
+  #startFollowing() {
+    const toggle = this.querySelector(":scope > [data-follow]");
+    if (toggle === null || this.#observer !== undefined || !this.isConnected) {
+      return;
+    }
+    toggle.hidden = false;
+    toggle.addEventListener("change", () => this.#scrollToEnd());
+    this.#observer = new MutationObserver(() => this.#scrollToEnd());
+    this.#observer.observe(this.#list, { childList: true, subtree: true, characterData: true });
+    this.#lastScrollY = window.scrollY;
+    window.addEventListener("scroll", this.#onScroll, { passive: true });
+    this.#scrollToEnd();
+  }
+
+  disconnectedCallback() {
+    this.#observer?.disconnect();
+    this.#observer = undefined;
+    window.removeEventListener("scroll", this.#onScroll);
+  }
+
+  /** The "Follow output" checkbox, if the transcript has one. */
+  get #follow() {
+    return this.querySelector(":scope > [data-follow] input");
+  }
+
+  #scrollToEnd() {
+    if (this.#follow?.checked) {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      this.#lastScrollY = window.scrollY;
+    }
+  }
 
   get #list() {
     return this.querySelector(".messages");
