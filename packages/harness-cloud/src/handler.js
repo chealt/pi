@@ -253,13 +253,18 @@ const createCloudHandler = (env, options = {}) => {
         return response;
       }
       const result = await response.json();
-      let entries;
-      try {
-        entries = JSON.parse(body)?.entries;
-      } catch {
-        entries = undefined;
+      const existing = await db
+        .prepare("SELECT prompt FROM sessions WHERE owner = ? AND id = ?")
+        .bind(owner, id)
+        .first();
+      let prompt = null;
+      if (existing === null || existing.prompt === null) {
+        // The first prompt may be in an earlier push, so read the whole log
+        // once when the index does not have it yet.
+        const { entries } = await (await callSession(owner, id, "/all")).json();
+        prompt = firstPrompt(entries);
       }
-      await indexSession(owner, id, result, firstPrompt(entries));
+      await indexSession(owner, id, result, prompt);
       return json({ sequence: result.sequence });
     }
     if (route === "POST agent-events") {

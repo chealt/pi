@@ -44,7 +44,9 @@ The read API is read-only: `GET /sessions/:id` answers like
 `entries`) plus `owner` and `metadata`, and the event stream sends every
 entry with its sequence as the event id (resuming after `Last-Event-ID`),
 then new entries live as pushes arrive. `running` is the session's synced
-status (`active`). Other methods answer `405`.
+status (`active`). The list includes each session's first plaintext user
+prompt as `prompt` (null when the entries are end-to-end encrypted), which
+the UI shows as the subtitle. Other methods answer `405`.
 
 ## Auth and ownership
 
