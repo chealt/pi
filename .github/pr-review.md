@@ -15,7 +15,7 @@ Do this, in order:
 2. **Failed checks.** For each failed check below, read its workflow in
    `.github/workflows/` for the commands it runs, run them to reproduce the
    failure, and fix the cause. Do not skip, disable or loosen a check. Run
-   them again to confirm the fix.
+   them again to confirm the fix. If no check failed, skip this step.
 3. **Quality and completeness.** Compare the diff with the pull request
    description and the issues it closes. Check that it implements
    everything they ask for, that it is correct, tested where the package
@@ -23,6 +23,11 @@ Do this, in order:
    follows `AGENTS.md` and the guidelines in `docs/`. Fix small, clear
    problems yourself. Report larger ones, or ones that need a decision,
    instead of rewriting the pull request.
+
+Don't run tests, linters, formatters or type checks on your own: the
+checks below already ran them on this commit, and they run again on
+anything the workflow pushes. Run only the commands of a failed check
+(step 2).
 
 Change only what these steps need. Do not commit, push or comment: leave
 your changes in the working tree, and the workflow commits and pushes them
