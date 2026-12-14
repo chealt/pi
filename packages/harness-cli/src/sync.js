@@ -1,10 +1,6 @@
-import {
-  forgetSyncCredentials,
-  resolveSyncClient,
-  syncServerUrl,
-  syncUiUrl,
-} from "@chealt/harness-sync";
+import { forgetSyncCredentials, syncServerUrl, syncUiUrl } from "@chealt/harness-sync";
 import { loginToSync } from "@chealt/harness-sync/login";
+import { resolveEncryptedSyncClient } from "@chealt/harness-sync/signal";
 import { hyperlink } from "@earendil-works/pi-tui";
 
 const STATUS_KEY = "harness-sync";
@@ -50,7 +46,7 @@ const createHarnessSync = ({
   /** The local web UI: `undefined`, `{ pending }`, `{ url, close }` or `{ error }`. */
   let local;
 
-  const currentClient = () => client ?? resolveSyncClient({ agentDir, env });
+  const currentClient = () => client ?? resolveEncryptedSyncClient({ agentDir, env });
   const serverUrl = () => (client === undefined ? syncServerUrl({ agentDir, env }) : undefined);
   const sessionUrl = () => {
     const base = syncUiUrl(serverUrl(), env);

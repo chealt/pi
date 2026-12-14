@@ -7,6 +7,10 @@ import { detectOrigin, githubActionsToken, githubOidcToken, usesGithubOidc } fro
 /** Where `login` stores `{ url, token, userId, deviceId }`, under the agent dir. */
 const SYNC_CREDENTIALS_PATH = "harness/sync.json";
 
+/** Whether end-to-end encryption is on: `encrypt`, or `$CHEALT_HARNESS_SYNC_E2E`. */
+const syncEncrypted = ({ encrypt, env = process.env } = {}) =>
+  encrypt ?? ["1", "true", "on"].includes(env.CHEALT_HARNESS_SYNC_E2E ?? "");
+
 /** The sync server when none is configured: the deployed harness-cloud. */
 const DEFAULT_SYNC_URL = "https://chealt-harness-cloud.chealt.workers.dev";
 
@@ -87,7 +91,11 @@ const resolveSyncConfig = ({ agentDir, env = process.env, url } = {}) => {
   return { url: serverUrl, token, ...device };
 };
 
-/** A sync client for `resolveSyncConfig`'s server, or `undefined`. */
+/**
+ * A sync client for `resolveSyncConfig`'s server, or `undefined`. It doesn't
+ * encrypt: `resolveEncryptedSyncClient` in `@chealt/harness-sync/signal`
+ * does, since libsignal doesn't load in Workers.
+ */
 const resolveSyncClient = ({ host = hostname(), fetch, ...options } = {}) => {
   const config = resolveSyncConfig(options);
   if (config === undefined) {
@@ -132,6 +140,7 @@ export {
   resolveSyncConfig,
   saveSyncCredentials,
   syncDisabled,
+  syncEncrypted,
   syncServerUrl,
   syncUiUrl,
 };

@@ -9,6 +9,7 @@ export {
   resolveSyncConfig,
   saveSyncCredentials,
   syncDisabled,
+  syncEncrypted,
   syncServerUrl,
   syncUiUrl,
 } from "./src/config.js";
