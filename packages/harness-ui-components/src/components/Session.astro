@@ -24,7 +24,7 @@ const status = session.status && SESSION_STATUS[session.status] ? session.status
   {href === undefined ? (
     <button
       type="button"
-      class="item row plain nav-row"
+      class="item row plain nav-row hoverable"
       aria-current={selected ? "true" : undefined}
     >
       <span class="titles stack">
@@ -36,7 +36,11 @@ const status = session.status && SESSION_STATUS[session.status] ? session.status
       <Status labels={SESSION_STATUS} status={status} />
     </button>
   ) : (
-    <a class="item row plain nav-row" href={href} aria-current={selected ? "page" : undefined}>
+    <a
+      class="item row plain nav-row hoverable"
+      href={href}
+      aria-current={selected ? "page" : undefined}
+    >
       <span class="titles stack">
         <span class="title">{session.title ?? session.id}</span>
         <span class="subtitle caption" hidden={session.subtitle === undefined}>

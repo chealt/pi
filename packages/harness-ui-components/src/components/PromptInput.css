@@ -23,7 +23,7 @@
 
   .textarea {
     min-block-size: calc(var(--control-size) * 2);
-    max-block-size: 40vh;
+    max-block-size: var(--scroll-max-block-size);
     padding: var(--spacing-sm);
     resize: vertical;
     field-sizing: content;

@@ -56,6 +56,8 @@
   --control-size: 2.25rem;
   --icon-size: 1.5rem;
   --dot-size: 0.5rem;
+  /* The tallest a scrolling box (code, a growing textarea) gets. */
+  --scroll-max-block-size: 50vh;
 
   --radius-sm: 0.375rem;
   --radius: 0.625rem;
@@ -361,14 +363,18 @@
   }
 }
 
-/* A row of a nav list: highlighted on hover and when it's the current one. */
-.nav-row {
-  border-radius: var(--radius);
+/* Tinted on hover. */
+.hoverable {
   transition: background-color var(--duration);
 
   &:hover {
     background: var(--color-hover);
   }
+}
+
+/* A row of a nav list, highlighted when it's the current one. Compose with .hoverable. */
+.nav-row {
+  border-radius: var(--radius);
 
   &[aria-current="true"],
   &[aria-current="page"] {

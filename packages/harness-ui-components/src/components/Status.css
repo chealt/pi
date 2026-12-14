@@ -1,4 +1,7 @@
-/* A small label with a dot in the status color. */
+/*
+ * A small label with a dot in the status color. A finished session, the
+ * resting state, has no rule of its own and keeps the muted dot.
+ */
 .status-label {
   --status-color: var(--color-text-muted);
 
@@ -27,7 +30,6 @@
     }
   }
 
-  /* A finished session is the resting state: it keeps the muted dot. */
   &[data-status="done"] {
     --status-color: var(--color-success);
   }

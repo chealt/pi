@@ -65,7 +65,7 @@ const recent = sessions.slice(0, 10);
         <span class="label">pi</span>
       </a>
       <details open={path === "/" || path.startsWith("/sessions/") || undefined}>
-        <summary class="section unstyled-summary nav-row row">
+        <summary class="section unstyled-summary nav-row hoverable row">
           <span class="icon icon-box" aria-hidden="true">
             💬
           </span>
@@ -74,7 +74,7 @@ const recent = sessions.slice(0, 10);
         <div class="pages stack">
           <ul class="unstyled-list stack">
             <li>
-              <a class="link home nav-row" href="/" aria-current={current("/")}>
+              <a class="link home nav-row hoverable" href="/" aria-current={current("/")}>
                 New session
               </a>
             </li>
@@ -84,7 +84,7 @@ const recent = sessions.slice(0, 10);
       </details>
       {accounts && (
         <details open={path === "/device" || undefined}>
-          <summary class="section unstyled-summary nav-row row">
+          <summary class="section unstyled-summary nav-row hoverable row">
             <span class="icon icon-box" aria-hidden="true">
               📱
             </span>
@@ -93,7 +93,7 @@ const recent = sessions.slice(0, 10);
           <div class="pages stack">
             <ul class="unstyled-list stack">
               <li>
-                <a class="link nav-row" href="/device" aria-current={current("/device")}>
+                <a class="link nav-row hoverable" href="/device" aria-current={current("/device")}>
                   Approve a device
                 </a>
               </li>
@@ -103,7 +103,7 @@ const recent = sessions.slice(0, 10);
       )}
       {accounts && (
         <details open={path === "/account" || undefined}>
-          <summary class="section unstyled-summary nav-row row">
+          <summary class="section unstyled-summary nav-row hoverable row">
             <span class="icon icon-box" aria-hidden="true">
               👤
             </span>
@@ -112,7 +112,11 @@ const recent = sessions.slice(0, 10);
           <div class="pages stack">
             <ul class="unstyled-list stack">
               <li>
-                <a class="link nav-row" href="/account" aria-current={current("/account")}>
+                <a
+                  class="link nav-row hoverable"
+                  href="/account"
+                  aria-current={current("/account")}
+                >
                   Account
                 </a>
               </li>
@@ -122,7 +126,7 @@ const recent = sessions.slice(0, 10);
       )}
       <button
         type="button"
-        class="theme-toggle plain nav-row"
+        class="theme-toggle plain nav-row hoverable"
         data-theme-toggle
         aria-pressed="false"
       >
