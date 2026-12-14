@@ -334,4 +334,57 @@ describe("account reader key", () => {
     const after = await call("GET", "/v1/reader-key/alice", { session: second.body.session });
     expect(after.body).toEqual({ userId: "alice", publicKey: "pub-2" });
   });
+  test("adds one wrapped copy for a passkey, keeping the others", async () => {
+    const { register, login, call } = setup();
+    const alice = await register("pk-alice", { username: "alice" });
+    await register("pk-alice-2", { session: alice.body.session });
+    const bob = await register("pk-bob", { username: "bob" });
+    const url = "/v1/reader-key/alice/wraps/pk-alice-2";
+    const body = { wrappedKey: "w2" };
+
+    // No reader key yet.
+    expect((await call("PUT", url, { body, session: alice.body.session })).status).toBe(404);
+    await call("PUT", "/v1/reader-key/alice", {
+      body: { publicKey: "pub-1", wrappedKeys: { "pk-alice": "w1" } },
+      session: alice.body.session,
+    });
+
+    expect((await call("PUT", url, { body })).status).toBe(401);
+    expect((await call("PUT", url, { body, session: bob.body.session })).status).toBe(403);
+    expect((await call("PUT", url, { body: {}, session: alice.body.session })).status).toBe(400);
+    expect(
+      (
+        await call("PUT", url, {
+          body: { wrappedKey: "" },
+          session: alice.body.session,
+        })
+      ).status
+    ).toBe(400);
+    expect(
+      (
+        await call("PUT", "/v1/reader-key/alice/wraps/pk-bob", {
+          body,
+          session: alice.body.session,
+        })
+      ).status
+    ).toBe(400);
+
+    expect(await call("PUT", url, { body, session: alice.body.session })).toEqual({
+      status: 200,
+      body: { userId: "alice", credentialId: "pk-alice-2", stored: 1 },
+    });
+    const second = await login("pk-alice-2");
+    expect(
+      (await call("GET", "/v1/reader-key/alice", { session: second.body.session })).body.wrappedKey
+    ).toBe("w2");
+    expect(
+      (await call("GET", "/v1/reader-key/alice", { session: alice.body.session })).body.wrappedKey
+    ).toBe("w1");
+
+    // Putting it again replaces that copy only.
+    await call("PUT", url, { body: { wrappedKey: "w2b" }, session: alice.body.session });
+    expect(
+      (await call("GET", "/v1/reader-key/alice", { session: second.body.session })).body.wrappedKey
+    ).toBe("w2b");
+  });
 });

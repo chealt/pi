@@ -183,7 +183,9 @@ joined until another device came online to resend keys. Instead (#144):
   wrapped (AES-GCM) under a key derived with HKDF from that passkey's
   WebAuthn PRF output, one wrapped copy per credential. The server never
   sees it unwrapped. The first PRF-capable passkey sign-in creates the key;
-  adding a passkey while unlocked wraps it for the new credential too.
+  adding a passkey while unlocked wraps it for the new credential too and
+  uploads that one copy (`PUT /v1/reader-key/:userId/wraps/:credentialId`
+  with `{ wrappedKey }`), leaving the other copies in place.
 - **Reader entries.** When a device sends a session key to the owner's
   devices, it also writes an access-list entry `<userId>-reader`: the session
   key sealed to the reader public key (ephemeral X25519 ECDH, HKDF, AES-GCM,
