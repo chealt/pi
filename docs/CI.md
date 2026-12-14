@@ -35,8 +35,11 @@ deploy workflows:
   ([prompt](../.github/pr-review.md)): it resolves conflicts with `main`,
   fixes failed checks, and checks that the pull request implements what it
   and the issues it closes ask for. The workflow pushes its changes to the
-  branch and comments the review. Each head commit is reviewed once, and a
-  pull request gets at most three review commits
+  branch and comments the review. It also sets a `PR review` commit status
+  on the pull request's head commit: pending while it runs, then success
+  for `VERDICT: READY` and failure for `VERDICT: CHANGES NEEDED`, a missing
+  verdict or a failed run. Each head commit is reviewed once, and a pull
+  request gets at most three review commits
 - `.github/workflows/pi-config.yml` — lint and formatting for
   `packages/pi-config`
 - `.github/workflows/dev-config.yml` — lint and formatting for
