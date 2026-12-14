@@ -13,11 +13,4 @@
 
     min-inline-size: 0;
   }
-
-  .title,
-  .subtitle {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
 }

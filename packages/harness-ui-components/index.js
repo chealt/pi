@@ -3,10 +3,13 @@
 // `@chealt/harness-ui-components/elements`.
 export {
   formatValue,
+  PREVIEW_LINES,
+  previewText,
   ROLE_LABELS,
   SESSION_STATUS,
   THINKING_LEVELS,
   TOOL_STATUS,
+  toolSummary,
 } from "./src/labels.js";
 export {
   configUpdate,

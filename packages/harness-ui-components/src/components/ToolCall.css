@@ -24,8 +24,18 @@
   }
 
   .name {
+    font-weight: var(--font-weight-bold);
+  }
+
+  /* The arguments on one line, cut to the space the header leaves. */
+  .args {
     flex: 1;
-    font-weight: var(--font-weight-medium);
+    color: var(--color-text-muted);
+  }
+
+  /* The expanded call shows the full result instead. */
+  .details[open] + .preview {
+    display: none;
   }
 
   .code {

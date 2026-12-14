@@ -1,4 +1,4 @@
-import { formatValue } from "../labels.js";
+import { formatValue, previewText, toolSummary } from "../labels.js";
 import { define, PiElement, showStatus } from "./element.js";
 
 /** Updates a tool call rendered by `ToolCall.astro` as it runs. */
@@ -15,7 +15,8 @@ class PiToolCall extends PiElement {
       this.dataset.toolCallId = id;
     }
     this.querySelector(".name").textContent = name;
-    this.querySelector(".arguments").textContent = formatValue(args);
+    this.querySelector(".args").textContent = toolSummary(args ?? {});
+    this.querySelector(".arguments").textContent = formatValue(args ?? {});
   }
 
   setResult(result) {
@@ -28,13 +29,20 @@ class PiToolCall extends PiElement {
 
   #finish(status, value) {
     this.dataset.status = status;
-    showStatus(this.querySelector(".status-label"), status);
+    for (const label of this.querySelectorAll(".status-label")) {
+      showStatus(label, status);
+    }
+    const failed = status === "error";
     const output = this.querySelector(".output");
-    output.dataset.kind = status === "error" ? "error" : "result";
-    output.classList.toggle("error", status === "error");
-    output.textContent = formatValue(value);
-    output.hidden = false;
-    if (status === "error") {
+    output.dataset.kind = failed ? "error" : "result";
+    output.textContent = value === undefined ? "" : formatValue(value);
+    const preview = this.querySelector(".preview");
+    preview.textContent = value === undefined ? "" : previewText(value);
+    for (const element of [output, preview]) {
+      element.classList.toggle("error", failed);
+      element.hidden = false;
+    }
+    if (failed) {
       this.querySelector("details").open = true;
     }
   }

@@ -1,6 +1,10 @@
 ---
-/** A tool call: name, arguments, and the result or error once it finishes. */
-import { formatValue, TOOL_STATUS } from "../labels.js";
+/**
+ * A tool call, laid out like the harness TUI's log line: the tool name, its
+ * arguments on one line and its status, then the first lines of the result.
+ * Expanding it shows the full arguments and result.
+ */
+import { formatValue, previewText, TOOL_STATUS, toolSummary } from "../labels.js";
 import Status from "./Status.astro";
 import "./global.css";
 import "./ToolCall.css";
@@ -13,16 +17,19 @@ interface Props {
   result?: unknown;
   error?: unknown;
 }
-const { id, name, arguments: args = {}, result, error } = Astro.props;
+const { id, name, result, error } = Astro.props;
+const args = Astro.props.arguments ?? {};
 const status =
   Astro.props.status && TOOL_STATUS[Astro.props.status] ? Astro.props.status : "pending";
 const failed = status === "error";
+const output = status === "pending" ? undefined : failed ? (error ?? result) : result;
 ---
 
 <pi-tool-call class="tool-call card" data-status={status} data-tool-call-id={id}>
   <details class="details" open={failed}>
-    <summary class="summary unstyled-summary row hoverable">
-      <span class="name mono">{name}</span>
+    <summary class="summary unstyled-summary row hoverable mono">
+      <span class="name">{name}</span>
+      <span class="args truncate">{toolSummary(args)}</span>
       <Status labels={TOOL_STATUS} status={status} />
     </summary>
     <pre class="code arguments pre-wrap mono">{formatValue(args)}</pre>
@@ -30,8 +37,12 @@ const failed = status === "error";
       class={failed ? "code output pre-wrap mono error" : "code output pre-wrap mono"}
       data-kind={failed ? "error" : "result"}
       hidden={status === "pending"}
-    >{status === "pending" ? "" : formatValue(failed ? (error ?? result) : result)}</pre>
+    >{output === undefined ? "" : formatValue(output)}</pre>
   </details>
+  <pre
+    class={failed ? "code preview pre-wrap mono error" : "code preview pre-wrap mono"}
+    hidden={status === "pending"}
+  >{output === undefined ? "" : previewText(output)}</pre>
 </pi-tool-call>
 
 <script>

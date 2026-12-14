@@ -10,11 +10,11 @@ interface Props {
 const { block } = Astro.props;
 ---
 
-{block.type === "text" && <p class="text pre-wrap">{block.text}</p>}
+{block.type === "text" && <p class="text pre-wrap mono">{block.text}</p>}
 {block.type === "thinking" && (
   <details class="thinking caption stack tight">
     <summary class="summary">Thinking</summary>
-    <p class="body pre-wrap">{block.text}</p>
+    <p class="body pre-wrap mono">{block.text}</p>
   </details>
 )}
 {block.type === "tool" && <ToolCall {...block} />}
