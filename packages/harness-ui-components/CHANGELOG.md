@@ -1,3 +1,10 @@
+# [@chealt/harness-ui-components-v1.6.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.5.1...harness-ui-components-v1.6.0) (2026-12-14)
+
+
+### Features
+
+* **harness-ui:** modern SVG nav icons and a dark mode toggle switch ([#223](https://github.com/chealt/pi/issues/223)) ([#224](https://github.com/chealt/pi/issues/224)) ([33bb7f3](https://github.com/chealt/pi/commit/33bb7f3d57b0ce1bc6b0ebd8357500a935998b74))
+
 # [@chealt/harness-ui-components-v1.5.1](https://github.com/chealt/pi/compare/harness-ui-components-v1.5.0...harness-ui-components-v1.5.1) (2026-12-14)
 
 
