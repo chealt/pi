@@ -1,0 +1,147 @@
+name: Security
+
+# The durable harness looks for security issues in the repository and fixes
+# them right away: it does not open issues. When it changes something, this
+# workflow pushes the fix to a branch and opens a pull request labelled
+# `security`. One open fix at a time: while its pull request is open, later
+# runs are skipped.
+on:
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # Exchanged with the sync server for a short-lived sync token.
+  id-token: write
+
+concurrency:
+  group: security
+  cancel-in-progress: false
+
+jobs:
+  fix:
+    name: Find and fix security issues
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: fix/security
+      LABEL: security
+    steps:
+      - name: Require the issue agent token
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Set the ISSUE_AGENT_TOKEN repository secret."
+            exit 1
+          fi
+
+      - name: Skip when a fix is already open
+        id: open
+        run: |
+          pr=$(gh pr list --state open --head "$BRANCH" --json url --jq '.[0].url // empty')
+          if [ -n "$pr" ]; then
+            echo "A security fix is already open: $pr" >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.open.outputs.skip == 'false'
+        with:
+          # The fix is pushed with this token, so the pull request's checks
+          # run.
+          token: ${{ secrets.ISSUE_AGENT_TOKEN }}
+          ref: main
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: steps.open.outputs.skip == 'false'
+        with:
+          bun-version-file: package.json
+
+      - uses: actions/setup-node@v7
+        if: steps.open.outputs.skip == 'false'
+        with:
+          node-version-file: package.json
+
+      - name: Install dependencies
+        if: steps.open.outputs.skip == 'false'
+        run: bun install --frozen-lockfile
+
+      - name: Write pi credentials
+        if: steps.open.outputs.skip == 'false'
+        env:
+          PI_AUTH_JSON: ${{ secrets.PI_AUTH_JSON }}
+          RADIUS_API_KEY: ${{ secrets.RADIUS_API_KEY }}
+        run: |
+          mkdir -p "$HOME/.pi/agent"
+          if [ -n "$PI_AUTH_JSON" ]; then
+            printf '%s' "$PI_AUTH_JSON" > "$HOME/.pi/agent/auth.json"
+          elif [ -n "$RADIUS_API_KEY" ]; then
+            node -e '
+              const fs = require("node:fs");
+              fs.writeFileSync(process.env.HOME + "/.pi/agent/auth.json", JSON.stringify({
+                radius: { type: "api_key", key: process.env.RADIUS_API_KEY }
+              }));
+            '
+          else
+            echo "::error::Set the PI_AUTH_JSON or RADIUS_API_KEY repository secret."
+            exit 1
+          fi
+          chmod 600 "$HOME/.pi/agent/auth.json"
+
+      - name: Write the prompt
+        if: steps.open.outputs.skip == 'false'
+        run: |
+          cat > "$RUNNER_TEMP/prompt.md" <<'EOF'
+          Review this checkout of `main` for security issues and fix the ones
+          you find. Look for, among others: injection (shell, SQL, HTML/XSS,
+          path traversal), unsafe handling of secrets and tokens, missing
+          authentication or authorization checks, unsafe GitHub Actions
+          patterns (untrusted input in `run:` scripts, over-broad
+          `permissions`, `pull_request_target` misuse, unpinned third-party
+          actions), and dependencies with known vulnerabilities (`bun audit`).
+
+          Fix each real issue in the code right away; do not open issues and
+          do not report problems you did not fix. Keep each fix small and
+          focused, and run the tests of the packages you change. If you find
+          nothing worth fixing, change nothing. Do not commit or push: leave
+          the changes in the working tree. End your reply with a short summary
+          of each issue and its fix, for the pull request description.
+          EOF
+
+      - name: Fix security issues with the harness
+        if: steps.open.outputs.skip == 'false'
+        env:
+          GITHUB_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
+          CHEALT_SYNC_URL: ${{ vars.CHEALT_SYNC_URL }}
+        run: >-
+          bun packages/harness-cli/src/cli.js
+          --store "$RUNNER_TEMP/harness"
+          --model "radius/deepseek-v4.1-flash"
+          --output "$RUNNER_TEMP/summary.md"
+          < "$RUNNER_TEMP/prompt.md"
+
+      - name: Open the security pull request
+        if: steps.open.outputs.skip == 'false'
+        run: |
+          set -euo pipefail
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "No security issues to fix." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name "pi issue agent"
+          git config user.email "pi-issue-agent@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add -A
+          git commit -m "fix(security): fix issues found by the security workflow"
+          git push --force origin "$BRANCH"
+          gh label create "$LABEL" --color D93F0B \
+            --description "Fixes a security issue" 2>/dev/null || true
+          url=$(gh pr create --base main --head "$BRANCH" --label "$LABEL" \
+            --title "fix(security): fix issues found by the security workflow" \
+            --body-file "$RUNNER_TEMP/summary.md")
+          echo "Opened $url" >> "$GITHUB_STEP_SUMMARY"
