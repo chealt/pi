@@ -1,19 +1,60 @@
+/* A chat: the user's messages as bubbles on the right, pi's in the open. */
 .transcript {
-  .message {
-    padding: var(--spacing-sm);
+  .messages {
+    gap: var(--spacing-lg);
   }
 
-  .role {
+  .message {
+    gap: var(--spacing-xs);
+    min-inline-size: 0;
+    line-height: var(--line-height);
+  }
+
+  .message.user {
+    justify-self: end;
+    max-inline-size: min(85%, 40rem);
+    padding: 0.75rem var(--spacing-md);
+    border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
+    background: var(--color-accent-soft);
+
+    .role {
+      display: none;
+    }
+  }
+
+  .message.assistant .role {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-sm);
     font-weight: var(--font-weight-bold);
+    color: var(--color-text);
+
+    &::before {
+      content: "π";
+      display: grid;
+      place-items: center;
+      inline-size: 1.5rem;
+      block-size: 1.5rem;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(135deg, var(--color-accent), oklch(65% 0.2 320));
+      color: white;
+      font-size: var(--font-size-sm);
+    }
+  }
+
+  .blocks {
+    gap: 0.75rem;
   }
 
   .text {
     margin: 0;
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
   .message[aria-busy="true"] .text:last-child::after {
     content: "▍";
+    color: var(--color-accent);
     animation: pi-blink var(--duration-blink) steps(2) infinite;
 
     @media (prefers-reduced-motion: reduce) {
@@ -22,8 +63,20 @@
   }
 
   .thinking {
+    padding-inline-start: 0.75rem;
+    border-inline-start: 0.125rem solid var(--color-border);
     color: var(--color-text-muted);
-    font-style: italic;
+    font-size: var(--font-size-sm);
+
+    summary {
+      font-weight: var(--font-weight-medium);
+    }
+
+    p {
+      margin-block-start: var(--spacing-xs);
+      font-style: italic;
+      white-space: pre-wrap;
+    }
   }
 }
 

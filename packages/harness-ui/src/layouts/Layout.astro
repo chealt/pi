@@ -58,6 +58,12 @@ const recent = sessions.slice(0, 10);
       ☰
     </button>
     <nav id="sidebar" class="sidebar" aria-label="Main">
+      <a class="brand" href="/">
+        <span class="logo" aria-hidden="true">
+          π
+        </span>
+        <span class="label">pi</span>
+      </a>
       <details open={path === "/" || path.startsWith("/sessions/") || undefined}>
         <summary class="section">
           <span class="icon" aria-hidden="true">
@@ -121,8 +127,10 @@ const recent = sessions.slice(0, 10);
         <span class="label">Dark theme</span>
       </button>
     </nav>
-    <main class="content stack">
-      <slot />
+    <main class="content">
+      <div class="page stack">
+        <slot />
+      </div>
     </main>
     <script is:inline>
       {

@@ -1,15 +1,50 @@
+/* A small pill with a dot in the status color. */
 .status-label {
+  --status-color: var(--color-text-muted);
+
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--status-color);
+  white-space: nowrap;
+
+  &::before {
+    content: "";
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-radius: var(--radius-full);
+    background: currentColor;
+  }
+
   &[data-status="running"],
   &[data-status="pending"] {
-    color: var(--color-running);
+    --status-color: var(--color-running);
+
+    &::before {
+      animation: pi-pulse 1.4s ease-in-out infinite;
+
+      @media (prefers-reduced-motion: reduce) {
+        animation: none;
+      }
+    }
   }
 
   &[data-status="done"] {
-    color: var(--color-success);
+    --status-color: var(--color-success);
   }
 
   &[data-status="interrupted"],
   &[data-status="error"] {
-    color: var(--color-error);
+    --status-color: var(--color-error);
+  }
+}
+
+@keyframes pi-pulse {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.8);
   }
 }

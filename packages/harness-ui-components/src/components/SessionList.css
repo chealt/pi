@@ -1,16 +1,48 @@
 .session-list {
+  .list {
+    gap: 0.125rem;
+  }
+
   .item {
+    align-items: center;
     justify-content: space-between;
+    gap: var(--spacing-sm);
     inline-size: 100%;
-    background: var(--color-background);
+    padding: var(--spacing-sm) 0.75rem;
+    border: var(--border-width) solid transparent;
+    border-radius: var(--radius);
+    background: transparent;
+    box-shadow: none;
     text-align: start;
     color: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: normal;
     text-decoration: none;
     cursor: pointer;
+    transition: background-color var(--duration);
+
+    > .stack {
+      gap: 0;
+      min-inline-size: 0;
+    }
+
+    .title,
+    .subtitle {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    &:hover {
+      background: var(--color-hover);
+      text-decoration: none;
+      filter: none;
+    }
 
     &[aria-current="true"],
     &[aria-current="page"] {
-      border-color: var(--color-accent);
+      background: var(--color-accent-soft);
+      font-weight: var(--font-weight-medium);
     }
   }
 }
