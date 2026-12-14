@@ -1,3 +1,10 @@
+# [@chealt/harness-ui-components-v1.2.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.1.0...harness-ui-components-v1.2.0) (2026-12-14)
+
+
+### Features
+
+* **harness-ui:** collapsible side nav with L1 and L2 items ([#168](https://github.com/chealt/pi/issues/168)) ([#170](https://github.com/chealt/pi/issues/170)) ([fc0e848](https://github.com/chealt/pi/commit/fc0e8484f027b62f00b3a77aae509b620f92590c))
+
 # [@chealt/harness-ui-components-v1.1.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.0.2...harness-ui-components-v1.1.0) (2026-12-14)
 
 
