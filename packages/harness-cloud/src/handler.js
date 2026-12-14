@@ -761,8 +761,60 @@ const createCloudHandler = (env, options = {}) => {
   // them, and only the owner gets back the copy for the passkey they signed
   // in with.
 
+  // Adds or replaces the wrapped copy for one passkey, keeping the others,
+  // so a passkey added while the key is unlocked can read too.
+  const readerKeyWrapApi = async (request, url, userId, credentialId) => {
+    if (!KEY_ID_PATTERN.test(userId)) {
+      throw new HttpError(404, "not found");
+    }
+    if (request.method !== "PUT") {
+      throw new HttpError(405, "method not allowed");
+    }
+    const owner = prekeyOwner(userId);
+    const who = await requirePrincipal(request, url);
+    if (who.owner !== owner) {
+      throw new HttpError(403, "Only the user stores their reader key");
+    }
+    const body = await request.json().catch(() => undefined);
+    if (typeof body?.wrappedKey !== "string" || body.wrappedKey === "") {
+      throw new HttpError(400, "expected { wrappedKey: string }");
+    }
+    const key = await db.prepare("SELECT 1 FROM reader_keys WHERE owner = ?").bind(owner).first();
+    if (key === null) {
+      throw new HttpError(404, `No reader key for ${userId}`);
+    }
+    const passkey = await db
+      .prepare(
+        "SELECT credentials.id FROM credentials JOIN users ON users.id = credentials.user_id WHERE lower(users.username) = ? AND credentials.id = ?"
+      )
+      .bind(userId.toLowerCase(), credentialId)
+      .first();
+    if (passkey === null) {
+      throw new HttpError(400, `not a passkey of ${userId}: ${credentialId}`);
+    }
+    await db
+      .prepare(
+        `INSERT INTO reader_key_wraps (owner, credential_id, wrapped_key, updated_at) VALUES (?, ?, ?, ?)
+         ON CONFLICT (owner, credential_id) DO UPDATE SET
+           wrapped_key = excluded.wrapped_key, updated_at = excluded.updated_at`
+      )
+      .bind(owner, credentialId, body.wrappedKey, now())
+      .run();
+    return json({ userId, credentialId, stored: 1 });
+  };
+
   const readerKeyApi = async (request, url) => {
-    const userId = decodeURIComponent(url.pathname.slice(READER_KEY_PREFIX.length + 1));
+    const rest = url.pathname.slice(READER_KEY_PREFIX.length + 1);
+    const wrapMatch = /^([^/]+)\/wraps\/([^/]+)$/.exec(rest);
+    if (wrapMatch) {
+      return readerKeyWrapApi(
+        request,
+        url,
+        decodeURIComponent(wrapMatch[1]),
+        decodeURIComponent(wrapMatch[2])
+      );
+    }
+    const userId = decodeURIComponent(rest);
     if (!KEY_ID_PATTERN.test(userId)) {
       throw new HttpError(404, "not found");
     }
