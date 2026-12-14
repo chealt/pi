@@ -114,9 +114,11 @@ const createSyncClient = ({
    * the server already has are not resent, and a push interrupted between
    * batches resumes from the server's sequence on the next call. Rejects
    * with a `conflict` `SyncError` when the server's log diverged.
-   * `metadata` replaces the metadata derived from the entries.
+   * `metadata` replaces the metadata derived from the entries. `ended`
+   * marks the session idle and sends its metadata even when there are no
+   * new entries, so a session that stopped mid-turn does not stay running.
    */
-  const push = async (id, entries, { metadata: givenMetadata } = {}) => {
+  const push = async (id, entries, { metadata: givenMetadata, ended = false } = {}) => {
     assertSessionId(id);
     const remote = await status(id);
     let sequence = remote?.sequence ?? 0;
@@ -133,9 +135,9 @@ const createSyncClient = ({
         { code: "conflict" }
       );
     }
-    const metadata = givenMetadata ?? sessionMetadata(entries, origin);
+    const metadata = givenMetadata ?? sessionMetadata(entries, origin, { ended });
     const pushed = sequence;
-    if (sequence === entries.length && remote !== undefined) {
+    if (sequence === entries.length && remote !== undefined && !ended) {
       return { sequence, pushed: 0 };
     }
     do {
@@ -153,7 +155,7 @@ const createSyncClient = ({
   };
 
   /** Push every session in `store`. Collects per-session errors instead of stopping. */
-  const pushStore = async (store, ids = store.list()) => {
+  const pushStore = async (store, ids = store.list(), options = {}) => {
     const results = [];
     for (const id of ids) {
       const entries = store.read(id);
@@ -161,7 +163,7 @@ const createSyncClient = ({
         continue;
       }
       try {
-        results.push({ id, ...(await push(id, entries)) });
+        results.push({ id, ...(await push(id, entries, options)) });
       } catch (error) {
         results.push({ id, error });
       }

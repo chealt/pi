@@ -158,9 +158,10 @@ const sessionStatus = (entries) => {
 /**
  * Session metadata uploaded with every push: where it runs, its working
  * directory, the effective model, thinking level and tools config, and its
- * status.
+ * status. A session that `ended` is idle, even when its log stops mid-turn
+ * (it was handed off or quit during a tool call).
  */
-const sessionMetadata = (entries, origin) => {
+const sessionMetadata = (entries, origin, { ended = false } = {}) => {
   const header = entries[0] ?? {};
   const model = entries.findLast((entry) => entry?.type === "model_change");
   const thinking = entries.findLast((entry) => entry?.type === "thinking_level_change");
@@ -173,7 +174,7 @@ const sessionMetadata = (entries, origin) => {
     model: model === undefined ? undefined : `${model.provider}/${model.modelId}`,
     thinkingLevel: thinking?.thinkingLevel,
     tools: config?.data?.tools,
-    status: sessionStatus(entries),
+    status: ended ? "idle" : sessionStatus(entries),
   };
 };
 

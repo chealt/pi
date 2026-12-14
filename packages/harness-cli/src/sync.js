@@ -162,7 +162,8 @@ const createHarnessSync = ({
     }
   };
 
-  const push = async () => {
+  /** `ended`: the session is shutting down, so the server marks it idle. */
+  const push = async ({ ended = false } = {}) => {
     if (!on || sessionId === undefined) {
       return;
     }
@@ -174,7 +175,7 @@ const createHarnessSync = ({
     phase = "syncing";
     render();
     try {
-      const [result] = await active.pushStore(store, [sessionId]);
+      const [result] = await active.pushStore(store, [sessionId], { ended });
       if (result?.error !== undefined) {
         throw result.error;
       }
@@ -273,7 +274,7 @@ const createHarnessSync = ({
       });
       pi.on("agent_end", () => push());
       pi.on("session_shutdown", async () => {
-        await push();
+        await push({ ended: true });
         ui = undefined;
         await stopLocal();
       });
