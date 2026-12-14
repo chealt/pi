@@ -1,6 +1,7 @@
 /*
- * The app's page styles: the shell (the side nav as an overlay on small
- * screens, beside the page on wider ones, collapsible to icons) and the few
+ * The app's page styles: the shell (a header over the page; the side nav as
+ * an overlay on small screens, beside both on wider ones, collapsible to
+ * icons) and the few
  * classes the pages share (.notice, .config). Reusable component styles
  * belong in harness-ui-components. The shell classes are unique, so they sit
  * at the top level; state on <html> is wrapped in :where() so it adds no
@@ -15,6 +16,7 @@
   --field-min-width: 12rem;
 
   display: grid;
+  grid-template-rows: auto 1fr;
   min-block-size: 100dvh;
 }
 
@@ -66,6 +68,8 @@
   gap: var(--spacing-xs);
   overflow-y: auto;
   padding: var(--spacing-md);
+  /* Room below the fixed toggle. */
+  padding-block-start: calc(var(--spacing-md) + var(--control-size) + var(--spacing-lg));
   border-inline-end: var(--border);
   background: var(--color-surface);
   box-shadow: var(--shadow);
@@ -73,18 +77,6 @@
 
   :where(:root[data-overlay="open"]) & {
     display: grid;
-  }
-
-  /* Next to the fixed toggle, with room below before the sections. */
-  .brand {
-    /* Its content centers in the toggle's height; the padding is room below. */
-    min-block-size: calc(var(--control-size) + var(--spacing-lg));
-    padding-inline-start: calc(var(--control-size) + var(--spacing-sm));
-    padding-block-end: var(--spacing-lg);
-    color: var(--color-text);
-    font-size: var(--font-size-lg);
-    font-weight: var(--font-weight-heavy);
-    letter-spacing: var(--letter-spacing-tight);
   }
 
   .section {
@@ -95,7 +87,7 @@
     text-transform: uppercase;
   }
 
-  :is(.section, .theme-toggle) {
+  .section {
     color: var(--color-text-muted);
 
     &:hover {
@@ -131,17 +123,73 @@
       color: var(--color-accent);
     }
   }
+}
 
-  .theme-toggle {
-    justify-content: flex-start;
-    gap: var(--spacing-sm);
-    padding-inline: var(--spacing-sm);
+/* Lined up with the fixed toggle, which sits at its start on small screens. */
+.app-header {
+  justify-content: space-between;
+  padding: var(--spacing-md) var(--spacing-lg);
+  padding-inline-start: calc(var(--spacing-md) + var(--control-size) + var(--spacing-sm));
+  border-block-end: var(--border);
+  background: var(--color-surface);
+
+  .brand {
+    color: var(--color-text);
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-heavy);
+    letter-spacing: var(--letter-spacing-tight);
+  }
+
+  .logo {
+    inline-size: 70%;
+  }
+
+  .action {
+    inline-size: var(--control-size);
+    padding: 0;
+    font-size: var(--font-size-md);
+  }
+
+  .sign-in {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+  }
+}
+
+/* The avatar and its menu of account pages and logging out. */
+.account-menu {
+  position: relative;
+
+  /* A round, control-sized .brand-mark. */
+  .avatar {
+    inline-size: var(--control-size);
+    block-size: var(--control-size);
+    border-radius: var(--radius-full);
+  }
+
+  .menu {
+    --card-padding: var(--spacing-xs);
+
+    position: absolute;
+    inset-block-start: calc(100% + var(--spacing-xs));
+    inset-inline-end: 0;
+    z-index: var(--z-overlay);
+    min-inline-size: var(--field-min-width);
+  }
+
+  .item {
+    display: block;
+    inline-size: 100%;
+    padding: var(--spacing-xs) var(--spacing-md);
+    color: var(--color-text);
+    font-size: var(--font-size-sm);
+    text-align: start;
   }
 }
 
 .content {
   min-inline-size: 0;
-  padding: calc(var(--control-size) + var(--spacing-xl)) var(--spacing-lg) var(--spacing-2xl);
+  padding: var(--spacing-xl) var(--spacing-lg) var(--spacing-2xl);
 }
 
 .page {
@@ -158,12 +206,18 @@
     grid-template-columns: var(--sidebar-width) 1fr;
   }
 
+  /* The toggle sits over the nav now. */
+  .app-header {
+    padding-inline-start: var(--spacing-2xl);
+  }
+
   :where(:root[data-sidebar="collapsed"]) .app {
     grid-template-columns: var(--sidebar-collapsed-width) 1fr;
   }
 
   .sidebar {
     display: grid;
+    grid-row: span 2;
     position: sticky;
     inset-block-start: 0;
     block-size: 100dvh;
@@ -177,12 +231,7 @@
         display: none;
       }
 
-      /* Hidden but keeping its room; also out of the tab order. */
-      .brand {
-        visibility: hidden;
-      }
-
-      :is(.section, .theme-toggle) {
+      .section {
         justify-content: center;
       }
     }
