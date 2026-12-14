@@ -1,0 +1,271 @@
+name: PR review
+
+run-name: >-
+  PR review: ${{ github.event.workflow_run.head_branch || inputs.pr }}
+
+# After the other checks of a pull request finish, the durable harness
+# reviews it with .github/pr-review.md: it resolves conflicts with main,
+# fixes failed checks, and checks that the pull request does what it and the
+# issues it closes ask for. This workflow commits and pushes its changes to
+# the pull request's branch and comments its review.
+#
+# Every listed workflow that completes triggers a run, and a run goes on
+# only once no check of the head commit is still pending, so the last one
+# to finish does the review. Each head commit is reviewed once, and a pull
+# request gets at most MAX_FIXES review commits, so the review's own pushes
+# can't loop.
+on:
+  workflow_run:
+    workflows:
+      - Biome plugin CSS units
+      - CSS sustainability check
+      - Dev config
+      - Harness
+      - Harness CLI
+      - Harness cloud
+      - Harness core
+      - Harness server
+      - Harness store
+      - Harness store DO
+      - Harness sync
+      - Issue agent package
+      - Pi config
+      - UI app
+      - UI components
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+  checks: read
+  # Exchanged with the sync server for a short-lived sync token.
+  id-token: write
+
+# Runs for the same branch queue, so the last check's run sees every check
+# finished.
+concurrency:
+  group: pr-review-${{ github.event.workflow_run.head_branch || inputs.pr }}
+  cancel-in-progress: false
+
+jobs:
+  review:
+    name: Review pull request
+    # Only pull requests from this repository: the harness runs their code
+    # with the agent token.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      MODEL: radius/deepseek-v4.1-flash
+      MAX_FIXES: "3"
+      BOT_EMAIL: pi-pr-review@users.noreply.github.com
+    steps:
+      - name: Require the issue agent token
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Set the ISSUE_AGENT_TOKEN repository secret."
+            exit 1
+          fi
+
+      - name: Find the pull request
+        id: pr
+        env:
+          INPUT_PR: ${{ inputs.pr }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          skip() {
+            echo "$1" >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+          if [ -n "$INPUT_PR" ]; then
+            json=$(gh pr view "$INPUT_PR" --json number,headRefName,headRefOid,isDraft,state,isCrossRepository)
+          else
+            number=$(gh pr list --state open --head "$HEAD_BRANCH" --json number --jq '.[0].number // empty')
+            [ -n "$number" ] || skip "No open pull request for $HEAD_BRANCH."
+            json=$(gh pr view "$number" --json number,headRefName,headRefOid,isDraft,state,isCrossRepository)
+          fi
+          number=$(jq -r .number <<<"$json")
+          sha=$(jq -r .headRefOid <<<"$json")
+          [ "$(jq -r .state <<<"$json")" = OPEN ] || skip "#$number is not open."
+          [ "$(jq -r .isDraft <<<"$json")" = false ] || skip "#$number is a draft."
+          [ "$(jq -r .isCrossRepository <<<"$json")" = false ] || skip "#$number is from a fork."
+          # A newer push gets its own checks and its own review.
+          if [ -n "$HEAD_SHA" ] && [ "$HEAD_SHA" != "$sha" ]; then
+            skip "#$number moved on from $HEAD_SHA."
+          fi
+          # Runs of this workflow attach their checks to main, not to the
+          # pull request, so they never count as pending here.
+          pending=$(gh api --paginate "repos/$GH_REPO/commits/$sha/check-runs" \
+            --jq '.check_runs[] | select(.status != "completed") | .name')
+          [ -z "$pending" ] || skip "#$number has pending checks: $(echo $pending)."
+          marker="<!-- pr-review:$sha -->"
+          if gh pr view "$number" --json comments --jq '.comments[].body' | grep -qF "$marker"; then
+            skip "#$number at $sha is already reviewed."
+          fi
+          {
+            echo "skip=false"
+            echo "number=$number"
+            echo "sha=$sha"
+            echo "branch=$(jq -r .headRefName <<<"$json")"
+            echo "marker=$marker"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        if: steps.pr.outputs.skip == 'false'
+        with:
+          # Pushed with this token, so the pull request's checks run again.
+          token: ${{ secrets.ISSUE_AGENT_TOKEN }}
+          ref: ${{ steps.pr.outputs.branch }}
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: steps.pr.outputs.skip == 'false'
+        with:
+          bun-version-file: package.json
+
+      - uses: actions/setup-node@v7
+        if: steps.pr.outputs.skip == 'false'
+        with:
+          node-version-file: package.json
+
+      - name: Install dependencies
+        if: steps.pr.outputs.skip == 'false'
+        run: bun install --frozen-lockfile
+
+      - name: Write pi credentials
+        if: steps.pr.outputs.skip == 'false'
+        env:
+          PI_AUTH_JSON: ${{ secrets.PI_AUTH_JSON }}
+          RADIUS_API_KEY: ${{ secrets.RADIUS_API_KEY }}
+        run: |
+          mkdir -p "$HOME/.pi/agent"
+          if [ -n "$PI_AUTH_JSON" ]; then
+            printf '%s' "$PI_AUTH_JSON" > "$HOME/.pi/agent/auth.json"
+          elif [ -n "$RADIUS_API_KEY" ]; then
+            node -e '
+              const fs = require("node:fs");
+              fs.writeFileSync(process.env.HOME + "/.pi/agent/auth.json", JSON.stringify({
+                radius: { type: "api_key", key: process.env.RADIUS_API_KEY }
+              }));
+            '
+          else
+            echo "::error::Set the PI_AUTH_JSON or RADIUS_API_KEY repository secret."
+            exit 1
+          fi
+          chmod 600 "$HOME/.pi/agent/auth.json"
+
+      # The pull request, the issues it closes, its checks with the failed
+      # log tails, the merge with main and the diff.
+      - name: Describe the pull request
+        if: steps.pr.outputs.skip == 'false'
+        env:
+          NUMBER: ${{ steps.pr.outputs.number }}
+          SHA: ${{ steps.pr.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git config user.name "pi PR review"
+          git config user.email "$BOT_EMAIL"
+          git fetch origin main
+          conflicts=none
+          if ! git merge-base --is-ancestor origin/main HEAD; then
+            if git merge --no-edit origin/main >/dev/null 2>&1; then
+              # A clean merge isn't worth a push on its own.
+              git reset --hard "$SHA" >/dev/null
+            else
+              conflicts=$(git diff --name-only --diff-filter=U)
+            fi
+          fi
+          echo "conflicts=$([ "$conflicts" = none ] && echo false || echo true)" >> "$GITHUB_ENV"
+          gh pr view "$NUMBER" --json title,body,closingIssuesReferences > "$RUNNER_TEMP/pr.json"
+          {
+            cat .github/pr-review.md
+            jq -r '"\n## Pull request #'"$NUMBER"': \(.title)\n\n\(.body)\n"' "$RUNNER_TEMP/pr.json"
+            for issue in $(jq -r '.closingIssuesReferences[].number' "$RUNNER_TEMP/pr.json"); do
+              gh issue view "$issue" --json number,title,body \
+                --jq '"\n## Closes #\(.number): \(.title)\n\n\(.body)\n"'
+            done
+            printf '\n## Checks\n\n'
+            gh api --paginate "repos/$GH_REPO/commits/$SHA/check-runs" \
+              --jq '.check_runs[] | "- \(.name): \(.conclusion)"'
+            for run in $(gh run list --commit "$SHA" --status failure --json databaseId --jq '.[].databaseId'); do
+              printf '\n### Failed run %s\n\n```text\n' "$run"
+              gh run view "$run" --log-failed 2>/dev/null | tail -n 100 | tail -c 15000 || true
+              printf '\n```\n'
+            done
+            printf '\n## Conflicts with main\n\n'
+            if [ "$conflicts" = none ]; then
+              echo "None: the branch is up to date with main or merges cleanly."
+            else
+              echo "\`main\` was merged and left conflicts in:"
+              echo
+              printf -- '- %s\n' $conflicts
+            fi
+            printf '\n## Diff against main\n\n```\n'
+            git diff --stat origin/main...HEAD
+            printf '```\n\n```diff\n'
+            git diff --unified=2 origin/main...HEAD > "$RUNNER_TEMP/pr.diff"
+            head -c 40000 "$RUNNER_TEMP/pr.diff"
+            printf '\n```\n'
+          } > "$RUNNER_TEMP/prompt.md"
+
+      - name: Review with the harness
+        if: steps.pr.outputs.skip == 'false'
+        env:
+          GITHUB_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
+          CHEALT_SYNC_URL: ${{ vars.CHEALT_SYNC_URL }}
+        run: >-
+          bun packages/harness-cli/src/cli.js
+          --store "$RUNNER_TEMP/harness"
+          --model "$MODEL"
+          --output "$RUNNER_TEMP/review.md"
+          < "$RUNNER_TEMP/prompt.md"
+
+      - name: Push the fixes and comment the review
+        if: steps.pr.outputs.skip == 'false'
+        env:
+          NUMBER: ${{ steps.pr.outputs.number }}
+          SHA: ${{ steps.pr.outputs.sha }}
+          BRANCH: ${{ steps.pr.outputs.branch }}
+          MARKER: ${{ steps.pr.outputs.marker }}
+        run: |
+          set -euo pipefail
+          note=""
+          if [ -n "$(git status --porcelain)" ] || [ "$conflicts" = true ]; then
+            fixes=$(git log --format=%ae "origin/main..$SHA" | grep -cxF "$BOT_EMAIL" || true)
+            if git grep -nE '^(<<<<<<<|>>>>>>>) ' -- . >/dev/null; then
+              note="Conflict markers are left, so nothing was pushed."
+            elif [ "$fixes" -ge "$MAX_FIXES" ]; then
+              note="This pull request already has $fixes review commits, so these changes weren't pushed."
+            else
+              git add -A
+              if [ "$conflicts" = true ]; then
+                git commit --no-edit
+              else
+                git commit -m "fix: address the PR review of #$NUMBER"
+              fi
+              git push origin "HEAD:$BRANCH"
+              note="Pushed $(git rev-parse --short HEAD) with these changes."
+            fi
+          fi
+          {
+            echo "$MARKER"
+            cat "$RUNNER_TEMP/review.md"
+            if [ -n "$note" ]; then printf '\n\n%s\n' "$note"; fi
+            printf '\n<sub>By chealt-harness (%s) with .github/pr-review.md, at %s.</sub>\n' "$MODEL" "$SHA"
+          } > "$RUNNER_TEMP/comment.md"
+          gh pr comment "$NUMBER" --body-file "$RUNNER_TEMP/comment.md"
+          echo "Reviewed #$NUMBER. $note" >> "$GITHUB_STEP_SUMMARY"

@@ -30,6 +30,13 @@ deploy workflows:
   and log tail; it fixes the cause, and the workflow pushes the fix to
   `fix/main-<workflow>` and opens a pull request labelled `main:fix`. While that
   pull request is open, later failures of the same workflow are skipped
+- `.github/workflows/pr-review.yml` — once every other check of a pull
+  request from this repository finished, the durable harness reviews it
+  ([prompt](../.github/pr-review.md)): it resolves conflicts with `main`,
+  fixes failed checks, and checks that the pull request implements what it
+  and the issues it closes ask for. The workflow pushes its changes to the
+  branch and comments the review. Each head commit is reviewed once, and a
+  pull request gets at most three review commits
 - `.github/workflows/pi-config.yml` — lint and formatting for
   `packages/pi-config`
 - `.github/workflows/dev-config.yml` — lint and formatting for
