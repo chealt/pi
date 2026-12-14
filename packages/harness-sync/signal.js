@@ -6,3 +6,4 @@ export {
   deviceRecipientId,
   encryptEntry,
 } from "./src/snapshot-encryption.js";
+export { createSnapshotSharing } from "./src/share.js";

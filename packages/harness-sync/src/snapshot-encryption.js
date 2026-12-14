@@ -9,6 +9,7 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { sessionMetadata } from "./protocol.js";
+import { createSnapshotSharing, deviceRecipientId, receiveKey, sendKey } from "./share.js";
 
 const ENVELOPE_VERSION = 1;
 const IV_BYTES = 12;
@@ -61,9 +62,6 @@ const decryptEntry = (key, sessionId, sequence, entry) => {
   return plain;
 };
 
-/** The access-list recipient id of one of `userId`'s devices. */
-const deviceRecipientId = (userId, deviceId) => `${userId}-device-${deviceId}`;
-
 /**
  * Session keys this device holds, and which devices each was sent to. In
  * memory and, with `path`, in a JSON file (mode 0600): a Signal message
@@ -107,7 +105,9 @@ const createKeyStore = (path) => {
  * origin), and send the session key to every other device of `userId` that
  * has not had it yet. `pull` decrypts into the store, getting the session key
  * from this device's access-list entry when it does not hold it. `publish()`
- * uploads this device's prekey bundle. Other methods pass through.
+ * uploads this device's prekey bundle. `share`, `unshare` and `openShared`
+ * share a session with another user (share.js); `openShared` keeps the key,
+ * so the recipient's `pull` decrypts. Other methods pass through.
  */
 const createEncryptedSyncClient = ({ client, device, userId, keysPath }) => {
   const keys = createKeyStore(keysPath);
@@ -129,45 +129,41 @@ const createEncryptedSyncClient = ({ client, device, userId, keysPath }) => {
   /** Send the session key to the owner's devices that do not have it yet. */
   const shareKey = async (sessionId, key) => {
     const sent = new Set(keys.sentTo(sessionId));
-    const bundles = await client.fetchPrekeyBundles(userId);
-    for (const bundle of bundles) {
-      const peer = { userId, deviceId: bundle.deviceId };
-      const recipientId = deviceRecipientId(userId, bundle.deviceId);
-      if (recipientId === selfRecipient || sent.has(recipientId)) {
-        continue;
-      }
-      if (!(await device.hasSession(peer))) {
-        await device.startSession({ ...bundle, userId });
-      }
-      const message = await device.encrypt(peer, key);
-      const envelope = {
-        v: ENVELOPE_VERSION,
-        from: { userId, deviceId: String(self.deviceId) },
-        ...message,
-      };
-      await client.putAccessEntry({
-        snapshotId: sessionId,
-        recipientId,
-        ciphertext: b64(JSON.stringify(envelope)),
-      });
+    const recipients = await sendKey({
+      client,
+      device,
+      snapshotId: sessionId,
+      userId,
+      key,
+      skip: (recipientId) => recipientId === selfRecipient || sent.has(recipientId),
+    });
+    for (const recipientId of recipients) {
       keys.markSent(sessionId, recipientId);
     }
   };
 
-  /** The session key from this device's access-list entry. */
-  const receiveKey = async (sessionId) => {
-    const entries = await client.listAccessEntries(sessionId);
-    const mine = entries.find((entry) => entry.recipientId === selfRecipient);
-    if (mine === undefined) {
-      throw new Error(`Session ${sessionId}: no key was shared with this device`);
-    }
-    const envelope = JSON.parse(unb64(mine.ciphertext).toString("utf8"));
-    if (envelope.from?.userId !== userId) {
+  /** The session key from this device's access-list entry, sent by the owner. */
+  const ownKey = async (sessionId) => {
+    const { key, from } = await receiveKey({ client, device, snapshotId: sessionId });
+    if (from.userId !== userId) {
       throw new Error(`Session ${sessionId}: the key was not sent by one of ${userId}'s devices`);
     }
-    const key = Buffer.from(await device.decrypt(envelope.from, envelope));
     keys.set(sessionId, key);
     return key;
+  };
+
+  // Only a key this device holds or was sent: share after the first push.
+  const sharing = createSnapshotSharing({
+    client,
+    device,
+    sessionKey: async (sessionId) => keys.get(sessionId) ?? (await ownKey(sessionId)),
+  });
+
+  /** Take a key another user shared, so `pull` and `openMetadata` can decrypt. */
+  const openShared = async (sessionId) => {
+    const shared = await sharing.openShared(sessionId);
+    keys.set(sessionId, shared.key);
+    return shared;
   };
 
   const push = async (sessionId, entries) => {
@@ -204,7 +200,7 @@ const createEncryptedSyncClient = ({ client, device, userId, keysPath }) => {
   };
 
   const pull = async (sessionId, store) => {
-    const key = keys.get(sessionId) ?? (await receiveKey(sessionId));
+    const key = keys.get(sessionId) ?? (await ownKey(sessionId));
     const decrypt = (entry, sequence) => decryptEntry(key, sessionId, sequence, entry);
     // The client compares the local copy by `type` and `id`, which stay
     // readable, and writes what it pulls through this store, decrypted.
@@ -218,11 +214,21 @@ const createEncryptedSyncClient = ({ client, device, userId, keysPath }) => {
 
   /** The session's decrypted metadata, from a `status` response. */
   const openMetadata = async (sessionId, metadata) => {
-    const key = keys.get(sessionId) ?? (await receiveKey(sessionId));
+    const key = keys.get(sessionId) ?? (await ownKey(sessionId));
     return JSON.parse(open(key, metadata.ciphertext, metadataAad(sessionId)).toString("utf8"));
   };
 
-  return { ...client, publish, push, pushStore, pull, openMetadata };
+  return {
+    ...client,
+    publish,
+    push,
+    pushStore,
+    pull,
+    openMetadata,
+    share: sharing.share,
+    unshare: sharing.unshare,
+    openShared,
+  };
 };
 
 export { createEncryptedSyncClient, decryptEntry, deviceRecipientId, encryptEntry };

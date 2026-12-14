@@ -156,6 +156,20 @@ access list (recipient `<userId>-device-<deviceId>`), sent on the first
 push after the device published its bundle. A device keeps the keys it
 receives in `keysPath` (mode 0600), since a Signal message decrypts once.
 
+To share a pushed session with another user, send its key to each of their
+devices that published a bundle:
+
+```js
+await sync.share(sessionId, "bob"); // one access-list entry per bob device
+await bobSync.openShared(sessionId); // on bob's device: keeps the key
+await bobSync.pull(sessionId, store); // decrypted
+await sync.unshare(sessionId, "bob"); // removes bob's entries
+```
+
+Unsharing removes the entries, so bob can no longer fetch the key; a key
+bob already opened stays readable to him. `createSnapshotSharing` (in
+`@chealt/harness-sync/signal`) does the same with any `sessionKey` source.
+
 ## Contributing
 
 See [DEVELOPMENT.md](https://github.com/chealt/pi/blob/main/packages/harness-sync/DEVELOPMENT.md).
