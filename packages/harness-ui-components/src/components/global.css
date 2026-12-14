@@ -418,6 +418,12 @@
   font-size: var(--font-size-md);
 }
 
+/* A line icon at its parent's font size. */
+.glyph {
+  inline-size: 1.25em;
+  block-size: 1.25em;
+}
+
 /*
  * pi's mark on the brand gradient, square in the box it's composed with
  * (.icon-box, .icon-control).
