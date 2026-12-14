@@ -58,6 +58,8 @@
 /* A link or button row of the nav or a menu; compose with .nav-row. */
 .menu-link {
   display: block;
+  /* Sized by its text, a button too. */
+  min-block-size: auto;
   padding-block: var(--spacing-xs);
 }
 
@@ -84,8 +86,10 @@
     display: grid;
   }
 
+  /* Its icon lines up with the toggle's when collapsed. */
   .section {
-    padding: var(--spacing-sm);
+    padding-block: var(--spacing-sm);
+    padding-inline: var(--spacing-sm);
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-bold);
     letter-spacing: var(--letter-spacing-wide);
