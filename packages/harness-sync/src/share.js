@@ -105,4 +105,4 @@ const createSnapshotSharing = ({ client, device, sessionKey }) => {
   return { share, unshare, openShared };
 };
 
-export { createSnapshotSharing, deviceRecipientId, receiveKey, sendKey };
+export { createSnapshotSharing, deviceRecipientId, isDeviceOf, receiveKey, sendKey };
