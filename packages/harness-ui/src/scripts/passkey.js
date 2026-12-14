@@ -24,20 +24,22 @@ const register = async (fields) => {
   const { challengeId, options } = await post("/auth/passkey/register/options", fields);
   const response = await startRegistration({ optionsJSON: withPrf(options) });
   setPrfOutput(prfOutput(response));
-  return post("/auth/passkey/register/verify", {
+  const result = await post("/auth/passkey/register/verify", {
     challengeId,
     response: withoutPrf(response),
   });
+  return { ...result, credentialId: response.id };
 };
 
 const login = async () => {
   const { challengeId, options } = await post("/auth/passkey/login/options", {});
   const response = await startAuthentication({ optionsJSON: withPrf(options) });
   setPrfOutput(prfOutput(response));
-  return post("/auth/passkey/login/verify", {
+  const result = await post("/auth/passkey/login/verify", {
     challengeId,
     response: withoutPrf(response),
   });
+  return { ...result, credentialId: response.id };
 };
 
 for (const form of document.querySelectorAll("form[data-passkey]")) {
@@ -48,13 +50,18 @@ for (const form of document.querySelectorAll("form[data-passkey]")) {
     button?.setAttribute("disabled", "");
     try {
       const fields = Object.fromEntries(new FormData(form));
-      const { username } = await (form.dataset.passkey === "login" ? login() : register(fields));
-      // Unlock before navigating: the PRF output doesn't survive the page.
+      const { username, credentialId } = await (form.dataset.passkey === "login"
+        ? login()
+        : register(fields));
+      // Unlock (or, on the first PRF sign-in, create) before navigating: the
+      // PRF output doesn't survive the page.
       const prf = currentPrfOutput();
       if (prf !== null && username) {
-        await unlockReaderKey({ userId: username, prfOutput: prf }).catch((error) =>
-          console.warn("Could not unlock the reader key:", error)
-        );
+        await unlockReaderKey({
+          userId: username,
+          prfOutput: prf,
+          credentialId,
+        }).catch((error) => console.warn("Could not unlock the reader key:", error));
       }
       if (form.dataset.return) {
         location.assign(form.dataset.return);
