@@ -16,29 +16,30 @@
 
   display: grid;
   min-block-size: 100dvh;
+}
 
-  .notice {
-    padding: var(--spacing-md) var(--spacing-lg);
-    border: var(--border-width) solid color-mix(in oklch, var(--color-error) 35%, transparent);
-    border-radius: var(--radius);
-    background: var(--color-error-soft);
-    color: var(--color-error);
-    font-size: var(--font-size-sm);
+.notice {
+  padding: var(--spacing-md) var(--spacing-lg);
+  border: var(--border-width) solid color-mix(in oklch, var(--color-error) 35%, transparent);
+  border-radius: var(--radius);
+  background: var(--color-error-soft);
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
+}
+
+/* A row of config fields that wraps; the no-JS apply button keeps its size. */
+.config {
+  --row-gap: var(--spacing-lg);
+
+  flex-wrap: wrap;
+  align-items: end;
+
+  > * {
+    flex: 1 1 var(--field-min-width);
   }
 
-  .config {
-    flex-wrap: wrap;
-    --row-gap: var(--spacing-lg);
-
-    align-items: end;
-
-    > * {
-      flex: 1 1 var(--field-min-width);
-    }
-
-    > .apply {
-      flex: 0 0 auto;
-    }
+  > .apply {
+    flex: 0 0 auto;
   }
 }
 
@@ -76,9 +77,10 @@
 
   /* Next to the fixed toggle, with room below before the sections. */
   .brand {
-    min-block-size: var(--control-size);
+    /* Its content centers in the toggle's height; the padding is room below. */
+    min-block-size: calc(var(--control-size) + var(--spacing-lg));
     padding-inline-start: calc(var(--control-size) + var(--spacing-sm));
-    margin-block-end: var(--spacing-lg);
+    padding-block-end: var(--spacing-lg);
     color: var(--color-text);
     font-size: var(--font-size-lg);
     font-weight: var(--font-weight-heavy);

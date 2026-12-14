@@ -355,10 +355,6 @@
   background: transparent;
   text-decoration: none;
 
-  &:hover {
-    text-decoration: none;
-  }
-
   &:not(:focus-visible) {
     box-shadow: none;
   }
@@ -380,10 +376,6 @@
 .nav-row {
   border-radius: var(--radius);
   text-decoration: none;
-
-  &:hover {
-    text-decoration: none;
-  }
 
   &[aria-current="true"],
   &[aria-current="page"] {
