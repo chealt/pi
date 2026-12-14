@@ -170,6 +170,23 @@ Unsharing removes the entries, so bob can no longer fetch the key; a key
 bob already opened stays readable to him. `createSnapshotSharing` (in
 `@chealt/harness-sync/signal`) does the same with any `sessionKey` source.
 
+To share with a group, `createGroupSharing` uses Signal sender keys: the
+owner device sends its sender key's distribution message to every member
+device once, over 1:1 sessions (access-list entries under the group id),
+then encrypts each session key once for the whole group (one `groups/<id>`
+entry per session):
+
+```js
+const groups = createGroupSharing({ client, device, sessionKey, statePath });
+await groups.createGroup("team", ["bob", "carol"]);
+await groups.shareWithGroup(sessionId, "team"); // one ciphertext for all
+await groups.addMember("team", "dave"); // re-encrypts earlier sessions too
+await bobGroups.openGroupShared(sessionId, "team"); // on bob's device
+```
+
+Membership is kept by the owner in `statePath` (mode 0600); the server only
+sees ciphertext. Removing members and rotating keys aren't supported yet.
+
 ## Contributing
 
 See [DEVELOPMENT.md](https://github.com/chealt/pi/blob/main/packages/harness-sync/DEVELOPMENT.md).

@@ -7,3 +7,4 @@ export {
   encryptEntry,
 } from "./src/snapshot-encryption.js";
 export { createSnapshotSharing } from "./src/share.js";
+export { createGroupSharing } from "./src/group.js";

@@ -19,12 +19,18 @@ import {
   PrivateKey,
   ProtocolAddress,
   PublicKey,
+  SenderKeyDistributionMessage,
+  SenderKeyRecord,
+  SenderKeyStore,
   SessionRecord,
   SessionStore,
   SignalMessage,
   SignedPreKeyRecord,
   SignedPreKeyStore,
+  groupDecrypt,
+  groupEncrypt,
   processPreKeyBundle,
+  processSenderKeyDistributionMessage,
   signalDecrypt,
   signalDecryptPreKey,
   signalEncrypt,
@@ -40,7 +46,7 @@ const addressKey = (address) => `${address.name()}.${address.deviceId()}`;
  * JSON file (mode 0600) so sessions survive a restart.
  */
 const createState = (path) => {
-  let state = { sessions: {}, identities: {}, usedPreKeys: [] };
+  let state = { sessions: {}, identities: {}, usedPreKeys: [], senderKeys: {} };
   if (path !== undefined) {
     try {
       state = { ...state, ...JSON.parse(readFileSync(path, "utf8")) };
@@ -153,8 +159,22 @@ const createStores = (keys, { state, save }) => {
     async markKyberPreKeyUsed() {}
   }
 
+  // Sender keys (group messaging), keyed by sender address and distribution id.
+  const senderKeyId = (address, distributionId) => `${addressKey(address)}/${distributionId}`;
+  class SenderKeys extends SenderKeyStore {
+    async saveSenderKey(address, distributionId, record) {
+      state.senderKeys[senderKeyId(address, distributionId)] = b64(record.serialize());
+      save();
+    }
+    async getSenderKey(address, distributionId) {
+      const record = state.senderKeys[senderKeyId(address, distributionId)];
+      return record === undefined ? null : SenderKeyRecord.deserialize(unb64(record));
+    }
+  }
+
   return {
     sessions: new Sessions(),
+    senderKeys: new SenderKeys(),
     identities: new Identities(),
     preKeys: new PreKeys(),
     signedPreKeys: new SignedPreKeys(),
@@ -182,6 +202,15 @@ const createStores = (keys, { state, save }) => {
  *   prekey message until the other device has replied, then a Signal message.
  * - `decrypt({ userId, deviceId }, message)`: the plaintext bytes; a prekey
  *   message also starts the session on this side.
+ * - `senderKeyDistribution(distributionId)`: this device's sender key for the
+ *   group `distributionId` (a UUID), created on first use, as a base64
+ *   `SenderKeyDistributionMessage` to send to members over 1:1 sessions.
+ * - `processSenderKeyDistribution({ userId, deviceId }, distribution)`: accept
+ *   a member's distribution message, so its group messages decrypt.
+ * - `hasSenderKey({ userId, deviceId }, distributionId)`: whether one was accepted.
+ * - `groupEncrypt(distributionId, bytes)`: one base64 sender-key message all
+ *   members can decrypt. `groupDecrypt({ userId, deviceId }, body)`: its
+ *   plaintext; each message decrypts once.
  */
 const createSignalDevice = ({ keys, userId, deviceId, statePath }) => {
   if (keys.kyberPreKey === undefined) {
@@ -301,8 +330,45 @@ const createSignalDevice = ({ keys, userId, deviceId, statePath }) => {
     return { ...rest, oneTimePrekeys };
   };
 
+  const senderKeyDistribution = async (distributionId) => {
+    const message = await SenderKeyDistributionMessage.create(
+      local,
+      distributionId,
+      stores.senderKeys
+    );
+    return b64(message.serialize());
+  };
+
+  const processSenderKeyDistribution = (peer, distribution) =>
+    processSenderKeyDistributionMessage(
+      address(peer),
+      SenderKeyDistributionMessage.deserialize(unb64(distribution)),
+      stores.senderKeys
+    );
+
+  const hasSenderKey = async (peer, distributionId) =>
+    (await stores.senderKeys.getSenderKey(address(peer), distributionId)) !== null;
+
+  const encryptForGroup = async (distributionId, bytes) => {
+    const message = await groupEncrypt(
+      local,
+      distributionId,
+      stores.senderKeys,
+      Buffer.from(bytes)
+    );
+    return b64(message.serialize());
+  };
+
+  const decryptFromGroup = (peer, body) =>
+    groupDecrypt(address(peer), stores.senderKeys, unb64(body));
+
   return {
     address: { userId, deviceId },
+    senderKeyDistribution,
+    processSenderKeyDistribution,
+    hasSenderKey,
+    groupEncrypt: encryptForGroup,
+    groupDecrypt: decryptFromGroup,
     bundle,
     publishedBundle,
     startSession,
