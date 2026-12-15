@@ -49,7 +49,7 @@
       }
     },
     {
-      "files": ["**/tests/*.spec.js"],
+      "files": ["**/test/**/*.spec.js"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -57,7 +57,7 @@
             "paths": [
               {
                 "name": "@playwright/test",
-                "message": "Import test and expect from ./fixtures/test.js: it checks each test's page with axe."
+                "message": "Import test and expect from ./test.js: it checks each test's page with axe."
               }
             ]
           }

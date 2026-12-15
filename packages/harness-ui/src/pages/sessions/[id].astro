@@ -164,7 +164,7 @@ const items = listItems(sessions).map((item) =>
     }
   };
 
-  const page = document.querySelector<HTMLElement>("[data-session-id]");
+  const page = document.querySelector<HTMLElement>("[data-session-id][data-last-event-id]");
   if (page !== null) {
     const notice = page.querySelector<HTMLElement>(".notice");
     const resume = page.querySelector<HTMLElement>("[data-resume]");

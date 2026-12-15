@@ -1,0 +1,3 @@
+[test]
+# test/e2e is the Playwright suite (`bun run test:e2e`).
+pathIgnorePatterns = ["test/e2e/**"]

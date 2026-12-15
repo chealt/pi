@@ -1,0 +1,87 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createHarnessHandler } from "@chealt/harness-server";
+import { MemorySessionStore } from "@chealt/harness-store/interface";
+import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai/providers/faux";
+import { ModelRuntime, SettingsManager } from "@earendil-works/pi-coding-agent";
+
+// A harness server for the end-to-end tests: an in-memory store, a fake model
+// and one seeded session, so every run renders the same pages. Run with
+// Bun; `HARNESS_E2E_PORT` sets the port and the token is "e2e".
+
+const TOKEN = "e2e";
+const port = Number(process.env.HARNESS_E2E_PORT ?? 4417);
+
+const cwd = mkdtempSync(join(tmpdir(), "harness-ui-e2e-"));
+const agentDir = join(cwd, ".agent");
+const faux = fauxProvider({ models: [{ id: "plain" }] });
+const modelRuntime = await ModelRuntime.create({
+  modelsPath: null,
+  authPath: join(agentDir, "auth.json"),
+});
+modelRuntime.registerNativeProvider(faux.provider);
+
+const handler = createHarnessHandler({
+  store: new MemorySessionStore(),
+  cwd,
+  token: TOKEN,
+  configDefaults: { model: `${faux.getModel().provider}/plain` },
+  harnessOptions: {
+    agentDir,
+    modelRuntime,
+    builtinExtensions: false,
+    resourceLoaderOptions: {
+      noExtensions: true,
+      noSkills: true,
+      noPromptTemplates: true,
+      noThemes: true,
+      noContextFiles: true,
+    },
+    settingsManager: SettingsManager.create(cwd, agentDir, { projectTrusted: false }),
+  },
+});
+
+// Seeded through the handler before the server listens, so the app never
+// sees an empty harness.
+const harnessFetch = (path, init = {}) =>
+  handler.fetch(
+    new Request(`http://fixture${path}`, {
+      ...init,
+      headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json" },
+    })
+  );
+
+// The session starts at a fixed time, so its title (the time it started)
+// is the same in every screenshot.
+const RealDate = Date;
+const SEEDED_AT = RealDate.parse("2026-01-01T09:00:00Z");
+globalThis.Date = class extends RealDate {
+  constructor(...args) {
+    super(...(args.length === 0 ? [SEEDED_AT] : args));
+  }
+
+  static now() {
+    return SEEDED_AT;
+  }
+};
+
+faux.setResponses([fauxAssistantMessage("Hello! The fixture session is ready.")]);
+const session = await (await harnessFetch("/sessions", { method: "POST" })).json();
+await harnessFetch(`/sessions/${session.id}/prompt`, {
+  method: "POST",
+  body: JSON.stringify({ text: "Say hello" }),
+});
+await handler.idle(session.id);
+globalThis.Date = RealDate;
+const server = Bun.serve({ hostname: "127.0.0.1", port, fetch: handler.fetch });
+console.warn(`End-to-end harness on ${server.url.href}`);
+
+const stop = async () => {
+  await handler.close();
+  await server.stop(true);
+  rmSync(cwd, { recursive: true, force: true });
+  process.exit(0);
+};
+process.on("SIGINT", stop);
+process.on("SIGTERM", stop);
