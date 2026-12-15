@@ -6,6 +6,7 @@ import { loginToSync } from "@chealt/harness-sync/login";
 import { getAgentDir, InteractiveMode } from "@earendil-works/pi-coding-agent";
 import { createHarnessLogger, openDurableHarness, openDurableRuntime } from "../index.js";
 import { createBrandingExtension } from "./branding.js";
+import { createFooterExtension } from "./footer.js";
 import { createUpdateBannerExtension } from "./update-banner.js";
 import { createUpgradeExtension } from "./upgrade.js";
 
@@ -179,14 +180,17 @@ const openOptions = (parsed, agentDir) => ({
 const runInteractive = async (parsed, agentDir) => {
   // The harness pins its pi version, so pi's "run pi update" notice does not apply.
   process.env.PI_SKIP_VERSION_CHECK ??= "1";
+  let getSession = () => undefined;
   const { runtime, harness } = await openDurableRuntime({
     ...openOptions(parsed, agentDir),
     extensionFactories: [
       { name: "branding", factory: createBrandingExtension() },
       { name: "upgrade", factory: createUpgradeExtension({ valueFlags: VALUE_FLAGS }) },
       { name: "update-banner", factory: createUpdateBannerExtension() },
+      { name: "footer", factory: createFooterExtension({ getSession: () => getSession() }) },
     ],
   });
+  getSession = () => runtime.session;
   const mode = new InteractiveMode(runtime, {});
   if (parsed.resume === true) {
     // Continue the interrupted run on screen, once the TUI shows its events.
