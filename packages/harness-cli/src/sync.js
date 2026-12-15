@@ -11,10 +11,10 @@ const SUBCOMMANDS = ["on", "off", "login", "logout", "ui"];
 const describeError = (error) => (error instanceof Error ? error.message : String(error));
 
 /**
- * Sync for one harness: pushes the session to the sync server after every
- * run and on shutdown while it is on, as a pi extension, so print mode and
- * pi's TUI share it. Failures are reported, never thrown: local durability
- * never depends on the network.
+ * Sync for one harness: pushes the session to the sync server during every
+ * turn (before each model request), after every run and on shutdown while it
+ * is on, as a pi extension, so print mode and pi's TUI share it. Failures are
+ * reported, never thrown: local durability never depends on the network.
  *
  * `client` is a fixed sync client, or `undefined` to resolve the configured
  * one before every push, so signing in or out takes effect at once.
@@ -192,6 +192,33 @@ const createHarnessSync = ({
     render();
   };
 
+  // One push at a time: a push asked for while one runs follows it, once,
+  // however many were asked for, so pushes never race each other.
+  let pushing;
+  let again = false;
+  const queuePush = () => {
+    if (pushing !== undefined) {
+      again = true;
+      return pushing;
+    }
+    pushing = (async () => {
+      do {
+        again = false;
+        await push();
+      } while (again);
+    })()
+      .catch((error) => {
+        phase = "failed";
+        lastError = describeError(error);
+        report(`sync failed: ${lastError}`);
+        render();
+      })
+      .finally(() => {
+        pushing = undefined;
+      });
+    return pushing;
+  };
+
   const setEnabled = async (enabled) => {
     on = enabled;
     phase = "idle";
@@ -272,8 +299,24 @@ const createHarnessSync = ({
         ui = ctx.hasUI ? ctx.ui : undefined;
         render();
       });
-      pi.on("agent_end", () => push());
+      // During a run too, not only after it: until a push, the server has
+      // the last run's final reply and shows the session as finished. A
+      // turn's start comes before its first prompt is stored, so push before
+      // each model request instead: the prompt or the last turn's tool
+      // results are stored by then. Push when a reply starts too, for
+      // providers without request hooks (such as the faux test provider).
+      // Not awaited, so the model request doesn't wait on the network.
+      pi.on("before_provider_request", () => {
+        void queuePush();
+      });
+      pi.on("message_start", ({ message }) => {
+        if (message.role === "assistant") {
+          void queuePush();
+        }
+      });
+      pi.on("agent_end", () => queuePush());
       pi.on("session_shutdown", async () => {
+        await pushing;
         await push({ ended: true });
         ui = undefined;
         await stopLocal();

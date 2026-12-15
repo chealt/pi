@@ -116,10 +116,11 @@ token for a sync token (`githubActionsToken`); give the job
 ## Automatic sync
 
 `chealt-harness` (and `openDurableHarness` from `@chealt/harness-cli`)
-pushes its session after every prompt and before closing whenever
-`resolveSyncClient()` finds a server: `CHEALT_SYNC_URL` or the URL `login`
-stored, with `CHEALT_SYNC_TOKEN`, the stored token or the GitHub Actions
-OIDC token. `CHEALT_SYNC=off` (or `chealt-harness --no-sync`) turns it off.
+pushes its session during every turn (before each model request), after
+every prompt and before closing whenever `resolveSyncClient()` finds a
+server: `CHEALT_SYNC_URL` or the URL `login` stored, with
+`CHEALT_SYNC_TOKEN`, the stored token or the GitHub Actions OIDC token.
+`CHEALT_SYNC=off` (or `chealt-harness --no-sync`) turns it off.
 
 `CHEALT_HARNESS_SYNC_E2E=1` (or
 `resolveEncryptedSyncClient({ encrypt: true })` from

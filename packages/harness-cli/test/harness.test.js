@@ -273,6 +273,80 @@ describe("sync", () => {
     }
   });
 
+  test("pushes the session as active during a run", async () => {
+    const project = temporaryProject();
+    try {
+      const faux = fauxProvider();
+      const options = await harnessOptions({
+        ...project,
+        faux,
+        responses: [
+          fauxAssistantMessage(fauxToolCall("ls", { path: "." }), { stopReason: "toolUse" }),
+          fauxAssistantMessage("done"),
+        ],
+      });
+      const server = createMemorySyncServer({ token: "secret" });
+      const statuses = [];
+      const sync = createSyncClient({
+        url: "https://sync.test",
+        token: "secret",
+        origin: { runtime: "local", host: "test" },
+        fetch: async (url, init) => {
+          if (init?.method === "POST") {
+            statuses.push(JSON.parse(init.body).metadata?.status);
+          }
+          return server.fetch(new Request(url, init));
+        },
+      });
+      const harness = await openDurableHarness({ ...options, sync });
+      try {
+        await harness.prompt("list the files");
+      } finally {
+        await harness.close();
+      }
+      // Before the run ended, the server heard it was running; then idle.
+      expect(statuses).toContain("active");
+      expect(statuses.at(-1)).toBe("idle");
+    } finally {
+      project.cleanup();
+    }
+  });
+
+  test("pushes the session as active before the first turn's reply", async () => {
+    const project = temporaryProject();
+    try {
+      const faux = fauxProvider();
+      const options = await harnessOptions({
+        ...project,
+        faux,
+        responses: [fauxAssistantMessage("done")],
+      });
+      const server = createMemorySyncServer({ token: "secret" });
+      const statuses = [];
+      const sync = createSyncClient({
+        url: "https://sync.test",
+        token: "secret",
+        origin: { runtime: "local", host: "test" },
+        fetch: async (url, init) => {
+          if (init?.method === "POST") {
+            statuses.push(JSON.parse(init.body).metadata?.status);
+          }
+          return server.fetch(new Request(url, init));
+        },
+      });
+      const harness = await openDurableHarness({ ...options, sync });
+      try {
+        await harness.prompt("hello");
+      } finally {
+        await harness.close();
+      }
+      expect(statuses).toContain("active");
+      expect(statuses.at(-1)).toBe("idle");
+    } finally {
+      project.cleanup();
+    }
+  });
+
   test("marks the session idle when it closes mid-turn", async () => {
     const project = temporaryProject();
     try {
