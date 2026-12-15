@@ -80,8 +80,8 @@ Every session belongs to an owner, and the Durable Object is named
   the code, and the CLI gets a revocable API token. Tokens are stored
   hashed.
 - **Sync tokens**: a signed-in user creates one at `/tokens` for CI or
-  another machine without a browser. It pushes sessions owned by that user,
-  and cannot use the read API or change the reader key.
+  another machine without a browser. It pushes sessions owned by that user
+  but cannot pull their entries, use the read API or change the reader key.
 - **GitHub Actions** exchange the workflow's OIDC token (audience
   `OIDC_AUDIENCE`, verified against GitHub's JWKS) for a one-hour token,
   only for repositories in `ALLOWED_REPOSITORIES` (`owner/repo` or
