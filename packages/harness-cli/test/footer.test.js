@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, mock, test } from "bun:test";
 import { initTheme } from "@earendil-works/pi-coding-agent";
 import { createFooter, createFooterExtension } from "../src/footer.js";
 import { STATUS } from "../src/update-banner.js";
@@ -89,5 +89,69 @@ describe("createFooterExtension", () => {
     handlers.session_start({}, { hasUI: true, ui: { setFooter: (f) => (factory = f) } });
     const footer = factory(tui, theme, footerData([[STATUS, "v1.9.1"]]));
     expect(plain(footer.render(120).slice(-1))).toBe("v1.9.1");
+  });
+});
+
+const click = (footer, width = 120) => {
+  const height = footer.render(width).length;
+  const y = height - 1;
+  return footer.handleMouse({
+    type: "click",
+    button: "left",
+    x: 2,
+    y,
+    screenX: 2,
+    screenY: 40 + y,
+    width,
+    height,
+    shift: false,
+    alt: false,
+    ctrl: false,
+  });
+};
+
+describe("clicking the update notice", () => {
+  const footerWith = (statuses, upgrade) =>
+    createFooter({
+      getSession: () => session,
+      tui,
+      theme,
+      footerData: footerData(statuses),
+      upgrade,
+    });
+
+  test("runs the upgrade action when a newer version is offered", () => {
+    const upgrade = mock(async () => {});
+    const result = click(footerWith([[STATUS, "v1.9.1 → 1.10.0 · /upgrade"]], upgrade));
+    expect(upgrade).toHaveBeenCalledTimes(1);
+    expect(result?.handled).toBe(true);
+  });
+
+  test("does nothing while upgrading or without a newer version", () => {
+    const upgrade = mock(async () => {});
+    click(
+      footerWith(
+        [
+          [STATUS, "v1.9.1 → 1.10.0 · /upgrade"],
+          [UPGRADE_STATUS, "Upgrading @chealt/harness-cli…"],
+        ],
+        upgrade
+      )
+    );
+    click(footerWith([[STATUS, "v1.9.1"]], upgrade));
+    expect(upgrade).not.toHaveBeenCalled();
+  });
+
+  test("the extension runs the action with the session's context", () => {
+    const handlers = {};
+    const upgrade = mock(async () => {});
+    createFooterExtension({ getSession: () => session, upgrade })({
+      on: (event, handler) => (handlers[event] = handler),
+    });
+    let factory;
+    const ctx = { hasUI: true, ui: { setFooter: (f) => (factory = f) } };
+    handlers.session_start({}, ctx);
+    click(factory(tui, theme, footerData([[STATUS, "v1.9.1 → 1.10.0 · /upgrade"]])));
+    expect(upgrade).toHaveBeenCalledWith(ctx);
   });
 });

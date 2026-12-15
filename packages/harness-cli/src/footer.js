@@ -1,5 +1,5 @@
 import { FooterComponent } from "@earendil-works/pi-coding-agent";
-import { truncateToWidth } from "@earendil-works/pi-tui";
+import { Container, MouseRegion, truncateToWidth } from "@earendil-works/pi-tui";
 import { STATUS } from "./update-banner.js";
 import { UPGRADE_STATUS } from "./upgrade.js";
 
@@ -14,49 +14,91 @@ const withoutUpdateNotice = (footerData) => ({
     new Map([...footerData.getExtensionStatuses()].filter(([key]) => !OWN_LINE.has(key))),
 });
 
+/** Whether the update notice offers a newer version (`v1.9.1 → 1.10.0 · /upgrade`). */
+const offersUpgrade = (notice) => notice?.endsWith("/upgrade") === true;
+
 /**
  * A footer component that renders pi's built-in footer (cwd, git branch,
  * token stats, model and the other extension statuses) for the current
  * session, then the update notice (the `harness-version` status) as plain
  * text on its own line. While /upgrade runs, its indicator (the
  * `harness-upgrade` status) replaces the update notice.
+ *
+ * In fullscreen mode, clicking the notice line while it offers a newer
+ * version runs `upgrade` (the shared action from upgrade.js). Clicks do
+ * nothing while the upgrade indicator is shown, so an upgrade runs once.
  */
-const createFooter = ({ getSession, tui, theme, footerData }) => {
+const createFooter = ({ getSession, tui, theme, footerData, upgrade }) => {
   const builtIn = new FooterComponent(getSession(), withoutUpdateNotice(footerData));
   const unsubscribe = footerData.onBranchChange(() => tui.requestRender());
-  return {
-    invalidate: () => builtIn.invalidate(),
-    dispose: () => {
-      unsubscribe();
-      builtIn.dispose();
-    },
+  const statusLine = {
     render: (width) => {
       const session = getSession();
       builtIn.setSession(session);
       builtIn.setAutoCompactEnabled(session.autoCompactionEnabled !== false);
-      const lines = builtIn.render(width);
+      return builtIn.render(width);
+    },
+    invalidate: () => builtIn.invalidate(),
+  };
+  const noticeLine = {
+    render: (width) => {
       const statuses = footerData.getExtensionStatuses();
       const notice = statuses.get(UPGRADE_STATUS) ?? statuses.get(STATUS);
       return notice === undefined
-        ? lines
-        : [...lines, truncateToWidth(theme.fg("dim", notice), width, theme.fg("dim", "..."))];
+        ? []
+        : [truncateToWidth(theme.fg("dim", notice), width, theme.fg("dim", "..."))];
     },
+    invalidate: () => {},
+  };
+  const onNoticeMouse = (event) => {
+    const statuses = footerData.getExtensionStatuses();
+    if (
+      upgrade === undefined ||
+      event.type !== "click" ||
+      event.button !== "left" ||
+      statuses.has(UPGRADE_STATUS) ||
+      !offersUpgrade(statuses.get(STATUS))
+    ) {
+      return undefined;
+    }
+    void upgrade();
+    return { handled: true };
+  };
+  const container = new Container();
+  container.addChild(statusLine);
+  container.addChild(new MouseRegion(noticeLine, onNoticeMouse));
+  return {
+    invalidate: () => container.invalidate(),
+    dispose: () => {
+      unsubscribe();
+      builtIn.dispose();
+    },
+    render: (width) => container.render(width),
+    handleMouse: (event) => container.handleMouse(event),
   };
 };
 
 /**
  * Replaces pi's footer with `createFooter`. `getSession` returns the
- * runtime's current session (it changes on /new and /resume).
+ * runtime's current session (it changes on /new and /resume); `upgrade`
+ * is the shared upgrade action, run with the session's context when the
+ * update notice is clicked.
  */
 const createFooterExtension =
-  ({ getSession }) =>
+  ({ getSession, upgrade }) =>
   (pi) => {
     pi.on("session_start", (_event, ctx) => {
       if (ctx.hasUI === false) {
         return;
       }
       ctx.ui.setFooter((tui, theme, footerData) =>
-        createFooter({ getSession, tui, theme, footerData })
+        createFooter({
+          getSession,
+          tui,
+          theme,
+          footerData,
+          upgrade: upgrade === undefined ? undefined : () => upgrade(ctx),
+        })
       );
     });
   };
