@@ -286,12 +286,15 @@ const createCloudHandler = (env, options = {}) => {
       return json({ sequence: result.sequence });
     }
     if (route === "POST agent-events") {
-      await touchDevice(owner, id, tokenId);
-      return callSession(owner, id, "/agent-events", {
+      const response = await callSession(owner, id, "/agent-events", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: await request.text(),
       });
+      if (response.ok) {
+        await touchDevice(owner, id, tokenId);
+      }
+      return response;
     }
     throw new HttpError(405, "method not allowed");
   };
