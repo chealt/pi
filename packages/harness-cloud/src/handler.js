@@ -268,6 +268,9 @@ const createCloudHandler = (env, options = {}) => {
       return callSession(owner, id, "/status");
     }
     if (route === "GET entries") {
+      if (kind === "sync") {
+        throw new HttpError(403, "A sync token only pushes sessions");
+      }
       return callSession(owner, id, `/entries?from=${url.searchParams.get("from") ?? 0}`);
     }
     if (route === "POST entries") {

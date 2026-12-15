@@ -2,8 +2,8 @@
 /**
  * The signed-in user's sync tokens: create one for a machine without a
  * browser (such as CI, as `CHEALT_SYNC_TOKEN`), see when each last synced,
- * and revoke it. A sync token pushes sessions and can read back only the
- * ones it pushed; it cannot list them in the UI.
+ * and revoke it. A sync token only pushes sessions; it cannot read their
+ * entries or list them in the UI.
  */
 import Layout from "../layouts/Layout.astro";
 import { cloud } from "../lib/account.js";
@@ -47,8 +47,7 @@ const when = (ms: number | null) => (ms === null ? "never" : new Date(ms).toLoca
   <h1>Sync tokens</h1>
   <p class="caption">
     A sync token lets a machine without a browser, such as CI, push its sessions to your account.
-    Set it as <code>CHEALT_SYNC_TOKEN</code>. It cannot list them, and can read back only sessions
-    it pushed.
+    Set it as <code>CHEALT_SYNC_TOKEN</code>. It cannot list them or read their entries.
   </p>
   {created && (
     <section class="stack card raised" role="status" data-created-token>
