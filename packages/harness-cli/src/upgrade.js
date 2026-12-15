@@ -51,56 +51,61 @@ const runInBackground = ({ command, args }, { spawnProcess = spawn } = {}) =>
     );
   });
 
+const defaultRestart = (args) => {
+  const result = spawnSync("chealt-harness", args, { stdio: "inherit" });
+  process.exit(result.status ?? 1);
+};
+
 /**
- * The `/upgrade` command: installs the latest harness CLI in the background,
- * and on success shuts pi down and starts `chealt-harness` again on the same
- * session and directory, resuming it. On failure the session stays open and
- * the error is shown. While it runs, the footer shows an "Upgrading…"
- * indicator (the `harness-upgrade` status).
+ * The upgrade action shared by `/upgrade` and the footer's update notice:
+ * installs the latest harness CLI in the background, and on success shuts pi
+ * down and starts `chealt-harness` again on the same session and directory,
+ * resuming it. On failure the session stays open and the error is shown.
+ * While it runs, the footer shows an "Upgrading…" indicator (the
+ * `harness-upgrade` status). Returns `async (ctx) => void`.
  */
-const createUpgradeExtension =
+const createUpgradeAction =
   ({
     argv = process.argv.slice(2),
     valueFlags,
     install = (command) => runInBackground(command),
-    restart = (args) => {
-      const result = spawnSync("chealt-harness", args, { stdio: "inherit" });
-      process.exit(result.status ?? 1);
-    },
+    restart = defaultRestart,
     onExit = (handler) => process.once("exit", handler),
   } = {}) =>
-  (pi) => {
-    pi.registerCommand("upgrade", {
-      description: `Install the latest ${PACKAGE} and restart on this session`,
-      handler: async (_args, ctx) => {
-        ctx.ui.notify(`Upgrading ${PACKAGE} in the background…`, "info");
-        ctx.ui.setStatus(UPGRADE_STATUS, `Upgrading ${PACKAGE}…`);
-        try {
-          await install(installCommand());
-        } catch (error) {
-          ctx.ui.setStatus(UPGRADE_STATUS, undefined);
-          ctx.ui.notify(
-            `Upgrade failed: ${error instanceof Error ? error.message : error}`,
-            "error"
-          );
-          return;
-        }
-        const args = restartArguments({
-          argv,
-          sessionId: ctx.sessionManager.getSessionId(),
-          cwd: ctx.cwd,
-          valueFlags,
-        });
-        ctx.ui.setStatus(UPGRADE_STATUS, "Upgraded; restarting…");
-        ctx.ui.notify("Upgraded; restarting on this session", "info");
-        onExit(() => restart(args));
-        ctx.shutdown();
-      },
+  async (ctx) => {
+    ctx.ui.notify(`Upgrading ${PACKAGE} in the background…`, "info");
+    ctx.ui.setStatus(UPGRADE_STATUS, `Upgrading ${PACKAGE}…`);
+    try {
+      await install(installCommand());
+    } catch (error) {
+      ctx.ui.setStatus(UPGRADE_STATUS, undefined);
+      ctx.ui.notify(`Upgrade failed: ${error instanceof Error ? error.message : error}`, "error");
+      return;
+    }
+    const args = restartArguments({
+      argv,
+      sessionId: ctx.sessionManager.getSessionId(),
+      cwd: ctx.cwd,
+      valueFlags,
     });
+    ctx.ui.setStatus(UPGRADE_STATUS, "Upgraded; restarting…");
+    ctx.ui.notify("Upgraded; restarting on this session", "info");
+    onExit(() => restart(args));
+    ctx.shutdown();
   };
+
+/** The `/upgrade` command, running the shared upgrade action. */
+const createUpgradeExtension = (options) => (pi) => {
+  const upgrade = createUpgradeAction(options);
+  pi.registerCommand("upgrade", {
+    description: `Install the latest ${PACKAGE} and restart on this session`,
+    handler: (_args, ctx) => upgrade(ctx),
+  });
+};
 
 export {
   UPGRADE_STATUS,
+  createUpgradeAction,
   createUpgradeExtension,
   installCommand,
   restartArguments,
