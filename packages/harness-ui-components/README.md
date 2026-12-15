@@ -121,6 +121,8 @@ const connection = connectSession({
   client,
   sessionId,
   lastEventId, // the index of the last entry the page rendered
+  decrypt, // optional, for end-to-end encrypted sessions
+  onStatus: ({ running }) => {},
   onError: (error) => {},
 });
 ```
@@ -129,6 +131,12 @@ The elements' `pi-prompt`, `pi-abort` and `pi-config-change` events call the
 client, and the event stream adds entries to `<pi-transcript>`, streams the
 running reply into it, and keeps `<pi-prompt-input>` and the session's
 `<pi-session-list>` item up to date.
+
+`decrypt` is `{ entry(entry, sequence), agent(event) }`: each may be async,
+and resolves to the plaintext frame, or to `undefined` to skip it. The
+stream's entries and agent events are handled in the order it sent them, so
+a page decrypts an encrypted session's live tail with the same key as its
+entries.
 
 ## Contributing
 

@@ -7,7 +7,8 @@ import { loadReaderKey } from "./reader-key.js";
  * with the unlocked reader key (reader-key.js) the way
  * harness-sync/src/reader-key.js seals it. Entries and metadata are then
  * opened with the associated data of harness-sync/src/snapshot-encryption.js:
- * `chealt-entry:v1:<sessionId>:<sequence>` and `chealt-metadata:v1:<sessionId>`.
+ * `chealt-entry:v1:<sessionId>:<sequence>` and `chealt-metadata:v1:<sessionId>`,
+ * and live agent events (#248) with `chealt-agent:v1:<sessionId>`.
  * A sealed value there is base64 of `iv (12 bytes) || ciphertext || tag`.
  */
 
@@ -29,6 +30,7 @@ const readerInfo = (sessionId) => encoder.encode(`chealt-reader:v${VERSION}:${se
 const entryAad = (sessionId, sequence) =>
   encoder.encode(`chealt-entry:v${VERSION}:${sessionId}:${sequence}`);
 const metadataAad = (sessionId) => encoder.encode(`chealt-metadata:v${VERSION}:${sessionId}`);
+const agentEventAad = (sessionId) => encoder.encode(`chealt-agent:v${VERSION}:${sessionId}`);
 
 /** The access-list recipient id of `userId`'s reader key. */
 const readerRecipientId = (userId) => `${userId}-reader`;
@@ -118,6 +120,10 @@ const decryptEntry = async (key, sessionId, sequence, entry) => {
   return plain;
 };
 
+/** Decrypts a live agent event (`{ type: "encrypted", ciphertext }`); plaintext is returned as is. */
+const decryptAgentEvent = (key, sessionId, event) =>
+  isEncrypted(event) ? openJson(key, event.ciphertext, agentEventAad(sessionId)) : event;
+
 /** Decrypts session metadata (`{ origin, ciphertext }`); plaintext is returned as is. */
 const decryptMetadata = (key, sessionId, metadata) =>
   isEncrypted(metadata) ? openJson(key, metadata.ciphertext, metadataAad(sessionId)) : metadata;
@@ -175,6 +181,7 @@ const decryptSession = async ({ userId, sessionId, entries = [], metadata, fetch
 };
 
 export {
+  decryptAgentEvent,
   decryptEntry,
   decryptMetadata,
   decryptSession,

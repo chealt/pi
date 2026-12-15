@@ -44,6 +44,20 @@ const open = (key, sealed, aad) => {
 const entryAad = (sessionId, sequence) =>
   `chealt-entry:v${ENVELOPE_VERSION}:${sessionId}:${sequence}`;
 const metadataAad = (sessionId) => `chealt-metadata:v${ENVELOPE_VERSION}:${sessionId}`;
+const agentEventAad = (sessionId) => `chealt-agent:v${ENVELOPE_VERSION}:${sessionId}`;
+
+/**
+ * Encrypt a live agent event (agent-events.js): only `type: "encrypted"`
+ * stays readable, as the cloud requires a `type`.
+ */
+const encryptAgentEvent = (key, sessionId, event) => ({
+  type: "encrypted",
+  ciphertext: seal(key, JSON.stringify(event), agentEventAad(sessionId)),
+});
+
+/** Decrypt a live agent event of `sessionId`. */
+const decryptAgentEvent = (key, sessionId, event) =>
+  JSON.parse(open(key, event.ciphertext, agentEventAad(sessionId)).toString("utf8"));
 
 /** Encrypt one entry at `sequence`; `type` and `id` stay readable. */
 const encryptEntry = (key, sessionId, sequence, entry) => ({
@@ -246,6 +260,19 @@ const createEncryptedSyncClient = ({ client, device, userId, keysPath, now = Dat
     return client.push(sessionId, encrypted, { metadata, ended });
   };
 
+  // Live agent events, encrypted with the session key. Only once a push
+  // made (and shared) the key: until then, they're dropped.
+  const pushAgentEvents = async (sessionId, events) => {
+    const key = keys.get(sessionId);
+    if (key === undefined) {
+      return 0;
+    }
+    return client.pushAgentEvents(
+      sessionId,
+      events.map((event) => encryptAgentEvent(key, sessionId, event))
+    );
+  };
+
   const pushStore = async (store, ids = store.list(), options = {}) => {
     const results = [];
     for (const id of ids) {
@@ -285,6 +312,7 @@ const createEncryptedSyncClient = ({ client, device, userId, keysPath, now = Dat
     ...client,
     publish,
     push,
+    pushAgentEvents,
     pushStore,
     pull,
     openMetadata,
@@ -296,4 +324,11 @@ const createEncryptedSyncClient = ({ client, device, userId, keysPath, now = Dat
   };
 };
 
-export { createEncryptedSyncClient, decryptEntry, deviceRecipientId, encryptEntry };
+export {
+  createEncryptedSyncClient,
+  decryptAgentEvent,
+  decryptEntry,
+  deviceRecipientId,
+  encryptAgentEvent,
+  encryptEntry,
+};

@@ -116,6 +116,73 @@ describe("connectSession", () => {
     expect(root.querySelector("[aria-busy]")).toBeNull();
   });
 
+  test("skips a streamed message's entry when the next one already streams", async () => {
+    const root = await mountPage();
+    const client = fakeClient();
+    connectSession({ root, client, sessionId: "s" });
+    const { stream } = client;
+    const reply = (text) => {
+      stream.onAgent({ type: "message_start", message: { role: "assistant" } });
+      stream.onAgent({
+        type: "message_update",
+        assistantMessageEvent: { type: "text_delta", delta: text },
+      });
+      stream.onAgent({ type: "message_end", message: { role: "assistant" } });
+    };
+    reply("First");
+    reply("Second");
+    // Both entries come after both messages streamed (a sync server's push).
+    stream.onEntry(entry({ role: "assistant", content: [{ type: "text", text: "First" }] }), 2);
+    stream.onEntry(entry({ role: "assistant", content: [{ type: "text", text: "Second" }] }), 3);
+    expect(texts(root)).toEqual(["Hi", "First", "Second"]);
+  });
+
+  test("decrypts entries and agent events in the order they came", async () => {
+    const root = await mountPage();
+    const client = fakeClient();
+    const opened = [];
+    const decrypt = {
+      // The first entry takes longest: order must still hold.
+      entry: async (sealed, sequence) => {
+        await new Promise((resolve) => setTimeout(resolve, sequence === 1 ? 20 : 0));
+        opened.push(sequence);
+        return sealed.plain;
+      },
+      agent: async (sealed) => sealed.plain,
+    };
+    const errors = [];
+    connectSession({
+      root,
+      client,
+      sessionId: "s",
+      decrypt,
+      onError: (error) => errors.push(error.message),
+    });
+    const { stream } = client;
+    stream.onEntry({ type: "message", plain: entry({ role: "user", content: "Two" }) }, 1);
+    stream.onAgent({
+      type: "encrypted",
+      plain: { type: "message_start", message: { role: "assistant" } },
+    });
+    stream.onAgent({
+      type: "encrypted",
+      plain: {
+        type: "message_update",
+        assistantMessageEvent: { type: "text_delta", delta: "Three" },
+      },
+    });
+    // One that doesn't open is reported and skipped.
+    stream.onAgent({
+      type: "encrypted",
+      get plain() {
+        throw new Error("bad key");
+      },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    expect(texts(root)).toEqual(["Hi", "Two", "Three"]);
+    expect(errors).toEqual(["bad key"]);
+  });
+
   test("renders entries live the same way as on the server", async () => {
     const entries = [
       entry({ role: "user", content: "Hi" }),

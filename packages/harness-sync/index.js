@@ -1,3 +1,4 @@
+export { agentEventForSync, createAgentEventStreamer } from "./src/agent-events.js";
 export { SyncError, createSyncClient } from "./src/client.js";
 export {
   DEFAULT_SYNC_URL,

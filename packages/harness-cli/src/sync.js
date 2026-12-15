@@ -1,4 +1,9 @@
-import { forgetSyncCredentials, syncServerUrl, syncUiUrl } from "@chealt/harness-sync";
+import {
+  createAgentEventStreamer,
+  forgetSyncCredentials,
+  syncServerUrl,
+  syncUiUrl,
+} from "@chealt/harness-sync";
 import { loginToSync } from "@chealt/harness-sync/login";
 import { resolveEncryptedSyncClient } from "@chealt/harness-sync/signal";
 import { hyperlink } from "@earendil-works/pi-tui";
@@ -15,6 +20,11 @@ const describeError = (error) => (error instanceof Error ? error.message : Strin
  * turn (before each model request), after every run and on shutdown while it
  * is on, as a pi extension, so print mode and pi's TUI share it. Failures are
  * reported, never thrown: local durability never depends on the network.
+ *
+ * During a run it also streams the agent's events (the reply as it's
+ * written, tool calls and results) to the session's open streams in the
+ * web UI, through the client of the last successful push (so encrypted when
+ * sync is), batched and dropped rather than queued when the server is slow.
  *
  * `client` is a fixed sync client, or `undefined` to resolve the configured
  * one before every push, so signing in or out takes effect at once.
@@ -43,6 +53,17 @@ const createHarnessSync = ({
   let lastError;
   let sessionId;
   let ui;
+  // The client of the last successful push: live events go through it,
+  // without resolving one (and its Signal device) for every batch.
+  let streamClient;
+  const streamer = createAgentEventStreamer({
+    send: (events) =>
+      streamClient === undefined || sessionId === undefined
+        ? undefined
+        : streamClient.pushAgentEvents?.(sessionId, events),
+    // Transient: the next push sends the entries anyway.
+    onError: () => {},
+  });
   /** The local web UI: `undefined`, `{ pending }`, `{ url, close }` or `{ error }`. */
   let local;
 
@@ -181,10 +202,12 @@ const createHarnessSync = ({
       }
       phase = "synced";
       lastError = undefined;
+      streamClient = active;
       if (result !== undefined && result.pushed > 0) {
         logger?.log?.(`synced ${result.pushed} entries (${result.sequence} in total)`);
       }
     } catch (error) {
+      streamClient = undefined;
       phase = "failed";
       lastError = describeError(error);
       report(`sync failed: ${lastError}`);
@@ -221,6 +244,10 @@ const createHarnessSync = ({
 
   const setEnabled = async (enabled) => {
     on = enabled;
+    if (!on) {
+      streamClient = undefined;
+      streamer.clear();
+    }
     phase = "idle";
     render();
     // Turning sync on catches the server up on what it missed.
@@ -271,6 +298,8 @@ const createHarnessSync = ({
       await login(ctx);
     } else if (subcommand === "logout") {
       ctx.ui.notify(`Removed ${forgetSyncCredentials(agentDir)}`, "info");
+      streamClient = undefined;
+      streamer.clear();
       phase = "idle";
       render();
     } else if (subcommand === "ui") {
@@ -309,13 +338,32 @@ const createHarnessSync = ({
       pi.on("before_provider_request", () => {
         void queuePush();
       });
-      pi.on("message_start", ({ message }) => {
-        if (message.role === "assistant") {
+      // A reply starting pushes too; then, like the other events the web
+      // UI renders, it streams to the session's open streams.
+      pi.on("message_start", (event) => {
+        if (event.message?.role === "assistant") {
           void queuePush();
         }
+        if (on && streamClient !== undefined) {
+          streamer.add(event);
+        }
       });
-      pi.on("agent_end", () => queuePush());
+      for (const type of ["message_update", "message_end", "tool_execution_end"]) {
+        pi.on(type, (event) => {
+          if (on && streamClient !== undefined) {
+            streamer.add(event);
+          }
+        });
+      }
+      pi.on("agent_end", async (event) => {
+        if (on && streamClient !== undefined) {
+          streamer.add(event);
+          await streamer.flush();
+        }
+        await queuePush();
+      });
       pi.on("session_shutdown", async () => {
+        streamer.clear();
         await pushing;
         await push({ ended: true });
         ui = undefined;

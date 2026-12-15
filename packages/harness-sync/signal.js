@@ -13,8 +13,10 @@ export {
 export { createSignalDevice } from "./src/signal-session.js";
 export {
   createEncryptedSyncClient,
+  decryptAgentEvent,
   decryptEntry,
   deviceRecipientId,
+  encryptAgentEvent,
   encryptEntry,
 } from "./src/snapshot-encryption.js";
 export {
