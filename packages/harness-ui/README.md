@@ -92,6 +92,8 @@ On the Worker:
   creating a passkey.
 - `/device` approves a terminal login: `chealt-harness login` prints
   its URL and code, and the signed-in user approves it.
+- `/devices` lists the signed-in user's terminal logins, highlighting the
+  ones running sessions and the ones that synced in the last five minutes.
 - Pages and the `/api/*` proxy forward the session cookie, and only it, so
   each user reads their own sessions. A page harness-cloud answers `401`
   sends the user to `/login` and back. `POST /auth/logout` signs out.

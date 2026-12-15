@@ -59,6 +59,20 @@ const harnessCloud = async (request) => {
       ? Response.json({ approved: true })
       : Response.json({ error: "Unknown or expired code" }, { status: 404 });
   }
+  if (url.pathname === "/v1/tokens") {
+    return Response.json([
+      {
+        id: "t1",
+        label: "Laptop",
+        device_id: 1,
+        created_at: 1767225600000,
+        last_seen_at: 1767225600000,
+        revoked_at: null,
+        running_sessions: 1,
+        syncing: true,
+      },
+    ]);
+  }
   if (url.pathname === "/sessions") {
     return Response.json([{ id: "s1", timestamp: "2026-12-12T00:00:00Z", running: false }]);
   }
@@ -192,6 +206,16 @@ describe("the harness-ui Worker", () => {
     expect(wrong.status).toBe(404);
     expect(await wrong.text()).toContain("Unknown or expired code");
     expect((await get("/device?code=ABCD-EFGH")).headers.get("location")).toStartWith("/login");
+  });
+
+  test("lists the signed-in user's devices with their activity", async () => {
+    const page = await get("/devices", { cookie: SESSION });
+    expect(page.status).toBe(200);
+    const text = await page.text();
+    expect(text).toContain("Laptop");
+    expect(text).toContain("Device 1");
+    expect(text).toContain("Running 1 session");
+    expect(text).toContain("last synced");
   });
 
   test("shows the account without invites, and signs out", async () => {

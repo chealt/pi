@@ -1,0 +1,64 @@
+---
+/**
+ * The signed-in user's devices: each logged-in terminal, highlighting the
+ * ones running sessions and the ones syncing.
+ */
+import Status from "@chealt/harness-ui-components/Status.astro";
+import Layout from "../layouts/Layout.astro";
+import { cloud } from "../lib/account.js";
+import { deviceStatus } from "../lib/devices.js";
+import { harnessClient, viaBinding } from "../lib/harness.js";
+import { listItems } from "../lib/sessions.js";
+
+if (!viaBinding()) {
+  return new Response("Not found", { status: 404 });
+}
+const [devices, sessions] = await Promise.all([
+  cloud(Astro.request, "/v1/tokens"),
+  harnessClient(Astro.request).listSessions(),
+]);
+const when = (ms: number | null) => (ms === null ? "never" : new Date(ms).toLocaleString("en"));
+const labels = { running: "Running", done: "Syncing", finished: "Idle", interrupted: "Revoked" };
+---
+
+<Layout title="Devices" sessions={listItems(sessions)}>
+  <h1>Devices</h1>
+  {devices.length === 0 ? (
+    <p class="caption">
+      No devices yet. Run <code>chealt-harness-sync login</code> in a terminal.
+    </p>
+  ) : (
+    <ul class="unstyled-list stack tight">
+      {devices.map(
+        (device: {
+          id: string;
+          label: string | null;
+          device_id: number | null;
+          created_at: number;
+          last_seen_at: number | null;
+          revoked_at: number | null;
+          running_sessions: number;
+          syncing: boolean;
+        }) => (
+          <li class="card stack tight" data-device={device.id}>
+            <div class="row">
+              <strong>{device.label ?? "Device"}</strong>
+              <Status labels={labels} status={deviceStatus(device)} />
+            </div>
+            <p class="caption">
+              {device.device_id !== null && <>Device {device.device_id}. </>}
+              Logged in {when(device.created_at)}, last synced {when(device.last_seen_at)}.
+              {device.running_sessions > 0 && (
+                <>
+                  {" "}
+                  Running {device.running_sessions}{" "}
+                  {device.running_sessions === 1 ? "session" : "sessions"}.
+                </>
+              )}
+            </p>
+          </li>
+        )
+      )}
+    </ul>
+  )}
+</Layout>

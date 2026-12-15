@@ -204,6 +204,19 @@ describe("auth", () => {
     expect((await get(cloud, "/v1/sync/sessions/s1", token)).status).toBe(401);
   });
 
+  test("lists devices with their running sessions and whether they sync", async () => {
+    const cloud = createTestCloud();
+    const token = await loginToken(cloud, "alice");
+    const idle = await loginToken(cloud, "alice");
+    await clientFor(cloud, token).push("s1", log(2), { metadata: { status: "active" } });
+    const devices = await (await get(cloud, "/v1/tokens", idle)).json();
+    expect(devices).toHaveLength(2);
+    const [busy, quiet] = devices.toSorted((a, b) => a.device_id - b.device_id);
+    expect(busy).toMatchObject({ device_id: 1, running_sessions: 1, syncing: true });
+    expect(typeof busy.last_seen_at).toBe("number");
+    expect(quiet).toMatchObject({ device_id: 2, running_sessions: 0, syncing: false });
+  });
+
   test("rejects a forged or expired cookie", async () => {
     const cloud = createTestCloud();
     const forged = `${COOKIE_NAME}=${await sign("other-secret", { user: "alice" })}`;

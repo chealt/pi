@@ -108,7 +108,7 @@ const me =
         </div>
       </details>
       {accounts && (
-        <details open={path === "/device" || undefined}>
+        <details open={path === "/device" || path === "/devices" || undefined}>
           <summary class="section unstyled-summary nav-row hoverable row">
             <span class="icon-box">
               <svg
@@ -129,6 +129,15 @@ const me =
           </summary>
           <div class="pages stack">
             <ul class="unstyled-list stack">
+              <li>
+                <a
+                  class="link menu-link nav-row hoverable"
+                  href="/devices"
+                  aria-current={current("/devices")}
+                >
+                  Your devices
+                </a>
+              </li>
               <li>
                 <a
                   class="link menu-link nav-row hoverable"
