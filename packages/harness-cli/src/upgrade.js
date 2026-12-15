@@ -8,6 +8,9 @@ const installCommand = ({ runtime = process.versions.bun === undefined ? "npm" :
     ? { command: "bun", args: ["add", "--global", `${PACKAGE}@latest`] }
     : { command: "npm", args: ["install", "--global", `${PACKAGE}@latest`] };
 
+/** The footer status key for the upgrade indicator, shown in place of the update notice. */
+const UPGRADE_STATUS = "harness-upgrade";
+
 const RESTART_FLAGS = new Set(["--session", "--cwd"]);
 
 /**
@@ -52,7 +55,8 @@ const runInBackground = ({ command, args }, { spawnProcess = spawn } = {}) =>
  * The `/upgrade` command: installs the latest harness CLI in the background,
  * and on success shuts pi down and starts `chealt-harness` again on the same
  * session and directory, resuming it. On failure the session stays open and
- * the error is shown.
+ * the error is shown. While it runs, the footer shows an "Upgrading…"
+ * indicator (the `harness-upgrade` status).
  */
 const createUpgradeExtension =
   ({
@@ -70,9 +74,11 @@ const createUpgradeExtension =
       description: `Install the latest ${PACKAGE} and restart on this session`,
       handler: async (_args, ctx) => {
         ctx.ui.notify(`Upgrading ${PACKAGE} in the background…`, "info");
+        ctx.ui.setStatus(UPGRADE_STATUS, `Upgrading ${PACKAGE}…`);
         try {
           await install(installCommand());
         } catch (error) {
+          ctx.ui.setStatus(UPGRADE_STATUS, undefined);
           ctx.ui.notify(
             `Upgrade failed: ${error instanceof Error ? error.message : error}`,
             "error"
@@ -85,6 +91,7 @@ const createUpgradeExtension =
           cwd: ctx.cwd,
           valueFlags,
         });
+        ctx.ui.setStatus(UPGRADE_STATUS, "Upgraded; restarting…");
         ctx.ui.notify("Upgraded; restarting on this session", "info");
         onExit(() => restart(args));
         ctx.shutdown();
@@ -92,4 +99,10 @@ const createUpgradeExtension =
     });
   };
 
-export { createUpgradeExtension, installCommand, restartArguments, runInBackground };
+export {
+  UPGRADE_STATUS,
+  createUpgradeExtension,
+  installCommand,
+  restartArguments,
+  runInBackground,
+};

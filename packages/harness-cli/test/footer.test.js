@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { initTheme } from "@earendil-works/pi-coding-agent";
 import { createFooter, createFooterExtension } from "../src/footer.js";
 import { STATUS } from "../src/update-banner.js";
+import { UPGRADE_STATUS } from "../src/upgrade.js";
 
 initTheme("dark");
 
@@ -59,6 +60,22 @@ describe("createFooter", () => {
       footerData: footerData([]),
     });
     expect(plain(footer.render(120))).not.toContain("/upgrade");
+  });
+
+  test("while upgrading, shows the indicator in place of the notice", () => {
+    const footer = createFooter({
+      getSession: () => session,
+      tui,
+      theme,
+      footerData: footerData([
+        [STATUS, "v1.9.1 → 1.10.0 · /upgrade"],
+        [UPGRADE_STATUS, "Upgrading @chealt/harness-cli…"],
+      ]),
+    });
+    const lines = footer.render(120);
+    expect(plain(lines.slice(-1))).toBe("Upgrading @chealt/harness-cli…");
+    expect(plain(lines)).not.toContain("/upgrade");
+    expect(plain(lines).split("Upgrading").length).toBe(2);
   });
 });
 

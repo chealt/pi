@@ -76,7 +76,7 @@ const setup = (install) => {
   const ctx = {
     cwd: "/proj",
     sessionManager: { getSessionId: () => "s1" },
-    ui: { notify: mock() },
+    ui: { notify: mock(), setStatus: mock() },
     shutdown: mock(),
   };
   return { run: () => handler("", ctx), ctx, restart, exitHandlers };
@@ -98,6 +98,10 @@ describe("/upgrade", () => {
       "/proj",
       "--resume",
     ]);
+    expect(ctx.ui.setStatus.mock.calls).toEqual([
+      ["harness-upgrade", "Upgrading @chealt/harness-cli…"],
+      ["harness-upgrade", "Upgraded; restarting…"],
+    ]);
   });
 
   test("keeps the session and reports a failed install", async () => {
@@ -108,5 +112,6 @@ describe("/upgrade", () => {
     expect(ctx.shutdown).not.toHaveBeenCalled();
     expect(exitHandlers).toHaveLength(0);
     expect(ctx.ui.notify).toHaveBeenLastCalledWith("Upgrade failed: no network", "error");
+    expect(ctx.ui.setStatus).toHaveBeenLastCalledWith("harness-upgrade", undefined);
   });
 });

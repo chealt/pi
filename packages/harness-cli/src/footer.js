@@ -1,21 +1,25 @@
 import { FooterComponent } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth } from "@earendil-works/pi-tui";
 import { STATUS } from "./update-banner.js";
+import { UPGRADE_STATUS } from "./upgrade.js";
 
-/** footerData without the update notice, which the footer renders on its own line. */
+const OWN_LINE = new Set([STATUS, UPGRADE_STATUS]);
+
+/** footerData without the update notice and upgrade indicator, which the footer renders on its own line. */
 const withoutUpdateNotice = (footerData) => ({
   getGitBranch: () => footerData.getGitBranch(),
   getAvailableProviderCount: () => footerData.getAvailableProviderCount(),
   onBranchChange: (callback) => footerData.onBranchChange(callback),
   getExtensionStatuses: () =>
-    new Map([...footerData.getExtensionStatuses()].filter(([key]) => key !== STATUS)),
+    new Map([...footerData.getExtensionStatuses()].filter(([key]) => !OWN_LINE.has(key))),
 });
 
 /**
  * A footer component that renders pi's built-in footer (cwd, git branch,
  * token stats, model and the other extension statuses) for the current
  * session, then the update notice (the `harness-version` status) as plain
- * text on its own line.
+ * text on its own line. While /upgrade runs, its indicator (the
+ * `harness-upgrade` status) replaces the update notice.
  */
 const createFooter = ({ getSession, tui, theme, footerData }) => {
   const builtIn = new FooterComponent(getSession(), withoutUpdateNotice(footerData));
@@ -31,7 +35,8 @@ const createFooter = ({ getSession, tui, theme, footerData }) => {
       builtIn.setSession(session);
       builtIn.setAutoCompactEnabled(session.autoCompactionEnabled !== false);
       const lines = builtIn.render(width);
-      const notice = footerData.getExtensionStatuses().get(STATUS);
+      const statuses = footerData.getExtensionStatuses();
+      const notice = statuses.get(UPGRADE_STATUS) ?? statuses.get(STATUS);
       return notice === undefined
         ? lines
         : [...lines, truncateToWidth(theme.fg("dim", notice), width, theme.fg("dim", "..."))];
