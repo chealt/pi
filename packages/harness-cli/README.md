@@ -84,8 +84,11 @@ it.
 Once signed in, `openDurableHarness` pushes the session during every turn
 (before each model request), after every prompt and resume and before
 closing, so the cloud has a snapshot of every run while it runs and after
-it ends. The closing push marks the session idle, even when it stopped
-mid-turn.
+it ends. During a run it also streams the agent's events (the reply as
+it's written, tool calls and their results) to the web UI, through the
+client of the last successful push, so they're encrypted when sync is. The
+run's first events may be dropped, until its first push finishes. The
+closing push marks the session idle, even when it stopped mid-turn.
 The server is `CHEALT_SYNC_URL`, the one `login` stored, or the deployed
 harness-cloud (`DEFAULT_SYNC_URL`). Until the machine is signed in, nothing
 is sent. On GitHub Actions the workflow's OIDC token signs in

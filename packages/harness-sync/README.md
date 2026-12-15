@@ -24,6 +24,7 @@ log; `sequence` is that prefix's length. All requests are JSON and carry
 | `GET /v1/sync/sessions/:id`                      | `{ sequence, lastEntryId, metadata }`, `404` if new     |
 | `POST /v1/sync/sessions/:id/entries`             | `{ sequence }`                                          |
 | `GET /v1/sync/sessions/:id/entries?from=<n>`     | `{ from, entries, sequence, metadata }` (a page)        |
+| `POST /v1/sync/sessions/:id/agent-events`        | `{ forwarded }`                                         |
 | `POST /v1/auth/github-actions` with `{token}`    | `{ token, expiresAt }`                                  |
 | `POST /v1/auth/device` with `{label}`            | `{ deviceCode, userCode, verificationUri, … }`          |
 | `POST /v1/auth/device/token` with `{deviceCode}` | `{ token }`, or `400 { code: "authorization_pending" }` |
@@ -40,8 +41,18 @@ repo?, runId? }`. `status` is `idle` once the last message is a final
 assistant reply, or after a push with `ended: true` (a session shutting
 down mid-turn), and `active` otherwise.
 
+`agent-events` sends `{ events: [{ type, … }] }`: live agent events (the
+reply as it's written, tool calls and their results), which the server
+forwards to the session's open event streams without storing them. They
+are transient: the pushed entries stay the record. `agentEventForSync`
+trims a pi agent event to what the UI renders (or `undefined` to skip it),
+and `createAgentEventStreamer({ send })` batches them, one request at a
+time, dropping events rather than queueing them when the server is slow.
+`client.pushAgentEvents(id, events)` sends a batch.
+
 `createMemorySyncServer()` is an in-memory reference implementation of the
-server, useful as a fake in your tests.
+server, useful as a fake in your tests. It keeps the agent events it got
+per session in `agentEvents`.
 
 ## Use it
 
@@ -117,10 +128,11 @@ token for a sync token (`githubActionsToken`); give the job
 
 `chealt-harness` (and `openDurableHarness` from `@chealt/harness-cli`)
 pushes its session during every turn (before each model request), after
-every prompt and before closing whenever `resolveSyncClient()` finds a
-server: `CHEALT_SYNC_URL` or the URL `login` stored, with
-`CHEALT_SYNC_TOKEN`, the stored token or the GitHub Actions OIDC token.
-`CHEALT_SYNC=off` (or `chealt-harness --no-sync`) turns it off.
+every prompt and before closing, and streams the run's agent events,
+whenever `resolveSyncClient()` finds a server: `CHEALT_SYNC_URL` or the URL
+`login` stored, with `CHEALT_SYNC_TOKEN`, the stored token or the GitHub
+Actions OIDC token. `CHEALT_SYNC=off` (or `chealt-harness --no-sync`) turns
+it off.
 
 `CHEALT_HARNESS_SYNC_E2E=1` (or
 `resolveEncryptedSyncClient({ encrypt: true })` from
@@ -128,7 +140,10 @@ server: `CHEALT_SYNC_URL` or the URL `login` stored, with
 end with `createEncryptedSyncClient`: the device's Signal keys, session
 state and session keys live in `<agentDir>/harness/`, and the `userId` and
 `deviceId` come from `login` (log in again if they are missing).
-It is off by default until the web UI can decrypt.
+It is off by default until the web UI can decrypt. Encrypted, the agent
+events are sealed with the session key too (`chealt-agent:v1:<sessionId>`
+as associated data), as `{ type: "encrypted", ciphertext }`, and dropped
+until the session's first push has made the key.
 
 On Cloudflare, pass a service binding's `fetch` to `createSyncClient`.
 

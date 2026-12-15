@@ -154,6 +154,22 @@ const createSyncClient = ({
     return { sequence, pushed: sequence - pushed };
   };
 
+  /**
+   * Send live agent events (agent-events.js) to the session's open streams:
+   * forwarded, never stored. Resolves to how many the server forwarded.
+   */
+  const pushAgentEvents = async (id, events) => {
+    assertSessionId(id);
+    const { response, body } = await request(`${path(id)}/agent-events`, {
+      method: "POST",
+      body: { events },
+    });
+    if (!response.ok) {
+      throw fail(id, response, body);
+    }
+    return body.forwarded ?? events.length;
+  };
+
   /** Push every session in `store`. Collects per-session errors instead of stopping. */
   const pushStore = async (store, ids = store.list(), options = {}) => {
     const results = [];
@@ -381,6 +397,7 @@ const createSyncClient = ({
     origin,
     status,
     push,
+    pushAgentEvents,
     pushStore,
     pull,
     putAccessEntry,

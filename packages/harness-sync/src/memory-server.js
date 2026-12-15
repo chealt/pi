@@ -23,6 +23,7 @@ const json = (status, body) =>
  */
 const createMemorySyncServer = ({ token, pageSize = 500 } = {}) => {
   const sessions = new Map();
+  const agentEvents = new Map();
   // userId → Map(deviceId → bundle with a mutable oneTimePrekeys list)
   const prekeys = new Map();
 
@@ -212,6 +213,17 @@ const createMemorySyncServer = ({ token, pageSize = 500 } = {}) => {
       });
     }
 
+    // Live agent events: kept per session in `agentEvents` for tests, as
+    // the cloud forwards them to open streams without storing them.
+    if (resource === "agent-events" && request.method === "POST") {
+      const body = await request.json().catch(() => undefined);
+      if (!Array.isArray(body?.events) || body.events.some((e) => typeof e?.type !== "string")) {
+        return json(400, { error: "expected { events: [{ type, … }] }" });
+      }
+      agentEvents.set(id, [...(agentEvents.get(id) ?? []), ...body.events]);
+      return json(200, { forwarded: body.events.length });
+    }
+
     if (resource === "entries" && request.method === "POST") {
       const body = await request.json().catch(() => undefined);
       if (!Number.isInteger(body?.from) || body.from < 0 || !Array.isArray(body.entries)) {
@@ -237,7 +249,7 @@ const createMemorySyncServer = ({ token, pageSize = 500 } = {}) => {
     return json(405, { error: "method not allowed" });
   };
 
-  return { fetch, sessions, prekeys, access, readerKeys };
+  return { fetch, sessions, agentEvents, prekeys, access, readerKeys };
 };
 
 export { createMemorySyncServer };

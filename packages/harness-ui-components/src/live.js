@@ -43,15 +43,23 @@ const finishToolCall = (transcript, id, isError, value) => {
  *   into `<pi-transcript>`, and keeps `<pi-prompt-input>` and the session's
  *   item in `<pi-session-list>` in step with the run.
  *
- * Options: `onStatus({ running })` and `onError(error)`. Returns `close()`.
+ * Options: `onStatus({ running })`, `onError(error)`, and `decrypt` for an
+ * end-to-end encrypted session: `{ entry(entry, sequence), agent(event) }`,
+ * each resolving to the plaintext, or to `undefined` to skip it. The
+ * stream's entries and agent events then go through it in order. Returns
+ * `close()`.
  */
-const connectSession = ({ root, client, sessionId, lastEventId, onStatus, onError }) => {
+const connectSession = ({ root, client, sessionId, lastEventId, onStatus, onError, decrypt }) => {
   const transcript = root.querySelector("pi-transcript");
   const promptInput = root.querySelector("pi-prompt-input");
   const sessionList = root.querySelector("pi-session-list");
   const report = (error) => onError?.(error);
-  // The assistant message being streamed; its entry, when it comes, is
-  // already on the page.
+  // Assistant messages streamed from agent events whose entries haven't
+  // come yet: those entries are already on the page. A count, not a flag:
+  // with a sync server, the next message may start streaming before the
+  // last one's entry is pushed.
+  let streamed = 0;
+  // Whether agent events are streaming a message now.
   let streaming = false;
 
   const listeners = {
@@ -75,8 +83,8 @@ const connectSession = ({ root, client, sessionId, lastEventId, onStatus, onErro
     }
     if (message.role === "toolResult") {
       finishToolCall(transcript, message.toolCallId, message.isError, contentText(message.content));
-    } else if (message.role === "assistant" && streaming) {
-      streaming = false;
+    } else if (message.role === "assistant" && streamed > 0) {
+      streamed -= 1;
     } else {
       for (const view of messagesFromEntries([entry])) {
         appendMessage(transcript, view);
@@ -90,6 +98,7 @@ const connectSession = ({ root, client, sessionId, lastEventId, onStatus, onErro
     }
     if (event.type === "message_start" && event.message?.role === "assistant") {
       streaming = true;
+      streamed += 1;
       transcript.addMessage("assistant");
       transcript.setStreaming(true);
     } else if (event.type === "message_update" && streaming) {
@@ -105,7 +114,10 @@ const connectSession = ({ root, client, sessionId, lastEventId, onStatus, onErro
       const result =
         event.result?.content === undefined ? event.result : contentText(event.result.content);
       finishToolCall(transcript, event.toolCallId, event.isError, result);
+    } else if (event.type === "message_end" && event.message?.role === "assistant") {
+      streaming = false;
     } else if (event.type === "agent_end") {
+      streaming = false;
       transcript.setStreaming(false);
     }
   };
@@ -115,6 +127,7 @@ const connectSession = ({ root, client, sessionId, lastEventId, onStatus, onErro
       promptInput.running = running;
     }
     if (!running) {
+      streaming = false;
       transcript?.setStreaming(false);
     }
     const listed = [...(sessionList?.querySelectorAll("[data-session-id]") ?? [])].some(
@@ -126,11 +139,32 @@ const connectSession = ({ root, client, sessionId, lastEventId, onStatus, onErro
     onStatus?.({ running });
   };
 
+  // With `decrypt`, each entry and agent event is decrypted, then handled
+  // in the order the stream sent them.
+  let queue = Promise.resolve();
+  const decrypting = (handle, open) =>
+    decrypt === undefined
+      ? handle
+      : (...args) => {
+          const opened = Promise.resolve()
+            .then(() => open(...args))
+            .catch((error) => {
+              report(error);
+              return undefined;
+            });
+          queue = queue.then(async () => {
+            const plain = await opened;
+            if (plain !== undefined) {
+              handle(plain);
+            }
+          });
+        };
+
   const subscription = client.subscribe(
     sessionId,
     {
-      onEntry,
-      onAgent,
+      onEntry: decrypting(onEntry, (entry, sequence) => decrypt.entry(entry, sequence)),
+      onAgent: decrypting(onAgent, (event) => decrypt.agent(event)),
       onStatus: onRunStatus,
       onError: ({ message }) => report(new Error(message)),
     },

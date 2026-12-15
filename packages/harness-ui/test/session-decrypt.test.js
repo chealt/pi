@@ -2,9 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { createCipheriv, randomBytes } from "node:crypto";
 // Fixtures come from harness-sync's own sealing and entry encryption.
 import { sealToReader } from "../../harness-sync/src/reader-key.js";
-import { encryptEntry } from "../../harness-sync/src/snapshot-encryption.js";
+import { encryptAgentEvent, encryptEntry } from "../../harness-sync/src/snapshot-encryption.js";
 import { exportReaderPublicKey, generateReaderKey } from "../src/scripts/reader-wrap.js";
 import {
+  decryptAgentEvent,
   decryptEntry,
   decryptSession,
   openReaderEntry,
@@ -77,6 +78,27 @@ describe("session-decrypt", () => {
     });
     expect(calls).toEqual(["/api/v1/sync/access/s1"]);
     expect(session).toEqual({ entries, metadata: { cwd: "/work" } });
+  });
+
+  test("decrypts live agent events, bound to their session", async () => {
+    const { reader, access, key: raw } = await fixture();
+    const { fetch } = api(200, { entries: access });
+    const key = await sessionKey({
+      userId: "alice",
+      sessionId: "s1",
+      fetch,
+      loadKey: async () => reader.privateKey,
+    });
+    const event = {
+      type: "message_update",
+      assistantMessageEvent: { type: "text_delta", delta: "hi" },
+    };
+    const sealed = encryptAgentEvent(raw, "s1", event);
+    expect(await decryptAgentEvent(key, "s1", sealed)).toEqual(event);
+    await expect(decryptAgentEvent(key, "s2", sealed)).rejects.toThrow();
+    expect(await decryptAgentEvent(key, "s1", { type: "agent_end" })).toEqual({
+      type: "agent_end",
+    });
   });
 
   test("the session key is non-extractable", async () => {

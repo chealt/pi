@@ -10,6 +10,7 @@ import { generateReaderKey, openReaderEntry } from "../src/reader-key.js";
 import { createSignalDevice } from "../src/signal-session.js";
 import {
   createEncryptedSyncClient,
+  decryptAgentEvent,
   decryptEntry,
   encryptEntry,
 } from "../src/snapshot-encryption.js";
@@ -92,6 +93,33 @@ const serverEntries = async (raw) => {
 };
 
 describe("encrypted sync", () => {
+  test("encrypts live agent events with the session key, once it has one", async () => {
+    const { server, deviceFor, cleanup } = setup();
+    try {
+      const laptop = deviceFor("alice", 1);
+      await laptop.publish();
+      const event = {
+        type: "message_update",
+        assistantMessageEvent: { type: "text_delta", delta: SECRET_TEXT },
+      };
+      // No push yet: no key, so nothing is sent.
+      expect(await laptop.pushAgentEvents(SESSION, [event])).toBe(0);
+      expect(server.agentEvents.get(SESSION)).toBeUndefined();
+
+      await laptop.push(SESSION, entries());
+      expect(await laptop.pushAgentEvents(SESSION, [event])).toBe(1);
+      const [sent] = server.agentEvents.get(SESSION);
+      expect(sent.type).toBe("encrypted");
+      expect(JSON.stringify(sent)).not.toContain(SECRET_TEXT);
+      const key = await laptop.sessionKey(SESSION);
+      expect(decryptAgentEvent(key, SESSION, sent)).toEqual(event);
+      // Bound to the session: another session's key context doesn't open it.
+      expect(() => decryptAgentEvent(key, "0198f3c2-aaaa-7bbb-8ccc-000000000009", sent)).toThrow();
+    } finally {
+      cleanup();
+    }
+  });
+
   test("the server stores only ciphertext, and another device of the owner reads it", async () => {
     const { raw, deviceFor, cleanup } = setup();
     try {

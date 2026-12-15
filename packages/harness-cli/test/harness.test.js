@@ -347,6 +347,43 @@ describe("sync", () => {
     }
   });
 
+  test("streams the run's agent events to the sync server", async () => {
+    const project = temporaryProject();
+    try {
+      const faux = fauxProvider();
+      const options = await harnessOptions({
+        ...project,
+        faux,
+        responses: [
+          fauxAssistantMessage(fauxToolCall("ls", { path: "." }), { stopReason: "toolUse" }),
+          fauxAssistantMessage("all done"),
+        ],
+      });
+      const server = createMemorySyncServer({ token: "secret" });
+      const sync = createSyncClient({
+        url: "https://sync.test",
+        token: "secret",
+        origin: { runtime: "local", host: "test" },
+        fetch: syncFetch(server),
+      });
+      const harness = await openDurableHarness({ ...options, sync });
+      try {
+        await harness.prompt("list the files");
+        const events = server.agentEvents.get(harness.sessionId) ?? [];
+        const text = events
+          .filter((event) => event.assistantMessageEvent?.type === "text_delta")
+          .map((event) => event.assistantMessageEvent.delta)
+          .join("");
+        expect(text).toBe("all done");
+        expect(events.at(-1)).toEqual({ type: "agent_end" });
+      } finally {
+        await harness.close();
+      }
+    } finally {
+      project.cleanup();
+    }
+  });
+
   test("marks the session idle when it closes mid-turn", async () => {
     const project = temporaryProject();
     try {

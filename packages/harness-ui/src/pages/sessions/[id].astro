@@ -136,7 +136,38 @@ const items = listItems(sessions).map((item) =>
   import { createHarnessClient } from "@chealt/harness-ui-components/client";
   import { messagesFromEntries } from "@chealt/harness-ui-components";
   import { appendMessage, connectSession } from "@chealt/harness-ui-components/live";
-  import { decryptSession } from "../../scripts/session-decrypt.js";
+  import {
+    decryptAgentEvent,
+    decryptEntry,
+    decryptSession,
+    sessionKey,
+  } from "../../scripts/session-decrypt.js";
+
+  /**
+   * For an end-to-end encrypted session, `connectSession`'s `decrypt`: the
+   * live entries and agent events opened with the session key, fetched once.
+   * Without a key, they're skipped (the page says it's encrypted).
+   */
+  const liveDecrypt = (page: HTMLElement) => {
+    const data = page.querySelector<HTMLScriptElement>("[data-encrypted-session]");
+    if (data === null) {
+      return undefined;
+    }
+    const { userId } = JSON.parse(data.textContent ?? "{}");
+    const sessionId = page.dataset.sessionId ?? "";
+    let key: Promise<CryptoKey | null> | undefined;
+    const withKey = async (open: (key: CryptoKey) => Promise<unknown>) => {
+      key ??= userId === undefined ? Promise.resolve(null) : sessionKey({ userId, sessionId });
+      const resolved = await key;
+      return resolved === null ? undefined : open(resolved);
+    };
+    return {
+      entry: (entry: unknown, sequence: number) =>
+        withKey((resolved) => decryptEntry(resolved, sessionId, sequence, entry)),
+      agent: (event: unknown) =>
+        withKey((resolved) => decryptAgentEvent(resolved, sessionId, event)),
+    };
+  };
 
   /** Decrypts an end-to-end encrypted session into the transcript, if it can. */
   const decryptInto = async (page: HTMLElement) => {
@@ -178,6 +209,7 @@ const items = listItems(sessions).map((item) =>
       client: createHarnessClient({ baseUrl: new URL("/api", location.href).href }),
       sessionId: page.dataset.sessionId,
       lastEventId: page.dataset.lastEventId,
+      decrypt: liveDecrypt(page),
       onStatus: ({ running }: { running: boolean }) => {
         if (running && resume !== null) {
           resume.hidden = true;
