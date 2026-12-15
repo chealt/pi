@@ -6,8 +6,8 @@
 const STALE_AFTER_MS = 30 * 60 * 1000;
 
 /**
- * Whether a session is running: `active`, and pushed to recently. Without a
- * push time (a log from before it was recorded) it is not.
+ * Whether a session is running: `active`, and pushed too recently. Without
+ * a push time (a log from before it was recorded) it is not.
  */
 const isRunning = (metadata, pushedAt, now = Date.now()) =>
   metadata?.status === "active" && typeof pushedAt === "number" && now - pushedAt < STALE_AFTER_MS;
