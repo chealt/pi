@@ -1,3 +1,10 @@
+# [@chealt/harness-cli-v1.14.0](https://github.com/chealt/pi/compare/harness-cli-v1.13.1...harness-cli-v1.14.0) (2026-12-15)
+
+
+### Features
+
+* **harness-cli:** click the footer update notice to upgrade ([#271](https://github.com/chealt/pi/issues/271)) ([32a7ade](https://github.com/chealt/pi/commit/32a7ade04475ed9b61521f2757685c3ec7a59ba5))
+
 # [@chealt/harness-cli-v1.13.1](https://github.com/chealt/pi/compare/harness-cli-v1.13.0...harness-cli-v1.13.1) (2026-12-15)
 
 
