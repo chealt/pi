@@ -240,6 +240,11 @@ describe("auth", () => {
     expect(label).toBe("CI");
 
     await clientFor(cloud, token).push("s1", log(2));
+    expect((await get(cloud, "/v1/sync/sessions/s1", token)).status).toBe(200);
+    expect((await get(cloud, "/v1/sync/sessions/s1/entries", token)).status).toBe(200);
+    await clientFor(cloud, device).push("s3", log(2, "s3"));
+    expect((await get(cloud, "/v1/sync/sessions/s3", token)).status).toBe(404);
+    expect((await get(cloud, "/v1/sync/sessions/s3/entries", token)).status).toBe(404);
     const sessions = await (
       await cloud.fetch(new Request(`${BASE}/sessions`, { headers: { cookie } }))
     ).json();

@@ -246,13 +246,23 @@ const createCloudHandler = (env, options = {}) => {
   };
 
   const sync = async (request, url) => {
-    const { owner, tokenId } = await requirePrincipal(request, url);
+    const { owner, tokenId, kind } = await requirePrincipal(request, url);
     const [rawId, resource, ...rest] = url.pathname.slice(SYNC_PREFIX.length + 1).split("/");
     const id = decodeURIComponent(rawId);
     if (!SESSION_ID_PATTERN.test(id) || rest.length > 0) {
       throw new HttpError(404, "not found");
     }
     const route = `${request.method} ${resource ?? ""}`;
+    if (kind === "sync" && request.method === "GET") {
+      // A sync token only resumes sessions it pushed itself.
+      const row = await db
+        .prepare("SELECT token_id FROM sessions WHERE owner = ? AND id = ?")
+        .bind(owner, id)
+        .first();
+      if (row !== null && row.token_id !== tokenId) {
+        throw new HttpError(404, `No session ${id}`);
+      }
+    }
     if (route === "GET ") {
       return callSession(owner, id, "/status");
     }
