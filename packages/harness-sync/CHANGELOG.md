@@ -1,3 +1,10 @@
+# [@chealt/harness-sync-v1.9.2](https://github.com/chealt/pi/compare/harness-sync-v1.9.1...harness-sync-v1.9.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **harness-sync:** push the session during a run, not only after it ([#247](https://github.com/chealt/pi/issues/247)) ([74208a6](https://github.com/chealt/pi/commit/74208a627963e3e63ea73d14cc0c0c5cd0a0ba80))
+
 # [@chealt/harness-sync-v1.9.1](https://github.com/chealt/pi/compare/harness-sync-v1.9.0...harness-sync-v1.9.1) (2026-12-14)
 
 
