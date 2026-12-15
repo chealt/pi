@@ -5,12 +5,16 @@
  */
 import Layout from "../layouts/Layout.astro";
 import { cloud } from "../lib/account.js";
-import { viaBinding } from "../lib/harness.js";
+import { harnessClient, viaBinding } from "../lib/harness.js";
+import { listItems } from "../lib/sessions.js";
 
 if (!viaBinding()) {
   return new Response("Not found", { status: 404 });
 }
-const me = await cloud(Astro.request, "/v1/accounts/me");
+const [me, sessions] = await Promise.all([
+  cloud(Astro.request, "/v1/accounts/me"),
+  harnessClient(Astro.request).listSessions(),
+]);
 let code = Astro.url.searchParams.get("code") ?? "";
 let approved = false;
 let notice: string | undefined;
@@ -32,7 +36,7 @@ if (Astro.request.method === "POST") {
 }
 ---
 
-<Layout title="Approve a login">
+<Layout title="Approve a login" sessions={listItems(sessions)}>
   <h1>Approve a terminal login</h1>
   {approved ? (
     <p class="card raised" role="status">
