@@ -192,6 +192,26 @@ const createHarnessSync = ({
     render();
   };
 
+  // One push at a time: a push asked for while one runs follows it, once,
+  // however many were asked for, so pushes never race each other.
+  let pushing;
+  let again = false;
+  const queuePush = () => {
+    if (pushing !== undefined) {
+      again = true;
+      return pushing;
+    }
+    pushing = (async () => {
+      do {
+        again = false;
+        await push();
+      } while (again);
+    })().finally(() => {
+      pushing = undefined;
+    });
+    return pushing;
+  };
+
   const setEnabled = async (enabled) => {
     on = enabled;
     phase = "idle";
@@ -272,8 +292,17 @@ const createHarnessSync = ({
         ui = ctx.hasUI ? ctx.ui : undefined;
         render();
       });
-      pi.on("agent_end", () => push());
+      // During a run too, not only after it: until a push, the server has
+      // the last run's final reply and shows the session as finished. At a
+      // turn's start, the prompt or the last turn's tool results are stored
+      // (a message_end handler runs before its message is). Not awaited, so
+      // the model request doesn't wait on the network.
+      pi.on("turn_start", () => {
+        void queuePush();
+      });
+      pi.on("agent_end", () => queuePush());
       pi.on("session_shutdown", async () => {
+        await pushing;
         await push({ ended: true });
         ui = undefined;
         await stopLocal();
