@@ -102,10 +102,6 @@ describe("/upgrade", () => {
       ["harness-upgrade", "Upgrading @chealt/harness-cli…"],
       ["harness-upgrade", "Upgraded; restarting…"],
     ]);
-    expect(ctx.ui.setStatus.mock.calls).toEqual([
-      ["harness-upgrade", "Upgrading @chealt/harness-cli…"],
-      ["harness-upgrade", "Upgraded; restarting…"],
-    ]);
   });
 
   test("keeps the session and reports a failed install", async () => {
