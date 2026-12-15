@@ -19,6 +19,7 @@ import {
   verifySigned,
 } from "./auth.js";
 import { createAccounts } from "./accounts.js";
+import { isRunning } from "./running.js";
 
 const DEVICE_CODE_TTL_MS = 15 * 60 * 1000;
 const DEVICE_POLL_SECONDS = 5;
@@ -349,7 +350,7 @@ const createCloudHandler = (env, options = {}) => {
       timestamp: row.timestamp ?? undefined,
       prompt: row.prompt ?? undefined,
       open: false,
-      running: metadata?.status === "active",
+      running: isRunning(metadata, row.updated_at, now()),
       owner: row.owner,
       sequence: row.sequence,
       updatedAt: new Date(row.updated_at).toISOString(),

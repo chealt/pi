@@ -1,3 +1,4 @@
+import { isRunning } from "./running.js";
 import { PushError, SessionLog } from "./session-log.js";
 
 const HEARTBEAT_MS = 15_000;
@@ -68,7 +69,7 @@ class SessionObject {
       return json({ error: "expected { from, entries, metadata }" }, 400);
     }
     try {
-      const before = this.#log.metadata?.status;
+      const before = isRunning(this.#log.metadata, this.#log.pushedAt);
       const { sequence, appended } = this.#log.push(body.from, body.entries, body.metadata);
       for (const { sequence: id, entry } of appended) {
         for (const send of this.#streams) {
@@ -77,9 +78,10 @@ class SessionObject {
       }
       const metadata = this.#log.metadata;
       // A push without entries can still end the session (status: idle).
-      if (appended.length > 0 || metadata?.status !== before) {
+      const running = isRunning(metadata, this.#log.pushedAt);
+      if (appended.length > 0 || running !== before) {
         for (const send of this.#streams) {
-          send({ event: "status", data: { running: metadata?.status === "active" } });
+          send({ event: "status", data: { running } });
         }
       }
       return json({ sequence, metadata, header: this.#log.page(0, 1).entries[0] });
@@ -116,6 +118,7 @@ class SessionObject {
     const body = new ReadableStream({
       start(controller) {
         let lastSent = Number.isNaN(lastEventId) ? -1 : lastEventId;
+        let running = isRunning(log.metadata, log.pushedAt);
         const write = (text) => {
           try {
             controller.enqueue(encoder.encode(text));
@@ -130,13 +133,22 @@ class SessionObject {
             }
             lastSent = frame.id;
           }
+          if (frame.event === "status") {
+            running = frame.data.running;
+          }
           write(sseFrame(frame));
         };
         write("retry: 1000\n\n");
         log.all().forEach((entry, id) => send({ id, event: "entry", data: entry }));
-        send({ event: "status", data: { running: log.metadata?.status === "active" } });
+        send({ event: "status", data: { running } });
         streams.add(send);
-        const heartbeat = setInterval(() => write(": ping\n\n"), HEARTBEAT_MS);
+        const heartbeat = setInterval(() => {
+          // A session goes quiet without another push, so tell open streams.
+          if (running && !isRunning(log.metadata, log.pushedAt)) {
+            send({ event: "status", data: { running: false } });
+          }
+          write(": ping\n\n");
+        }, HEARTBEAT_MS);
         cleanup = () => {
           clearInterval(heartbeat);
           streams.delete(send);
