@@ -75,6 +75,64 @@ describe("visualChanges", () => {
       },
     ]);
   });
+
+  // Playwright cuts an attachment's name to 60 characters (with a hash),
+  // while the annotation has the screenshot's full name.
+  test("pairs a long screenshot's attachments in order", () => {
+    const screenshot =
+      "shows-a-session-s-transcript-once-with-the-live-stream-connected-the-transcript.png";
+    const trimmed = "shows-a-session-s-transcri-7ae91-onnected-the-transcript";
+    const dark = screenshot.replace(/\.png$/, "-dark.png");
+    const longReport = {
+      suites: [
+        {
+          title: "sessions.spec.js",
+          specs: [
+            {
+              title: "shows a transcript",
+              tests: [
+                {
+                  annotations: [],
+                  results: [
+                    {
+                      annotations: [
+                        { type: "visual-change", description: `changed: ${screenshot}` },
+                        { type: "visual-change", description: `new: ${dark}` },
+                      ],
+                      attachments: [
+                        attachment(`${trimmed}-expected.png`),
+                        attachment(`${trimmed}-actual.png`),
+                        attachment(`${trimmed}-diff.png`),
+                        attachment(`${dark.replace(/\.png$/, "")}-actual.png`),
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    expect(visualChanges(reportTests(longReport))).toEqual([
+      {
+        test: "shows a transcript",
+        change: "changed",
+        screenshot,
+        images: {
+          expected: `/results/${trimmed}-expected.png`,
+          actual: `/results/${trimmed}-actual.png`,
+          diff: `/results/${trimmed}-diff.png`,
+        },
+      },
+      {
+        test: "shows a transcript",
+        change: "new",
+        screenshot: dark,
+        images: { actual: `/results/${dark.replace(/\.png$/, "")}-actual.png` },
+      },
+    ]);
+  });
 });
 
 describe("reviewStatus", () => {

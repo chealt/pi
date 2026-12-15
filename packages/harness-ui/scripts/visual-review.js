@@ -26,7 +26,6 @@ import { baselineBucket } from "./visual-baseline.js";
 const RESULTS = "playwright-results.json";
 const STATUS_CONTEXT = "Visual review";
 const MARKER = "<!-- visual-review -->";
-const IMAGE_KINDS = ["expected", "actual", "diff"];
 // S3's longest presigned URL.
 const PRESIGN_SECONDS = 7 * 24 * 60 * 60;
 
@@ -71,20 +70,39 @@ const annotationsOf = (test) => {
 
 // [{ test, change: "changed" | "new", screenshot, images }], images being
 // the paths of Playwright's { expected, actual, diff } attachments for the
-// screenshot ({ actual } for a new one): named after it, e.g.
-// "the-transcript-dark-actual.png".
+// screenshot ({ actual } for a new one). Playwright cuts a long screenshot
+// name to 60 characters (with a hash) in its attachment names, so a
+// changed one's are paired with its annotation in order, not by name; a
+// new one's is named after the screenshot (captureUi attaches it).
 const visualChanges = (tests) => {
   const changes = [];
   for (const test of tests) {
     const attachments = test.results.at(-1)?.attachments ?? [];
+    const expected = attachments.filter(({ name }) => name.endsWith("-expected.png"));
+    let compared = 0;
     for (const { description } of annotationsOf(test)) {
       const [change, screenshot] = description.split(": ");
       const base = screenshot.replace(/\.png$/, "");
       const images = {};
-      for (const kind of IMAGE_KINDS) {
-        const path = attachments.find(({ name }) => name === `${base}-${kind}.png`)?.path;
+      if (change === "changed") {
+        const attached = expected[compared++];
+        if (attached?.path) {
+          images.expected = attached.path;
+        }
+        // Its actual and diff share its (possibly trimmed) attachment name.
+        const trimmed = attached?.name.replace(/-expected\.png$/, "");
+        if (trimmed) {
+          for (const kind of ["actual", "diff"]) {
+            const path = attachments.find(({ name }) => name === `${trimmed}-${kind}.png`)?.path;
+            if (path) {
+              images[kind] = path;
+            }
+          }
+        }
+      } else {
+        const path = attachments.find(({ name }) => name === `${base}-actual.png`)?.path;
         if (path) {
-          images[kind] = path;
+          images.actual = path;
         }
       }
       changes.push({ test: test.title, change, screenshot, images });
