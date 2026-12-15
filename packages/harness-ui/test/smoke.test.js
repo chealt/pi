@@ -131,6 +131,15 @@ describe("harness-ui", () => {
     expect(missing.status).toBe(404);
   });
 
+  test("links and serves a favicon", async () => {
+    const html = await (await fetch(`${appUrl}/`)).text();
+    const head = html.slice(0, html.indexOf("</head>"));
+    expect(head).toContain('<link rel="icon" href="/favicon.svg" type="image/svg+xml">');
+    const icon = await fetch(`${appUrl}/favicon.svg`);
+    expect(icon.status).toBe(200);
+    expect(icon.headers.get("content-type")).toContain("image/svg+xml");
+  });
+
   test("sets the saved theme before first paint and renders a toggle", async () => {
     const html = await (await fetch(`${appUrl}/`)).text();
     const head = html.slice(0, html.indexOf("</head>"));
