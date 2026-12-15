@@ -25,6 +25,8 @@ const DEVICE_CODE_TTL_MS = 15 * 60 * 1000;
 const DEVICE_POLL_SECONDS = 5;
 /** Signal device ids run 1-127. */
 const MAX_DEVICE_ID = 127;
+/** A device that pushed within this window counts as syncing. */
+const SYNCING_WINDOW_MS = 5 * 60 * 1000;
 /** One-time prekeys a device may publish at once. */
 const MAX_ONE_TIME_PREKEYS = 500;
 const USER_CODE_ALPHABET = "BCDFGHJKLMNPQRSTVWXZ";
@@ -229,8 +231,22 @@ const createCloudHandler = (env, options = {}) => {
       .run();
   };
 
+  /** Record that device token `tokenId` pushed session `id` of `owner`. */
+  const touchDevice = async (owner, id, tokenId) => {
+    if (tokenId === undefined) {
+      return;
+    }
+    const at = now();
+    await db.batch([
+      db.prepare("UPDATE tokens SET last_seen_at = ? WHERE id = ?").bind(at, tokenId),
+      db
+        .prepare("UPDATE sessions SET token_id = ? WHERE owner = ? AND id = ?")
+        .bind(tokenId, owner, id),
+    ]);
+  };
+
   const sync = async (request, url) => {
-    const { owner } = await requirePrincipal(request, url);
+    const { owner, tokenId } = await requirePrincipal(request, url);
     const [rawId, resource, ...rest] = url.pathname.slice(SYNC_PREFIX.length + 1).split("/");
     const id = decodeURIComponent(rawId);
     if (!SESSION_ID_PATTERN.test(id) || rest.length > 0) {
@@ -266,9 +282,11 @@ const createCloudHandler = (env, options = {}) => {
         prompt = firstPrompt(entries);
       }
       await indexSession(owner, id, result, prompt);
+      await touchDevice(owner, id, tokenId);
       return json({ sequence: result.sequence });
     }
     if (route === "POST agent-events") {
+      await touchDevice(owner, id, tokenId);
       return callSession(owner, id, "/agent-events", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -605,11 +623,34 @@ const createCloudHandler = (env, options = {}) => {
     if (id === undefined && request.method === "GET") {
       const { results } = await db
         .prepare(
-          "SELECT id, kind, label, created_at, expires_at, revoked_at FROM tokens WHERE owner = ? AND kind = 'device' ORDER BY created_at DESC"
+          "SELECT id, kind, label, created_at, expires_at, revoked_at, device_id, last_seen_at FROM tokens WHERE owner = ? AND kind = 'device' ORDER BY created_at DESC"
         )
         .bind(who.owner)
         .all();
-      return json(results);
+      const { results: sessions } = await db
+        .prepare(
+          "SELECT token_id, metadata, updated_at FROM sessions WHERE owner = ? AND token_id IS NOT NULL"
+        )
+        .bind(who.owner)
+        .all();
+      const at = now();
+      const running = new Map();
+      for (const row of sessions) {
+        const metadata = row.metadata === null ? undefined : JSON.parse(row.metadata);
+        if (isRunning(metadata, row.updated_at, at)) {
+          running.set(row.token_id, (running.get(row.token_id) ?? 0) + 1);
+        }
+      }
+      return json(
+        results.map((row) => ({
+          ...row,
+          running_sessions: running.get(row.id) ?? 0,
+          syncing:
+            row.revoked_at === null &&
+            typeof row.last_seen_at === "number" &&
+            at - row.last_seen_at < SYNCING_WINDOW_MS,
+        }))
+      );
     }
     if (id !== undefined && extra === undefined && request.method === "DELETE") {
       const { meta } = await db
