@@ -175,7 +175,10 @@ describe("the harness-ui Worker", () => {
 
   test("approves a terminal login for the signed-in user", async () => {
     const page = await get("/device?code=ABCD-EFGH", { cookie: SESSION });
-    expect(await page.text()).toContain('value="ABCD-EFGH"');
+    const text = await page.text();
+    expect(text).toContain('value="ABCD-EFGH"');
+    // The nav shows the user's sessions on this page too.
+    expect(text).toContain('href="/sessions/s1"');
     const approve = (code) =>
       fetch(`${UI}/device`, {
         method: "POST",
