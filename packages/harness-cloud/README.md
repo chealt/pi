@@ -43,7 +43,9 @@ A signed-in user creates a sync token for a machine without a browser with
 `POST /v1/tokens` `{ label }`, which returns the token once;
 `GET /v1/tokens?kind=sync` lists them (the default lists devices). A sync
 token pushes sessions but gets `403` from `/sessions`, `/v1/tokens`, the
-prekey endpoints and reader-key writes.
+prekey endpoints and reader-key writes. On `/v1/sync/sessions`, it can read
+and push only sessions it pushed itself: other session ids answer `404`, so
+it can resume its own pushes without reading other sessions by id.
 
 The read API is read-only: `GET /sessions/:id` answers like
 `harness-server` (`id`, `cwd`, `config`, `running`, `needsResume`,
