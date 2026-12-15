@@ -95,6 +95,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           ISSUE_AGENT_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
           CHEALT_SYNC_URL: ${{ vars.CHEALT_SYNC_URL }}
+          CHEALT_SYNC_TOKEN: ${{ secrets.CHEALT_SYNC_TOKEN }}
         run: |
           set -euo pipefail
           checked=0

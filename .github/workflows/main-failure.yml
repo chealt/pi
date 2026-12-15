@@ -161,6 +161,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
           CHEALT_SYNC_URL: ${{ vars.CHEALT_SYNC_URL }}
+          CHEALT_SYNC_TOKEN: ${{ secrets.CHEALT_SYNC_TOKEN }}
         run: >-
           bun packages/harness-cli/src/cli.js
           --store "$RUNNER_TEMP/harness"
