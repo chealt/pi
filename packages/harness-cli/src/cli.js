@@ -8,7 +8,7 @@ import { createHarnessLogger, openDurableHarness, openDurableRuntime } from "../
 import { createBrandingExtension } from "./branding.js";
 import { createFooterExtension } from "./footer.js";
 import { createUpdateBannerExtension } from "./update-banner.js";
-import { createUpgradeExtension } from "./upgrade.js";
+import { createUpgradeAction, createUpgradeExtension } from "./upgrade.js";
 
 const USAGE = `Usage: chealt-harness [options] [prompt]
        chealt-harness login [--url <url>]
@@ -187,7 +187,13 @@ const runInteractive = async (parsed, agentDir) => {
       { name: "branding", factory: createBrandingExtension() },
       { name: "upgrade", factory: createUpgradeExtension({ valueFlags: VALUE_FLAGS }) },
       { name: "update-banner", factory: createUpdateBannerExtension() },
-      { name: "footer", factory: createFooterExtension({ getSession: () => getSession() }) },
+      {
+        name: "footer",
+        factory: createFooterExtension({
+          getSession: () => getSession(),
+          upgrade: createUpgradeAction({ valueFlags: VALUE_FLAGS }),
+        }),
+      },
     ],
   });
   getSession = () => runtime.session;
