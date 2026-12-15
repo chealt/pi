@@ -427,6 +427,25 @@ describe("GitHub Actions", () => {
 });
 
 describe("read API", () => {
+  test("an active session stops running when it ends or goes quiet", async () => {
+    let now = Date.now();
+    const cloud = createTestCloud({ now: () => now });
+    const alice = await loginToken(cloud, "alice");
+    const client = clientFor(cloud, alice);
+    const running = async (id) =>
+      (await (await get(cloud, "/sessions", alice)).json()).find((session) => session.id === id)
+        ?.running;
+    await client.push("s1", log(1));
+    await client.push("s2", log(1, "s2"));
+    expect(await running("s1")).toBe(true);
+
+    await client.push("s1", log(1), { ended: true });
+    expect(await running("s1")).toBe(false);
+
+    now += 31 * 60 * 1000;
+    expect(await running("s2")).toBe(false);
+  });
+
   test("lists, searches and isolates sessions per owner", async () => {
     const cloud = createTestCloud();
     const alice = await loginToken(cloud, "alice");

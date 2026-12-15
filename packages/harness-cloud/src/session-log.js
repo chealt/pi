@@ -49,6 +49,12 @@ class SessionLog {
     return row === undefined ? undefined : JSON.parse(row.value);
   }
 
+  /** When the log was last pushed to (ms since the epoch), if recorded. */
+  get pushedAt() {
+    const row = this.#sql.exec("SELECT value FROM meta WHERE key = 'pushed_at'").toArray()[0];
+    return row === undefined ? undefined : Number(row.value);
+  }
+
   #entry(seq) {
     const row = this.#sql.exec("SELECT body FROM entries WHERE seq = ?", seq).toArray()[0];
     return row === undefined ? undefined : JSON.parse(row.body);
@@ -88,7 +94,7 @@ class SessionLog {
    * Append the entries the log does not have yet. Returns the new sequence
    * and the appended entries with their sequences. Throws a `PushError`.
    */
-  push(from, entries, metadata) {
+  push(from, entries, metadata, pushedAt = Date.now()) {
     const sequence = this.sequence;
     if (from > sequence) {
       throw new PushError("gap", sequence);
@@ -116,6 +122,10 @@ class SessionLog {
         JSON.stringify(metadata)
       );
     }
+    this.#sql.exec(
+      "INSERT OR REPLACE INTO meta (key, value) VALUES ('pushed_at', ?)",
+      String(pushedAt)
+    );
     return { sequence: sequence + appended.length, appended };
   }
 }
