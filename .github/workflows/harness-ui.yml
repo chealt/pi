@@ -167,9 +167,10 @@ jobs:
   # It builds for Cloudflare and deploys that build. The Worker binds to
   # chealt-harness-cloud, which must exist first.
   deploy:
-    needs: [changes, check]
+    needs: [changes, check, e2e]
     if: >-
       ${{ !cancelled() && needs.check.result == 'success'
+      && needs.e2e.result == 'success'
       && needs.changes.outputs.harness_ui == 'true'
       && github.ref == 'refs/heads/main'
       && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
