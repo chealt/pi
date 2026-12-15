@@ -109,4 +109,20 @@ accounts: those pages answer `404`.
 - `test`: builds for Cloudflare and Node, runs a smoke test that renders
   sessions and posts forms against a harness server with a fake model, and
   runs the Worker in workerd against a fake harness-cloud binding.
+- `test:visual`: Playwright screenshots of the sessions list and a session
+  (see [Visual tests](#visual-tests)).
 - `lint`, `format`, `format:check`
+
+## Visual tests
+
+`bun run test:visual` runs the Playwright suite in `test/visual/`. Its
+[config](playwright.config.ts) starts a fixture harness
+(`test/visual/fixture-server.js`: an in-memory store, a fake model and one
+seeded session), builds the app with the Node adapter and serves it with
+`astro preview`. The pages are shot in Chromium at 1280×800, in the light
+theme, with animations off; the session's start time is masked.
+
+Install the browser once with `bunx playwright install chromium`.
+Snapshots go to `test/visual/__snapshots__/`, which git ignores: baselines
+will come from main's CI run. Until then, create local ones with
+`bun run test:visual --update-snapshots`.

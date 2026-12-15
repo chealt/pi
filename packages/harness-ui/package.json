@@ -12,6 +12,7 @@
     "preview": "astro preview",
     "check": "astro check",
     "test": "bun run build:cloudflare && astro build && bun test",
+    "test:visual": "playwright test",
     "lint": "oxlint -c ../dev-config/oxlint.json . && biome lint --config-path=../dev-config .",
     "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --ignore-path ../../.prettierignore .",
     "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --ignore-path ../../.prettierignore --check .",
@@ -32,6 +33,7 @@
     "@cloudflare/config": "^1.1.1",
     "@earendil-works/pi-ai": "1.10.0",
     "@earendil-works/pi-coding-agent": "1.10.0",
+    "@playwright/test": "^1.66.0",
     "cf": "^1.1.0",
     "miniflare": "5.20261208.1",
     "typescript": "^6.0.0"

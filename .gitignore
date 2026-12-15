@@ -48,3 +48,6 @@ playwright-results.json
 # Astro
 .astro/
 .cloudflare/
+
+# Visual snapshots: baselines come from main, not git
+packages/harness-ui/test/visual/__snapshots__/
