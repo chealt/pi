@@ -253,16 +253,16 @@ describe("auth", () => {
     expect(
       (await post("/v1/sync/sessions/s1/entries", { from: 2, entries: [] }, token)).status
     ).toBe(200);
-    expect(
-      (await post("/v1/sync/sessions/s1/agent-events", { events: [] }, token)).status
-    ).toBe(200);
+    expect((await post("/v1/sync/sessions/s1/agent-events", { events: [] }, token)).status).toBe(
+      200
+    );
     await clientFor(cloud, device).push("s3", log(2, "s3"));
     expect(
       (await post("/v1/sync/sessions/s3/entries", { from: 0, entries: [] }, token)).status
     ).toBe(404);
-    expect(
-      (await post("/v1/sync/sessions/s3/agent-events", { events: [] }, token)).status
-    ).toBe(404);
+    expect((await post("/v1/sync/sessions/s3/agent-events", { events: [] }, token)).status).toBe(
+      404
+    );
     expect((await get(cloud, "/v1/sync/sessions/s3", token)).status).toBe(404);
     expect((await get(cloud, "/v1/sync/sessions/s3/entries", token)).status).toBe(404);
     const sessions = await (
