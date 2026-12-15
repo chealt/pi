@@ -776,7 +776,10 @@ const createCloudHandler = (env, options = {}) => {
   };
 
   const fetchPrekeys = async (request, url, userId) => {
-    await requirePrincipal(request, url);
+    const who = await requirePrincipal(request, url);
+    if (who.kind === "sync") {
+      throw new HttpError(403, "A sync token only pushes sessions");
+    }
     const owner = prekeyOwner(userId);
     const { results } = await db
       .prepare(
@@ -855,6 +858,9 @@ const createCloudHandler = (env, options = {}) => {
     }
     const owner = prekeyOwner(userId);
     const who = await requirePrincipal(request, url);
+    if (who.kind === "sync") {
+      throw new HttpError(403, "A sync token only pushes sessions");
+    }
     if (who.owner !== owner) {
       throw new HttpError(403, "Only the user stores their reader key");
     }
@@ -904,6 +910,9 @@ const createCloudHandler = (env, options = {}) => {
     const owner = prekeyOwner(userId);
     if (request.method === "PUT") {
       const who = await requirePrincipal(request, url);
+      if (who.kind === "sync") {
+        throw new HttpError(403, "A sync token only pushes sessions");
+      }
       if (who.owner !== owner) {
         throw new HttpError(403, "Only the user stores their reader key");
       }

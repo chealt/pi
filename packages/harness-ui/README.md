@@ -94,6 +94,9 @@ On the Worker:
   its URL and code, and the signed-in user approves it.
 - `/devices` lists the signed-in user's terminal logins, highlighting the
   ones running sessions and the ones that synced in the last five minutes.
+- `/tokens` lists the signed-in user's sync tokens, creates one for CI or
+  another machine without a browser (shown once, for `CHEALT_SYNC_TOKEN`),
+  and revokes them.
 - Pages and the `/api/*` proxy forward the session cookie, and only it, so
   each user reads their own sessions. A page harness-cloud answers `401`
   sends the user to `/login` and back. `POST /auth/logout` signs out.

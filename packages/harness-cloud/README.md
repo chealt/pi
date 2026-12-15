@@ -39,6 +39,12 @@ The sync endpoints implement the protocol in
 | `GET /v1/prekeys/:userId/devices/:deviceId`        | the user: `{ deviceId, oneTimePrekeyIds }`, to top up one-time prekeys                                                                                                                             |
 | `GET /v1/prekeys/:userId`                          | any signed-in caller: one bundle per device, each consuming a one-time prekey                                                                                                                      |
 
+A signed-in user creates a sync token for a machine without a browser with
+`POST /v1/tokens` `{ label }`, which returns the token once;
+`GET /v1/tokens?kind=sync` lists them (the default lists devices). A sync
+token pushes sessions but gets `403` from `/sessions`, `/v1/tokens`, the
+prekey endpoints and reader-key writes.
+
 The read API is read-only: `GET /sessions/:id` answers like
 `harness-server` (`id`, `cwd`, `config`, `running`, `needsResume`,
 `entries`) plus `owner` and `metadata`, and the event stream sends every
@@ -70,6 +76,9 @@ Every session belongs to an owner, and the Durable Object is named
   verification URL is the UI's `/device`, where a signed-in user approves
   the code, and the CLI gets a revocable API token. Tokens are stored
   hashed.
+- **Sync tokens**: a signed-in user creates one at `/tokens` for CI or
+  another machine without a browser. It pushes sessions owned by that user,
+  and cannot use the read API or change the reader key.
 - **GitHub Actions** exchange the workflow's OIDC token (audience
   `OIDC_AUDIENCE`, verified against GitHub's JWKS) for a one-hour token,
   only for repositories in `ALLOWED_REPOSITORIES` (`owner/repo` or

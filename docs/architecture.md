@@ -52,6 +52,9 @@ Authentication:
   stored in the agent directory.
 - GitHub Actions: the workflow's OIDC token is exchanged for a short-lived
   sync token; allowed repositories are configured on the server.
+- Machines without a browser: a signed-in user creates a sync token at the
+  UI's `/tokens`; it pushes sessions as that user and cannot use the read
+  API.
 - Cloudflare: service binding.
 - UI users: WebAuthn passkeys on the UI's origin, verified by harness-cloud
   (#101). Anyone registers after confirming an email address by a

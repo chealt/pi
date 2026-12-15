@@ -246,6 +246,15 @@ describe("auth", () => {
     expect(sessions.map((session) => session.id)).toContain("s1");
     expect((await get(cloud, "/sessions", token)).status).toBe(403);
     expect((await get(cloud, "/v1/tokens", token)).status).toBe(403);
+    expect((await get(cloud, "/v1/prekeys/alice", token)).status).toBe(403);
+    const reader = await cloud.fetch(
+      new Request(`${BASE}/v1/reader-key/alice`, {
+        method: "PUT",
+        headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+        body: JSON.stringify({ publicKey: "pub", wrappedKeys: {} }),
+      })
+    );
+    expect(reader.status).toBe(403);
 
     const listed = await (await get(cloud, "/v1/tokens?kind=sync", device)).json();
     expect(listed).toHaveLength(1);
