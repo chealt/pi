@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 
 const PACKAGE = "@chealt/harness-cli";
-const WIDGET = "harness-update";
+/** The footer status key (pi shows extension statuses in its footer). */
+const STATUS = "harness-version";
 /** The minimum time between npm checks after each prompt. */
 const CHECK_INTERVAL = 60 * 60 * 1000;
 
@@ -45,16 +46,19 @@ const fetchLatestVersion = async ({ fetchImpl = fetch, timeout = 5000 } = {}) =>
   }
 };
 
-/** The banner lines, or `undefined` when no update exists. */
-const bannerLines = (current, latest) =>
+/**
+ * The footer status: the installed version, plus the newer one and /upgrade
+ * when npm has an update (`v1.9.1 → 1.10.0 · /upgrade`).
+ */
+const footerStatus = (current, latest) =>
   latest !== undefined && isNewer(latest, current)
-    ? [`Update available: ${PACKAGE} ${current} → ${latest}. Run /upgrade to install it.`]
-    : undefined;
+    ? `v${current} → ${latest} · /upgrade`
+    : `v${current}`;
 
 /**
- * Shows a small banner above the editor when a newer harness CLI is on npm,
- * checked on startup and after each prompt (at most once per `interval`);
- * hidden when up to date.
+ * Shows the installed harness CLI version in the footer, and the newer
+ * version with /upgrade when one is on npm, checked on startup and after each
+ * prompt (at most once per `interval`).
  */
 const createUpdateBannerExtension =
   ({
@@ -65,27 +69,28 @@ const createUpdateBannerExtension =
   } = {}) =>
   (pi) => {
     let lastCheck;
+    let latest;
     const check = async (ctx) => {
       if (lastCheck !== undefined && now() - lastCheck < interval) {
         return;
       }
       lastCheck = now();
-      const latest = await fetchLatest();
-      if (latest === undefined) {
-        return;
-      }
-      ctx.ui.setWidget(WIDGET, bannerLines(currentVersion, latest));
+      latest = (await fetchLatest()) ?? latest;
+      ctx.ui.setStatus(STATUS, footerStatus(currentVersion, latest));
     };
-    pi.on("session_start", (_event, ctx) => void check(ctx));
+    pi.on("session_start", (_event, ctx) => {
+      ctx.ui.setStatus(STATUS, footerStatus(currentVersion, latest));
+      void check(ctx);
+    });
     pi.on("agent_end", (_event, ctx) => void check(ctx));
   };
 
 export {
   CHECK_INTERVAL,
   CURRENT_VERSION,
-  WIDGET,
-  bannerLines,
+  STATUS,
   createUpdateBannerExtension,
   fetchLatestVersion,
+  footerStatus,
   isNewer,
 };

@@ -1,20 +1,20 @@
 import { describe, expect, test } from "bun:test";
 import {
-  WIDGET,
-  bannerLines,
+  STATUS,
   createUpdateBannerExtension,
   fetchLatestVersion,
+  footerStatus,
   isNewer,
 } from "../src/update-banner.js";
 
 const setup = (latest) => {
   const handlers = {};
-  const widgets = [];
+  const statuses = [];
   createUpdateBannerExtension({ currentVersion: "1.6.0", fetchLatest: async () => latest })({
     on: (event, handler) => (handlers[event] = handler),
   });
-  const ctx = { ui: { setWidget: (key, lines) => widgets.push([key, lines]) } };
-  return { handlers, widgets, ctx };
+  const ctx = { ui: { setStatus: (key, text) => statuses.push([key, text]) } };
+  return { handlers, statuses, ctx };
 };
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -27,37 +27,35 @@ describe("isNewer", () => {
   });
 });
 
-describe("bannerLines", () => {
-  test("only when an update exists", () => {
-    expect(bannerLines("1.6.0", "1.7.0")?.[0]).toContain("1.6.0 → 1.7.0");
-    expect(bannerLines("1.6.0", "1.7.0")?.[0]).toContain("/upgrade");
-    expect(bannerLines("1.6.0", "1.6.0")).toBeUndefined();
-    expect(bannerLines("1.6.0", undefined)).toBeUndefined();
+describe("footerStatus", () => {
+  test("the version, and the update when one exists", () => {
+    expect(footerStatus("1.6.0", "1.7.0")).toBe("v1.6.0 → 1.7.0 · /upgrade");
+    expect(footerStatus("1.6.0", "1.6.0")).toBe("v1.6.0");
+    expect(footerStatus("1.6.0", undefined)).toBe("v1.6.0");
   });
 });
 
 describe("createUpdateBannerExtension", () => {
-  test("renders the banner on startup when an update exists", async () => {
-    const { handlers, widgets, ctx } = setup("1.7.0");
+  test("shows the version, then the update, in the footer", async () => {
+    const { handlers, statuses, ctx } = setup("1.7.0");
     handlers.session_start({}, ctx);
+    expect(statuses).toEqual([[STATUS, "v1.6.0"]]);
     await flush();
-    expect(widgets).toHaveLength(1);
-    expect(widgets[0][0]).toBe(WIDGET);
-    expect(widgets[0][1][0]).toContain("1.7.0");
+    expect(statuses.at(-1)).toEqual([STATUS, "v1.6.0 → 1.7.0 · /upgrade"]);
   });
 
-  test("clears the banner after a prompt when up to date", async () => {
-    const { handlers, widgets, ctx } = setup("1.6.0");
+  test("shows just the version after a prompt when up to date", async () => {
+    const { handlers, statuses, ctx } = setup("1.6.0");
     handlers.agent_end({}, ctx);
     await flush();
-    expect(widgets).toEqual([[WIDGET, undefined]]);
+    expect(statuses).toEqual([[STATUS, "v1.6.0"]]);
   });
 
-  test("leaves the banner alone when the check fails", async () => {
-    const { handlers, widgets, ctx } = setup(undefined);
+  test("shows the version when the check fails", async () => {
+    const { handlers, statuses, ctx } = setup(undefined);
     handlers.session_start({}, ctx);
     await flush();
-    expect(widgets).toEqual([]);
+    expect(statuses.at(-1)).toEqual([STATUS, "v1.6.0"]);
   });
 });
 
@@ -87,7 +85,7 @@ describe("throttling", () => {
       interval: 1000,
       now: () => time,
     })({ on: (event, handler) => (handlers[event] = handler) });
-    const ctx = { ui: { setWidget: () => {} } };
+    const ctx = { ui: { setStatus: () => {} } };
     handlers.session_start({}, ctx);
     handlers.agent_end({}, ctx);
     time = 999;
