@@ -375,6 +375,7 @@ describe("sync", () => {
           .map((event) => event.assistantMessageEvent.delta)
           .join("");
         expect(text).toBe("all done");
+        expect(events.some((event) => event.type === "message_end")).toBe(true);
         expect(events.at(-1)).toEqual({ type: "agent_end" });
       } finally {
         await harness.close();
