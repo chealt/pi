@@ -1,3 +1,10 @@
+# [@chealt/harness-sync-v1.11.1](https://github.com/chealt/pi/compare/harness-sync-v1.11.0...harness-sync-v1.11.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **harness-cloud:** a sync token can't read a session's entries ([#282](https://github.com/chealt/pi/issues/282)) ([81261d3](https://github.com/chealt/pi/commit/81261d3a3294ff296d1039f9f026e6574c0553ef))
+
 # [@chealt/harness-sync-v1.11.0](https://github.com/chealt/pi/compare/harness-sync-v1.10.0...harness-sync-v1.11.0) (2026-12-15)
 
 
