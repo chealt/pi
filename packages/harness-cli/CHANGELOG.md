@@ -1,3 +1,10 @@
+# [@chealt/harness-cli-v1.13.1](https://github.com/chealt/pi/compare/harness-cli-v1.13.0...harness-cli-v1.13.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **ci:** sync harness sessions with the CHEALT_SYNC_TOKEN secret ([#268](https://github.com/chealt/pi/issues/268)) ([7779eda](https://github.com/chealt/pi/commit/7779edad25dec024c1282e3db7dcc1bd56420e8b))
+
 # [@chealt/harness-cli-v1.13.0](https://github.com/chealt/pi/compare/harness-cli-v1.12.0...harness-cli-v1.13.0) (2026-12-15)
 
 
