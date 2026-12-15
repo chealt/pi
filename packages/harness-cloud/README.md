@@ -84,8 +84,9 @@ Every session belongs to an owner, and the Durable Object is named
   only for repositories in `ALLOWED_REPOSITORIES` (`owner/repo` or
   `owner/*`). Their sessions belong to `github:<repository owner>`;
   `ORG_MEMBERS` (`org:username` pairs) lets users read them. When a
-  workflow provides a `CHEALT_SYNC_TOKEN` secret (a token from `login`)
-  instead, it takes precedence, and its sessions belong to that user.
+  workflow provides a `CHEALT_SYNC_TOKEN` secret (a sync token from the
+  UI's `/tokens`) instead, it takes precedence, and its sessions belong
+  to that user.
 
 ## Configuration
 
@@ -109,8 +110,9 @@ checks pass. It applies the D1 migrations remotely, then runs
 `SESSION_SECRET` is set once by hand with `wrangler secret put` and
 survives deploys.
 
-Workflows that sync sign in with a `CHEALT_SYNC_TOKEN` secret (a token
-from `login`), or with GitHub OIDC (`id-token: write`) when it is unset.
+Workflows that sync sign in with a `CHEALT_SYNC_TOKEN` secret (a sync
+token from the UI's `/tokens`), or with GitHub OIDC (`id-token: write`)
+when it is unset.
 They read the server from the `CHEALT_SYNC_URL` repository variable; the
 OIDC fallback needs it, while the token alone uses the deployed
 harness-cloud. To sync locally:
