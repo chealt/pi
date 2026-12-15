@@ -125,6 +125,11 @@ Entries stay plaintext in the local store; encryption happens in
   checks, plus an opaque `ciphertext` field. `metadata` that the UI needs
   for listing (title, timestamps) is encrypted the same way; only the origin
   and sequence stay in the clear.
+- Live **agent events** (text and thinking deltas, tool calls and their
+  results) are sealed with the same session key and
+  `chealt-agent:v1:<sessionId>` associated data before upload. The server
+  relays them to open streams and never stores them; a device drops them
+  until it holds the session key.
 - The session key itself is never uploaded in the clear. It is distributed to
   readers through Signal, as below, and wrapped for the owner's own devices
   the same way.
@@ -214,9 +219,9 @@ joined until another device came online to resend keys. Instead (#144):
   into a non-extractable WebCrypto key and keeps it in IndexedDB (pages are
   full loads; the stored key stays non-extractable) until sign-out
   (`harness-ui/src/scripts/reader-key.js`). Session pages open the reader
-  entry and decrypt entries and metadata with the same associated data as
-  `snapshot-encryption.js`. Without a PRF-capable passkey the UI shows the
-  session as encrypted.
+  entry and decrypt entries, live agent events and metadata with the same
+  associated data as `snapshot-encryption.js`. Without a PRF-capable passkey
+  the UI shows the session as encrypted.
 - **Adding a passkey.** WebCrypto can't wrap a non-extractable key, so
   IndexedDB also keeps the unlocking passkey's wrapped copy and its
   non-extractable wrapping key. Registering a passkey while the key is

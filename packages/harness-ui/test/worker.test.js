@@ -75,6 +75,8 @@ const harnessCloud = async (request) => {
   return Response.json({ error: "method not allowed" }, { status: 405 });
 };
 
+// Starting workerd can take longer than the default 5 s on a loaded CI
+// runner; the tests themselves are fast.
 beforeAll(async () => {
   mf = new Miniflare(
     convertV4MiniflareOptions({
@@ -93,7 +95,7 @@ beforeAll(async () => {
     })
   );
   UI = String(await mf.ready).replace(/\/$/, "");
-});
+}, 30_000);
 
 afterAll(async () => {
   await mf?.dispose();
