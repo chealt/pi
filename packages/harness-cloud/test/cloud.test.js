@@ -249,7 +249,11 @@ describe("auth", () => {
         })
       );
     expect((await get(cloud, "/v1/sync/sessions/s1", token)).status).toBe(200);
-    expect((await get(cloud, "/v1/sync/sessions/s1/entries", token)).status).toBe(200);
+    expect((await get(cloud, "/v1/sync/sessions/s1/entries", token)).status).toBe(403);
+    expect((await get(cloud, "/v1/sync/sessions/s1/entries", device)).status).toBe(200);
+    await expect(
+      clientFor(cloud, token).pull("s1", new MemorySessionStore())
+    ).rejects.toBeDefined();
     expect(
       (await post("/v1/sync/sessions/s1/entries", { from: 2, entries: [] }, token)).status
     ).toBe(200);

@@ -254,8 +254,8 @@ const createCloudHandler = (env, options = {}) => {
     }
     const route = `${request.method} ${resource ?? ""}`;
     if (kind === "sync") {
-      // A sync token only reads and writes sessions it pushed itself, so a
-      // no-op push cannot claim another token's session and then read it.
+      // A sync token only checks the status of and writes sessions it pushed
+      // itself, so a no-op push cannot claim another token's session.
       const row = await db
         .prepare("SELECT token_id FROM sessions WHERE owner = ? AND id = ?")
         .bind(owner, id)
@@ -268,6 +268,9 @@ const createCloudHandler = (env, options = {}) => {
       return callSession(owner, id, "/status");
     }
     if (route === "GET entries") {
+      if (kind === "sync") {
+        throw new HttpError(403, "A sync token only pushes sessions");
+      }
       return callSession(owner, id, `/entries?from=${url.searchParams.get("from") ?? 0}`);
     }
     if (route === "POST entries") {

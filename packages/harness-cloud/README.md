@@ -43,9 +43,10 @@ A signed-in user creates a sync token for a machine without a browser with
 `POST /v1/tokens` `{ label }`, which returns the token once;
 `GET /v1/tokens?kind=sync` lists them (the default lists devices). A sync
 token pushes sessions but gets `403` from `/sessions`, `/v1/tokens`, the
-prekey endpoints and reader-key writes. On `/v1/sync/sessions`, it can read
-and push only sessions it pushed itself: other session ids answer `404`, so
-it can resume its own pushes without reading other sessions by id.
+prekey endpoints and reader-key writes. On `/v1/sync/sessions`, it can check
+the status of and push only sessions it pushed itself: other session ids
+answer `404`, and `GET .../entries` (resume) answers `403` even for its own,
+so a sync token never reads session entries.
 
 The read API is read-only: `GET /sessions/:id` answers like
 `harness-server` (`id`, `cwd`, `config`, `running`, `needsResume`,
@@ -79,8 +80,8 @@ Every session belongs to an owner, and the Durable Object is named
   the code, and the CLI gets a revocable API token. Tokens are stored
   hashed.
 - **Sync tokens**: a signed-in user creates one at `/tokens` for CI or
-  another machine without a browser. It pushes sessions owned by that user,
-  and cannot use the read API or change the reader key.
+  another machine without a browser. It pushes sessions owned by that user
+  but cannot pull their entries, use the read API or change the reader key.
 - **GitHub Actions** exchange the workflow's OIDC token (audience
   `OIDC_AUDIENCE`, verified against GitHub's JWKS) for a one-hour token,
   only for repositories in `ALLOWED_REPOSITORIES` (`owner/repo` or
