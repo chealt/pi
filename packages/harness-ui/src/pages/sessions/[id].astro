@@ -76,7 +76,11 @@ const items = listItems(sessions).map((item) =>
 );
 ---
 
-<Layout title={session === undefined ? "Not found" : pageTitle(items.find((item) => item.id === id))} sessions={items} selected={id}>
+<Layout
+  title={session === undefined ? "Not found" : pageTitle(items.find((item) => item.id === id))}
+  sessions={items}
+  selected={id}
+>
   {session === undefined ? (
     <p class="card raised">There is no session {id}.</p>
   ) : (
