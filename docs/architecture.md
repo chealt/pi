@@ -55,8 +55,8 @@ Authentication:
   exchanged for a short-lived sync token, and allowed repositories are
   configured on the server.
 - Machines without a browser: a signed-in user creates a sync token at the
-  UI's `/tokens`; it pushes sessions as that user and cannot use the read
-  API.
+  UI's `/tokens`; it pushes sessions as that user but cannot pull their
+  entries or use the read API.
 - Cloudflare: service binding.
 - UI users: WebAuthn passkeys on the UI's origin, verified by harness-cloud
   (#101). Anyone registers after confirming an email address by a
