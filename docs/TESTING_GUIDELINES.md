@@ -7,13 +7,17 @@ resemble the way the code is used, the more confidence they give you.
 
 [principles]: https://testing-library.com/docs/guiding-principles
 
-There are two kinds of tests:
+There are three kinds of tests:
 
 - **Unit tests** (`test/*.test.js` in each package, run by the package's
   `bun run test`) cover logic, modules and APIs, in milliseconds.
 - **End-to-end tests** ([Playwright](https://playwright.dev/) specs,
   `*.spec.js`) check the UI **from the user's point of view**: what a user
   can find, read and do on the page, and what the UI sends to the harness.
+- **Visual tests** ([Playwright](https://playwright.dev/) specs,
+  `*.visual.ts` in `packages/harness-ui/test/visual/`, run with
+  `bun run --cwd packages/harness-ui test:visual`) compare screenshots of
+  key pages against a fixture harness with deterministic data.
 
 ## 🚨 Rules
 
@@ -208,8 +212,16 @@ What's fine:
 - State exposed to assistive technology: `expanded`, `checked`, `disabled`,
   `selected`, `current`, `busy` and so on
 
-Review visual changes by hand instead: a pull request that changes the UI
+Review visual changes by hand as well: a pull request that changes the UI
 shows it in screenshots, in both the light and the dark theme.
+
+The visual suite is the place for screenshots: `*.visual.ts` in
+`packages/harness-ui/test/visual/`, run with
+`bun run --cwd packages/harness-ui test:visual`. It compares key pages
+at a fixed viewport, with deterministic fixture data and animations off.
+Its snapshots stay out of git; baselines come from main's CI run. It
+catches unintended appearance changes, but it is not a substitute for an
+end-to-end test.
 
 ## External Services
 
@@ -231,8 +243,9 @@ store) is allowed: it checks what the code asked the service to do.
 ## Running Tests
 
 ```bash
-bun run test                               # every package's unit tests
-bun run --cwd packages/harness-server test # one package
+bun run test                                  # every package's unit tests
+bun run --cwd packages/harness-server test    # one package
+bun run --cwd packages/harness-ui test:visual # visual snapshots
 ```
 
 Run the tests of the packages you changed before pushing; CI runs the

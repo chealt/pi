@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 // Visual snapshot tests (`bun run test:visual`): the app is built with the
 // Node adapter and served by `astro preview`, in front of a fixture harness
 // with one seeded session. Snapshots are not committed: baselines come from
-// main's CI run (see test/visual/README.md).
+// main's CI run (see README.md).
 
 const harnessPort = 4417;
 const appPort = 4421;
