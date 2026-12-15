@@ -47,8 +47,8 @@ forwards to the session's open event streams without storing them. They
 are transient: the pushed entries stay the record. `agentEventForSync`
 trims a pi agent event to what the UI renders (or `undefined` to skip it),
 and `createAgentEventStreamer({ send })` batches them, one request at a
-time, dropping events rather than queueing them when the server is slow.
-`client.pushAgentEvents(id, events)` sends a batch.
+time, dropping events rather than queueing more than 500 while the server
+is slow. `client.pushAgentEvents(id, events)` sends a batch.
 
 `createMemorySyncServer()` is an in-memory reference implementation of the
 server, useful as a fake in your tests. It keeps the agent events it got
