@@ -1,6 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
 import { EventEmitter } from "node:events";
 import {
+  createUpgradeAction,
   createUpgradeExtension,
   installCommand,
   restartArguments,
@@ -113,5 +114,46 @@ describe("/upgrade", () => {
     expect(exitHandlers).toHaveLength(0);
     expect(ctx.ui.notify).toHaveBeenLastCalledWith("Upgrade failed: no network", "error");
     expect(ctx.ui.setStatus).toHaveBeenLastCalledWith("harness-upgrade", undefined);
+  });
+});
+
+describe("createUpgradeAction", () => {
+  const context = () => ({
+    cwd: "/proj",
+    sessionManager: { getSessionId: () => "s1" },
+    ui: { notify: mock(), setStatus: mock() },
+    shutdown: mock(),
+  });
+
+  test("installs and restarts on the same session", async () => {
+    const install = mock(async () => {});
+    const restart = mock();
+    const exitHandlers = [];
+    const ctx = context();
+    await createUpgradeAction({
+      argv: [],
+      install,
+      restart,
+      onExit: (fn) => exitHandlers.push(fn),
+    })(ctx);
+    expect(install).toHaveBeenCalled();
+    expect(ctx.shutdown).toHaveBeenCalled();
+    exitHandlers.forEach((fn) => fn());
+    expect(restart).toHaveBeenCalledWith(["--session", "s1", "--cwd", "/proj", "--resume"]);
+  });
+
+  test("shows an error when the install fails", async () => {
+    const ctx = context();
+    const onExit = mock();
+    await createUpgradeAction({
+      argv: [],
+      install: async () => {
+        throw new Error("offline");
+      },
+      onExit,
+    })(ctx);
+    expect(ctx.ui.notify).toHaveBeenLastCalledWith("Upgrade failed: offline", "error");
+    expect(ctx.shutdown).not.toHaveBeenCalled();
+    expect(onExit).not.toHaveBeenCalled();
   });
 });
