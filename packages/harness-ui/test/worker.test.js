@@ -59,6 +59,27 @@ const harnessCloud = async (request) => {
       ? Response.json({ approved: true })
       : Response.json({ error: "Unknown or expired code" }, { status: 404 });
   }
+  if (url.pathname === "/v1/tokens" && url.searchParams.get("kind") === "sync") {
+    return Response.json([
+      {
+        id: "t9",
+        kind: "sync",
+        label: "GitHub Actions",
+        created_at: 1767225600000,
+        last_seen_at: null,
+        revoked_at: null,
+      },
+    ]);
+  }
+  if (url.pathname === "/v1/tokens" && request.method === "POST") {
+    const { label } = await request.json();
+    return label
+      ? Response.json({ id: "t10", token: "chs_secret", label }, { status: 201 })
+      : Response.json({ error: "Name the token" }, { status: 400 });
+  }
+  if (url.pathname === "/v1/tokens/t9" && request.method === "DELETE") {
+    return Response.json({ id: "t9", revoked: true });
+  }
   if (url.pathname === "/v1/tokens") {
     return Response.json([
       {
@@ -216,6 +237,27 @@ describe("the harness-ui Worker", () => {
     expect(text).toContain("Device 1");
     expect(text).toContain("Running 1 session");
     expect(text).toContain("last synced");
+  });
+
+  test("creates, lists and revokes sync tokens", async () => {
+    const page = await (await get("/tokens", { cookie: SESSION })).text();
+    expect(page).toContain("GitHub Actions");
+    expect(page).toContain("CHEALT_SYNC_TOKEN");
+    const post = (fields) =>
+      fetch(`${UI}/tokens`, {
+        method: "POST",
+        headers: { cookie: SESSION, origin: UI },
+        body: new URLSearchParams(fields),
+      });
+    const created = await (await post({ label: "CI" })).text();
+    expect(created).toContain("chs_secret");
+    expect(created).toContain("not shown again");
+    expect((await post({ label: "" })).status).toBe(400);
+    expect((await post({ intent: "revoke", id: "t9" })).status).toBe(200);
+    expect(
+      seen.some((call) => call.method === "DELETE" && call.url.endsWith("/v1/tokens/t9"))
+    ).toBe(true);
+    expect((await get("/tokens")).headers.get("location")).toStartWith("/login");
   });
 
   test("shows the account without invites, and signs out", async () => {

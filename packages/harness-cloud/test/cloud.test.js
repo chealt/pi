@@ -217,6 +217,51 @@ describe("auth", () => {
     expect(quiet).toMatchObject({ device_id: 2, running_sessions: 0, syncing: false });
   });
 
+  test("a signed-in user creates a sync token that only pushes, and revokes it", async () => {
+    const cloud = createTestCloud();
+    const create = async (headers, body = { label: "CI" }) =>
+      cloud.fetch(
+        new Request(`${BASE}/v1/tokens`, {
+          method: "POST",
+          headers: { "content-type": "application/json", ...headers },
+          body: JSON.stringify(body),
+        })
+      );
+    const cookie = await userCookie("alice");
+    expect((await create({})).status).toBe(401);
+    const device = await loginToken(cloud, "alice");
+    expect((await create({ authorization: `Bearer ${device}` })).status).toBe(403);
+    expect((await create({ cookie }, { label: " " })).status).toBe(400);
+
+    const created = await create({ cookie });
+    expect(created.status).toBe(201);
+    const { id, token, label } = await created.json();
+    expect(token).toStartWith("chs_");
+    expect(label).toBe("CI");
+
+    await clientFor(cloud, token).push("s1", log(2));
+    const sessions = await (
+      await cloud.fetch(new Request(`${BASE}/sessions`, { headers: { cookie } }))
+    ).json();
+    expect(sessions.map((session) => session.id)).toContain("s1");
+    expect((await get(cloud, "/sessions", token)).status).toBe(403);
+    expect((await get(cloud, "/v1/tokens", token)).status).toBe(403);
+
+    const listed = await (await get(cloud, "/v1/tokens?kind=sync", device)).json();
+    expect(listed).toHaveLength(1);
+    expect(listed[0]).toMatchObject({ id, kind: "sync", label: "CI" });
+    expect(typeof listed[0].last_seen_at).toBe("number");
+    expect(await (await get(cloud, "/v1/tokens", device)).json()).toHaveLength(1);
+
+    const revoke = await cloud.fetch(
+      new Request(`${BASE}/v1/tokens/${id}`, { method: "DELETE", headers: { cookie } })
+    );
+    expect(revoke.status).toBe(200);
+    await expect(clientFor(cloud, token).push("s2", log(1, "s2"))).rejects.toMatchObject({
+      code: "auth",
+    });
+  });
+
   test("rejects a forged or expired cookie", async () => {
     const cloud = createTestCloud();
     const forged = `${COOKIE_NAME}=${await sign("other-secret", { user: "alice" })}`;

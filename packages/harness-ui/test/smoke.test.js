@@ -195,7 +195,7 @@ describe("harness-ui", () => {
   });
 
   test("has no accounts without harness-cloud", async () => {
-    for (const path of ["/login", "/register", "/account", "/device", "/devices"]) {
+    for (const path of ["/login", "/register", "/account", "/device", "/devices", "/tokens"]) {
       expect((await fetch(`${appUrl}${path}`, { redirect: "manual" })).status).toBe(404);
     }
     const passkey = await fetch(`${appUrl}/auth/passkey/login/options`, {

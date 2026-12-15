@@ -1,0 +1,103 @@
+---
+/**
+ * The signed-in user's sync tokens: create one for a machine without a
+ * browser (such as CI, as `CHEALT_SYNC_TOKEN`), see when each last synced,
+ * and revoke it. A sync token only pushes sessions; it reads nothing.
+ */
+import Layout from "../layouts/Layout.astro";
+import { cloud } from "../lib/account.js";
+import { harnessClient, viaBinding } from "../lib/harness.js";
+import { listItems } from "../lib/sessions.js";
+
+if (!viaBinding()) {
+  return new Response("Not found", { status: 404 });
+}
+let created: { label: string; token: string } | undefined;
+let notice: string | undefined;
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  try {
+    if (form.get("intent") === "revoke") {
+      await cloud(Astro.request, `/v1/tokens/${encodeURIComponent(String(form.get("id")))}`, {
+        method: "DELETE",
+      });
+    } else {
+      created = await cloud(Astro.request, "/v1/tokens", {
+        method: "POST",
+        body: { label: String(form.get("label") ?? "") },
+      });
+    }
+  } catch (error: any) {
+    if (error.status === 401) {
+      throw error;
+    }
+    notice = error.message;
+    Astro.response.status = error.status ?? 500;
+  }
+}
+const [tokens, sessions] = await Promise.all([
+  cloud(Astro.request, "/v1/tokens?kind=sync"),
+  harnessClient(Astro.request).listSessions(),
+]);
+const when = (ms: number | null) => (ms === null ? "never" : new Date(ms).toLocaleString("en"));
+---
+
+<Layout title="Sync tokens" sessions={listItems(sessions)}>
+  <h1>Sync tokens</h1>
+  <p class="caption">
+    A sync token lets a machine without a browser, such as CI, push its sessions to your account.
+    Set it as <code>CHEALT_SYNC_TOKEN</code>. It cannot read your sessions.
+  </p>
+  {created && (
+    <section class="stack card raised" role="status" data-created-token>
+      <p>Created “{created.label}”. Copy it now: it is not shown again.</p>
+      <code class="mono">{created.token}</code>
+    </section>
+  )}
+  <form class="stack card raised" method="post">
+    <p class="notice" role="alert" hidden={notice === undefined}>
+      {notice}
+    </p>
+    <label class="stack tight">
+      <span class="caption">Name</span>
+      <input
+        name="label"
+        required
+        maxlength="100"
+        autocomplete="off"
+        placeholder="GitHub Actions"
+      />
+    </label>
+    <div class="row">
+      <button type="submit">Create a token</button>
+    </div>
+  </form>
+  {tokens.length > 0 && (
+    <ul class="unstyled-list stack tight">
+      {tokens.map(
+        (token: {
+          id: string;
+          label: string | null;
+          created_at: number;
+          last_seen_at: number | null;
+          revoked_at: number | null;
+        }) => (
+          <li class="card stack tight" data-token={token.id}>
+            <strong>{token.label ?? "Token"}</strong>
+            <p class="caption">
+              Created {when(token.created_at)}, last synced {when(token.last_seen_at)}.
+              {token.revoked_at !== null && <> Revoked {when(token.revoked_at)}.</>}
+            </p>
+            {token.revoked_at === null && (
+              <form class="row" method="post">
+                <input type="hidden" name="intent" value="revoke" />
+                <input type="hidden" name="id" value={token.id} />
+                <button type="submit">Revoke</button>
+              </form>
+            )}
+          </li>
+        )
+      )}
+    </ul>
+  )}
+</Layout>
