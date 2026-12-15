@@ -28,7 +28,7 @@ on:
 permissions:
   contents: read
   actions: read
-  # Exchanged with the sync server for a short-lived sync token.
+  # The sync server exchanges it when CHEALT_SYNC_TOKEN is unset.
   id-token: write
 
 concurrency:

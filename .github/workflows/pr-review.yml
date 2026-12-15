@@ -49,7 +49,7 @@ permissions:
   checks: read
   # The "PR review" commit status on the pull request's head commit.
   statuses: write
-  # Exchanged with the sync server for a short-lived sync token.
+  # The sync server exchanges it when CHEALT_SYNC_TOKEN is unset.
   id-token: write
 
 # Runs for the same branch queue, so the last check's run sees every check
