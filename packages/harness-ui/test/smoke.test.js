@@ -55,28 +55,44 @@ const startHarness = async () => {
   harness = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: handler.fetch });
 };
 
+// An unused port: the harness already holds its own ephemeral one, so the
+// app can't land on it (a random port could), and each retry gets another.
+const freePort = async () => {
+  const probe = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response() });
+  const { port } = probe;
+  await probe.stop(true);
+  return port;
+};
+
 const startApp = async () => {
-  const port = 40_000 + Math.floor(Math.random() * 20_000);
-  appUrl = `http://127.0.0.1:${port}`;
-  app = Bun.spawn(["bun", "dist/server/entry.mjs"], {
-    cwd: join(import.meta.dir, ".."),
-    env: {
-      ...process.env,
-      HOST: "127.0.0.1",
-      PORT: String(port),
-      HARNESS_URL: harness.url.href,
-      HARNESS_TOKEN: TOKEN,
-    },
-    stdout: "ignore",
-    stderr: "inherit",
-  });
-  for (let attempt = 0; attempt < 100; attempt += 1) {
-    try {
-      await fetch(appUrl);
-      return;
-    } catch {
-      await Bun.sleep(100);
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const port = await freePort();
+    appUrl = `http://127.0.0.1:${port}`;
+    app = Bun.spawn(["bun", "dist/server/entry.mjs"], {
+      cwd: join(import.meta.dir, ".."),
+      env: {
+        ...process.env,
+        HOST: "127.0.0.1",
+        PORT: String(port),
+        HARNESS_URL: harness.url.href,
+        HARNESS_TOKEN: TOKEN,
+      },
+      stdout: "ignore",
+      stderr: "inherit",
+    });
+    for (let wait = 0; wait < 100; wait += 1) {
+      // The server exits at once on a taken port: try another.
+      if (app.exitCode !== null) {
+        break;
+      }
+      try {
+        await fetch(appUrl);
+        return;
+      } catch {
+        await Bun.sleep(100);
+      }
     }
+    app.kill();
   }
   throw new Error("The app did not start");
 };
