@@ -118,6 +118,7 @@ class SessionObject {
     const body = new ReadableStream({
       start(controller) {
         let lastSent = Number.isNaN(lastEventId) ? -1 : lastEventId;
+        let running = isRunning(log.metadata, log.pushedAt);
         const write = (text) => {
           try {
             controller.enqueue(encoder.encode(text));
@@ -132,13 +133,22 @@ class SessionObject {
             }
             lastSent = frame.id;
           }
+          if (frame.event === "status") {
+            running = frame.data.running;
+          }
           write(sseFrame(frame));
         };
         write("retry: 1000\n\n");
         log.all().forEach((entry, id) => send({ id, event: "entry", data: entry }));
-        send({ event: "status", data: { running: isRunning(log.metadata, log.pushedAt) } });
+        send({ event: "status", data: { running } });
         streams.add(send);
-        const heartbeat = setInterval(() => write(": ping\n\n"), HEARTBEAT_MS);
+        const heartbeat = setInterval(() => {
+          // A session goes quiet without another push, so tell open streams.
+          if (running && !isRunning(log.metadata, log.pushedAt)) {
+            send({ event: "status", data: { running: false } });
+          }
+          write(": ping\n\n");
+        }, HEARTBEAT_MS);
         cleanup = () => {
           clearInterval(heartbeat);
           streams.delete(send);

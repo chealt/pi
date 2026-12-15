@@ -43,11 +43,12 @@ The read API is read-only: `GET /sessions/:id` answers like
 `harness-server` (`id`, `cwd`, `config`, `running`, `needsResume`,
 `entries`) plus `owner` and `metadata`, and the event stream sends every
 entry with its sequence as the event id (resuming after `Last-Event-ID`),
-then new entries live as pushes arrive. `running` is the session's synced
-status (`active`). The list includes each session's first plaintext user
-prompt as `prompt` (omitted while unknown or when the entries are
-end-to-end encrypted), which the UI shows as the subtitle. Other methods
-answer `405`.
+then new entries live as pushes arrive. `running` is true when the session's
+synced status is `active` and it pushed in the last 30 minutes; a quiet or
+ended session is not running. The list includes each session's first
+plaintext user prompt as `prompt` (omitted while unknown or when the
+entries are end-to-end encrypted), which the UI shows as the
+subtitle. Other methods answer `405`.
 
 ## Auth and ownership
 
