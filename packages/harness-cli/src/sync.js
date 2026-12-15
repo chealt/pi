@@ -11,10 +11,10 @@ const SUBCOMMANDS = ["on", "off", "login", "logout", "ui"];
 const describeError = (error) => (error instanceof Error ? error.message : String(error));
 
 /**
- * Sync for one harness: pushes the session to the sync server after every
- * run and on shutdown while it is on, as a pi extension, so print mode and
- * pi's TUI share it. Failures are reported, never thrown: local durability
- * never depends on the network.
+ * Sync for one harness: pushes the session to the sync server as every turn
+ * starts, after every run and on shutdown while it is on, as a pi extension,
+ * so print mode and pi's TUI share it. Failures are reported, never thrown:
+ * local durability never depends on the network.
  *
  * `client` is a fixed sync client, or `undefined` to resolve the configured
  * one before every push, so signing in or out takes effect at once.
@@ -206,9 +206,16 @@ const createHarnessSync = ({
         again = false;
         await push();
       } while (again);
-    })().finally(() => {
-      pushing = undefined;
-    });
+    })()
+      .catch((error) => {
+        phase = "failed";
+        lastError = describeError(error);
+        report(`sync failed: ${lastError}`);
+        render();
+      })
+      .finally(() => {
+        pushing = undefined;
+      });
     return pushing;
   };
 

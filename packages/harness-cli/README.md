@@ -81,9 +81,10 @@ in with your passkey (or register), and approve the code. The token is
 stored in `<agentDir>/harness/sync.json`; `chealt-harness logout` forgets
 it.
 
-Once signed in, `openDurableHarness` pushes the session after every prompt
-and resume and before closing, so every run has a snapshot in the cloud.
-The closing push marks the session idle, even when it stopped mid-turn.
+Once signed in, `openDurableHarness` pushes the session as every turn
+starts, after every prompt and resume and before closing, so the cloud has
+a snapshot of every run while it runs and after it ends. The closing push
+marks the session idle, even when it stopped mid-turn.
 The server is `CHEALT_SYNC_URL`, the one `login` stored, or the deployed
 harness-cloud (`DEFAULT_SYNC_URL`). Until the machine is signed in, nothing
 is sent. On GitHub Actions the workflow's OIDC token signs in

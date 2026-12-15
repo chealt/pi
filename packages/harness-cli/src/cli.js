@@ -59,9 +59,9 @@ with --session <id> to open another session).
 
 Sync is on by default: once this machine is signed in (\`chealt-harness
 login\`, CHEALT_SYNC_TOKEN, or on GitHub Actions the workflow's OIDC token
-with CHEALT_SYNC_URL), the session is pushed to the sync server after
-every run. CHEALT_SYNC=off or --no-sync starts with it off. Sync
-failures are logged and never fail the run.
+with CHEALT_SYNC_URL), the session is pushed to the sync server as every
+turn starts and after every run. CHEALT_SYNC=off or --no-sync starts with
+it off. Sync failures are logged and never fail the run.
 
 The model, thinking level and tools are recorded with the session, so
 --session and --resume reopen with them; flags given then override them.

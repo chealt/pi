@@ -99,8 +99,8 @@ const syncApi = (harness, sync) => {
  * (`configPath`, or `.pi/harness.json` and `<agentDir>/harness.json`) sets
  * `configDefaults` unless they are passed.
  *
- * Sync is on by default: the session is pushed to the sync server after
- * every run and before closing
+ * Sync is on by default: the session is pushed to the sync server as every
+ * turn starts, after every run and before closing
  * (`CHEALT_SYNC_URL`, the one `login` stored, or the deployed harness-cloud)
  * whenever this machine is signed in (`chealt-harness login`,
  * `CHEALT_SYNC_TOKEN`, or the workflow's OIDC token on GitHub Actions).
