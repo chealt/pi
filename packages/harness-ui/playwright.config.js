@@ -26,7 +26,16 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? [["github"], ["blob"]] : "list",
+  // In CI, also the HTML report (an artifact) and the JSON results the
+  // visual review reads (scripts/visual-review.js).
+  reporter: process.env.CI
+    ? [
+        ["github"],
+        ["blob"],
+        ["html", { open: "never" }],
+        ["json", { outputFile: "playwright-results.json" }],
+      ]
+    : "list",
   use: {
     baseURL: `http://localhost:${PORT}`,
     // Dates are formatted in en-GB and UTC on the server either way.

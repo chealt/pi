@@ -161,5 +161,38 @@ It needs:
 - The account ID, as the repository variable `CLOUDFLARE_ACCOUNT_ID`
   (already set for the deploy).
 
+A pull request from this repository compares its screenshots with `main`'s
+(after ev-maps' `docs/CI.md`, "Visual review"):
+
+- The `main` commit it's compared with is the one it's tested on: the first
+  parent of the merge commit CI checks out, never `main/latest`, which may
+  be older or newer, and would then show `main`'s own changes as the pull
+  request's.
+- [`scripts/visual-baseline.js download {sha}`](scripts/visual-baseline.js)
+  downloads that commit's screenshots into `visual-baseline/` (the config's
+  `snapshotPathTemplate`) once its `complete` marker is there. A commit
+  that changed nothing in the workflow's `harness_ui` filter skipped the
+  tests and uploaded none, so it walks back the first parents with the
+  same files to the nearest one that has them.
+- Otherwise, e.g. while that commit's run is still going, or when a newer
+  push replaced it, the job checks the commit out in a `git worktree` and
+  takes its `@ui` screenshots itself (`--update-snapshots=all`). If they
+  all fail there and take none, the job fails: `main` is broken.
+- The tests run with `VISUAL_COMPARE=1` and `--update-snapshots=none`. A
+  screenshot that differs, or that `main` doesn't have, doesn't fail its
+  test: `captureUi` marks it with a `visual-change` annotation, with the
+  expected, actual and diff images attached.
+- [`scripts/visual-review.js`](scripts/visual-review.js) reads the JSON
+  results and sets the **Visual review** commit status, linking to the
+  HTML report artifact: green when nothing changed, pending when something
+  did. It also comments the changes on the pull request, `main`'s
+  screenshot and the pull request's side by side with the diff. The bucket
+  isn't public, so the images go to it under `reviews/{run}-{attempt}/`
+  with presigned links, which expire after 7 days. A later run without
+  changes updates the comment to say so.
+- When no harness-ui files changed, the job sets **Visual review** green
+  ("nothing to compare"). Pull requests from forks get no secrets, so they
+  aren't compared.
+
 Don't assert looks in a spec (no `toHaveScreenshot`, computed styles or
 layout): test behavior, and let the `@ui` screenshots show how it looks.

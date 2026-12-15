@@ -11,6 +11,7 @@
 // `await captureUi(page, testInfo, "the dialog open")`, e.g. before closing
 // what it opened; one that captures none gets the page as it left it.
 import { existsSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base } from "@playwright/test";
 
@@ -63,8 +64,11 @@ const slug = (text) =>
 // toHaveScreenshot (the baselines in packages/harness-ui/visual-baseline/). A
 // difference doesn't fail the test: it's a "visual-change" annotation, with
 // Playwright's expected, actual and diff images attached to the test, for a
-// person to approve. On main, --update-snapshots=all makes them the baselines.
-const compareWithMain = async (page, testInfo, caption, scheme) => {
+// person to approve. A new one gets the screenshot attached as
+// "{name}-actual.png", like Playwright's for a changed one, for the review
+// (scripts/visual-review.js). On main, --update-snapshots=all makes them the
+// baselines.
+const compareWithMain = async (page, testInfo, caption, scheme, screenshot) => {
   if (!process.env.VISUAL_COMPARE) {
     return;
   }
@@ -76,6 +80,12 @@ const compareWithMain = async (page, testInfo, caption, scheme) => {
   try {
     await expect(page).toHaveScreenshot(name);
   } catch {
+    if (isNew) {
+      const actual = `${name.replace(/\.png$/, "")}-actual.png`;
+      const path = testInfo.outputPath(actual);
+      await writeFile(path, screenshot);
+      await testInfo.attach(actual, { contentType: "image/png", path });
+    }
     testInfo.annotations.push({
       type: "visual-change",
       description: `${isNew ? "new" : "changed"}: ${name}`,
@@ -116,11 +126,12 @@ const captureUi = async (page, testInfo, caption) => {
   const capture = async (scheme) => {
     const name = [caption, scheme && (caption ? `(${scheme})` : scheme)].filter(Boolean).join(" ");
     await settle(page);
+    const screenshot = await page.screenshot();
     await testInfo.attach(name ? `ui: ${name}` : "ui", {
       contentType: "image/png",
-      body: await page.screenshot(),
+      body: screenshot,
     });
-    await compareWithMain(page, testInfo, caption, scheme);
+    await compareWithMain(page, testInfo, caption, scheme, screenshot);
   };
   await capture();
   const { dark, themed } = await page.evaluate(() => ({
