@@ -1,3 +1,10 @@
+# [@chealt/harness-ui-components-v1.7.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.6.1...harness-ui-components-v1.7.0) (2026-12-15)
+
+
+### Features
+
+* **harness-sync:** stream live agent events to harness-cloud ([#248](https://github.com/chealt/pi/issues/248)) ([#259](https://github.com/chealt/pi/issues/259)) ([64c8616](https://github.com/chealt/pi/commit/64c86164f6bb206d8ec16074c95ab592d3fc9ad7))
+
 # [@chealt/harness-ui-components-v1.6.1](https://github.com/chealt/pi/compare/harness-ui-components-v1.6.0...harness-ui-components-v1.6.1) (2026-12-15)
 
 # [@chealt/harness-ui-components-v1.6.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.5.1...harness-ui-components-v1.6.0) (2026-12-14)
