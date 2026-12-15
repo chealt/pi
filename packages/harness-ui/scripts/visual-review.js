@@ -30,8 +30,9 @@ const MARKER = "<!-- visual-review -->";
 // S3's longest presigned URL.
 const PRESIGN_SECONDS = 7 * 24 * 60 * 60;
 
-const env = (name) => {
-  const value = process.env[name];
+// A required setting from `env` (process.env by default).
+const required = (env, name) => {
+  const value = env[name];
   if (!value) {
     throw new Error(`${name} isn't set`);
   }
@@ -172,27 +173,42 @@ const commentMarkdown = (changes, urls, reportUrl, approved = false) => {
   ].join("\n");
 };
 
-const github = async (path, init = {}) => {
-  const response = await fetch(`https://api.github.com/repos/${env("GITHUB_REPOSITORY")}${path}`, {
-    ...init,
-    headers: {
-      authorization: `Bearer ${env("GITHUB_TOKEN")}`,
-      accept: "application/vnd.github+json",
-      "content-type": "application/json",
-    },
-  });
-  if (!response.ok) {
-    throw new Error(`GitHub ${path}: ${response.status} ${await response.text()}`);
+// The GitHub API wrapper for the repository: github(path, init) -> JSON.
+const githubApi =
+  (env = process.env) =>
+  async (path, init = {}) => {
+    const response = await fetch(
+      `https://api.github.com/repos/${required(env, "GITHUB_REPOSITORY")}${path}`,
+      {
+        ...init,
+        headers: {
+          authorization: `Bearer ${required(env, "GITHUB_TOKEN")}`,
+          accept: "application/vnd.github+json",
+          "content-type": "application/json",
+        },
+      }
+    );
+    if (!response.ok) {
+      throw new Error(`GitHub ${path}: ${response.status} ${await response.text()}`);
+    }
+    return response.json();
+  };
+
+// The pull request's visual review comment, if any: every page of comments.
+const ownComment = async (github, pullRequest) => {
+  for (let page = 1; ; page++) {
+    const comments = await github(`/issues/${pullRequest}/comments?per_page=100&page=${page}`);
+    const own = comments.find((each) => each.body?.includes(MARKER));
+    if (own || comments.length < 100) {
+      return own;
+    }
   }
-  return response.json();
 };
 
 // The pull request's visual review comment: written when there are changes,
 // updated when there no longer are.
-const comment = async (body, hasChanges) => {
-  const pullRequest = env("PULL_REQUEST");
-  const comments = await github(`/issues/${pullRequest}/comments?per_page=100`);
-  const own = comments.find((each) => each.body.includes(MARKER));
+const comment = async (github, pullRequest, body, hasChanges) => {
+  const own = await ownComment(github, pullRequest);
   if (!own && !hasChanges) {
     return;
   }
@@ -202,27 +218,34 @@ const comment = async (body, hasChanges) => {
   });
 };
 
-if (import.meta.main) {
-  const report = JSON.parse(await readFile(RESULTS, "utf8"));
+// The review of a Playwright JSON report: uploads the changes' images, sets
+// the commit status and writes or updates the comment. `bucket` has
+// write(key, data) and presign(key, options), or is a function returning
+// one (only called when there are changes); `github` is githubApi's.
+// Returns the changes.
+const review = async ({
+  report,
+  env = process.env,
+  bucket = baselineBucket,
+  github = githubApi(env),
+  readImage = bunFile,
+}) => {
   const changes = visualChanges(reportTests(report));
-  const reportUrl = env("REPORT_URL");
-  const approved = process.env.VISUAL_APPROVED === "1";
+  const reportUrl = required(env, "REPORT_URL");
+  const approved = env.VISUAL_APPROVED === "1";
   const urls = new Map();
   if (changes.length) {
-    const bucket = baselineBucket();
-    const prefix = `reviews/${env("REPORT_ID")}/`;
+    const store = typeof bucket === "function" ? bucket() : bucket;
+    const prefix = `reviews/${required(env, "REPORT_ID")}/`;
     for (const change of changes) {
       for (const [kind, path] of Object.entries(change.images)) {
         const key = `${prefix}${imageName(change, kind)}`;
-        await bucket.write(key, bunFile(path));
-        urls.set(
-          `${change.screenshot}:${kind}`,
-          bucket.presign(key, { expiresIn: PRESIGN_SECONDS })
-        );
+        await store.write(key, readImage(path));
+        urls.set(`${change.screenshot}:${kind}`, store.presign(key, { expiresIn: PRESIGN_SECONDS }));
       }
     }
   }
-  await github(`/statuses/${env("COMMIT_SHA")}`, {
+  await github(`/statuses/${required(env, "COMMIT_SHA")}`, {
     method: "POST",
     body: JSON.stringify({
       context: STATUS_CONTEXT,
@@ -231,6 +254,8 @@ if (import.meta.main) {
     }),
   });
   await comment(
+    github,
+    required(env, "PULL_REQUEST"),
     commentMarkdown(
       changes,
       (change, kind) => urls.get(`${change.screenshot}:${kind}`),
@@ -239,6 +264,12 @@ if (import.meta.main) {
     ),
     changes.length > 0
   );
+  return changes;
+};
+
+if (import.meta.main) {
+  const report = JSON.parse(await readFile(RESULTS, "utf8"));
+  const changes = await review({ report });
   for (const { test, change, screenshot } of changes) {
     console.log(`${change}: ${screenshot} (${test})`);
   }
@@ -247,4 +278,4 @@ if (import.meta.main) {
   }
 }
 
-export { commentMarkdown, imageName, reportTests, reviewStatus, visualChanges };
+export { commentMarkdown, imageName, reportTests, review, reviewStatus, visualChanges };
