@@ -8,6 +8,9 @@ const installCommand = ({ runtime = process.versions.bun === undefined ? "npm" :
     ? { command: "bun", args: ["add", "--global", `${PACKAGE}@latest`] }
     : { command: "npm", args: ["install", "--global", `${PACKAGE}@latest`] };
 
+/** The footer status key shown while /upgrade runs. */
+const UPGRADE_STATUS = "harness-upgrade";
+
 const RESTART_FLAGS = new Set(["--session", "--cwd"]);
 
 /**
@@ -70,9 +73,11 @@ const createUpgradeExtension =
       description: `Install the latest ${PACKAGE} and restart on this session`,
       handler: async (_args, ctx) => {
         ctx.ui.notify(`Upgrading ${PACKAGE} in the background…`, "info");
+        ctx.ui.setStatus(UPGRADE_STATUS, "Upgrading…");
         try {
           await install(installCommand());
         } catch (error) {
+          ctx.ui.setStatus(UPGRADE_STATUS, undefined);
           ctx.ui.notify(
             `Upgrade failed: ${error instanceof Error ? error.message : error}`,
             "error"
@@ -85,6 +90,7 @@ const createUpgradeExtension =
           cwd: ctx.cwd,
           valueFlags,
         });
+        ctx.ui.setStatus(UPGRADE_STATUS, "Upgraded; restarting…");
         ctx.ui.notify("Upgraded; restarting on this session", "info");
         onExit(() => restart(args));
         ctx.shutdown();
@@ -92,4 +98,10 @@ const createUpgradeExtension =
     });
   };
 
-export { createUpgradeExtension, installCommand, restartArguments, runInBackground };
+export {
+  createUpgradeExtension,
+  installCommand,
+  restartArguments,
+  runInBackground,
+  UPGRADE_STATUS,
+};

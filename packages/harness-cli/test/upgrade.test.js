@@ -5,6 +5,7 @@ import {
   installCommand,
   restartArguments,
   runInBackground,
+  UPGRADE_STATUS,
 } from "../src/upgrade.js";
 
 const fakeChild = (code) => {
@@ -76,7 +77,7 @@ const setup = (install) => {
   const ctx = {
     cwd: "/proj",
     sessionManager: { getSessionId: () => "s1" },
-    ui: { notify: mock() },
+    ui: { notify: mock(), setStatus: mock() },
     shutdown: mock(),
   };
   return { run: () => handler("", ctx), ctx, restart, exitHandlers };
@@ -84,9 +85,14 @@ const setup = (install) => {
 
 describe("/upgrade", () => {
   test("restarts on the same session after a successful install", async () => {
-    const install = mock(async () => {});
+    let statusDuringInstall;
+    const install = mock(async () => {
+      statusDuringInstall = ctx.ui.setStatus.mock.calls.at(-1);
+    });
     const { run, ctx, restart, exitHandlers } = setup(install);
     await run();
+    expect(statusDuringInstall).toEqual([UPGRADE_STATUS, "Upgrading…"]);
+    expect(ctx.ui.setStatus).toHaveBeenLastCalledWith(UPGRADE_STATUS, "Upgraded; restarting…");
     expect(install).toHaveBeenCalled();
     expect(ctx.shutdown).toHaveBeenCalled();
     exitHandlers.forEach((fn) => fn());
@@ -107,6 +113,7 @@ describe("/upgrade", () => {
     await run();
     expect(ctx.shutdown).not.toHaveBeenCalled();
     expect(exitHandlers).toHaveLength(0);
+    expect(ctx.ui.setStatus).toHaveBeenLastCalledWith(UPGRADE_STATUS, undefined);
     expect(ctx.ui.notify).toHaveBeenLastCalledWith("Upgrade failed: no network", "error");
   });
 });
