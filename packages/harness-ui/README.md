@@ -137,5 +137,29 @@ Playwright's:
   the expected, actual and diff images. `--update-snapshots=all` makes the
   screenshots the baselines.
 
+### Visual baselines in CI
+
+The `E2E harness-ui` job in
+[`harness-ui.yml`](../../.github/workflows/harness-ui.yml) runs the suite on
+every pull request and push. On `main`, it runs with `VISUAL_COMPARE=1` and
+`--update-snapshots=all`, so the `@ui` screenshots become the baselines, and
+[`scripts/visual-baseline.js upload`](scripts/visual-baseline.js) puts them in
+R2:
+
+- `{sha}/*.png`: the commit's screenshots, then `{sha}/complete` (their
+  count) once all are there.
+- `main/latest`: the last uploaded commit's SHA.
+
+It needs:
+
+- The R2 bucket `chealt-harness-ui-visual-baseline`
+  (`bunx wrangler r2 bucket create chealt-harness-ui-visual-baseline`).
+- An R2 API token with Object Read & Write on that bucket: its access key
+  as the repository secrets `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`.
+  The script uses R2's S3 API, which a bucket-scoped token can use, unlike
+  Cloudflare's REST API.
+- The account ID, as the repository variable `CLOUDFLARE_ACCOUNT_ID`
+  (already set for the deploy).
+
 Don't assert looks in a spec (no `toHaveScreenshot`, computed styles or
 layout): test behavior, and let the `@ui` screenshots show how it looks.
