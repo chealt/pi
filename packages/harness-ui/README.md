@@ -158,7 +158,11 @@ R2:
 It needs:
 
 - The R2 bucket `chealt-harness-ui-visual-baseline`
-  (`bunx wrangler r2 bucket create chealt-harness-ui-visual-baseline`).
+  (`bunx wrangler r2 bucket create chealt-harness-ui-visual-baseline`),
+  with a lifecycle rule that deletes the visual review images under
+  `reviews/` after 7 days, when their presigned links expire:
+  `bunx wrangler r2 bucket lifecycle add chealt-harness-ui-visual-baseline
+  expire-reviews reviews/ --expire-days 7`.
 - An R2 API token with Object Read & Write on that bucket: its access key
   as the repository secrets `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`.
   The script uses R2's S3 API, which a bucket-scoped token can use, unlike
@@ -193,8 +197,8 @@ A pull request from this repository compares its screenshots with `main`'s
   did. It also comments the changes on the pull request, `main`'s
   screenshot and the pull request's side by side with the diff. The bucket
   isn't public, so the images go to it under `reviews/{run}-{attempt}/`
-  with presigned links, which expire after 7 days. A later run without
-  changes updates the comment to say so.
+  with presigned links, which expire after 7 days, as do the images. A
+  later run without changes updates the comment to say so.
 - To approve intended changes, a maintainer (anyone who can label pull
   requests) adds the `visual-approved` label. The workflow runs again on
   `labeled` and `unlabeled`, and `visual-review.js` (`VISUAL_APPROVED=1`)
