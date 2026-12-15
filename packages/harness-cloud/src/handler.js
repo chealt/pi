@@ -253,8 +253,9 @@ const createCloudHandler = (env, options = {}) => {
       throw new HttpError(404, "not found");
     }
     const route = `${request.method} ${resource ?? ""}`;
-    if (kind === "sync" && request.method === "GET") {
-      // A sync token only resumes sessions it pushed itself.
+    if (kind === "sync") {
+      // A sync token only reads and writes sessions it pushed itself, so a
+      // no-op push cannot claim another token's session and then read it.
       const row = await db
         .prepare("SELECT token_id FROM sessions WHERE owner = ? AND id = ?")
         .bind(owner, id)
