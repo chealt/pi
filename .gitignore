@@ -33,6 +33,7 @@ coverage/
 test-results/
 playwright-report/
 playwright-results.json
+blob-report/
 
 # Visual regression: main's screenshots, downloaded, and the changes
 visual-baseline/
@@ -52,4 +53,3 @@ visual-changes/
 # Astro
 .astro/
 .cloudflare/
-

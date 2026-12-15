@@ -16,8 +16,13 @@ test.describe("sessions", () => {
     async ({ page }, testInfo) => {
       await page.goto("/");
       const sessions = page.getByRole("navigation", { name: "Main" });
+      const stream = page.waitForRequest((request) =>
+        new URL(request.url()).pathname.endsWith("/events")
+      );
       await sessions.getByRole("link", { name: /Say hello/ }).click();
-      // Once: the live stream resumes after the entries the server rendered.
+      // Resumes after the entries the server rendered, not from the start.
+      const lastEventId = new URL((await stream).url()).searchParams.get("lastEventId");
+      expect(lastEventId).not.toBeNull();
       await expect(page.getByText("Hello! The fixture session is ready.")).toHaveCount(1);
       await captureUi(page, testInfo, "the transcript");
     }
