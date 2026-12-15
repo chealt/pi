@@ -190,25 +190,7 @@ jobs:
         if: steps.baseline.outputs.found == 'false'
         env:
           BASE: ${{ steps.base.outputs.sha }}
-          VISUAL_COMPARE: "1"
-        run: |
-          git worktree add "$RUNNER_TEMP/base" "$BASE"
-          (cd "$RUNNER_TEMP/base" && bun install --frozen-lockfile)
-          cd "$RUNNER_TEMP/base/packages/harness-ui"
-          # Every screenshot is new here, so leave out Playwright's "A
-          # snapshot doesn't exist" line for each.
-          set -o pipefail
-          bun run test:e2e -- --update-snapshots=all --grep @ui --pass-with-no-tests 2>&1 \
-            | grep -v "A snapshot doesn't exist at" && status=0 || status=$?
-          target="$GITHUB_WORKSPACE/packages/harness-ui/visual-baseline"
-          mkdir -p "$target"
-          cp -R visual-baseline/. "$target/" 2>/dev/null || true
-          # Failing and taking none means main itself is broken: fail,
-          # rather than report every screenshot as new.
-          if [ "$status" -ne 0 ] && [ -z "$(ls -A "$target")" ]; then
-            echo "::error::main's $BASE took no screenshots: its @ui tests fail there. Fix main first."
-            exit 1
-          fi
+        run: scripts/visual-base-screenshots.sh "$BASE" visual-baseline
 
       - name: Run e2e tests
         if: needs.changes.outputs.harness_ui == 'true'
