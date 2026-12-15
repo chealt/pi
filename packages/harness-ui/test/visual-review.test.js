@@ -147,6 +147,14 @@ describe("reviewStatus", () => {
       description: "1 changed, 1 new: review the visual changes",
     });
   });
+
+  test("passes approved changes", () => {
+    const changes = visualChanges(reportTests(report));
+    expect(reviewStatus(changes, true)).toEqual({
+      state: "success",
+      description: "1 changed, 1 new: approved (visual-approved)",
+    });
+  });
 });
 
 describe("commentMarkdown", () => {
@@ -161,6 +169,14 @@ describe("commentMarkdown", () => {
     expect(markdown).toContain('<img src="https://r2/list-expected.png" alt="main" width="400">');
     expect(markdown).toContain("### New: `list-dark.png`");
     expect(markdown).toContain("[Playwright report](https://run)");
+    expect(markdown).toContain("adds the `visual-approved` label");
+  });
+
+  test("records the approval", () => {
+    const changes = visualChanges(reportTests(report));
+    expect(commentMarkdown(changes, () => "", "https://run", true)).toContain(
+      "**Approved** with the `visual-approved` label"
+    );
   });
 
   test("says when nothing changes anymore", () => {
