@@ -190,6 +190,14 @@ A pull request from this repository compares its screenshots with `main`'s
   isn't public, so the images go to it under `reviews/{run}-{attempt}/`
   with presigned links, which expire after 7 days. A later run without
   changes updates the comment to say so.
+- To approve intended changes, a maintainer (anyone who can label pull
+  requests) adds the `visual-approved` label. The workflow runs again on
+  `labeled` and `unlabeled`, and `visual-review.js` (`VISUAL_APPROVED=1`)
+  sets **Visual review** green ("approved") and records the approval in
+  the comment. The label stays on later pushes; remove it to ask for a new
+  review. After the merge, the `main` run takes the screenshots again and
+  uploads them as the new baselines, so the approved changes become the
+  reference for later pull requests.
 - When no harness-ui files changed, the job sets **Visual review** green
   ("nothing to compare"). Pull requests from forks get no secrets, so they
   aren't compared.

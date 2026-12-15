@@ -5,7 +5,8 @@
 // annotation, and Playwright attaches its expected, actual and diff images
 // to the test. This
 // - sets the "Visual review" commit status: green when nothing changed,
-//   pending when something did;
+//   pending when something did, or green ("approved") when it did and a
+//   maintainer added the visual-approved label (#231): VISUAL_APPROVED=1;
 // - comments the changes on the pull request: main's screenshot and the
 //   pull request's side by side, with the diff. The bucket isn't public, so
 //   the images are uploaded to it under reviews/{REPORT_ID}/ and linked
@@ -111,8 +112,9 @@ const visualChanges = (tests) => {
   return changes;
 };
 
-// The commit status: success when nothing changed, pending when something did.
-const reviewStatus = (changes) => {
+// The commit status: success when nothing changed, pending when something
+// did, success again once a maintainer approved the changes.
+const reviewStatus = (changes, approved = false) => {
   if (!changes.length) {
     return { state: "success", description: "No visual changes" };
   }
@@ -121,6 +123,9 @@ const reviewStatus = (changes) => {
     count("changed") && `${count("changed")} changed`,
     count("new") && `${count("new")} new`,
   ].filter(Boolean);
+  if (approved) {
+    return { state: "success", description: `${parts.join(", ")}: approved (visual-approved)` };
+  }
   return { state: "pending", description: `${parts.join(", ")}: review the visual changes` };
 };
 
@@ -131,7 +136,7 @@ const imageName = (change, kind) =>
 // The comment: each change with main's screenshot and the pull request's
 // side by side (the diff under them). `urls` maps a change's image kind to
 // its URL: urls(change, kind).
-const commentMarkdown = (changes, urls, reportUrl) => {
+const commentMarkdown = (changes, urls, reportUrl, approved = false) => {
   if (!changes.length) {
     return `${MARKER}\n## Visual review\n\nNo visual changes compared with \`main\` anymore.\n`;
   }
@@ -160,6 +165,9 @@ const commentMarkdown = (changes, urls, reportUrl) => {
     "",
     `${reviewStatus(changes).description.split(":")[0]} compared with \`main\`. The [Playwright report](${reportUrl}) has the details; the images here expire after 7 days.`,
     "",
+    approved
+      ? "**Approved** with the `visual-approved` label: after the merge, these screenshots become `main`'s baselines.\n"
+      : "Intended? A maintainer adds the `visual-approved` label to approve them.\n",
     ...sections,
   ].join("\n");
 };
@@ -198,6 +206,7 @@ if (import.meta.main) {
   const report = JSON.parse(await readFile(RESULTS, "utf8"));
   const changes = visualChanges(reportTests(report));
   const reportUrl = env("REPORT_URL");
+  const approved = process.env.VISUAL_APPROVED === "1";
   const urls = new Map();
   if (changes.length) {
     const bucket = baselineBucket();
@@ -218,11 +227,16 @@ if (import.meta.main) {
     body: JSON.stringify({
       context: STATUS_CONTEXT,
       target_url: reportUrl,
-      ...reviewStatus(changes),
+      ...reviewStatus(changes, approved),
     }),
   });
   await comment(
-    commentMarkdown(changes, (change, kind) => urls.get(`${change.screenshot}:${kind}`), reportUrl),
+    commentMarkdown(
+      changes,
+      (change, kind) => urls.get(`${change.screenshot}:${kind}`),
+      reportUrl,
+      approved
+    ),
     changes.length > 0
   );
   for (const { test, change, screenshot } of changes) {
