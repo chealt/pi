@@ -1,3 +1,10 @@
+# [@chealt/harness-sync-v1.11.0](https://github.com/chealt/pi/compare/harness-sync-v1.10.0...harness-sync-v1.11.0) (2026-12-15)
+
+
+### Features
+
+* create sync tokens on the UI ([#269](https://github.com/chealt/pi/issues/269)) ([edeaffa](https://github.com/chealt/pi/commit/edeaffa5f52be33de9bfceebfcae4d63d5d24508))
+
 # [@chealt/harness-sync-v1.10.0](https://github.com/chealt/pi/compare/harness-sync-v1.9.2...harness-sync-v1.10.0) (2026-12-15)
 
 
