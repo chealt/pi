@@ -230,7 +230,9 @@ describe("review", () => {
       state: "pending",
       target_url: env.REPORT_URL,
     });
-    const posted = calls.find(({ path, method }) => path === "/issues/7/comments" && method === "POST");
+    const posted = calls.find(
+      ({ path, method }) => path === "/issues/7/comments" && method === "POST"
+    );
     expect(posted.body.body).toContain("<!-- visual-review -->");
     expect(posted.body.body).toContain("https://bucket/reviews/42-1/list-diff.png?signed");
   });

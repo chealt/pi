@@ -221,8 +221,8 @@ const comment = async (github, pullRequest, body, hasChanges) => {
 // The review of a Playwright JSON report: uploads the changes' images, sets
 // the commit status and writes or updates the comment. `bucket` has
 // write(key, data) and presign(key, options), or is a function returning
-// one (only called when there are changes); `github` is githubApi's.
-// Returns the changes.
+// one (only called when there are changes); `github` is githubApi's;
+// readImage(path) opens an image (bunFile). Returns the changes.
 const review = async ({
   report,
   env = process.env,
@@ -241,7 +241,10 @@ const review = async ({
       for (const [kind, path] of Object.entries(change.images)) {
         const key = `${prefix}${imageName(change, kind)}`;
         await store.write(key, readImage(path));
-        urls.set(`${change.screenshot}:${kind}`, store.presign(key, { expiresIn: PRESIGN_SECONDS }));
+        urls.set(
+          `${change.screenshot}:${kind}`,
+          store.presign(key, { expiresIn: PRESIGN_SECONDS })
+        );
       }
     }
   }
