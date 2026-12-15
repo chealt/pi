@@ -109,20 +109,33 @@ accounts: those pages answer `404`.
 - `test`: builds for Cloudflare and Node, runs a smoke test that renders
   sessions and posts forms against a harness server with a fake model, and
   runs the Worker in workerd against a fake harness-cloud binding.
-- `test:visual`: Playwright screenshots of the sessions list and a session
-  (see [Visual tests](#visual-tests)).
+- `test:e2e`: the Playwright specs, with axe checks and `@ui` screenshots
+  (see [End-to-end tests](#end-to-end-tests)).
 - `lint`, `format`, `format:check`
 
-## Visual tests
+## End-to-end tests
 
-`bun run test:visual` runs the Playwright suite in `test/visual/`. Its
-[config](playwright.config.ts) starts a fixture harness
-(`test/visual/fixture-server.js`: an in-memory store, a fake model and one
-seeded session), builds the app with the Node adapter and serves it with
-`astro preview`. The pages are shot in Chromium at 1280×800, in the light
-theme, with animations off; the session's start time is masked.
+`bun run test:e2e` runs the Playwright specs in `test/e2e/` (set up like
+[chealt/ev-maps](https://github.com/chealt/ev-maps)' app). The
+[config](playwright.config.js) starts a fixture harness
+(`test/e2e/harness.js`: an in-memory store, a fake model and one session,
+seeded at a fixed time), builds the app with the Node adapter and serves it
+with `astro preview`. Install the browser once with
+`bunx playwright install chromium`.
 
-Install the browser once with `bunx playwright install chromium`.
-Snapshots go to `test/visual/__snapshots__/`, which git ignores: baselines
-will come from main's CI run. Until then, create local ones with
-`bun run test:visual --update-snapshots`.
+Specs import `test` and `expect` from `test/e2e/test.js`, which extends
+Playwright's:
+
+- At the end of each passing test, axe checks the page against WCAG 2.1 A
+  and AA, and the test fails on any violation.
+- Tests tagged `@ui` attach screenshots of the moments that show a control
+  (`captureUi(page, testInfo, "the dialog open")`, or the page as the test
+  left it), in the light and dark color schemes.
+- With `VISUAL_COMPARE` set, each moment is also matched against main's
+  screenshot in `visual-baseline/` (gitignored) with `toHaveScreenshot`. A
+  difference doesn't fail the test: it's a `visual-change` annotation with
+  the expected, actual and diff images. `--update-snapshots=all` makes the
+  screenshots the baselines.
+
+Don't assert looks in a spec (no `toHaveScreenshot`, computed styles or
+layout): test behavior, and let the `@ui` screenshots show how it looks.

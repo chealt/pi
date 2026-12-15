@@ -7,17 +7,16 @@ resemble the way the code is used, the more confidence they give you.
 
 [principles]: https://testing-library.com/docs/guiding-principles
 
-There are three kinds of tests:
+There are two kinds of tests:
 
 - **Unit tests** (`test/*.test.js` in each package, run by the package's
   `bun run test`) cover logic, modules and APIs, in milliseconds.
 - **End-to-end tests** ([Playwright](https://playwright.dev/) specs,
   `*.spec.js`) check the UI **from the user's point of view**: what a user
   can find, read and do on the page, and what the UI sends to the harness.
-- **Visual tests** ([Playwright](https://playwright.dev/) specs,
-  `*.visual.ts` in `packages/harness-ui/test/visual/`, run with
-  `bun run --cwd packages/harness-ui test:visual`) compare screenshots of
-  key pages against a fixture harness with deterministic data.
+  They live in `packages/harness-ui/test/e2e/` and run with
+  `bun run --cwd packages/harness-ui test:e2e`, against a fixture harness
+  with a fake model.
 
 ## 🚨 Rules
 
@@ -25,6 +24,9 @@ There are three kinds of tests:
 
 **❌ NEVER use CSS selectors, XPath or test IDs to find elements in
 end-to-end tests.**
+
+**❌ NEVER write a Playwright spec for what a `@ui` spec's UI evidence
+already shows.**
 
 **❌ NEVER wrap queries in one-line helper functions. Write them inline.**
 
@@ -212,16 +214,34 @@ What's fine:
 - State exposed to assistive technology: `expanded`, `checked`, `disabled`,
   `selected`, `current`, `busy` and so on
 
-Review visual changes by hand as well: a pull request that changes the UI
-shows it in screenshots, in both the light and the dark theme.
+Review visual changes by hand instead, and show them from the tests: a pull
+request with new or updated UI controls has tests tagged `@ui`
+(`test("…", { tag: "@ui" }, …)`), which attach screenshots of the moments
+that show the control (`captureUi(page, testInfo, "the dialog open")`, e.g.
+before closing what they opened; without one, the page as the test left
+it). Each moment is captured in the light and the dark color scheme (`"…"`
+and `"… (dark)"`), unless the page has a theme chosen in the app.
 
-The visual suite is the place for screenshots: `*.visual.ts` in
-`packages/harness-ui/test/visual/`, run with
-`bun run --cwd packages/harness-ui test:visual`. It compares key pages
-at a fixed viewport, with deterministic fixture data and animations off.
-Its snapshots stay out of git; baselines come from main's CI run. It
-catches unintended appearance changes, but it is not a substitute for an
-end-to-end test.
+Each captured moment is compared with `main`'s (`VISUAL_COMPARE`, see the
+[harness-ui README](../packages/harness-ui/README.md#end-to-end-tests)), so
+it has to look the same every run, **scroll positions included**:
+
+- Wait for what the page does before capturing, e.g. the focus that scrolls
+  a dialog (`await expect(button).toBeFocused()`), not only for the dialog.
+- Don't let a hover or a click scroll by chance: Playwright scrolls an
+  element into view on each retry, by more or less. Where a capture follows
+  a hover, move the mouse to an element that's in view (`page.mouse.move(…)`).
+- Seed data that renders the same every run: the fixture harness starts its
+  session at a fixed time.
+
+That evidence is the visual check: if a `@ui` spec already captures the
+control, don't add a Playwright spec that re-measures or re-asserts it
+(e.g. two fields' sizes being equal, an element lining up, a color being
+applied). Such specs repeat what the screenshot already shows, and break on
+sub-pixel rounding, fonts and browser versions. Test behavior (what the
+user finds, reads and does); let the `@ui` evidence show how it looks. If
+the behavior isn't covered yet, add the spec to the spec that already
+captures the control's `@ui` moment rather than a new one.
 
 ## External Services
 
@@ -245,7 +265,7 @@ store) is allowed: it checks what the code asked the service to do.
 ```bash
 bun run test                                  # every package's unit tests
 bun run --cwd packages/harness-server test    # one package
-bun run --cwd packages/harness-ui test:visual # visual snapshots
+bun run --cwd packages/harness-ui test:e2e    # end-to-end specs
 ```
 
 Run the tests of the packages you changed before pushing; CI runs the

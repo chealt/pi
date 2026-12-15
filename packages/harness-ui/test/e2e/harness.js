@@ -6,14 +6,14 @@ import { MemorySessionStore } from "@chealt/harness-store/interface";
 import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai/providers/faux";
 import { ModelRuntime, SettingsManager } from "@earendil-works/pi-coding-agent";
 
-// A harness server for the visual tests: an in-memory store, a fake model
+// A harness server for the end-to-end tests: an in-memory store, a fake model
 // and one seeded session, so every run renders the same pages. Run with
-// Bun; `HARNESS_FIXTURE_PORT` sets the port and the token is "visual".
+// Bun; `HARNESS_E2E_PORT` sets the port and the token is "e2e".
 
-const TOKEN = "visual";
-const port = Number(process.env.HARNESS_FIXTURE_PORT ?? 4417);
+const TOKEN = "e2e";
+const port = Number(process.env.HARNESS_E2E_PORT ?? 4417);
 
-const cwd = mkdtempSync(join(tmpdir(), "harness-ui-visual-"));
+const cwd = mkdtempSync(join(tmpdir(), "harness-ui-e2e-"));
 const agentDir = join(cwd, ".agent");
 const faux = fauxProvider({ models: [{ id: "plain" }] });
 const modelRuntime = await ModelRuntime.create({
@@ -52,6 +52,20 @@ const harnessFetch = (path, init = {}) =>
     })
   );
 
+// The session starts at a fixed time, so its title (the time it started)
+// is the same in every screenshot.
+const RealDate = Date;
+const SEEDED_AT = RealDate.parse("2026-01-01T09:00:00Z");
+globalThis.Date = class extends RealDate {
+  constructor(...args) {
+    super(...(args.length === 0 ? [SEEDED_AT] : args));
+  }
+
+  static now() {
+    return SEEDED_AT;
+  }
+};
+
 faux.setResponses([fauxAssistantMessage("Hello! The fixture session is ready.")]);
 const session = await (await harnessFetch("/sessions", { method: "POST" })).json();
 await harnessFetch(`/sessions/${session.id}/prompt`, {
@@ -59,8 +73,9 @@ await harnessFetch(`/sessions/${session.id}/prompt`, {
   body: JSON.stringify({ text: "Say hello" }),
 });
 await handler.idle(session.id);
+globalThis.Date = RealDate;
 const server = Bun.serve({ hostname: "127.0.0.1", port, fetch: handler.fetch });
-console.log(`Visual fixture harness on ${server.url.href}`);
+console.warn(`End-to-end harness on ${server.url.href}`);
 
 const stop = async () => {
   await handler.close();

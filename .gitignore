@@ -34,6 +34,10 @@ test-results/
 playwright-report/
 playwright-results.json
 
+# Visual regression: main's screenshots, downloaded, and the changes
+visual-baseline/
+visual-changes/
+
 # Local harness data
 *.sqlite
 *.sqlite-shm
@@ -49,5 +53,3 @@ playwright-results.json
 .astro/
 .cloudflare/
 
-# Visual snapshots: baselines come from main, not git
-packages/harness-ui/test/visual/__snapshots__/

@@ -12,7 +12,7 @@
     "preview": "astro preview",
     "check": "astro check",
     "test": "bun run build:cloudflare && astro build && bun test",
-    "test:visual": "playwright test",
+    "test:e2e": "playwright test",
     "lint": "oxlint -c ../dev-config/oxlint.json . && biome lint --config-path=../dev-config .",
     "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --ignore-path ../../.prettierignore .",
     "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --ignore-path ../../.prettierignore --check .",
@@ -27,6 +27,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
     "@chealt/dev-config": "workspace:*",
     "@chealt/harness-server": "workspace:*",
     "@chealt/harness-store": "workspace:*",
