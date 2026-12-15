@@ -32,6 +32,10 @@ const listItems = (sessions) =>
       status: sessionStatus(session),
     }));
 
+/** A session page's title: the page name, then the session's subtitle. */
+const pageTitle = (item) =>
+  item?.subtitle === undefined ? "Session" : `Session - ${item.subtitle}`;
+
 /**
  * The harness config update in a config form post: the picker fields
  * `model`, `thinking` and `tools` (checkboxes; none checked means none).
@@ -42,4 +46,4 @@ const configFromForm = (form) => ({
   tools: form.getAll("tools").map(String),
 });
 
-export { configFromForm, formatTimestamp, listItems };
+export { configFromForm, formatTimestamp, listItems, pageTitle };

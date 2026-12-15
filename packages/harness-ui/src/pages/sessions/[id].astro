@@ -14,7 +14,7 @@ import Transcript from "@chealt/harness-ui-components/Transcript.astro";
 import Layout from "../../layouts/Layout.astro";
 import { cloud } from "../../lib/account.js";
 import { harnessClient, viaBinding } from "../../lib/harness.js";
-import { configFromForm, listItems } from "../../lib/sessions.js";
+import { configFromForm, listItems, pageTitle } from "../../lib/sessions.js";
 
 const id = Astro.params.id ?? "";
 const path = `/sessions/${encodeURIComponent(id)}`;
@@ -76,7 +76,11 @@ const items = listItems(sessions).map((item) =>
 );
 ---
 
-<Layout title={session === undefined ? "Not found" : id} sessions={items} selected={id}>
+<Layout
+  title={session === undefined ? "Not found" : pageTitle(items.find((item) => item.id === id))}
+  sessions={items}
+  selected={id}
+>
   {session === undefined ? (
     <p class="card raised">There is no session {id}.</p>
   ) : (
