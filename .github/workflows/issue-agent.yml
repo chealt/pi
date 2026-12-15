@@ -160,8 +160,8 @@ jobs:
           ISSUE_AGENT_MAX_DEPTH: "3"
           # The harness pushes the session to the cloud sync server
           # (harness-cloud) after every prompt, as the owner of the
-          # CHEALT_SYNC_TOKEN secret (else with the workflow's OIDC token),
-          # when the CHEALT_SYNC_URL repository variable is set. Sync never
+          # CHEALT_SYNC_TOKEN secret (else with the workflow's OIDC
+          # token, which needs the CHEALT_SYNC_URL variable). Sync never
           # fails the run.
           CHEALT_SYNC_URL: ${{ vars.CHEALT_SYNC_URL }}
           CHEALT_SYNC_TOKEN: ${{ secrets.CHEALT_SYNC_TOKEN }}

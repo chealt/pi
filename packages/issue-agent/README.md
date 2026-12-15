@@ -116,8 +116,9 @@ session. Set the `CHEALT_SYNC_TOKEN` repository secret to a sync token
 from the UI's `/tokens`; the sessions then belong to that token's user.
 Without the secret, the job's `id-token: write` lets the harness exchange
 the workflow's OIDC token for a one-hour sync token after every prompt,
-and the sessions belong to the repository owner. Without the variable, or
-if the upload fails, the run continues unsynced.
+and the sessions belong to the repository owner. The OIDC fallback needs
+the variable; the secret also syncs without it, to the default deployed
+harness-cloud. If the upload fails, the run continues unsynced.
 
 On harness-cloud, map the repository to an owner:
 
