@@ -97,13 +97,80 @@ jobs:
         working-directory: packages/harness-ui
         run: bun run ${{ matrix.script }}
 
+  # The Playwright suite (test/e2e). On main, its @ui screenshots become the
+  # visual baselines (--update-snapshots=all) and are uploaded to R2 under
+  # the commit and main/latest (scripts/visual-baseline.js, #229).
+  e2e:
+    needs: changes
+    if: ${{ !cancelled() }}
+    name: E2E harness-ui
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/harness-ui
+    env:
+      MAIN: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    steps:
+      # A skipped check counts as passed, so fail if change detection failed.
+      - name: Check change detection
+        if: needs.changes.result != 'success'
+        working-directory: .
+        run: |
+          echo "::error::Change detection failed."
+          exit 1
+
+      - name: Nothing to check
+        if: needs.changes.outputs.harness_ui != 'true'
+        working-directory: .
+        run: echo "No harness-ui changes; skipping." >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@v7
+        if: needs.changes.outputs.harness_ui == 'true'
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: needs.changes.outputs.harness_ui == 'true'
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        if: needs.changes.outputs.harness_ui == 'true'
+        run: bun install --frozen-lockfile
+
+      - name: Install Chromium
+        if: needs.changes.outputs.harness_ui == 'true'
+        run: bunx playwright install --with-deps chromium
+
+      - name: Run e2e tests
+        if: needs.changes.outputs.harness_ui == 'true'
+        env:
+          VISUAL_COMPARE: ${{ env.MAIN == 'true' && '1' || '' }}
+          SNAPSHOTS: ${{ env.MAIN == 'true' && 'all' || 'none' }}
+        run: bun run test:e2e -- --update-snapshots=$SNAPSHOTS
+
+      - name: Upload the screenshots as main's baselines
+        if: success() && needs.changes.outputs.harness_ui == 'true' && env.MAIN == 'true'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: bun scripts/visual-baseline.js upload "$GITHUB_SHA"
+
+      - name: Upload blob report
+        uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && needs.changes.outputs.harness_ui == 'true' }}
+        with:
+          name: harness-ui-e2e-blob-report
+          path: packages/harness-ui/blob-report
+          retention-days: 7
+
   # Deploys packages/harness-ui (the Worker chealt-harness-ui) from main once every check passed.
   # It builds for Cloudflare and deploys that build. The Worker binds to
   # chealt-harness-cloud, which must exist first.
   deploy:
-    needs: [changes, check]
+    needs: [changes, check, e2e]
     if: >-
       ${{ !cancelled() && needs.check.result == 'success'
+      && needs.e2e.result == 'success'
       && needs.changes.outputs.harness_ui == 'true'
       && github.ref == 'refs/heads/main'
       && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
