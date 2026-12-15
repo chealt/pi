@@ -74,7 +74,7 @@ jobs:
     timeout-minutes: 12
     permissions:
       contents: read
-      # Exchanged with the sync server for a short-lived sync token.
+      # The sync server exchanges it when CHEALT_SYNC_TOKEN is unset.
       id-token: write
     # `artisan` issues are for a human, not the agent. Other unlabeled events
     # (removing `bug`, `model:*`, and so on) are ignored.
@@ -159,10 +159,12 @@ jobs:
           ISSUE_AGENT_WARNING_SECONDS: "30"
           ISSUE_AGENT_MAX_DEPTH: "3"
           # The harness pushes the session to the cloud sync server
-          # (harness-cloud) after every prompt, with the workflow's OIDC
-          # token, when the CHEALT_SYNC_URL repository variable is set. Sync
-          # never fails the run.
+          # (harness-cloud) after every prompt, as the owner of the
+          # CHEALT_SYNC_TOKEN secret (else with the workflow's OIDC
+          # token, which needs the CHEALT_SYNC_URL variable). Sync never
+          # fails the run.
           CHEALT_SYNC_URL: ${{ vars.CHEALT_SYNC_URL }}
+          CHEALT_SYNC_TOKEN: ${{ secrets.CHEALT_SYNC_TOKEN }}
         run: bun run issue-agent
 
       - name: Save durable harness state

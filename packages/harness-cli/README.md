@@ -90,8 +90,9 @@ client of the last successful push, so they're encrypted when sync is. The
 run's first events may be dropped, until its first push finishes. The
 closing push marks the session idle, even when it stopped mid-turn.
 The server is `CHEALT_SYNC_URL`, the one `login` stored, or the deployed
-harness-cloud (`DEFAULT_SYNC_URL`). Until the machine is signed in, nothing
-is sent. On GitHub Actions the workflow's OIDC token signs in
+harness-cloud (`DEFAULT_SYNC_URL`). Until the machine is signed in, or
+`CHEALT_SYNC_TOKEN` is set, nothing is sent. On GitHub Actions the token
+signs in as its owner; without it the workflow's OIDC token signs in
 (`permissions: id-token: write`), but only to a server set with
 `CHEALT_SYNC_URL`. Sync failures are logged and never fail the run.
 

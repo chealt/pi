@@ -14,7 +14,7 @@ on:
 permissions:
   contents: read
   pull-requests: write
-  # Exchanged with the sync server for a short-lived sync token.
+  # The sync server exchanges it when CHEALT_SYNC_TOKEN is unset.
   id-token: write
 
 concurrency:
@@ -102,12 +102,14 @@ jobs:
       # that read (no bash: the diff is in the prompt), and without
       # --approve, so nothing of the repository's own pi setup (.pi) runs.
       # The session is stored for this run only, and pushed to the cloud
-      # sync server when the CHEALT_SYNC_URL repository variable is set.
+      # sync server with the CHEALT_SYNC_TOKEN secret, or with the
+      # workflow's OIDC token when the CHEALT_SYNC_URL variable is set.
       - name: Check the CSS with the harness
         if: steps.changes.outputs.relevant == 'true'
         shell: bash
         env:
           CHEALT_SYNC_URL: ${{ vars.CHEALT_SYNC_URL }}
+          CHEALT_SYNC_TOKEN: ${{ secrets.CHEALT_SYNC_TOKEN }}
         run: >-
           bun packages/harness-cli/src/cli.js
           --store "$RUNNER_TEMP/harness"

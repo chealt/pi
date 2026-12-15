@@ -12,7 +12,7 @@ on:
 
 permissions:
   contents: read
-  # Exchanged with the sync server for a short-lived sync token.
+  # The sync server exchanges it when CHEALT_SYNC_TOKEN is unset.
   id-token: write
 
 concurrency:
@@ -118,6 +118,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
           CHEALT_SYNC_URL: ${{ vars.CHEALT_SYNC_URL }}
+          CHEALT_SYNC_TOKEN: ${{ secrets.CHEALT_SYNC_TOKEN }}
         run: >-
           bun packages/harness-cli/src/cli.js
           --store "$RUNNER_TEMP/harness"

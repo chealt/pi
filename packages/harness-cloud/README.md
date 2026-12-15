@@ -83,14 +83,17 @@ Every session belongs to an owner, and the Durable Object is named
   `OIDC_AUDIENCE`, verified against GitHub's JWKS) for a one-hour token,
   only for repositories in `ALLOWED_REPOSITORIES` (`owner/repo` or
   `owner/*`). Their sessions belong to `github:<repository owner>`;
-  `ORG_MEMBERS` (`org:username` pairs) lets users read them.
+  `ORG_MEMBERS` (`org:username` pairs) lets users read them. When a
+  workflow provides a `CHEALT_SYNC_TOKEN` secret (a sync token from the
+  UI's `/tokens`) instead, it takes precedence, and its sessions belong
+  to that user.
 
 ## Configuration
 
-Bindings and variables are in [`wrangler.jsonc`](wrangler.jsonc). The one
-secret is `SESSION_SECRET`, which signs session cookies. `UI_ORIGIN` is the
-UI Worker's origin: passkeys belong to its host, and CLI logins are approved
-there.
+Bindings and variables are in [`wrangler.jsonc`](wrangler.jsonc). The
+Worker's one secret is `SESSION_SECRET`, which signs session cookies.
+`UI_ORIGIN` is the UI Worker's origin: passkeys belong to its host, and
+CLI logins are approved there.
 
 ## Deploy
 
@@ -107,8 +110,12 @@ checks pass. It applies the D1 migrations remotely, then runs
 `SESSION_SECRET` is set once by hand with `wrangler secret put` and
 survives deploys.
 
-Workflows that sync read the server from the `CHEALT_SYNC_URL` repository
-variable and sign in with GitHub OIDC (`id-token: write`). To sync locally:
+Workflows that sync sign in with a `CHEALT_SYNC_TOKEN` secret (a sync
+token from the UI's `/tokens`), or with GitHub OIDC (`id-token: write`)
+when it is unset.
+They read the server from the `CHEALT_SYNC_URL` repository variable; the
+OIDC fallback needs it, while the token alone uses the deployed
+harness-cloud. To sync locally:
 
 ```sh
 bunx chealt-harness login
