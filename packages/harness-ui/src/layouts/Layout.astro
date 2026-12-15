@@ -108,7 +108,9 @@ const me =
         </div>
       </details>
       {accounts && (
-        <details open={path === "/device" || path === "/devices" || undefined}>
+        <details
+          open={path === "/device" || path === "/devices" || path === "/tokens" || undefined}
+        >
           <summary class="section unstyled-summary nav-row hoverable row">
             <span class="icon-box">
               <svg
@@ -145,6 +147,15 @@ const me =
                   aria-current={current("/device")}
                 >
                   Approve a device
+                </a>
+              </li>
+              <li>
+                <a
+                  class="link menu-link nav-row hoverable"
+                  href="/tokens"
+                  aria-current={current("/tokens")}
+                >
+                  Sync tokens
                 </a>
               </li>
             </ul>
