@@ -3,7 +3,7 @@
 # visual-baseline directory, for when none were uploaded for that commit.
 #
 # Usage: visual-base-screenshots.sh <base-sha> <target-dir>
-set -uo pipefail
+set -euo pipefail
 
 if [ "$#" -ne 2 ]; then
   echo "Usage: $0 <base-sha> <target-dir>" >&2
@@ -14,7 +14,6 @@ BASE=$1
 target=$(mkdir -p "$2" && cd "$2" && pwd)
 worktree="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/base"
 
-set -e
 git worktree add --detach "$worktree" "$BASE"
 (cd "$worktree" && bun install --frozen-lockfile)
 cd "$worktree/packages/harness-ui"
