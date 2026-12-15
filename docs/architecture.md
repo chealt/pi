@@ -50,8 +50,10 @@ Authentication:
   the TUI), approved in the
   browser on the UI's `/device` by a user signed in with a passkey; token
   stored in the agent directory.
-- GitHub Actions: the workflow's OIDC token is exchanged for a short-lived
-  sync token; allowed repositories are configured on the server.
+- GitHub Actions: a `CHEALT_SYNC_TOKEN` secret (a sync token from the UI's
+  `/tokens`) signs in as its owner; otherwise the workflow's OIDC token is
+  exchanged for a short-lived sync token, and allowed repositories are
+  configured on the server.
 - Machines without a browser: a signed-in user creates a sync token at the
   UI's `/tokens`; it pushes sessions as that user and cannot use the read
   API.

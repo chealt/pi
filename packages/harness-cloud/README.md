@@ -83,7 +83,9 @@ Every session belongs to an owner, and the Durable Object is named
   `OIDC_AUDIENCE`, verified against GitHub's JWKS) for a one-hour token,
   only for repositories in `ALLOWED_REPOSITORIES` (`owner/repo` or
   `owner/*`). Their sessions belong to `github:<repository owner>`;
-  `ORG_MEMBERS` (`org:username` pairs) lets users read them.
+  `ORG_MEMBERS` (`org:username` pairs) lets users read them. A
+  `CHEALT_SYNC_TOKEN` secret (a sync token from the UI's `/tokens`) takes precedence,
+  and its sessions belong to that user.
 
 ## Configuration
 
@@ -108,7 +110,9 @@ checks pass. It applies the D1 migrations remotely, then runs
 survives deploys.
 
 Workflows that sync read the server from the `CHEALT_SYNC_URL` repository
-variable and sign in with GitHub OIDC (`id-token: write`). To sync locally:
+variable and sign in with a `CHEALT_SYNC_TOKEN` secret (a sync token
+from the UI's `/tokens`), or with GitHub OIDC (`id-token: write`) when it is unset. To
+sync locally:
 
 ```sh
 bunx chealt-harness login

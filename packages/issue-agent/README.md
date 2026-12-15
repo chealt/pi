@@ -112,17 +112,19 @@ picked up by their own `issues.opened` event and the driver's explicit
 Set the `CHEALT_SYNC_URL` repository variable (a variable, not a secret)
 to the [`harness-cloud`](../harness-cloud/README.md) origin, for example
 `https://chealt-harness-cloud.chealt.workers.dev`, to upload every agent
-session. The job has `id-token: write`, so the harness exchanges the
-workflow's OIDC token for a one-hour sync token after every prompt; no
-sync secret is needed. Without the variable, or if the upload fails, the
-run continues unsynced.
+session. Set the `CHEALT_SYNC_TOKEN` repository secret to a sync token
+from the UI's `/tokens`; the sessions then belong to that token's user.
+Without the secret, the job's `id-token: write` lets the harness exchange
+the workflow's OIDC token for a one-hour sync token after every prompt,
+and the sessions belong to the repository owner. Without the variable, or
+if the upload fails, the run continues unsynced.
 
 On harness-cloud, map the repository to an owner:
 
 - add the repository (`owner/repo`, or `owner/*`) to
-  `ALLOWED_REPOSITORIES`; other repositories' tokens are rejected;
-- the sessions then belong to `github:<repository owner>`, for example
-  `github:chealt`;
+  `ALLOWED_REPOSITORIES`; other repositories' OIDC tokens are rejected;
+- without `CHEALT_SYNC_TOKEN`, the sessions belong to
+  `github:<repository owner>`, for example `github:chealt`;
 - add `org:username` pairs to `ORG_MEMBERS` so those users can read the
   agent's sessions in the UI.
 
