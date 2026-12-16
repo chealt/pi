@@ -17,8 +17,8 @@
 //
 // From the environment: visual-baseline.js's R2 settings, GITHUB_TOKEN,
 // GITHUB_REPOSITORY, REPORT_ID (the run and its attempt), COMMIT_SHA (the
-// pull request's head), PULL_REQUEST, and REPORT_URL (the HTML report
-// artifact, or the run).
+// pull request's head), PULL_REQUEST, and REPORT_URL (the published HTML
+// report, scripts/publish-test-report.js, or else its artifact or the run).
 
 import { appendFile, readFile } from "node:fs/promises";
 import { file as bunFile } from "bun";
@@ -48,6 +48,8 @@ const reportTests = (report) => {
       for (const test of spec.tests ?? []) {
         tests.push({
           title: [...titles, spec.title].join(" › "),
+          // The HTML report's test ID, for links to the test in it.
+          testId: spec.id,
           annotations: test.annotations ?? [],
           results: test.results ?? [],
         });
@@ -107,7 +109,7 @@ const visualChanges = (tests) => {
           images.actual = path;
         }
       }
-      changes.push({ test: test.title, change, screenshot, images });
+      changes.push({ test: test.title, testId: test.testId, change, screenshot, images });
     }
   }
   return changes;
@@ -141,16 +143,19 @@ const commentMarkdown = (changes, urls, reportUrl, approved = false) => {
   if (!changes.length) {
     return `${MARKER}\n## Visual review\n\nNo visual changes compared with \`main\` anymore.\n`;
   }
+  // The test, linked to it in the report when the JSON report gave its ID.
+  const testLink = (change) =>
+    change.testId ? `[${change.test}](${reportUrl}#?testId=${change.testId})` : change.test;
   const image = (change, kind, alt) =>
     change.images[kind] ? `<img src="${urls(change, kind)}" alt="${alt}" width="400">` : "";
   const sections = changes.map((change) => {
     if (change.change === "new") {
-      return `### New: \`${change.screenshot}\`\n\n${change.test}\n\n${image(change, "actual", "This pull request")}\n`;
+      return `### New: \`${change.screenshot}\`\n\n${testLink(change)}\n\n${image(change, "actual", "This pull request")}\n`;
     }
     return [
       `### Changed: \`${change.screenshot}\``,
       "",
-      change.test,
+      testLink(change),
       "",
       "| `main` | This pull request |",
       "| --- | --- |",
@@ -281,4 +286,4 @@ if (import.meta.main) {
   }
 }
 
-export { commentMarkdown, imageName, reportTests, review, reviewStatus, visualChanges };
+export { commentMarkdown, githubApi, imageName, reportTests, review, reviewStatus, visualChanges };
