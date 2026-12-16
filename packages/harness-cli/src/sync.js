@@ -137,38 +137,39 @@ const createHarnessSync = ({
     local = { pending };
   };
 
-  /** The local UI link for the status bar, while it runs. */
-  const localText = (theme) => {
-    const url = localSessionUrl();
-    return url === undefined
+  /** A link for the status bar, before the status icon. */
+  const linkText = (theme, label, url) =>
+    url === undefined
       ? ""
-      : ` ${theme.fg("dim", "·")} ${hyperlink(theme.fg("accent", "open in UI (local)"), url)}`;
-  };
+      : `${hyperlink(theme.fg("accent", label), url)} ${theme.fg("dim", "·")} `;
 
-  /** One line for the status bar, in the active pi theme. */
+  /** The local UI link for the status bar, while it runs. */
+  const localText = (theme) => linkText(theme, "open in UI (local)", localSessionUrl());
+
+  /**
+   * One line for the status bar, in the active pi theme: the UI link, if
+   * any, then one icon for the sync status, so the footer does not shift
+   * as the status changes. /sync describes the status in words.
+   */
   const statusText = (theme) => {
     const current = state();
     if (!current.enabled) {
-      return theme.fg("dim", "sync off") + localText(theme);
+      return localText(theme) + theme.fg("dim", "⊘");
     }
     if (!current.signedIn) {
-      return theme.fg("warning", "sync: not signed in (/sync login)") + localText(theme);
+      return localText(theme) + theme.fg("warning", "!");
     }
-    if (phase === "syncing") {
-      return theme.fg("muted", "syncing…");
-    }
-    if (phase === "failed") {
-      return theme.fg("error", "sync failed (/sync)");
-    }
-    const synced = theme.fg("success", phase === "synced" ? "synced" : "sync on");
-    return current.sessionUrl === undefined
-      ? synced
-      : `${synced} ${theme.fg("dim", "·")} ${hyperlink(theme.fg("accent", "open in UI"), current.sessionUrl)}`;
+    const icon =
+      phase === "syncing"
+        ? theme.fg("muted", "↻")
+        : phase === "failed"
+          ? theme.fg("error", "✗")
+          : theme.fg(phase === "synced" ? "success" : "muted", "✓");
+    return linkText(theme, "open in UI", current.sessionUrl) + icon;
   };
 
   /** Whether this machine is signed in to sync, shown whether or not sync is on. */
-  const authText = (theme) =>
-    state().signedIn ? theme.fg("success", "● signed in") : theme.fg("dim", "○ signed out");
+  const authText = (theme) => (state().signedIn ? theme.fg("success", "●") : theme.fg("dim", "○"));
 
   const render = () => {
     syncLocal();
@@ -396,4 +397,4 @@ const createHarnessSync = ({
   };
 };
 
-export { createHarnessSync };
+export { AUTH_STATUS_KEY, STATUS_KEY, createHarnessSync };
