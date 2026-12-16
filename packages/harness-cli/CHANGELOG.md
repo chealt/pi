@@ -1,3 +1,10 @@
+# [@chealt/harness-cli-v1.15.0](https://github.com/chealt/pi/compare/harness-cli-v1.14.0...harness-cli-v1.15.0) (2026-12-16)
+
+
+### Features
+
+* **harness-cli:** show sync status as icons at the right of the footer ([#288](https://github.com/chealt/pi/issues/288)) ([#289](https://github.com/chealt/pi/issues/289)) ([d4daa5f](https://github.com/chealt/pi/commit/d4daa5f0efecbe6dce77aa9f46d79cd02c8a7a1b))
+
 # [@chealt/harness-cli-v1.14.0](https://github.com/chealt/pi/compare/harness-cli-v1.13.1...harness-cli-v1.14.0) (2026-12-15)
 
 
