@@ -53,7 +53,8 @@ Authentication:
 - GitHub Actions: a `CHEALT_SYNC_TOKEN` secret (a sync token from the UI's
   `/tokens`) signs in as its owner; otherwise the workflow's OIDC token is
   exchanged for a short-lived sync token, and allowed repositories are
-  configured on the server.
+  configured on the server. The harness takes both out of the environment
+  its tools get, so the agent and the commands it runs can't use them.
 - Machines without a browser: a signed-in user creates a sync token at the
   UI's `/tokens`; it pushes sessions as that user but cannot pull their
   entries or use the read API.

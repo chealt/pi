@@ -4,6 +4,7 @@ import { JsonlSessionStore, SqliteSessionStore } from "@chealt/harness-store";
 import { syncDisabled } from "@chealt/harness-sync";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { loadHarnessConfig } from "./config.js";
+import { takeSyncEnv } from "./sync-env.js";
 import { createHarnessSync } from "./sync.js";
 import { startLocalUi } from "./ui.js";
 
@@ -38,6 +39,8 @@ const prepare = (options) => {
     client: fixed,
     enabled: options.sync !== false && (fixed !== undefined || !syncDisabled()),
     logger: options.logger,
+    // The sync token and OIDC variables, which the agent's tools don't get.
+    env: takeSyncEnv(),
     // The TUI runs the web UI locally while it is not syncing to the cloud.
     startLocalUi:
       options.localUi === false
@@ -104,6 +107,8 @@ const syncApi = (harness, sync) => {
  * (`CHEALT_SYNC_URL`, the one `login` stored, or the deployed harness-cloud)
  * whenever this machine is signed in (`chealt-harness login`,
  * `CHEALT_SYNC_TOKEN`, or the workflow's OIDC token on GitHub Actions).
+ * Opening takes the token and the OIDC variables out of `process.env`
+ * (`sync-env.js`), so the agent's tools never see them.
  * Pass `sync: false` (or set `CHEALT_SYNC=off`) to start with it off, or a
  * sync client to use that one. `setSync` switches it while running.
  */
