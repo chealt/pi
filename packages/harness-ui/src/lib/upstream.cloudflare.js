@@ -6,4 +6,7 @@ import { env } from "cloudflare:workers";
  */
 const harnessBinding = () => env.HARNESS;
 
-export { harnessBinding };
+/** CI's Playwright reports, under reports/ (src/pages/reports/[...path].js). */
+const reportsBucket = () => env.REPORTS;
+
+export { harnessBinding, reportsBucket };
