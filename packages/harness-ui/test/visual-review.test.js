@@ -22,6 +22,7 @@ const report = {
           specs: [
             {
               title: "lists the sessions",
+              id: "abc-list",
               tests: [
                 {
                   annotations: [],
@@ -60,6 +61,7 @@ describe("visualChanges", () => {
     expect(visualChanges(reportTests(report))).toEqual([
       {
         test: "sessions › lists the sessions",
+        testId: "abc-list",
         change: "changed",
         screenshot: "list.png",
         images: {
@@ -70,6 +72,7 @@ describe("visualChanges", () => {
       },
       {
         test: "sessions › lists the sessions",
+        testId: "abc-list",
         change: "new",
         screenshot: "list-dark.png",
         images: { actual: "/results/list-dark-actual.png" },
@@ -170,6 +173,8 @@ describe("commentMarkdown", () => {
     expect(markdown).toContain('<img src="https://r2/list-expected.png" alt="main" width="400">');
     expect(markdown).toContain("### New: `list-dark.png`");
     expect(markdown).toContain("[Playwright report](https://run)");
+    // Each test links to itself in the report.
+    expect(markdown).toContain("[sessions › lists the sessions](https://run#?testId=abc-list)");
     expect(markdown).toContain("adds the `visual-approved` label");
   });
 

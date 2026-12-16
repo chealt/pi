@@ -162,7 +162,11 @@ It needs:
   with a lifecycle rule that deletes the visual review images under
   `reviews/` after 7 days, when their presigned links expire:
   `bunx wrangler r2 bucket lifecycle add chealt-harness-ui-visual-baseline
-  expire-reviews reviews/ --expire-days 7`.
+  expire-reviews reviews/ --expire-days 7`, and one that deletes the
+  Playwright reports under `reports/` after 14 days, as GitHub does their
+  artifacts: `bunx wrangler r2 bucket lifecycle add
+  chealt-harness-ui-visual-baseline expire-reports reports/
+  --expire-days 14`.
 - An R2 API token with Object Read & Write on that bucket: its access key
   as the repository secrets `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`.
   The script uses R2's S3 API, which a bucket-scoped token can use, unlike
@@ -193,8 +197,9 @@ A pull request from this repository compares its screenshots with `main`'s
   expected, actual and diff images attached.
 - [`scripts/visual-review.js`](scripts/visual-review.js) reads the JSON
   results and sets the **Visual review** commit status, linking to the
-  HTML report artifact: green when nothing changed, pending when something
-  did. It also comments the changes on the pull request, `main`'s
+  published HTML report (below): green when nothing changed, pending when something
+  did. It also comments the changes on the pull request, each linked to
+  its test in the report, `main`'s
   screenshot and the pull request's side by side with the diff. The bucket
   isn't public, so the images go to it under `reviews/{run}-{attempt}/`
   with presigned links, which expire after 7 days, as do the images. A
@@ -210,6 +215,20 @@ A pull request from this repository compares its screenshots with `main`'s
 - When no harness-ui files changed, the job sets **Visual review** green
   ("nothing to compare"). Pull requests from forks get no secrets, so they
   aren't compared.
+
+### Playwright report in CI
+
+Every run that tests harness-ui uploads the HTML report as the
+`harness-ui-playwright-report` artifact (a zip, kept 14 days). On `main`,
+on a dispatched run and on a pull request from this repository,
+[`scripts/publish-test-report.js`](scripts/publish-test-report.js) also
+uploads it to the same bucket under `reports/{run}-{attempt}/` and sets the
+**Playwright report** commit status, linking to
+`https://chealt-harness-ui.chealt.workers.dev/reports/{run}-{attempt}/`
+(after ev-maps' `publish-test-report.js`). The Worker serves it there from
+its `REPORTS` R2 binding, to signed-in users only
+([`src/pages/reports/[...path].js`](src/pages/reports/[...path].js)); the
+Node build has no bucket and answers 404.
 
 Don't assert looks in a spec (no `toHaveScreenshot`, computed styles or
 layout): test behavior, and let the `@ui` screenshots show how it looks.

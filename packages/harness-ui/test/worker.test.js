@@ -122,6 +122,7 @@ beforeAll(async () => {
       modulesRoot: join(OUTPUT, "bundle"),
       compatibilityDate: "2026-05-01",
       bindings: { HARNESS_URL: "https://chealt-harness-cloud.test" },
+      r2Buckets: ["REPORTS"],
       // Static assets are not under test: an empty ASSETS binding.
       serviceBindings: {
         HARNESS: harnessCloud,
@@ -130,6 +131,12 @@ beforeAll(async () => {
     })
   );
   UI = String(await mf.ready).replace(/\/$/, "");
+  const reports = await mf.getR2Bucket("REPORTS");
+  await reports.put("reports/123-1/index.html", "<h1>Report</h1>", {
+    httpMetadata: { contentType: "text/html" },
+  });
+  await reports.put("reports/123-1/data/shot.png", "png");
+  await reports.put("secret", "nope");
 }, 30_000);
 
 afterAll(async () => {
@@ -271,6 +278,33 @@ describe("the harness-ui Worker", () => {
     });
     expect(out.status).toBe(303);
     expect(out.headers.get("set-cookie")).toMatch(/^chealt_session=deleted;/);
+  });
+
+  test("serves CI's Playwright reports to signed-in users only", async () => {
+    const signedIn = { cookie: SESSION };
+    const index = await get("/reports/123-1/", signedIn);
+    expect(index.status).toBe(200);
+    expect(index.headers.get("content-type")).toBe("text/html");
+    expect(await index.text()).toBe("<h1>Report</h1>");
+
+    const png = await get("/reports/123-1/data/shot.png", signedIn);
+    expect(png.status).toBe(200);
+    expect(png.headers.get("content-type")).toBe("image/png");
+
+    // Its files are relative to the folder, so the folder needs the slash.
+    const bare = await get("/reports/123-1", signedIn);
+    expect(bare.status).toBe(301);
+    expect(bare.headers.get("location")).toBe("/reports/123-1/");
+
+    expect((await get("/reports/123-1/missing.html", signedIn)).status).toBe(404);
+    expect((await get("/reports/123-1/%2E%2E/%2E%2E/secret", signedIn)).status).toBe(404);
+    expect((await get("/reports/latest/", signedIn)).status).toBe(404);
+
+    const anonymous = await get("/reports/123-1/");
+    expect(anonymous.status).toBe(302);
+    expect(anonymous.headers.get("location")).toBe(
+      `/login?return=${encodeURIComponent("/reports/123-1/")}`
+    );
   });
 
   test("proxies the API as the signed-in user", async () => {
