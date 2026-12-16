@@ -42,9 +42,11 @@ session from `openDurableRuntime`. It reuses pi's modules rather than a
 copy, so it looks and behaves like `pi`, and a pi upgrade upgrades it. The
 harness adds pi extensions:
 
-- `harness-sync`: the sync state in the status bar (off, not signed in,
-  syncing, synced or failed), with a link to the session in the web UI once
-  synced, and `/sync`: `/sync on|off`, `/sync login|logout`, `/sync ui`.
+- `harness-sync`: the sync state as one icon at the right end of the
+  status bar (⊘ off, ! not signed in, ↻ syncing, ✓ synced, ✗ failed), next
+  to the sign-in icon (● signed in, ○ signed out), with a link to the
+  session in the web UI once synced, and `/sync`: `/sync on|off`,
+  `/sync login|logout`, `/sync ui`.
   pi's own `/login` and `/logout` stay for model providers.
   While the TUI is not talking to the cloud (sync off or not signed in),
   it runs the web UI locally: the

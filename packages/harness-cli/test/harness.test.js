@@ -590,20 +590,20 @@ describe("openDurableRuntime", () => {
       const { shown, uiContext } = recordingUi();
       await runtime.session.bindExtensions({ uiContext, mode: "tui" });
       const visible = (text) => stripTerminalSequences(text);
-      expect(visible(shown.status.get("harness-sync"))).toBe("sync on · open in UI");
-      expect(visible(shown.status.get("harness-auth"))).toBe("● signed in");
+      expect(visible(shown.status.get("harness-sync"))).toBe("open in UI · ✓");
+      expect(visible(shown.status.get("harness-auth"))).toBe("●");
 
       await runtime.session.prompt("hello");
       const local = harness.store.read(harness.sessionId);
       expect((await sync.status(harness.sessionId)).sequence).toBe(local.length);
       const status = shown.status.get("harness-sync");
-      expect(visible(status)).toBe("synced · open in UI");
+      expect(visible(status)).toBe("open in UI · ✓");
       expect(status).toContain(`https://ui.test/sessions/${harness.sessionId}`);
 
       await harness.setSync(false);
-      expect(shown.status.get("harness-sync")).toBe("sync off");
+      expect(shown.status.get("harness-sync")).toBe("⊘");
       // Signed in stays visible with sync off.
-      expect(visible(shown.status.get("harness-auth"))).toBe("● signed in");
+      expect(visible(shown.status.get("harness-auth"))).toBe("●");
       await runtime.dispose();
     } finally {
       if (previous === undefined) {
@@ -626,10 +626,10 @@ describe("openDurableRuntime", () => {
       });
       const { shown, uiContext } = recordingUi();
       await runtime.session.bindExtensions({ uiContext, mode: "tui" });
-      expect(stripTerminalSequences(shown.status.get("harness-auth"))).toBe("○ signed out");
+      expect(stripTerminalSequences(shown.status.get("harness-auth"))).toBe("○");
       await Bun.sleep(0);
-      expect(stripTerminalSequences(shown.status.get("harness-sync"))).toEndWith(
-        "· open in UI (local)"
+      expect(stripTerminalSequences(shown.status.get("harness-sync"))).toBe(
+        "open in UI (local) · !"
       );
       await runtime.dispose();
     } finally {
@@ -671,7 +671,7 @@ describe("openDurableRuntime", () => {
       const local = `http://127.0.0.1:5000/sessions/${harness.sessionId}`;
       expect(starts).toBe(1);
       expect(stripTerminalSequences(shown.status.get("harness-sync"))).toBe(
-        "sync off · open in UI (local)"
+        "open in UI (local) · ⊘"
       );
       expect(shown.status.get("harness-sync")).toContain(local);
       expect(harness.syncState().localUrl).toBe(local);
@@ -681,7 +681,7 @@ describe("openDurableRuntime", () => {
       expect(closes).toBe(1);
       expect(harness.syncState().localUrl).toBeUndefined();
       // Signed in with sync on: the cloud link, not the local one.
-      expect(stripTerminalSequences(shown.status.get("harness-sync"))).toBe("synced");
+      expect(stripTerminalSequences(shown.status.get("harness-sync"))).toBe("✓");
       expect(shown.status.get("harness-sync")).not.toContain("local");
 
       await harness.setSync(false);

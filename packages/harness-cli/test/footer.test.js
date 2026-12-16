@@ -1,6 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
 import { initTheme } from "@earendil-works/pi-coding-agent";
 import { createFooter, createFooterExtension } from "../src/footer.js";
+import { AUTH_STATUS_KEY, STATUS_KEY as SYNC_STATUS } from "../src/sync.js";
 import { STATUS } from "../src/update-banner.js";
 import { UPGRADE_STATUS } from "../src/upgrade.js";
 
@@ -76,6 +77,36 @@ describe("createFooter", () => {
     expect(plain(lines.slice(-1))).toBe("Upgrading @chealt/harness-cli…");
     expect(plain(lines)).not.toContain("/upgrade");
     expect(plain(lines).split("Upgrading").length).toBe(2);
+  });
+
+  test("puts the sync icons at the right end of the notice line", () => {
+    const footer = createFooter({
+      getSession: () => session,
+      tui,
+      theme,
+      footerData: footerData([
+        ["other", "busy"],
+        [SYNC_STATUS, "✓"],
+        [AUTH_STATUS_KEY, "●"],
+        [STATUS, "v1.9.1"],
+      ]),
+    });
+    const lines = footer.render(40);
+    const last = plain(lines.slice(-1));
+    expect(last).toBe(`v1.9.1${" ".repeat(31)}✓ ●`);
+    // Not among the built-in statuses.
+    expect(plain(lines).split("✓").length).toBe(2);
+    expect(plain(lines)).toContain("busy");
+  });
+
+  test("without the notice, the sync icons are on their own line", () => {
+    const footer = createFooter({
+      getSession: () => session,
+      tui,
+      theme,
+      footerData: footerData([[AUTH_STATUS_KEY, "○"]]),
+    });
+    expect(plain(footer.render(10).slice(-1))).toBe(`${" ".repeat(9)}○`);
   });
 });
 
