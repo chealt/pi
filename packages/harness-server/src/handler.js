@@ -107,7 +107,12 @@ const createHarnessHandler = (options = {}) => {
   if (typeof options.cwd !== "string" || options.cwd === "") {
     throw new Error("createHarnessHandler needs a cwd");
   }
-  const store = new ObservableSessionStore(options.store);
+  // A store that's observable already (the TUI's, shared with its local
+  // UI) is used as it is, so the server sees the entries written around it.
+  const store =
+    options.store instanceof ObservableSessionStore
+      ? options.store
+      : new ObservableSessionStore(options.store);
   const openHarness = options.openHarness ?? openDurableHarness;
   const harnessOptions = options.harnessOptions ?? {};
   // Harnesses close their store when they close; the server's store

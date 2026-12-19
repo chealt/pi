@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import {
   createAgentEventStreamer,
   forgetSyncCredentials,
@@ -12,6 +13,10 @@ const STATUS_KEY = "harness-sync";
 const AUTH_STATUS_KEY = "harness-auth";
 const LOGIN_WIDGET = "harness-sync-login";
 const SUBCOMMANDS = ["on", "off", "login", "logout", "ui"];
+/** The custom entry linking a replaced session to the next one (`linkSuccessor`). */
+const NEXT_SESSION = "harness-next-session";
+/** `session_shutdown` reasons where another session takes over in the same process. */
+const REPLACING = new Set(["new", "resume", "fork", "reload"]);
 
 const describeError = (error) => (error instanceof Error ? error.message : String(error));
 
@@ -37,7 +42,7 @@ const describeError = (error) => (error instanceof Error ? error.message : Strin
  * While the TUI is not talking to the cloud (sync off or not signed in), it
  * runs the web UI locally with `startLocalUi` (`() => { url, close }`) and
  * links the session there; it stops the local UI once sync is on and signed
- * in, and on shutdown.
+ * in, and when the TUI quits (not when another session replaces this one).
  */
 const createHarnessSync = ({
   agentDir,
@@ -66,6 +71,9 @@ const createHarnessSync = ({
   });
   /** The local web UI: `undefined`, `{ pending }`, `{ url, close }` or `{ error }`. */
   let local;
+  // The session a new, resumed or forked one replaced in this TUI, until
+  // the next `session_start` links it to its successor.
+  let replaced;
 
   const currentClient = () => client ?? resolveEncryptedSyncClient({ agentDir, env });
   const serverUrl = () => (client === undefined ? syncServerUrl({ agentDir, env }) : undefined);
@@ -255,6 +263,44 @@ const createHarnessSync = ({
     await push();
   };
 
+  /**
+   * Point the replaced session's open web UI tabs, local or cloud, at the
+   * session that replaced it: a `next-session` entry, which the session page
+   * follows (harness-ui-components' connectSession). The model never sees
+   * custom entries.
+   */
+  const linkSuccessor = async (previous, next) => {
+    try {
+      const entries = store.read(previous);
+      if (entries === undefined || entries.length === 0) {
+        return;
+      }
+      store.append(previous, {
+        type: "custom",
+        customType: NEXT_SESSION,
+        data: { sessionId: next },
+        id: randomBytes(4).toString("hex"),
+        parentId: entries.at(-1)?.id ?? null,
+        timestamp: new Date().toISOString(),
+      });
+      const active = on ? currentClient() : undefined;
+      if (active !== undefined) {
+        // Push the new session before the link, so a cloud tab that follows
+        // it right away finds the session there.
+        const [nextResult] = await active.pushStore(store, [next]);
+        if (nextResult?.error !== undefined) {
+          throw nextResult.error;
+        }
+        const [result] = await active.pushStore(store, [previous], { ended: true });
+        if (result?.error !== undefined) {
+          throw result.error;
+        }
+      }
+    } catch (error) {
+      logger?.log?.(`linking ${previous} to ${next}: ${describeError(error)}`);
+    }
+  };
+
   /** A sentence describing the state, for `/sync` and the CLI. */
   const describe = () => {
     const current = state();
@@ -324,10 +370,15 @@ const createHarnessSync = ({
   const extension = {
     name: "harness-sync",
     factory: (pi) => {
-      pi.on("session_start", (_event, ctx) => {
+      pi.on("session_start", async (_event, ctx) => {
         sessionId = ctx.sessionManager.getSessionId();
         ui = ctx.hasUI ? ctx.ui : undefined;
         render();
+        const previous = replaced;
+        replaced = undefined;
+        if (previous !== undefined && previous !== sessionId) {
+          await linkSuccessor(previous, sessionId);
+        }
       });
       // During a run too, not only after it: until a push, the server has
       // the last run's final reply and shows the session as finished. A
@@ -363,12 +414,20 @@ const createHarnessSync = ({
         }
         await queuePush();
       });
-      pi.on("session_shutdown", async () => {
+      pi.on("session_shutdown", async (event) => {
         streamer.clear();
         await pushing;
         await push({ ended: true });
         ui = undefined;
-        await stopLocal();
+        if (REPLACING.has(event?.reason)) {
+          replaced = sessionId;
+        }
+        // A new, resumed or forked session (or a reload) replaces this one in
+        // the same TUI: keep the local UI running, so the open browser tab
+        // keeps working and shows the next session too. Stop it on quit.
+        if (!REPLACING.has(event?.reason)) {
+          await stopLocal();
+        }
       });
       pi.registerCommand("sync", {
         description: "Cloud sync: show it, or /sync on|off|login|logout|ui",

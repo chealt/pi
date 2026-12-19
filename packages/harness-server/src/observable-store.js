@@ -17,6 +17,11 @@ class ObservableSessionStore {
     return this.#store;
   }
 
+  /** The wrapped store's file or directory, when it has one. */
+  get path() {
+    return this.#store.path;
+  }
+
   read(id) {
     return this.#store.read(id);
   }

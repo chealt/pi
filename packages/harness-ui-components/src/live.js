@@ -33,6 +33,9 @@ const finishToolCall = (transcript, id, isError, value) => {
   }
 };
 
+/** The entry the harness CLI appends to a session another one replaced. */
+const NEXT_SESSION = "harness-next-session";
+
 /**
  * Wires the pi elements inside `root` to session `sessionId`:
  *
@@ -43,13 +46,24 @@ const finishToolCall = (transcript, id, isError, value) => {
  *   into `<pi-transcript>`, and keeps `<pi-prompt-input>` and the session's
  *   item in `<pi-session-list>` in step with the run.
  *
- * Options: `onStatus({ running })`, `onError(error)`, and `decrypt` for an
+ * Options: `onStatus({ running })`, `onError(error)`, `onNextSession(id)`
+ * (the TUI replaced this session with session `id`: a new, resumed or
+ * forked one; by default the page goes there), and `decrypt` for an
  * end-to-end encrypted session: `{ entry(entry, sequence), agent(event) }`,
  * each resolving to the plaintext, or to `undefined` to skip it. The
  * stream's entries and agent events then go through it in order. Returns
  * `close()`.
  */
-const connectSession = ({ root, client, sessionId, lastEventId, onStatus, onError, decrypt }) => {
+const connectSession = ({
+  root,
+  client,
+  sessionId,
+  lastEventId,
+  onStatus,
+  onError,
+  onNextSession = (id) => location.assign(`/sessions/${encodeURIComponent(id)}`),
+  decrypt,
+}) => {
   const transcript = root.querySelector("pi-transcript");
   const promptInput = root.querySelector("pi-prompt-input");
   const sessionList = root.querySelector("pi-session-list");
@@ -77,6 +91,13 @@ const connectSession = ({ root, client, sessionId, lastEventId, onStatus, onErro
   }
 
   const onEntry = (entry) => {
+    if (entry?.type === "custom" && entry.customType === NEXT_SESSION) {
+      const next = entry.data?.sessionId;
+      if (typeof next === "string" && next !== "" && next !== sessionId) {
+        onNextSession?.(next);
+      }
+      return;
+    }
     const message = entry?.type === "message" ? entry.message : undefined;
     if (transcript === null || message === undefined) {
       return;
