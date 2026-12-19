@@ -40,6 +40,36 @@ describe("custom elements", () => {
     expect(visibleStatus(item)).toBe("Interrupted");
   });
 
+  test("session list syncs with the current sessions, within its limit", async () => {
+    const element = await mount(
+      SessionList,
+      {
+        sessions: [
+          { id: "b", status: "running" },
+          { id: "a", status: "finished" },
+          { id: "old", status: "finished" },
+        ],
+        selected: "old",
+        limit: 3,
+        basePath: "/s/",
+      },
+      "pi-session-list"
+    );
+    element.sync([
+      { id: "d", title: "D", status: "running" },
+      { id: "c", title: "C", status: "running" },
+      { id: "b", status: "finished" },
+      { id: "a", status: "finished" },
+    ]);
+    const ids = [...element.querySelectorAll(".list > [data-session-id]")].map(
+      (item) => item.dataset.sessionId
+    );
+    // "a" falls past the limit; the selected "old" stays.
+    expect(ids).toEqual(["d", "c", "b", "old"]);
+    expect(visibleStatus(element.querySelector('[data-session-id="b"]'))).toBe("Finished");
+    expect(element.querySelector('[data-session-id="d"] a').getAttribute("href")).toBe("/s/d");
+  });
+
   test("transcript streams messages, thinking and tool calls", async () => {
     const element = await mount(
       Transcript,

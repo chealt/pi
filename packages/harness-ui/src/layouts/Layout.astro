@@ -26,7 +26,6 @@ const { title, sessions = [], selected } = Astro.props;
 const accounts = viaBinding();
 const path = Astro.url.pathname;
 const current = (href: string) => (path === href ? "page" : undefined);
-const recent = sessions.slice(0, 10);
 // Signed in: a session cookie harness-cloud still accepts.
 const me =
   accounts && Astro.cookies.has(SESSION_COOKIE)
@@ -104,7 +103,7 @@ const me =
               </a>
             </li>
           </ul>
-          <SessionList sessions={recent} selected={selected} basePath="/sessions/" />
+          <SessionList sessions={sessions} limit={10} selected={selected} basePath="/sessions/" />
         </div>
       </details>
       {accounts && (
@@ -330,5 +329,6 @@ const me =
       }
     </script>
     <script src="../scripts/theme.js"></script>
+    <script src="../scripts/live-sessions.js"></script>
   </body>
 </html>
