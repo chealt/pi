@@ -56,7 +56,7 @@ harness adds pi extensions:
   [`@chealt/harness-ui`](https://github.com/chealt/pi/blob/main/packages/harness-ui/README.md)
   Node server pointed at it. The UI is on port 4321, or a free port when
   4321 is taken; the API is on a free port. The status bar links the
-  session there ("open in UI (local)"), and so does `/sync ui`. Once sync is on
+  session there ("UI (local)"), and so does `/sync ui`. Once sync is on
   and signed in, the local UI stops and the cloud link takes over. It also
   stops when the TUI quits, but keeps running through `/new`, and open tabs,
   local or cloud, follow the new session. It needs Bun and the built UI

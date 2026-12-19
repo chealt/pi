@@ -152,7 +152,7 @@ const createHarnessSync = ({
       : `${hyperlink(theme.fg("accent", label), url)} ${theme.fg("dim", "·")} `;
 
   /** The local UI link for the status bar, while it runs. */
-  const localText = (theme) => linkText(theme, "open in UI (local)", localSessionUrl());
+  const localText = (theme) => linkText(theme, "UI (local)", localSessionUrl());
 
   /**
    * One line for the status bar, in the active pi theme: the UI link, if
@@ -173,7 +173,7 @@ const createHarnessSync = ({
         : phase === "failed"
           ? theme.fg("error", "✗")
           : theme.fg(phase === "synced" ? "success" : "muted", "✓");
-    return linkText(theme, "open in UI", current.sessionUrl) + icon;
+    return linkText(theme, "UI", current.sessionUrl) + icon;
   };
 
   /** Whether this machine is signed in to sync, shown whether or not sync is on. */
