@@ -69,6 +69,23 @@ describe("connectSession", () => {
     expect(client.closed).toBe(true);
   });
 
+  test("follows the session that replaced this one", async () => {
+    const root = await mountPage();
+    const client = fakeClient();
+    const next = [];
+    connectSession({ root, client, sessionId: "s", onNextSession: (id) => next.push(id) });
+    const link = (sessionId) => ({
+      type: "custom",
+      customType: "harness-next-session",
+      data: { sessionId },
+    });
+    client.stream.onEntry(link("s"), 4);
+    client.stream.onEntry({ type: "custom", customType: "other", data: { sessionId: "x" } }, 5);
+    client.stream.onEntry(link("t"), 6);
+    expect(next).toEqual(["t"]);
+    expect(texts(root).length).toBe(1);
+  });
+
   test("streams a run into the transcript without duplicating its entries", async () => {
     const root = await mountPage();
     const client = fakeClient();

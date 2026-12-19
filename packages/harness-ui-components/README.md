@@ -124,13 +124,16 @@ const connection = connectSession({
   decrypt, // optional, for end-to-end encrypted sessions
   onStatus: ({ running }) => {},
   onError: (error) => {},
+  onNextSession: (id) => {}, // default: go to /sessions/{id}
 });
 ```
 
 The elements' `pi-prompt`, `pi-abort` and `pi-config-change` events call the
 client, and the event stream adds entries to `<pi-transcript>`, streams the
 running reply into it, and keeps `<pi-prompt-input>` and the session's
-`<pi-session-list>` item up to date.
+`<pi-session-list>` item up to date. When the harness CLI replaces the
+session with a new, resumed or forked one, it appends a
+`harness-next-session` entry, and `onNextSession` gets the new session's id.
 
 `decrypt` is `{ entry(entry, sequence), agent(event) }`: each may be async,
 and resolves to the plaintext frame, or to `undefined` to skip it. The

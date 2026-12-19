@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { createDurableRuntime, openDurableHarness as openCoreHarness } from "@chealt/harness-core";
+import { ObservableSessionStore } from "@chealt/harness-server";
 import { JsonlSessionStore, SqliteSessionStore } from "@chealt/harness-store";
 import { syncDisabled } from "@chealt/harness-sync";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
@@ -31,7 +32,9 @@ const prepare = (options) => {
   const agentDir = options.agentDir ?? getAgentDir();
   const configDefaults =
     options.configDefaults ?? loadHarnessConfig({ cwd, agentDir, path: options.configPath });
-  const store = createStore(options, agentDir);
+  // Observable, so the local web UI (which serves the same store) streams
+  // the entries the TUI writes, such as the next session's link (sync.js).
+  const store = new ObservableSessionStore(createStore(options, agentDir));
   const fixed = options.sync !== false && options.sync !== true ? options.sync : undefined;
   const sync = createHarnessSync({
     agentDir,

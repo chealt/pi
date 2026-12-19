@@ -1,3 +1,4 @@
+import { JsonlSessionStore } from "@chealt/harness-store";
 import { describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -714,6 +715,7 @@ describe("openDurableRuntime", () => {
       await runtime.session.bindExtensions({ uiContext, mode: "tui" });
       await Bun.sleep(0);
       expect(starts).toBe(1);
+      const first = runtime.session.sessionManager.getSessionId();
 
       expect(await runtime.newSession()).toEqual({ cancelled: false });
       await runtime.session.bindExtensions({ uiContext, mode: "tui" });
@@ -723,6 +725,12 @@ describe("openDurableRuntime", () => {
       expect(closes).toBe(0);
       expect(harness.syncState().localUrl).toBe(`http://127.0.0.1:5000/sessions/${second}`);
       expect(shown.status.get("harness-sync")).toContain(`sessions/${second}`);
+      // The first session's open tabs follow to the second (live.js).
+      expect(new JsonlSessionStore(options.storeDirectory).read(first)?.at(-1)).toMatchObject({
+        type: "custom",
+        customType: "harness-next-session",
+        data: { sessionId: second },
+      });
 
       await runtime.dispose();
       expect(closes).toBe(1);
