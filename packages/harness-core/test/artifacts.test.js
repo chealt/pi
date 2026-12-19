@@ -68,9 +68,9 @@ To https://github.com/o/r.git
   });
 
   test("detects a commit in a multi-line command", () => {
-    expect(
-      detectArtifacts(bash('git add -A\ngit commit -m "feat: x"', COMMIT_OUTPUT))
-    ).toEqual([{ type: "commit", ref: "1a2b3c4", branch: "agent/issue-299" }]);
+    expect(detectArtifacts(bash('git add -A\ngit commit -m "feat: x"', COMMIT_OUTPUT))).toEqual([
+      { type: "commit", ref: "1a2b3c4", branch: "agent/issue-299" },
+    ]);
   });
 
   test("does not use a push that came before the commit", () => {
