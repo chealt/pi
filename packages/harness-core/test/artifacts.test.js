@@ -67,6 +67,12 @@ To https://github.com/o/r.git
     ]);
   });
 
+  test("detects a commit on a detached HEAD without a branch", () => {
+    expect(detectArtifacts(bash("git commit -m x", "[detached HEAD abc1234] x"))).toEqual([
+      { type: "commit", ref: "abc1234" },
+    ]);
+  });
+
   test("detects a commit in a multi-line command", () => {
     expect(detectArtifacts(bash('git add -A\ngit commit -m "feat: x"', COMMIT_OUTPUT))).toEqual([
       { type: "commit", ref: "1a2b3c4", branch: "agent/issue-299" },

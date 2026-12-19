@@ -8,8 +8,9 @@
  */
 
 const GITHUB_URL = /https:\/\/github\.com\/([\w.-]+\/[\w.-]+?)\/(pull|issues)\/(\d+)\b/g;
-// `git commit` prints "[branch sha] subject", or "[branch (root-commit) sha]".
-const COMMIT_LINE = /^\[([^\]\s]+)(?: \([^)]*\))? ([0-9a-f]{7,40})\]/gm;
+// `git commit` prints "[branch sha] subject", "[branch (root-commit) sha]" or,
+// on a detached HEAD, "[detached HEAD sha] subject".
+const COMMIT_LINE = /^\[(?:([^\]\s]+)(?: \([^)]*\))?|detached HEAD) ([0-9a-f]{7,40})\]/gm;
 // `git push` prints "To <remote>" then a line per updated ref.
 const PUSH_REMOTE =
   /^To (?:https:\/\/github\.com\/|(?:git@)?github\.com:|ssh:\/\/git@github\.com\/)([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/m;

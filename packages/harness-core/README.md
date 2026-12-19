@@ -61,8 +61,9 @@ detectArtifacts(entries);
 //  { type: "pr", ref: "o/r#5", url: "https://github.com/o/r/pull/5" }]
 ```
 
-A commit has a `branch`, and gets a `repo` and `url` once a `git push` in the
-same command or a later one names the GitHub remote for that branch.
+A commit has a `branch` when git prints one (it doesn't on a detached HEAD),
+and gets a `repo` and `url` once a `git push` in the same command or a later
+one names the GitHub remote for that branch.
 
 ## Contributing
 
