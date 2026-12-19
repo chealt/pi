@@ -694,6 +694,43 @@ describe("openDurableRuntime", () => {
     }
   });
 
+  test("keeps the local web UI running when a new session replaces the current one", async () => {
+    const project = temporaryProject();
+    try {
+      const faux = fauxProvider();
+      const options = await harnessOptions({ ...project, faux, responses: [] });
+      let starts = 0;
+      let closes = 0;
+      const localUi = async () => {
+        starts += 1;
+        return { url: "http://127.0.0.1:5000/", close: async () => (closes += 1) };
+      };
+      const { runtime, harness } = await openDurableRuntime({
+        ...options,
+        sync: false,
+        localUi,
+      });
+      const { shown, uiContext } = recordingUi();
+      await runtime.session.bindExtensions({ uiContext, mode: "tui" });
+      await Bun.sleep(0);
+      expect(starts).toBe(1);
+
+      expect(await runtime.newSession()).toEqual({ cancelled: false });
+      await runtime.session.bindExtensions({ uiContext, mode: "tui" });
+      await Bun.sleep(0);
+      const second = runtime.session.sessionManager.getSessionId();
+      expect(starts).toBe(1);
+      expect(closes).toBe(0);
+      expect(harness.syncState().localUrl).toBe(`http://127.0.0.1:5000/sessions/${second}`);
+      expect(shown.status.get("harness-sync")).toContain(`sessions/${second}`);
+
+      await runtime.dispose();
+      expect(closes).toBe(1);
+    } finally {
+      project.cleanup();
+    }
+  });
+
   test("/new opens a new durable session in the same store", async () => {
     const project = temporaryProject();
     try {

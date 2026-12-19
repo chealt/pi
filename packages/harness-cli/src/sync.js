@@ -12,6 +12,8 @@ const STATUS_KEY = "harness-sync";
 const AUTH_STATUS_KEY = "harness-auth";
 const LOGIN_WIDGET = "harness-sync-login";
 const SUBCOMMANDS = ["on", "off", "login", "logout", "ui"];
+/** `session_shutdown` reasons where another session takes over in the same process. */
+const REPLACING = new Set(["new", "resume", "fork", "reload"]);
 
 const describeError = (error) => (error instanceof Error ? error.message : String(error));
 
@@ -37,7 +39,7 @@ const describeError = (error) => (error instanceof Error ? error.message : Strin
  * While the TUI is not talking to the cloud (sync off or not signed in), it
  * runs the web UI locally with `startLocalUi` (`() => { url, close }`) and
  * links the session there; it stops the local UI once sync is on and signed
- * in, and on shutdown.
+ * in, and when the TUI quits (not when another session replaces this one).
  */
 const createHarnessSync = ({
   agentDir,
@@ -363,12 +365,17 @@ const createHarnessSync = ({
         }
         await queuePush();
       });
-      pi.on("session_shutdown", async () => {
+      pi.on("session_shutdown", async (event) => {
         streamer.clear();
         await pushing;
         await push({ ended: true });
         ui = undefined;
-        await stopLocal();
+        // A new, resumed or forked session (or a reload) replaces this one in
+        // the same TUI: keep the local UI running, so the open browser tab
+        // keeps working and shows the next session too. Stop it on quit.
+        if (!REPLACING.has(event?.reason)) {
+          await stopLocal();
+        }
       });
       pi.registerCommand("sync", {
         description: "Cloud sync: show it, or /sync on|off|login|logout|ui",
