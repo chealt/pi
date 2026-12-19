@@ -51,6 +51,31 @@ class PiSessionList extends PiElement {
     return item;
   }
 
+  /**
+   * Brings the list in line with `sessions` (newest first, as
+   * `SessionList.astro` takes them): adds the ones it doesn't show, updates
+   * the others' status, and keeps at most `data-limit` items, never dropping
+   * the selected one.
+   */
+  sync(sessions) {
+    for (const session of [...sessions].reverse()) {
+      if (this.#item(session.id) === undefined) {
+        this.addSession(session);
+      } else if (session.status !== undefined) {
+        this.setStatus(session.id, session.status);
+      }
+    }
+    const limit = Number.parseInt(this.dataset.limit ?? "", 10);
+    if (Number.isInteger(limit) && limit >= 0) {
+      const items = [...this.querySelectorAll(".list > [data-session-id]")];
+      for (const item of items.slice(limit)) {
+        if (item.querySelector("[aria-current]") === null) {
+          item.remove();
+        }
+      }
+    }
+  }
+
   onClick(event) {
     const item = event.target.closest("[data-session-id]");
     if (item === null) {

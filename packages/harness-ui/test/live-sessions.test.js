@@ -1,0 +1,61 @@
+import { describe, expect, test } from "bun:test";
+import { followSessions } from "../src/scripts/live-sessions.js";
+
+const fakeDocument = (visibilityState = "visible") => {
+  const listeners = new Set();
+  return {
+    visibilityState,
+    addEventListener: (_type, listener) => listeners.add(listener),
+    removeEventListener: (_type, listener) => listeners.delete(listener),
+    show(state) {
+      this.visibilityState = state;
+      for (const listener of listeners) {
+        listener();
+      }
+    },
+  };
+};
+
+describe("followSessions", () => {
+  test("refreshes the lists on an interval and when the page shows again", async () => {
+    const synced = [];
+    const list = { sync: (items) => synced.push(items.map((item) => item.id)) };
+    let calls = 0;
+    const client = {
+      listSessions: async () => {
+        calls += 1;
+        return [
+          { id: "old", timestamp: "2026-01-01T00:00:00Z" },
+          { id: "new", timestamp: "2026-01-02T00:00:00Z", running: true },
+        ];
+      },
+    };
+    const doc = fakeDocument();
+    const follow = followSessions({ lists: [list], client, doc, interval: 5 });
+    await Bun.sleep(20);
+    expect(calls).toBeGreaterThan(0);
+    expect(synced[0]).toEqual(["new", "old"]);
+
+    doc.show("hidden");
+    await Bun.sleep(5);
+    const hiddenCalls = calls;
+    await Bun.sleep(20);
+    expect(calls).toBe(hiddenCalls);
+
+    doc.show("visible");
+    await Bun.sleep(0);
+    expect(calls).toBe(hiddenCalls + 1);
+    follow.stop();
+  });
+
+  test("keeps going when the API fails", async () => {
+    const client = {
+      listSessions: async () => {
+        throw new Error("offline");
+      },
+    };
+    const follow = followSessions({ lists: [], client, doc: fakeDocument(), interval: 1000 });
+    await follow.refresh();
+    follow.stop();
+  });
+});
