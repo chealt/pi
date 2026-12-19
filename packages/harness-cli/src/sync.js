@@ -285,6 +285,12 @@ const createHarnessSync = ({
       });
       const active = on ? currentClient() : undefined;
       if (active !== undefined) {
+        // Push the new session before the link, so a cloud tab that follows
+        // it right away finds the session there.
+        const [nextResult] = await active.pushStore(store, [next]);
+        if (nextResult?.error !== undefined) {
+          throw nextResult.error;
+        }
         const [result] = await active.pushStore(store, [previous], { ended: true });
         if (result?.error !== undefined) {
           throw result.error;

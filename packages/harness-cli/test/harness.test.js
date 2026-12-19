@@ -739,6 +739,41 @@ describe("openDurableRuntime", () => {
     }
   });
 
+  test("pushes the new session before open cloud tabs follow the link", async () => {
+    const project = temporaryProject();
+    try {
+      const faux = fauxProvider();
+      const options = await harnessOptions({ ...project, faux, responses: [] });
+      const server = createMemorySyncServer({ token: "secret" });
+      const sync = createSyncClient({
+        url: "https://sync.test",
+        token: "secret",
+        origin: { runtime: "local", host: "test" },
+        fetch: syncFetch(server),
+      });
+      const { runtime } = await openDurableRuntime({ ...options, sync });
+      const { uiContext } = recordingUi();
+      await runtime.session.bindExtensions({ uiContext, mode: "tui" });
+      const first = runtime.session.sessionManager.getSessionId();
+
+      expect(await runtime.newSession()).toEqual({ cancelled: false });
+      await runtime.session.bindExtensions({ uiContext, mode: "tui" });
+      const second = runtime.session.sessionManager.getSessionId();
+      // The tab follows as soon as the replaced session's link is pushed, so
+      // the next session has to be on the server by then.
+      expect(server.sessions.get(first)?.entries.at(-1)).toMatchObject({
+        type: "custom",
+        customType: "harness-next-session",
+        data: { sessionId: second },
+      });
+      expect(server.sessions.has(second)).toBe(true);
+
+      await runtime.dispose();
+    } finally {
+      project.cleanup();
+    }
+  });
+
   test("/new opens a new durable session in the same store", async () => {
     const project = temporaryProject();
     try {
