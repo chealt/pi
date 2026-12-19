@@ -1,3 +1,10 @@
+# [@chealt/harness-cli-v1.16.0](https://github.com/chealt/pi/compare/harness-cli-v1.15.1...harness-cli-v1.16.0) (2026-12-19)
+
+
+### Features
+
+* **harness-cli:** shorten status bar link to UI ([#307](https://github.com/chealt/pi/issues/307)) ([#308](https://github.com/chealt/pi/issues/308)) ([cd4788f](https://github.com/chealt/pi/commit/cd4788fe9ec675cb5b6debbe5c1cd8121803b62c))
+
 # [@chealt/harness-cli-v1.15.1](https://github.com/chealt/pi/compare/harness-cli-v1.15.0...harness-cli-v1.15.1) (2026-12-19)
 
 
