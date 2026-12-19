@@ -1,3 +1,11 @@
+# [@chealt/harness-ui-components-v1.7.1](https://github.com/chealt/pi/compare/harness-ui-components-v1.7.0...harness-ui-components-v1.7.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **harness-cli:** keep the local web UI running when a new session starts ([#296](https://github.com/chealt/pi/issues/296)) ([#297](https://github.com/chealt/pi/issues/297)) ([5c2d640](https://github.com/chealt/pi/commit/5c2d640eb1af8eedfb5b084122251a1597d3f12f))
+* **harness-ui:** update the sidebar's session list without a reload ([#309](https://github.com/chealt/pi/issues/309)) ([1edbdaf](https://github.com/chealt/pi/commit/1edbdaf79cfceb1a3ca6d1cb555466ee16611abe))
+
 # [@chealt/harness-ui-components-v1.7.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.6.1...harness-ui-components-v1.7.0) (2026-12-15)
 
 
