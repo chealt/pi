@@ -628,9 +628,7 @@ describe("openDurableRuntime", () => {
       await runtime.session.bindExtensions({ uiContext, mode: "tui" });
       expect(stripTerminalSequences(shown.status.get("harness-auth"))).toBe("○");
       await Bun.sleep(0);
-      expect(stripTerminalSequences(shown.status.get("harness-sync"))).toBe(
-        "UI (local) · !"
-      );
+      expect(stripTerminalSequences(shown.status.get("harness-sync"))).toBe("UI (local) · !");
       await runtime.dispose();
     } finally {
       project.cleanup();
@@ -670,9 +668,7 @@ describe("openDurableRuntime", () => {
       await Bun.sleep(0);
       const local = `http://127.0.0.1:5000/sessions/${harness.sessionId}`;
       expect(starts).toBe(1);
-      expect(stripTerminalSequences(shown.status.get("harness-sync"))).toBe(
-        "UI (local) · ⊘"
-      );
+      expect(stripTerminalSequences(shown.status.get("harness-sync"))).toBe("UI (local) · ⊘");
       expect(shown.status.get("harness-sync")).toContain(local);
       expect(harness.syncState().localUrl).toBe(local);
 
