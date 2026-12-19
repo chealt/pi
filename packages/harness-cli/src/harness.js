@@ -164,7 +164,8 @@ const openDurableRuntime = async (options = {}) => {
 
 export {
   branchUpdateSkillPaths,
-  DEFAULT_DATABASE_PATH, DEFAULT_STORE_DIRECTORY,
+  DEFAULT_DATABASE_PATH,
+  DEFAULT_STORE_DIRECTORY,
   openDurableHarness,
   openDurableRuntime,
 };

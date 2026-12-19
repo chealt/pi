@@ -76,8 +76,8 @@ const definedEntries = (object) =>
 
 /**
  * Merge configs left to right: a later config's `model`, `thinking`,
- * `tools.allow` and `tools.deny` replace an earlier one's. `undefined`
- * values do not override.
+ * `branchUpdate`, `tools.allow` and `tools.deny` replace an earlier one's.
+ * `undefined` values do not override.
  */
 const mergeHarnessConfig = (...configs) => {
   const merged = {};
