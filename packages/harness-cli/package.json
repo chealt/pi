@@ -24,7 +24,8 @@
   },
   "files": [
     "index.js",
-    "src/"
+    "src/",
+    "skills/"
   ],
   "type": "module",
   "exports": {

@@ -85,6 +85,28 @@ describe("openDurableHarness", () => {
     }
   });
 
+  test.each([
+    [{}, ["rebase-branch"]],
+    [{ branchUpdate: "rebase" }, ["rebase-branch"]],
+    [{ branchUpdate: "merge" }, ["merge-branch"]],
+    [{ branchUpdate: false }, []],
+  ])("lists the branch update skill for config %j", async (configDefaults, expected) => {
+    const project = temporaryProject();
+    try {
+      const faux = fauxProvider();
+      const options = await harnessOptions({ ...project, faux, responses: [] });
+      const harness = await openDurableHarness({ ...options, configDefaults });
+      try {
+        const names = harness.session.resourceLoader.getSkills().skills.map((skill) => skill.name);
+        expect(names).toEqual(expected);
+      } finally {
+        await harness.close();
+      }
+    } finally {
+      project.cleanup();
+    }
+  });
+
   test("subscribes a logger to the session and closes it", async () => {
     const project = temporaryProject();
     try {

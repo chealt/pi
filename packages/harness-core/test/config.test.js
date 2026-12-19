@@ -18,6 +18,10 @@ describe("validateHarnessConfig", () => {
     expect(validateHarnessConfig(config)).toBe(config);
   });
 
+  test.each(["rebase", "merge", false])("accepts branchUpdate %j", (branchUpdate) => {
+    expect(validateHarnessConfig({ branchUpdate })).toEqual({ branchUpdate });
+  });
+
   test("treats undefined as empty", () => {
     expect(validateHarnessConfig(undefined)).toEqual({});
   });
@@ -27,6 +31,8 @@ describe("validateHarnessConfig", () => {
     [{ models: "x" }, 'unknown key "models"'],
     [{ model: "" }, "model must be"],
     [{ thinking: "huge" }, "thinking must be one of off, minimal"],
+    [{ branchUpdate: "squash" }, "branchUpdate must be"],
+    [{ branchUpdate: true }, "branchUpdate must be"],
     [{ tools: [] }, "tools must be an object"],
     [{ tools: { only: [] } }, 'unknown key "tools.only"'],
     [{ tools: { allow: "read" } }, "tools.allow must be an array"],
