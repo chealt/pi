@@ -49,8 +49,8 @@ const commandRuns = (messages) => {
   return runs;
 };
 
-const commitsIn = (output, repo) =>
-  [...output.matchAll(COMMIT_LINE)].map(([, branch, sha]) => ({ sha, branch, repo }));
+const commitsIn = (output) =>
+  [...output.matchAll(COMMIT_LINE)].map(([, branch, sha]) => ({ sha, branch }));
 
 const pushesIn = (output) => {
   const repo = output.match(PUSH_REMOTE)?.[1];
@@ -75,30 +75,29 @@ const commitArtifact = ({ sha, branch, repo }) => ({
  * Artifacts produced by the bash tool calls in `items`: session messages or
  * session entries. Returns a deduplicated list, in the order they were
  * produced, of `{ type: "commit" | "issue" | "pr", ref, url }`. Commits have
- * a `branch`, and a `repo` and `url` once a `git push` names the remote.
+ * a `branch`, and a `repo` and `url` once a `git push` in the same command
+ * or a later one names the GitHub remote for that branch.
  */
 const detectArtifacts = (items) => {
-  const commits = [];
+  const produced = [];
   const pushes = [];
-  const links = [];
-  for (const { command, output } of commandRuns(toMessages(items))) {
-    const pushed = /\bgit\b.*\bpush\b/.test(command) ? pushesIn(output) : [];
-    pushes.push(...pushed);
-    if (/\bgit\b.*\bcommit\b/.test(command)) {
-      commits.push(...commitsIn(output, pushed.find((push) => push.repo)?.repo));
+  const runs = commandRuns(toMessages(items));
+  for (const [run, { command, output }] of runs.entries()) {
+    if (/\bgit\b[\s\S]*\bpush\b/.test(command)) {
+      pushes.push(...pushesIn(output).map((push) => ({ ...push, run })));
+    }
+    if (/\bgit\b[\s\S]*\bcommit\b/.test(command)) {
+      produced.push(...commitsIn(output).map((commit) => ({ commit, run })));
     }
     if (/\bgh\s+(?:pr|issue)\s+create\b/.test(command)) {
-      links.push(...linksIn(output));
+      produced.push(...linksIn(output).map((link) => ({ link })));
     }
   }
 
-  // A push tells which repository a branch's commits went to.
-  const repoOfBranch = new Map();
-  for (const push of pushes) {
-    if (push.repo) {
-      repoOfBranch.set(push.branch, push.repo);
-    }
-  }
+  // A push tells which repository a branch's commits went to, as long as the
+  // push is in the same command as the commit or a later one.
+  const repoOf = (commit, run) =>
+    pushes.find((push) => push.run >= run && push.repo && push.branch === commit.branch)?.repo;
 
   const artifacts = [];
   const seen = new Set();
@@ -109,11 +108,12 @@ const detectArtifacts = (items) => {
       artifacts.push(artifact);
     }
   };
-  for (const commit of commits) {
-    add(commitArtifact({ ...commit, repo: commit.repo ?? repoOfBranch.get(commit.branch) }));
-  }
-  for (const link of links) {
-    add(link);
+  for (const { commit, link, run } of produced) {
+    if (commit) {
+      add(commitArtifact({ ...commit, repo: repoOf(commit, run) }));
+    } else {
+      add(link);
+    }
   }
   return artifacts;
 };

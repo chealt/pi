@@ -1,7 +1,7 @@
 # @chealt/harness-core
 
 The runtime-agnostic core of the [pi durable harness](https://www.npmjs.com/package/@chealt/harness):
-`DurableSessionManager`, `repairInterruptedToolCalls` and
+`DurableSessionManager`, `repairInterruptedToolCalls`, `detectArtifacts` and
 `openDurableHarness`.
 
 ## Install
@@ -43,7 +43,26 @@ same options; pi's `/resume`, `/fork`, `/clone` and `/import` are refused
 
 Subpaths: `@chealt/harness-core/manager` (`DurableSessionManager`),
 `@chealt/harness-core/config` (config merging, validation and tool
-filtering) and `@chealt/harness-core/repair`.
+filtering), `@chealt/harness-core/repair` and
+`@chealt/harness-core/artifacts` (`detectArtifacts`).
+
+## Artifacts
+
+`detectArtifacts(messages)` takes a session's messages or entries and returns
+the commits, issues and pull requests its bash tool calls produced, in the
+order they were produced and without duplicates. It reads `git commit`,
+`git push`, `gh pr create` and `gh issue create`; commands that only list or
+view those artifacts are ignored:
+
+```js
+detectArtifacts(entries);
+// [{ type: "commit", ref: "1a2b3c4", branch: "agent/x", repo: "o/r",
+//    url: "https://github.com/o/r/commit/1a2b3c4" },
+//  { type: "pr", ref: "o/r#5", url: "https://github.com/o/r/pull/5" }]
+```
+
+A commit has a `branch`, and gets a `repo` and `url` once a `git push` in the
+same command or a later one names the GitHub remote for that branch.
 
 ## Contributing
 

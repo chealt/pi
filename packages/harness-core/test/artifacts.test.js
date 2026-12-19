@@ -67,6 +67,22 @@ To https://github.com/o/r.git
     ]);
   });
 
+  test("detects a commit in a multi-line command", () => {
+    expect(
+      detectArtifacts(bash('git add -A\ngit commit -m "feat: x"', COMMIT_OUTPUT))
+    ).toEqual([{ type: "commit", ref: "1a2b3c4", branch: "agent/issue-299" }]);
+  });
+
+  test("does not use a push that came before the commit", () => {
+    const messages = [
+      ...bash("git push", PUSH_OUTPUT),
+      ...bash('git commit -m "feat: x"', COMMIT_OUTPUT),
+    ];
+    expect(detectArtifacts(messages)).toEqual([
+      { type: "commit", ref: "1a2b3c4", branch: "agent/issue-299" },
+    ]);
+  });
+
   test("detects created pull requests and issues", () => {
     const messages = [
       ...bash(
@@ -78,6 +94,19 @@ To https://github.com/o/r.git
     expect(detectArtifacts(messages)).toEqual([
       { type: "pr", ref: "chealt/pi#320", url: "https://github.com/chealt/pi/pull/320" },
       { type: "issue", ref: "chealt/pi#321", url: "https://github.com/chealt/pi/issues/321" },
+    ]);
+  });
+
+  test("returns artifacts in the order they were produced", () => {
+    const messages = [
+      ...bash("gh issue create -t x -b y", "https://github.com/o/r/issues/1\n"),
+      ...bash('git commit -m "feat: x"', COMMIT_OUTPUT),
+      ...bash("gh pr create --fill", "https://github.com/o/r/pull/2\n"),
+    ];
+    expect(detectArtifacts(messages)).toEqual([
+      { type: "issue", ref: "o/r#1", url: "https://github.com/o/r/issues/1" },
+      { type: "commit", ref: "1a2b3c4", branch: "agent/issue-299" },
+      { type: "pr", ref: "o/r#2", url: "https://github.com/o/r/pull/2" },
     ]);
   });
 
