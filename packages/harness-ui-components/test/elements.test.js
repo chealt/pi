@@ -70,6 +70,40 @@ describe("custom elements", () => {
     expect(element.querySelector('[data-session-id="d"] a').getAttribute("href")).toBe("/s/d");
   });
 
+  test("a limited session list keeps the selected session from the server", async () => {
+    const element = await mount(
+      SessionList,
+      {
+        sessions: [{ id: "d" }, { id: "c" }, { id: "b" }, { id: "a" }, { id: "old" }],
+        selected: "old",
+        limit: 3,
+      },
+      "pi-session-list"
+    );
+    const ids = [...element.querySelectorAll(".list > [data-session-id]")].map(
+      (item) => item.dataset.sessionId
+    );
+    expect(ids).toEqual(["d", "c", "b", "old"]);
+  });
+
+  test("session list sync does not add sessions older than its limit", async () => {
+    const element = await mount(
+      SessionList,
+      { sessions: [{ id: "c" }, { id: "b" }], limit: 2 },
+      "pi-session-list"
+    );
+    element.sync([
+      { id: "d", status: "running" },
+      { id: "c", status: "finished" },
+      { id: "b", status: "finished" },
+      { id: "a", status: "finished" },
+    ]);
+    const ids = [...element.querySelectorAll(".list > [data-session-id]")].map(
+      (item) => item.dataset.sessionId
+    );
+    expect(ids).toEqual(["d", "c"]);
+  });
+
   test("transcript streams messages, thinking and tool calls", async () => {
     const element = await mount(
       Transcript,

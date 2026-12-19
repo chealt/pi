@@ -54,26 +54,34 @@ class PiSessionList extends PiElement {
   /**
    * Brings the list in line with `sessions` (newest first, as
    * `SessionList.astro` takes them): adds the ones it doesn't show, updates
-   * the others' status, and keeps at most `data-limit` items, never dropping
-   * the selected one.
+   * the others' status, and keeps the newest `data-limit` sessions plus the
+   * selected one.
    */
   sync(sessions) {
-    for (const session of [...sessions].reverse()) {
+    const items = [...this.querySelectorAll(".list > [data-session-id]")];
+    const selected = items.find(
+      (item) => item.querySelector("[aria-current]") !== null
+    )?.dataset.sessionId;
+    const limit = Number.parseInt(this.dataset.limit ?? "", 10);
+    const wanted =
+      Number.isInteger(limit) && limit >= 0
+        ? sessions.filter((session, index) => index < limit || session.id === selected)
+        : sessions;
+    for (const session of [...wanted].reverse()) {
       if (this.#item(session.id) === undefined) {
         this.addSession(session);
       } else if (session.status !== undefined) {
         this.setStatus(session.id, session.status);
       }
     }
-    const limit = Number.parseInt(this.dataset.limit ?? "", 10);
-    if (Number.isInteger(limit) && limit >= 0) {
-      const items = [...this.querySelectorAll(".list > [data-session-id]")];
-      for (const item of items.slice(limit)) {
-        if (item.querySelector("[aria-current]") === null) {
-          item.remove();
-        }
+    const wantedIds = new Set(wanted.map((session) => session.id));
+    for (const item of items) {
+      if (!wantedIds.has(item.dataset.sessionId) && item.dataset.sessionId !== selected) {
+        item.remove();
       }
     }
+    this.querySelector(".empty").hidden =
+      this.querySelector(".list > [data-session-id]") !== null;
   }
 
   onClick(event) {

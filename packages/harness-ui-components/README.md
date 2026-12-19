@@ -17,18 +17,20 @@ Import them by path, e.g. `@chealt/harness-ui-components/SessionList.astro`.
 Each renders its custom element with the markup inside, and a `<script>`
 that registers the element.
 
-| Component              | Props                                                       | Element                | Events                             |
-| ---------------------- | ----------------------------------------------------------- | ---------------------- | ---------------------------------- |
-| `SessionList.astro`    | `sessions: [{ id, title, status }]`, `selected`, `basePath` | `<pi-session-list>`    | `pi-select-session` `{ id }`       |
-| `Transcript.astro`     | `messages: [{ role, blocks }]`, `streaming`                 | `<pi-transcript>`      |                                    |
-| `ToolCall.astro`       | `name`, `arguments`, `status`, `result`, `error`            | `<pi-tool-call>`       |                                    |
-| `PromptInput.astro`    | `running`, `disabled`, `placeholder`, `action`              | `<pi-prompt-input>`    | `pi-prompt` `{ text }`, `pi-abort` |
-| `ModelPicker.astro`    | `models` (`GET /models`), `value`, `disabled`               | `<pi-model-picker>`    | `pi-config-change` `{ model }`     |
-| `ThinkingPicker.astro` | `levels`, `value`, `disabled`                               | `<pi-thinking-picker>` | `pi-config-change` `{ thinking }`  |
-| `ToolPicker.astro`     | `tools` (`GET /tools`), `value`, `disabled`                 | `<pi-tool-picker>`     | `pi-config-change` `{ tools }`     |
+| Component              | Props                                                                | Element                | Events                             |
+| ---------------------- | -------------------------------------------------------------------- | ---------------------- | ---------------------------------- |
+| `SessionList.astro`    | `sessions: [{ id, title, status }]`, `selected`, `basePath`, `limit` | `<pi-session-list>`    | `pi-select-session` `{ id }`       |
+| `Transcript.astro`     | `messages: [{ role, blocks }]`, `streaming`                          | `<pi-transcript>`      |                                    |
+| `ToolCall.astro`       | `name`, `arguments`, `status`, `result`, `error`                     | `<pi-tool-call>`       |                                    |
+| `PromptInput.astro`    | `running`, `disabled`, `placeholder`, `action`                       | `<pi-prompt-input>`    | `pi-prompt` `{ text }`, `pi-abort` |
+| `ModelPicker.astro`    | `models` (`GET /models`), `value`, `disabled`                        | `<pi-model-picker>`    | `pi-config-change` `{ model }`     |
+| `ThinkingPicker.astro` | `levels`, `value`, `disabled`                                        | `<pi-thinking-picker>` | `pi-config-change` `{ thinking }`  |
+| `ToolPicker.astro`     | `tools` (`GET /tools`), `value`, `disabled`                          | `<pi-tool-picker>`     | `pi-config-change` `{ tools }`     |
 
 With a `basePath`, each session in `SessionList` is a link to `basePath` +
-its id, so the list navigates without JavaScript. With an `action`,
+its id, so the list navigates without JavaScript. With a `limit`, it shows
+that many of the newest sessions, plus the selected one, and `sync` keeps
+to it as the list updates. With an `action`,
 `PromptInput`'s form posts there (`intent` `prompt` or `abort`, and `text`)
 until the element takes over.
 
@@ -57,7 +59,7 @@ element, so even streamed content comes from Astro markup:
 - `<pi-tool-call>`: `setCall({ id, name, arguments })`, `setResult(result)`
   and `setError(error)`.
 - `<pi-session-list>`: `addSession({ id, title, status })`,
-  `setStatus(id, status)` and `select(id)`.
+  `setStatus(id, status)`, `select(id)` and `sync(sessions)`.
 - `<pi-prompt-input>`: `running` and `disabled`.
 - Pickers: `value`.
 

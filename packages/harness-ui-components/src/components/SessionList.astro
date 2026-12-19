@@ -17,11 +17,14 @@ interface Props {
    * navigates without JavaScript.
    */
   basePath?: string;
-  /** At most this many sessions, also when the list updates live (`sync`). */
+  /** At most this many of the newest sessions, plus the selected one; also when the list updates live (`sync`). */
   limit?: number;
 }
 const { sessions: all = [], selected, basePath, limit } = Astro.props;
-const sessions = limit === undefined ? all : all.slice(0, limit);
+const sessions =
+  limit === undefined
+    ? all
+    : all.filter((session, index) => index < limit || session.id === selected);
 const href = (id: string) =>
   basePath === undefined ? undefined : `${basePath}${encodeURIComponent(id)}`;
 ---

@@ -51,6 +51,9 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
 
 - `/` lists the sessions and starts a new one, with a model, thinking
   level, tools and an optional first prompt.
+- The sidebar refreshes its session list from `/api/sessions` every 10
+  seconds while the page is visible, and again when it becomes visible, so
+  sessions started elsewhere appear without a reload.
 - `/sessions/:id` renders the whole session on the server: the transcript,
   tool calls, config and whether the last run needs resuming, so a reload
   or a link needs no client fetch.
