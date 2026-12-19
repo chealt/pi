@@ -57,8 +57,9 @@ harness adds pi extensions:
   Node server pointed at it. The UI is on port 4321, or a free port when
   4321 is taken; the API is on a free port. The status bar links the
   session there ("open in UI (local)"), and so does `/sync ui`. Once sync is on
-  and signed in, the local UI stops and the cloud link takes over; it also
-  stops with the session. It needs Bun and the built UI (`bun run build` in
+  and signed in, the local UI stops and the cloud link takes over. It also
+  stops when the TUI quits, but keeps running through `/new` and links to the
+  new session. It needs Bun and the built UI (`bun run build` in
   `packages/harness-ui`; `CHEALT_HARNESS_UI_ENTRY` points at another
   `dist/server/entry.mjs`). `localUi: false` turns it off, and a function
   replaces it. `startLocalServer` and `startLocalUi` start the pieces
