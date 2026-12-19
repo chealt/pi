@@ -1,3 +1,10 @@
+# [@chealt/harness-cli-v1.16.1](https://github.com/chealt/pi/compare/harness-cli-v1.16.0...harness-cli-v1.16.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **harness-cli:** keep the local web UI running when a new session starts ([#296](https://github.com/chealt/pi/issues/296)) ([#297](https://github.com/chealt/pi/issues/297)) ([5c2d640](https://github.com/chealt/pi/commit/5c2d640eb1af8eedfb5b084122251a1597d3f12f))
+
 # [@chealt/harness-cli-v1.16.0](https://github.com/chealt/pi/compare/harness-cli-v1.15.1...harness-cli-v1.16.0) (2026-12-19)
 
 
