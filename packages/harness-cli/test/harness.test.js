@@ -590,14 +590,14 @@ describe("openDurableRuntime", () => {
       const { shown, uiContext } = recordingUi();
       await runtime.session.bindExtensions({ uiContext, mode: "tui" });
       const visible = (text) => stripTerminalSequences(text);
-      expect(visible(shown.status.get("harness-sync"))).toBe("open in UI · ✓");
+      expect(visible(shown.status.get("harness-sync"))).toBe("UI · ✓");
       expect(visible(shown.status.get("harness-auth"))).toBe("●");
 
       await runtime.session.prompt("hello");
       const local = harness.store.read(harness.sessionId);
       expect((await sync.status(harness.sessionId)).sequence).toBe(local.length);
       const status = shown.status.get("harness-sync");
-      expect(visible(status)).toBe("open in UI · ✓");
+      expect(visible(status)).toBe("UI · ✓");
       expect(status).toContain(`https://ui.test/sessions/${harness.sessionId}`);
 
       await harness.setSync(false);
@@ -629,7 +629,7 @@ describe("openDurableRuntime", () => {
       expect(stripTerminalSequences(shown.status.get("harness-auth"))).toBe("○");
       await Bun.sleep(0);
       expect(stripTerminalSequences(shown.status.get("harness-sync"))).toBe(
-        "open in UI (local) · !"
+        "UI (local) · !"
       );
       await runtime.dispose();
     } finally {
@@ -671,7 +671,7 @@ describe("openDurableRuntime", () => {
       const local = `http://127.0.0.1:5000/sessions/${harness.sessionId}`;
       expect(starts).toBe(1);
       expect(stripTerminalSequences(shown.status.get("harness-sync"))).toBe(
-        "open in UI (local) · ⊘"
+        "UI (local) · ⊘"
       );
       expect(shown.status.get("harness-sync")).toContain(local);
       expect(harness.syncState().localUrl).toBe(local);
