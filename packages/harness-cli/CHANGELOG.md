@@ -1,3 +1,10 @@
+# [@chealt/harness-cli-v1.15.1](https://github.com/chealt/pi/compare/harness-cli-v1.15.0...harness-cli-v1.15.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **harness-cli:** keep the sync token and OIDC variables from the agent's tools ([#290](https://github.com/chealt/pi/issues/290)) ([3235a1d](https://github.com/chealt/pi/commit/3235a1dc076ca2882a696840972ac39b2f9d7960))
+
 # [@chealt/harness-cli-v1.15.0](https://github.com/chealt/pi/compare/harness-cli-v1.14.0...harness-cli-v1.15.0) (2026-12-16)
 
 
