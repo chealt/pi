@@ -1,0 +1,127 @@
+import { describe, expect, test } from "bun:test";
+import { detectArtifacts } from "../src/artifacts.js";
+
+let nextId = 0;
+const bash = (command, output) => {
+  const id = `call-${nextId++}`;
+  return [
+    {
+      role: "assistant",
+      content: [{ type: "toolCall", id, name: "bash", arguments: { command } }],
+    },
+    {
+      role: "toolResult",
+      toolCallId: id,
+      toolName: "bash",
+      content: [{ type: "text", text: output }],
+    },
+  ];
+};
+
+const COMMIT_OUTPUT = `[agent/issue-299 1a2b3c4] feat(harness-core): detect session artifacts
+ 2 files changed, 120 insertions(+)
+ create mode 100644 packages/harness-core/src/artifacts.js`;
+
+const PUSH_OUTPUT = `remote:
+remote: Create a pull request for 'agent/issue-299' on GitHub by visiting:
+remote:      https://github.com/chealt/pi/pull/new/agent/issue-299
+remote:
+To github.com:chealt/pi.git
+ * [new branch]      agent/issue-299 -> agent/issue-299`;
+
+describe("detectArtifacts", () => {
+  test("detects a commit and takes its repository from a later push", () => {
+    const messages = [
+      ...bash('git add -A && git commit -m "feat: x"', COMMIT_OUTPUT),
+      ...bash("git push -u origin HEAD", PUSH_OUTPUT),
+    ];
+    expect(detectArtifacts(messages)).toEqual([
+      {
+        type: "commit",
+        ref: "1a2b3c4",
+        branch: "agent/issue-299",
+        repo: "chealt/pi",
+        url: "https://github.com/chealt/pi/commit/1a2b3c4",
+      },
+    ]);
+  });
+
+  test("detects a commit and push in one command, over https", () => {
+    const output = `[main (root-commit) abcdef0] init
+To https://github.com/o/r.git
+   1111111..abcdef0  main -> main`;
+    expect(detectArtifacts(bash("git commit -m init && git push", output))).toEqual([
+      {
+        type: "commit",
+        ref: "abcdef0",
+        branch: "main",
+        repo: "o/r",
+        url: "https://github.com/o/r/commit/abcdef0",
+      },
+    ]);
+  });
+
+  test("leaves the repository out of unpushed commits", () => {
+    expect(detectArtifacts(bash("git commit -m x", COMMIT_OUTPUT))).toEqual([
+      { type: "commit", ref: "1a2b3c4", branch: "agent/issue-299" },
+    ]);
+  });
+
+  test("detects created pull requests and issues", () => {
+    const messages = [
+      ...bash(
+        "gh pr create --fill",
+        "Creating pull request\nhttps://github.com/chealt/pi/pull/320\n"
+      ),
+      ...bash("gh issue create -t x -b y", "https://github.com/chealt/pi/issues/321\n"),
+    ];
+    expect(detectArtifacts(messages)).toEqual([
+      { type: "pr", ref: "chealt/pi#320", url: "https://github.com/chealt/pi/pull/320" },
+      { type: "issue", ref: "chealt/pi#321", url: "https://github.com/chealt/pi/issues/321" },
+    ]);
+  });
+
+  test("ignores commands that only read issues, PRs or commits", () => {
+    const messages = [
+      ...bash("gh issue list", "https://github.com/chealt/pi/issues/1"),
+      ...bash("gh pr view 2", "https://github.com/chealt/pi/pull/2"),
+      ...bash("git log --oneline", "[x 1234567] not a commit run"),
+      ...bash("git push", PUSH_OUTPUT),
+    ];
+    expect(detectArtifacts(messages)).toEqual([]);
+  });
+
+  test("deduplicates and ignores failed calls without results", () => {
+    const messages = [
+      ...bash("gh pr create", "https://github.com/o/r/pull/5"),
+      ...bash("gh pr create", "a pull request already exists: https://github.com/o/r/pull/5"),
+      {
+        role: "assistant",
+        content: [
+          { type: "toolCall", id: "lost", name: "bash", arguments: { command: "gh pr create" } },
+        ],
+      },
+      {
+        role: "toolResult",
+        toolCallId: "other",
+        content: [{ type: "text", text: "https://github.com/o/r/pull/6" }],
+      },
+    ];
+    expect(detectArtifacts(messages)).toEqual([
+      { type: "pr", ref: "o/r#5", url: "https://github.com/o/r/pull/5" },
+    ]);
+  });
+
+  test("accepts session entries", () => {
+    const entries = bash("gh issue create", "https://github.com/o/r/issues/9").map(
+      (message, index) => ({
+        type: "message",
+        id: String(index),
+        message,
+      })
+    );
+    expect(detectArtifacts(entries)).toEqual([
+      { type: "issue", ref: "o/r#9", url: "https://github.com/o/r/issues/9" },
+    ]);
+  });
+});
