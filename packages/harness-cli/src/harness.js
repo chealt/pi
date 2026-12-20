@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createDurableRuntime, openDurableHarness as openCoreHarness } from "@chealt/harness-core";
 import { ObservableSessionStore } from "@chealt/harness-server";
 import { JsonlSessionStore, SqliteSessionStore } from "@chealt/harness-store";
@@ -11,6 +12,20 @@ import { startLocalUi } from "./ui.js";
 
 const DEFAULT_DATABASE_PATH = "harness/harness.sqlite";
 const DEFAULT_STORE_DIRECTORY = "harness/sessions";
+
+const SKILLS_DIRECTORY = fileURLToPath(new URL("../skills", import.meta.url));
+
+/**
+ * The skill that tells the agent how to bring a branch up to date with its
+ * base: `branchUpdate` is `"rebase"` (the default), `"merge"`, or `false`
+ * for none.
+ */
+const branchUpdateSkillPaths = (branchUpdate = "rebase") => {
+  if (branchUpdate === false) {
+    return [];
+  }
+  return [join(SKILLS_DIRECTORY, branchUpdate === "merge" ? "merge-branch" : "rebase-branch")];
+};
 
 const createStore = (options, agentDir) => {
   if (options.store !== undefined) {
@@ -57,6 +72,13 @@ const prepare = (options) => {
     agentDir,
     store,
     configDefaults,
+    resourceLoaderOptions: {
+      ...options.resourceLoaderOptions,
+      additionalSkillPaths: [
+        ...(options.resourceLoaderOptions?.additionalSkillPaths ?? []),
+        ...branchUpdateSkillPaths(options.config?.branchUpdate ?? configDefaults.branchUpdate),
+      ],
+    },
     extensionFactories: [...(options.extensionFactories ?? []), sync.extension],
   };
   const closeStore = () => {
@@ -143,4 +165,10 @@ const openDurableRuntime = async (options = {}) => {
   }
 };
 
-export { DEFAULT_DATABASE_PATH, DEFAULT_STORE_DIRECTORY, openDurableHarness, openDurableRuntime };
+export {
+  branchUpdateSkillPaths,
+  DEFAULT_DATABASE_PATH,
+  DEFAULT_STORE_DIRECTORY,
+  openDurableHarness,
+  openDurableRuntime,
+};
