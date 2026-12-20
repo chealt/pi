@@ -1,3 +1,5 @@
+# [@chealt/harness-server-v1.1.2](https://github.com/chealt/pi/compare/harness-server-v1.1.1...harness-server-v1.1.2) (2026-12-20)
+
 # [@chealt/harness-server-v1.1.1](https://github.com/chealt/pi/compare/harness-server-v1.1.0...harness-server-v1.1.1) (2026-12-19)
 
 
