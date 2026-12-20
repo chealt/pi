@@ -57,3 +57,12 @@ class MemorySessionStore {
 }
 
 export { MemorySessionStore, SESSION_ID_PATTERN, assertSessionId };
+export {
+  SESSION_ARTIFACTS_ENTRY,
+  appendArtifacts,
+  artifactsFromEntries,
+  emptyArtifacts,
+  mergeArtifacts,
+  readArtifacts,
+  sessionArtifacts,
+} from "./artifacts.js";

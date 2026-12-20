@@ -48,6 +48,8 @@ field is missing, the session has no artifacts.
 - `sessionArtifacts(metadata)` reads the field from metadata, falling back
   to empty lists.
 
+They're also exported from `@chealt/harness-store/interface`, for Workers.
+
 ## Contributing
 
 See [DEVELOPMENT.md](https://github.com/chealt/pi/blob/main/packages/harness-store/DEVELOPMENT.md).
