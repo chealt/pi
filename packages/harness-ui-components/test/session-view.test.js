@@ -138,4 +138,15 @@ describe("session view", () => {
       { kind: "commits", label: "Commits", links: [{ label: "0123456" }] },
     ]);
   });
+
+  test("reads a detected commit's ref as its SHA", () => {
+    const commits = [{ type: "commit", ref: "1a2b3c4", branch: "agent/x" }];
+    expect(artifactLinks({ commits }, { repo: "chealt/pi" })).toEqual([
+      {
+        kind: "commits",
+        label: "Commits",
+        links: [{ label: "1a2b3c4", href: "https://github.com/chealt/pi/commit/1a2b3c4" }],
+      },
+    ]);
+  });
 });

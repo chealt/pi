@@ -156,7 +156,8 @@ const artifactLink = (kind, artifact, repo) => {
   const href = safeUrl(value);
   const github = REPO.test(repo ?? "") ? `https://github.com/${repo}` : undefined;
   if (kind === "commits") {
-    const sha = typeof artifact === "string" ? artifact : (artifact?.sha ?? artifact?.id);
+    const sha =
+      typeof artifact === "string" ? artifact : (artifact?.sha ?? artifact?.id ?? artifact?.ref);
     const fromUrl = href?.match(GITHUB_COMMIT)?.[1];
     const commit = fromUrl ?? (SHA.test(sha ?? "") ? sha : undefined);
     const label = artifact?.title ?? commit?.slice(0, SHORT_SHA) ?? href ?? value;

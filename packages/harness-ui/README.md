@@ -52,8 +52,10 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
 - `/` lists the sessions and starts a new one, with a model, thinking
   level, tools and an optional first prompt.
 - `/sessions/:id` renders the whole session on the server: the transcript,
-  tool calls, config and whether the last run needs resuming, so a reload
-  or a link needs no client fetch.
+  artifacts, tool calls, config and whether the last run needs resuming, so
+  a reload or a link needs no client fetch. An end-to-end encrypted
+  session's artifacts aren't shown yet: its metadata is decrypted in the
+  browser after render.
 - Prompting, aborting, resuming and changing the config are form posts to
   the page, so they work before JavaScript loads. Once it loads,
   `connectSession` from `@chealt/harness-ui-components/live` sends them through
