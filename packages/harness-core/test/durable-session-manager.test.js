@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { DurableSessionManager } from "../src/durable-session-manager.js";
 import { MemorySessionStore } from "@chealt/harness-store/interface";
+import { readArtifacts } from "@chealt/harness-store";
 
 const cwd = "/tmp/harness-project";
 
@@ -93,5 +94,55 @@ describe("DurableSessionManager entries", () => {
     expect(() => new DurableSessionManager({ cwd, store, sessionId: "session-a" })).toThrow(
       "corrupt"
     );
+  });
+});
+
+describe("DurableSessionManager artifacts", () => {
+  const bashCall = (id, command) => ({
+    role: "assistant",
+    content: [{ type: "toolCall", id, name: "bash", arguments: { command } }],
+    timestamp: Date.now(),
+  });
+  const bashResult = (toolCallId, text) => ({
+    role: "toolResult",
+    toolCallId,
+    toolName: "bash",
+    content: [{ type: "text", text }],
+    isError: false,
+    timestamp: Date.now(),
+  });
+
+  test("records commits, issues and PRs from tool results in the stored metadata", () => {
+    const store = new MemorySessionStore();
+    const manager = new DurableSessionManager({ cwd, store });
+    const sessionId = manager.getSessionId();
+
+    manager.appendMessage(bashCall("c1", "git commit -m 'feat: x'"));
+    manager.appendMessage(bashResult("c1", "[main abc1234] feat: x\n 1 file changed"));
+    manager.appendMessage(bashCall("c2", "gh pr create --fill"));
+    manager.appendMessage(bashResult("c2", "https://github.com/chealt/pi/pull/42\n"));
+    manager.appendMessage(bashCall("c3", "gh pr create --fill"));
+    manager.appendMessage(bashResult("c3", "https://github.com/chealt/pi/pull/42\n"));
+
+    const artifacts = readArtifacts(store, sessionId);
+    expect(artifacts.commits.map((commit) => commit.ref)).toEqual(["abc1234"]);
+    expect(artifacts.prs.map((pr) => pr.url)).toEqual(["https://github.com/chealt/pi/pull/42"]);
+    expect(artifacts.issues).toEqual([]);
+    const reopened = new DurableSessionManager({ cwd, store, sessionId });
+    expect(reopened.getLeafId()).toBe(manager.getLeafId());
+  });
+
+  test("records nothing for tool results without artifacts", () => {
+    const store = new MemorySessionStore();
+    const manager = new DurableSessionManager({ cwd, store });
+
+    manager.appendMessage(bashCall("c1", "ls"));
+    manager.appendMessage(bashResult("c1", "README.md"));
+
+    expect(readArtifacts(store, manager.getSessionId())).toEqual({
+      commits: [],
+      issues: [],
+      prs: [],
+    });
   });
 });
