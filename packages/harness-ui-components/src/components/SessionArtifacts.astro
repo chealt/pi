@@ -22,7 +22,7 @@ const groups = artifactLinks(artifacts, { repo });
     {groups.map((group) => (
       <div class="group row wrap" data-kind={group.kind}>
         <h2 class="kind caption">{group.label}</h2>
-        <ul class="links unstyled-list row wrap">
+        <ul class="unstyled-list row wrap">
           {group.links.map((link) => (
             <li class="mono">
               {link.href === undefined ? (

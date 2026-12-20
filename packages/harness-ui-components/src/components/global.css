@@ -305,10 +305,13 @@
   }
 }
 
-/* Children in a line, centered across it; .wrap lets them wrap. */
+/*
+ * Children in a line, centered across it; .wrap lets them wrap.
+ * --row-gap and --row-align adjust it.
+ */
 .row {
   display: flex;
-  align-items: center;
+  align-items: var(--row-align, center);
   gap: var(--row-gap, var(--spacing-sm));
 
   &.wrap {

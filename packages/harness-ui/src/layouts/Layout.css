@@ -31,11 +31,10 @@
   font-size: var(--font-size-sm);
 }
 
-/* A row of config fields that wraps; the no-JS apply button keeps its size. */
+/* A row of config fields, aligned at the end; the no-JS apply button keeps its size. */
 .config {
   --row-gap: var(--spacing-lg);
-
-  align-items: end;
+  --row-align: end;
 
   > * {
     flex: 1 1 var(--field-min-width);
