@@ -36,7 +36,9 @@ turn leaves an assistant message with a tool call and no tool result,
 which the model protocol does not accept. This package closes that gap:
 
 - `DurableSessionManager` commits each entry to a `SessionStore` before
-  returning, rather than trusting the OS to flush it.
+  returning, rather than trusting the OS to flush it. It also records the
+  commits, issues and pull requests its bash tool calls produce, so stored
+  session metadata stays current as the run continues.
 - `SqliteSessionStore` (the default) keeps the transcript in one SQLite
   database, in WAL mode with `synchronous = FULL`, so a commit that
   returns is on disk.

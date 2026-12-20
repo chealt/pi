@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { DurableSessionManager } from "../src/durable-session-manager.js";
 import { MemorySessionStore } from "@chealt/harness-store/interface";
-import { readArtifacts } from "@chealt/harness-store";
+import { SESSION_ARTIFACTS_ENTRY, readArtifacts } from "@chealt/harness-store";
 
 const cwd = "/tmp/harness-project";
 
@@ -121,13 +121,22 @@ describe("DurableSessionManager artifacts", () => {
     manager.appendMessage(bashResult("c1", "[main abc1234] feat: x\n 1 file changed"));
     manager.appendMessage(bashCall("c2", "gh pr create --fill"));
     manager.appendMessage(bashResult("c2", "https://github.com/chealt/pi/pull/42\n"));
-    manager.appendMessage(bashCall("c3", "gh pr create --fill"));
-    manager.appendMessage(bashResult("c3", "https://github.com/chealt/pi/pull/42\n"));
+    manager.appendMessage(bashCall("c3", "gh issue create -t bug -b details"));
+    manager.appendMessage(bashResult("c3", "https://github.com/chealt/pi/issues/7\n"));
+    manager.appendMessage(bashCall("c4", "gh pr create --fill"));
+    manager.appendMessage(bashResult("c4", "https://github.com/chealt/pi/pull/42\n"));
 
     const artifacts = readArtifacts(store, sessionId);
     expect(artifacts.commits.map((commit) => commit.ref)).toEqual(["abc1234"]);
+    expect(artifacts.issues.map((issue) => issue.url)).toEqual([
+      "https://github.com/chealt/pi/issues/7",
+    ]);
     expect(artifacts.prs.map((pr) => pr.url)).toEqual(["https://github.com/chealt/pi/pull/42"]);
-    expect(artifacts.issues).toEqual([]);
+    const recorded = store
+      .read(sessionId)
+      .filter((entry) => entry.customType === SESSION_ARTIFACTS_ENTRY);
+    expect(recorded).toHaveLength(3);
+    expect(recorded.flatMap((entry) => Object.values(entry.data).flat())).toHaveLength(3);
     const reopened = new DurableSessionManager({ cwd, store, sessionId });
     expect(reopened.getLeafId()).toBe(manager.getLeafId());
   });

@@ -62,6 +62,10 @@ A commit has a `branch` when git prints one (it doesn't on a detached HEAD),
 and gets a `repo` and `url` once a `git push` in the same command or a later
 one names the GitHub remote for that branch.
 
+`DurableSessionManager` records them automatically: after each tool result
+it appends a `session_artifacts` entry with the artifacts the session doesn't
+have yet, so its stored metadata stays current while it runs.
+
 ## Contributing
 
 See [DEVELOPMENT.md](https://github.com/chealt/pi/blob/main/packages/harness-core/DEVELOPMENT.md).
