@@ -23,23 +23,13 @@ directory with `storeDirectory`, loads the
 calls the one in `@chealt/harness-core`. `createHarnessLogger` is documented in
 [`@chealt/harness`](https://github.com/chealt/pi/blob/main/packages/harness/README.md#logging).
 
-### Branch update skill
+### Rebase skill
 
-The harness ships a skill that tells the agent how to bring a branch up to
-date with its base or resolve pull request conflicts. By default it is
-`rebase-branch`: `git fetch`, `git rebase origin/<base>`, resolve each
-conflicting commit, run the tests, then `git push --force-with-lease`
-(never a plain `--force`). Set `branchUpdate` in the config file
-(`.pi/harness.json` or `<agentDir>/harness.json`) to choose:
-
-```json
-{ "branchUpdate": "merge" }
-```
-
-- `"rebase"` (default): the `rebase-branch` skill.
-- `"merge"`: the `merge-branch` skill, which merges `origin/<base>` into
-  the branch instead.
-- `false`: no branch update skill.
+The harness always ships the `rebase-branch` skill, so the agent brings a
+branch up to date with its base, or resolves pull request conflicts, by
+rebasing and never by merging: `git fetch`, `git rebase origin/<base>`,
+resolve each conflicting commit, run the tests, then
+`git push --force-with-lease` (never a plain `--force`).
 
 ## CLI
 

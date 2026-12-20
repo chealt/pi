@@ -1,5 +1,5 @@
 /**
- * Harness configuration: `{ model, thinking, tools: { allow, deny }, branchUpdate }`.
+ * Harness configuration: `{ model, thinking, tools: { allow, deny } }`.
  *
  * Pure functions with no runtime dependencies, so a config can be merged,
  * validated and applied to a tool list anywhere. Loading a config file is
@@ -11,8 +11,7 @@ const THINKING_LEVELS = Object.freeze(["off", "minimal", "low", "medium", "high"
 /** The custom entry type that records the harness config in a session. */
 const HARNESS_CONFIG_ENTRY = "chealt-harness-config";
 
-const CONFIG_KEYS = new Set(["model", "thinking", "tools", "branchUpdate"]);
-const BRANCH_UPDATE_MODES = Object.freeze(["rebase", "merge"]);
+const CONFIG_KEYS = new Set(["model", "thinking", "tools"]);
 const TOOLS_KEYS = new Set(["allow", "deny"]);
 
 const isPlainObject = (value) =>
@@ -49,13 +48,6 @@ const validateHarnessConfig = (config, source = "harness config") => {
   if (config.thinking !== undefined && !THINKING_LEVELS.includes(config.thinking)) {
     throw new Error(`${source}: thinking must be one of ${THINKING_LEVELS.join(", ")}`);
   }
-  if (
-    config.branchUpdate !== undefined &&
-    config.branchUpdate !== false &&
-    !BRANCH_UPDATE_MODES.includes(config.branchUpdate)
-  ) {
-    throw new Error(`${source}: branchUpdate must be "rebase", "merge" or false`);
-  }
   if (config.tools !== undefined) {
     if (!isPlainObject(config.tools)) {
       throw new Error(`${source}: tools must be an object`);
@@ -76,8 +68,8 @@ const definedEntries = (object) =>
 
 /**
  * Merge configs left to right: a later config's `model`, `thinking`,
- * `branchUpdate`, `tools.allow` and `tools.deny` replace an earlier one's.
- * `undefined` values do not override.
+ * `tools.allow` and `tools.deny` replace an earlier one's. `undefined`
+ * values do not override.
  */
 const mergeHarnessConfig = (...configs) => {
   const merged = {};
@@ -114,7 +106,6 @@ const persistedToolsConfig = (sessionManager) => {
 };
 
 export {
-  BRANCH_UPDATE_MODES,
   HARNESS_CONFIG_ENTRY,
   THINKING_LEVELS,
   filterToolNames,

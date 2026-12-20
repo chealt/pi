@@ -53,14 +53,12 @@ describe("loadHarnessConfig", () => {
       writeJson(join(project.agentDir, "harness.json"), {
         model: "a/b",
         thinking: "low",
-        branchUpdate: "rebase",
         tools: { deny: ["bash"] },
       });
-      writeJson(join(project.cwd, ".pi/harness.json"), { thinking: "high", branchUpdate: false });
+      writeJson(join(project.cwd, ".pi/harness.json"), { thinking: "high" });
       expect(loadHarnessConfig(project)).toEqual({
         model: "a/b",
         thinking: "high",
-        branchUpdate: false,
         tools: { deny: ["bash"] },
       });
     } finally {

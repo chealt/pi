@@ -13,14 +13,9 @@ describe("validateHarnessConfig", () => {
     const config = {
       model: "anthropic/claude",
       thinking: "xhigh",
-      branchUpdate: "merge",
       tools: { allow: ["read"], deny: ["bash"] },
     };
     expect(validateHarnessConfig(config)).toBe(config);
-  });
-
-  test.each(["rebase", "merge", false])("accepts branchUpdate %j", (branchUpdate) => {
-    expect(validateHarnessConfig({ branchUpdate })).toEqual({ branchUpdate });
   });
 
   test("treats undefined as empty", () => {
@@ -30,10 +25,9 @@ describe("validateHarnessConfig", () => {
   test.each([
     [[], "must be an object"],
     [{ models: "x" }, 'unknown key "models"'],
+    [{ branchUpdate: "rebase" }, 'unknown key "branchUpdate"'],
     [{ model: "" }, "model must be"],
     [{ thinking: "huge" }, "thinking must be one of off, minimal"],
-    [{ branchUpdate: "squash" }, "branchUpdate must be"],
-    [{ branchUpdate: true }, "branchUpdate must be"],
     [{ tools: [] }, "tools must be an object"],
     [{ tools: { only: [] } }, 'unknown key "tools.only"'],
     [{ tools: { allow: "read" } }, "tools.allow must be an array"],
@@ -51,22 +45,12 @@ describe("mergeHarnessConfig", () => {
   test("later configs override earlier ones per key", () => {
     expect(
       mergeHarnessConfig(
-        {
-          model: "a",
-          thinking: "low",
-          branchUpdate: "rebase",
-          tools: { allow: ["read"], deny: ["bash"] },
-        },
-        { model: "b", branchUpdate: false, tools: { deny: ["write"] } },
+        { model: "a", thinking: "low", tools: { allow: ["read"], deny: ["bash"] } },
+        { model: "b", tools: { deny: ["write"] } },
         undefined,
         { thinking: undefined }
       )
-    ).toEqual({
-      model: "b",
-      thinking: "low",
-      branchUpdate: false,
-      tools: { allow: ["read"], deny: ["write"] },
-    });
+    ).toEqual({ model: "b", thinking: "low", tools: { allow: ["read"], deny: ["write"] } });
   });
 
   test("returns an empty config for nothing", () => {
