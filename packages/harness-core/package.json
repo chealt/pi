@@ -24,10 +24,7 @@
   ],
   "type": "module",
   "exports": {
-    ".": "./index.js",
-    "./manager": "./src/durable-session-manager.js",
-    "./config": "./src/config.js",
-    "./repair": "./src/repair.js"
+    ".": "./index.js"
   },
   "publishConfig": {
     "access": "public",

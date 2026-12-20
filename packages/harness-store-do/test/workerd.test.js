@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { INTERRUPTED_TOOL_RESULT } from "@chealt/harness-core/repair";
+import { INTERRUPTED_TOOL_RESULT } from "@chealt/harness-core";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 
 // The harness in workerd: the test Worker bundled by wrangler the way a
