@@ -1,3 +1,10 @@
+# [@chealt/harness-core-v1.1.0](https://github.com/chealt/pi/compare/harness-core-v1.0.4...harness-core-v1.1.0) (2026-12-20)
+
+
+### Features
+
+* **harness-cli:** ship a rebase branch update skill, configurable with branchUpdate ([#316](https://github.com/chealt/pi/issues/316)) ([#317](https://github.com/chealt/pi/issues/317)) ([1d406ee](https://github.com/chealt/pi/commit/1d406ee7dc994640f7c21378770c31efced98dca))
+
 # [@chealt/harness-core-v1.0.4](https://github.com/chealt/pi/compare/harness-core-v1.0.3...harness-core-v1.0.4) (2026-12-14)
 
 
