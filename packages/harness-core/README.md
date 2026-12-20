@@ -41,10 +41,7 @@ session with a new durable session in the same store, configured from the
 same options; pi's `/resume`, `/fork`, `/clone` and `/import` are refused
 (`durableSessionGuard`).
 
-Subpaths: `@chealt/harness-core/manager` (`DurableSessionManager`),
-`@chealt/harness-core/config` (config merging, validation and tool
-filtering), `@chealt/harness-core/repair` and
-`@chealt/harness-core/artifacts` (`detectArtifacts`).
+Everything is exported from the package entry, `@chealt/harness-core`.
 
 ## Artifacts
 
