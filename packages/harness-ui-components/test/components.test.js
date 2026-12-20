@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import ModelPicker from "../src/components/ModelPicker.astro";
 import PromptInput from "../src/components/PromptInput.astro";
+import SessionArtifacts from "../src/components/SessionArtifacts.astro";
 import SessionList from "../src/components/SessionList.astro";
 import ThinkingPicker from "../src/components/ThinkingPicker.astro";
 import ToolCall from "../src/components/ToolCall.astro";
@@ -36,6 +37,21 @@ describe("Astro components", () => {
     expect(html.querySelector(".empty").hidden).toBe(true);
     const empty = await parse(SessionList, { sessions: [] });
     expect(empty.querySelector(".empty").hidden).toBe(false);
+  });
+
+  test("session artifacts render links by kind, and nothing without any", async () => {
+    const html = await parse(SessionArtifacts, {
+      repo: "chealt/pi",
+      artifacts: { commits: ["0123456789abcdef"], prs: ["https://github.com/chealt/pi/pull/5"] },
+    });
+    const section = html.querySelector(".session-artifacts");
+    expect(section.getAttribute("aria-label")).toBe("Artifacts");
+    const groups = [...section.querySelectorAll(".group")];
+    expect(groups.map((group) => group.dataset.kind)).toEqual(["commits", "prs"]);
+    const pr = groups[1].querySelector("a");
+    expect(pr.textContent).toBe("#5");
+    expect(pr.getAttribute("href")).toBe("https://github.com/chealt/pi/pull/5");
+    expect((await render(SessionArtifacts, {})).trim()).toBe("");
   });
 
   test("transcript renders text, collapsible thinking and tool calls", async () => {

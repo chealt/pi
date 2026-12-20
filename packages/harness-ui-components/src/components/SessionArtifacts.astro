@@ -1,0 +1,41 @@
+---
+/**
+ * A session's artifacts (the commits, issues and pull requests it produced)
+ * as links, grouped by kind. Renders nothing when there are none.
+ */
+import { artifactLinks } from "../session-view.js";
+import "./global.css";
+import "./SessionArtifacts.css";
+
+interface Props {
+  /** `{ commits, issues, prs }` from the session metadata. */
+  artifacts?: { commits?: unknown[]; issues?: unknown[]; prs?: unknown[] };
+  /** `owner/name`, so commit SHAs and `#n` references link to GitHub. */
+  repo?: string;
+}
+const { artifacts, repo } = Astro.props;
+const groups = artifactLinks(artifacts, { repo });
+---
+
+{groups.length > 0 && (
+  <section class="session-artifacts card stack tight" aria-label="Artifacts">
+    {groups.map((group) => (
+      <div class="group row wrap" data-kind={group.kind}>
+        <h2 class="kind caption">{group.label}</h2>
+        <ul class="links unstyled-list row wrap">
+          {group.links.map((link) => (
+            <li class="mono">
+              {link.href === undefined ? (
+                link.label
+              ) : (
+                <a href={link.href} rel="noreferrer">
+                  {link.label}
+                </a>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))}
+  </section>
+)}

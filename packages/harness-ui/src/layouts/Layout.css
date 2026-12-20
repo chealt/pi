@@ -35,7 +35,6 @@
 .config {
   --row-gap: var(--spacing-lg);
 
-  flex-wrap: wrap;
   align-items: end;
 
   > * {

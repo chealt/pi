@@ -2,6 +2,7 @@
 // `@chealt/harness-ui-components/SessionList.astro`; the custom elements from
 // `@chealt/harness-ui-components/elements`.
 export {
+  ARTIFACT_LABELS,
   formatValue,
   PREVIEW_LINES,
   previewText,
@@ -12,6 +13,7 @@ export {
   toolSummary,
 } from "./src/labels.js";
 export {
+  artifactLinks,
   configUpdate,
   contentText,
   messagesFromEntries,

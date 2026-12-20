@@ -6,10 +6,6 @@
     border: none;
   }
 
-  .options {
-    flex-wrap: wrap;
-  }
-
   .option {
     --row-gap: var(--spacing-xs);
 

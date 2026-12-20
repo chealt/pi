@@ -3,6 +3,7 @@
  * props the Astro components take, so a page and the live updates render
  * a session the same way.
  */
+import { ARTIFACT_LABELS } from "./labels.js";
 
 /** The text of a message's content: a string or text parts. */
 const contentText = (content) =>
@@ -129,7 +130,73 @@ const configUpdate = ({ model, thinking, tools } = {}) => {
   return update;
 };
 
+const SHORT_SHA = 7;
+const GITHUB_NUMBER = /\/(?:issues|pull)\/(\d+)(?:[/?#]|$)/;
+const GITHUB_COMMIT = /\/commit\/([0-9a-f]{7,40})(?:[/?#]|$)/i;
+const SHA = /^[0-9a-f]{7,40}$/i;
+const REFERENCE = /^#(\d+)$/;
+const REPO = /^[\w.-]+\/[\w.-]+$/;
+
+/** `url` when it is an http(s) URL, so a link can't run script. */
+const safeUrl = (url) => {
+  if (typeof url !== "string") {
+    return undefined;
+  }
+  try {
+    const { protocol } = new URL(url);
+    return protocol === "https:" || protocol === "http:" ? url : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/** One artifact as `{ label, href? }`, or undefined when it isn't one. */
+const artifactLink = (kind, artifact, repo) => {
+  const value = typeof artifact === "string" ? artifact : artifact?.url;
+  const href = safeUrl(value);
+  const github = REPO.test(repo ?? "") ? `https://github.com/${repo}` : undefined;
+  if (kind === "commits") {
+    const sha = typeof artifact === "string" ? artifact : (artifact?.sha ?? artifact?.id);
+    const fromUrl = href?.match(GITHUB_COMMIT)?.[1];
+    const commit = fromUrl ?? (SHA.test(sha ?? "") ? sha : undefined);
+    const label = artifact?.title ?? commit?.slice(0, SHORT_SHA) ?? href ?? value;
+    return label === undefined
+      ? undefined
+      : { label, href: href ?? (commit && github && `${github}/commit/${commit}`) };
+  }
+  const number =
+    artifact?.number ?? href?.match(GITHUB_NUMBER)?.[1] ?? value?.match(REFERENCE)?.[1];
+  const label = artifact?.title ?? (number === undefined ? (href ?? value) : `#${number}`);
+  const path = kind === "prs" ? "pull" : "issues";
+  return label === undefined
+    ? undefined
+    : {
+        label: String(label),
+        href: href ?? (number !== undefined && github && `${github}/${path}/${number}`),
+      };
+};
+
+/**
+ * A session's artifacts (`{ commits, issues, prs }` from its metadata) as
+ * groups of links for `SessionArtifacts.astro`, leaving out empty kinds.
+ * Commit SHAs and `#n` references link to GitHub when `repo`
+ * (`owner/name`, e.g. the session origin's) is known; only http(s) URLs
+ * become links.
+ */
+const artifactLinks = (artifacts, { repo } = {}) =>
+  ["commits", "issues", "prs"]
+    .map((kind) => ({
+      kind,
+      label: ARTIFACT_LABELS[kind],
+      links: (Array.isArray(artifacts?.[kind]) ? artifacts[kind] : [])
+        .map((artifact) => artifactLink(kind, artifact, repo))
+        .filter((link) => link !== undefined)
+        .map(({ label, href }) => (href ? { label, href } : { label })),
+    }))
+    .filter((group) => group.links.length > 0);
+
 export {
+  artifactLinks,
   configUpdate,
   contentText,
   messagesFromEntries,

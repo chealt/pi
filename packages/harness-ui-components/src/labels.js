@@ -4,6 +4,8 @@ const SESSION_STATUS = { running: "Running", finished: "Finished", interrupted: 
 
 const TOOL_STATUS = { pending: "Running", done: "Done", error: "Failed" };
 
+const ARTIFACT_LABELS = { commits: "Commits", issues: "Issues", prs: "Pull requests" };
+
 const ROLE_LABELS = { user: "You", assistant: "Assistant" };
 
 const THINKING_LEVELS = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
@@ -47,6 +49,7 @@ const previewText = (value, lines = PREVIEW_LINES) => {
 };
 
 export {
+  ARTIFACT_LABELS,
   formatValue,
   PREVIEW_LINES,
   previewText,
