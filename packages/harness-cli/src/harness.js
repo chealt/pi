@@ -16,16 +16,10 @@ const DEFAULT_STORE_DIRECTORY = "harness/sessions";
 const SKILLS_DIRECTORY = fileURLToPath(new URL("../skills", import.meta.url));
 
 /**
- * The skill that tells the agent how to bring a branch up to date with its
- * base: `branchUpdate` is `"rebase"` (the default), `"merge"`, or `false`
- * for none.
+ * Skills every harness session gets: `rebase-branch`, so the agent rebases
+ * instead of merging when it brings a branch up to date with its base.
  */
-const branchUpdateSkillPaths = (branchUpdate = "rebase") => {
-  if (branchUpdate === false) {
-    return [];
-  }
-  return [join(SKILLS_DIRECTORY, branchUpdate === "merge" ? "merge-branch" : "rebase-branch")];
-};
+const DEFAULT_SKILL_PATHS = Object.freeze([join(SKILLS_DIRECTORY, "rebase-branch")]);
 
 const createStore = (options, agentDir) => {
   if (options.store !== undefined) {
@@ -76,7 +70,7 @@ const prepare = (options) => {
       ...options.resourceLoaderOptions,
       additionalSkillPaths: [
         ...(options.resourceLoaderOptions?.additionalSkillPaths ?? []),
-        ...branchUpdateSkillPaths(options.config?.branchUpdate ?? configDefaults.branchUpdate),
+        ...DEFAULT_SKILL_PATHS,
       ],
     },
     extensionFactories: [...(options.extensionFactories ?? []), sync.extension],
@@ -166,8 +160,8 @@ const openDurableRuntime = async (options = {}) => {
 };
 
 export {
-  branchUpdateSkillPaths,
   DEFAULT_DATABASE_PATH,
+  DEFAULT_SKILL_PATHS,
   DEFAULT_STORE_DIRECTORY,
   openDurableHarness,
   openDurableRuntime,

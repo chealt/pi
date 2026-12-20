@@ -118,8 +118,7 @@ The returned object has `session`, `sessionManager`, `store`, `services`,
 
 ### Config
 
-A harness config sets the model, thinking level, active tools and branch
-update skill:
+A harness config sets the model, thinking level and active tools:
 
 ```json
 {
@@ -136,10 +135,6 @@ update skill:
   it, the default tools are active. `tools.deny`: never activate these.
   Unknown names are ignored. Tools stay registered, so a later change can
   turn them back on.
-- `branchUpdate`: which skill the default harness ships for bringing a
-  branch up to date with its base: `"rebase"` (the `rebase-branch` skill,
-  the default), `"merge"` (`merge-branch`) or `false` (none). See
-  [`@chealt/harness-cli`](https://github.com/chealt/pi/blob/main/packages/harness-cli/README.md#branch-update-skill).
 
 The config comes from, lowest precedence first:
 
@@ -149,16 +144,14 @@ The config comes from, lowest precedence first:
 2. What the session recorded, when it is reopened with `sessionId`.
 3. The `config`, `modelId` and `thinkingLevel` options (CLI flags).
 
-Keys merge one at a time: `branchUpdate`, `model`, `thinking`, `tools.allow`
-and `tools.deny` each come from the highest layer that sets them.
+Keys merge one at a time: `model`, `thinking`, `tools.allow` and
+`tools.deny` each come from the highest layer that sets them.
 
 The effective config is recorded in the session (pi's `model_change` and
 `thinking_level_change` entries, and a `chealt-harness-config` custom
 entry for tools), so `resume` and `--session` reopen with the same model,
 thinking level and tools. `harness.getConfig()` returns it. Change it
-between turns with `configure()`, which records the change as new entries.
-`branchUpdate` is applied when the harness opens and is not recorded, so
-change it before opening the session:
+between turns with `configure()`, which records the change as new entries:
 
 ```js
 await harness.configure({ model: "openai/gpt-5", thinking: "high" });
