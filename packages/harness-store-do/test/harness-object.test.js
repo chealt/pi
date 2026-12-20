@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { appendArtifacts } from "@chealt/harness-store/interface";
 import { createMemorySyncServer } from "@chealt/harness-sync";
 import { HarnessObject } from "../src/harness-object.js";
 import { durableObjectContext } from "./fakes.js";
@@ -125,5 +126,29 @@ describe("HarnessObject", () => {
     const synced = server.sessions.get("s1");
     expect(synced.entries).toEqual(harness.store.read("s1"));
     expect(synced.metadata.origin).toMatchObject({ runtime: "cloudflare" });
+    expect(synced.metadata).not.toHaveProperty("artifacts");
+  });
+
+  test("stores session artifacts and syncs them in the metadata", async () => {
+    const server = createMemorySyncServer({ token: "sync-token" });
+    const binding = { fetch: (input, init) => server.fetch(new Request(input, init)) };
+    const { harness, call } = object({
+      responses: ["hello", "again"],
+      env: { HARNESS_CLOUD: binding, HARNESS_SYNC_TOKEN: "sync-token" },
+    });
+    await call("POST", "/sessions", { id: "s1" });
+    await call("POST", "/sessions/s1/prompt", { text: "hi" });
+    await harness.alarm();
+    appendArtifacts(harness.store, "s1", { commits: ["abc"], prs: ["https://x/pull/1"] });
+    await call("POST", "/sessions/s1/prompt", { text: "more" });
+    await harness.alarm();
+
+    const synced = server.sessions.get("s1");
+    expect(synced.entries).toEqual(harness.store.read("s1"));
+    expect(synced.metadata.artifacts).toEqual({
+      commits: ["abc"],
+      issues: [],
+      prs: ["https://x/pull/1"],
+    });
   });
 });
