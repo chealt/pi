@@ -1,6 +1,6 @@
 {
   "name": "@chealt/harness-core",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "The runtime-agnostic core of the pi durable harness: durable session manager, repair and openDurableHarness",
   "keywords": [
     "coding-agent",
