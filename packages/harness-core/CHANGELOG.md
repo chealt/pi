@@ -1,3 +1,15 @@
+# [@chealt/harness-core-v1.2.0](https://github.com/chealt/pi/compare/harness-core-v1.1.0...harness-core-v1.2.0) (2026-12-20)
+
+
+### Bug Fixes
+
+* **harness-cli:** always rebase, drop the merge-branch skill and branchUpdate option ([#319](https://github.com/chealt/pi/issues/319)) ([8518d01](https://github.com/chealt/pi/commit/8518d016b68e9c8cedb8a247adf0240421777c60))
+
+
+### Features
+
+* **harness-core:** detect commits, issues and PRs produced by a session ([#318](https://github.com/chealt/pi/issues/318)) ([4a5c3ce](https://github.com/chealt/pi/commit/4a5c3ce4422268a49a89a8101d11f56649c97cc4))
+
 # [@chealt/harness-core-v1.1.0](https://github.com/chealt/pi/compare/harness-core-v1.0.4...harness-core-v1.1.0) (2026-12-20)
 
 
