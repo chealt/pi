@@ -25,6 +25,7 @@ describe("validateHarnessConfig", () => {
   test.each([
     [[], "must be an object"],
     [{ models: "x" }, 'unknown key "models"'],
+    [{ branchUpdate: "rebase" }, 'unknown key "branchUpdate"'],
     [{ model: "" }, "model must be"],
     [{ thinking: "huge" }, "thinking must be one of off, minimal"],
     [{ tools: [] }, "tools must be an object"],
