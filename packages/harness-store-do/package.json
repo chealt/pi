@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Run the pi durable harness on Cloudflare: a SessionStore on Durable Object SQLite and a Durable Object per session",
-  "license": "AGPL-3.0-only",
+  "license": "Apache-2.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/chealt/pi.git",

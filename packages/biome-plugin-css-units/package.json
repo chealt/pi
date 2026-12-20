@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "description": "Biome GritQL plugin that rejects disallowed CSS units outside custom property definitions",
-  "license": "AGPL-3.0-only",
+  "license": "Apache-2.0",
   "files": [
     "biome-manifest.json",
     "*.grit"

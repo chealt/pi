@@ -9,7 +9,7 @@
     "issue",
     "pi"
   ],
-  "license": "AGPL-3.0-only",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./index.js"
