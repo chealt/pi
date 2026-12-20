@@ -11,8 +11,8 @@ in this project once you trust it (pi asks on the first start here).
   follows when it writes CSS, and `scripts/check.sh`, which runs the same
   check locally before a push.
 - **package-exports** (`skills/package-exports`): export a package's public
-  API only from its `index.js`, never through new subpath exports in
-  `package.json`.
+  API only from its entry file (`index.js`), never through new subpath
+  exports in `package.json`.
 
 ## Extensions
 

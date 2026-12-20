@@ -1,6 +1,6 @@
 ---
 name: package-exports
-description: Export a package's public API only from its entry file (index.js), never through new subpath exports in package.json. Use whenever you add or change an export in a package under packages/, or edit the "exports" field of a package.json.
+description: Export a package's public API only from its entry file (usually index.js), never through new subpath exports in package.json. Use whenever you add or change an export in a package under packages/, or edit the "exports" field of a package.json.
 ---
 
 # Package exports
