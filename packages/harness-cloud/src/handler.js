@@ -387,6 +387,8 @@ const createCloudHandler = (env, options = {}) => {
       open: false,
       running: isRunning(metadata, row.updated_at, now()),
       owner: row.owner,
+      // The device token that last pushed it (`GET /v1/tokens` ids), or null.
+      tokenId: row.token_id ?? null,
       sequence: row.sequence,
       updatedAt: new Date(row.updated_at).toISOString(),
       metadata,

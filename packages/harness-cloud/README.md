@@ -57,7 +57,9 @@ synced status is `active` and it pushed in the last 30 minutes; a quiet or
 ended session is not running. The list includes each session's first
 plaintext user prompt as `prompt` (omitted while unknown or when the
 entries are end-to-end encrypted), which the UI shows as the
-subtitle. Other methods answer `405`.
+subtitle, and `tokenId`: the id (as in `GET /v1/tokens`) of the token that
+last pushed it, so sessions can be told apart by device, or `null` when
+unknown (a session pushed before devices were recorded). Other methods answer `405`.
 
 ## Auth and ownership
 
