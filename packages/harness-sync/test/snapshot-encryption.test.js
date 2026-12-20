@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { MemorySessionStore } from "@chealt/harness-store/interface";
+import { MemorySessionStore, appendArtifacts } from "@chealt/harness-store/interface";
 import { createSyncClient } from "../src/client.js";
 import { generateDeviceKeys } from "../src/device-keys.js";
 import { createMemorySyncServer } from "../src/memory-server.js";
@@ -148,6 +148,31 @@ describe("encrypted sync", () => {
       expect(await desktop.openMetadata(SESSION, status.metadata)).toMatchObject({
         cwd: "/home/me/secret-project",
         status: "idle",
+      });
+    } finally {
+      cleanup();
+    }
+  });
+
+  test("encrypts the artifacts with the rest of the metadata", async () => {
+    const { raw, deviceFor, cleanup } = setup();
+    try {
+      const laptop = deviceFor("alice", 1);
+      const desktop = deviceFor("alice", 2);
+      await laptop.publish();
+      await desktop.publish();
+
+      const local = new MemorySessionStore();
+      local.write(SESSION, entries());
+      appendArtifacts(local, SESSION, { prs: ["https://github.com/me/secret-project/pull/1"] });
+      await laptop.push(SESSION, local.read(SESSION));
+
+      const status = await raw.status(SESSION);
+      expect(JSON.stringify(status.metadata)).not.toContain("secret-project");
+      expect((await desktop.openMetadata(SESSION, status.metadata)).artifacts).toEqual({
+        commits: [],
+        issues: [],
+        prs: ["https://github.com/me/secret-project/pull/1"],
       });
     } finally {
       cleanup();

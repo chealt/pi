@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { ObservableSessionStore } from "@chealt/harness-server";
-import { MemorySessionStore } from "@chealt/harness-store/interface";
+import {
+  MemorySessionStore,
+  appendArtifacts,
+  readArtifacts,
+} from "@chealt/harness-store/interface";
 import {
   SyncError,
   createMemorySyncServer,
@@ -247,6 +251,44 @@ describe("metadata and origin", () => {
       tools: { deny: ["bash"] },
       status: "idle",
     });
+  });
+
+  test("leaves artifacts out when the session recorded none", () => {
+    expect(sessionMetadata(log(1), { runtime: "local" })).not.toHaveProperty("artifacts");
+  });
+
+  test("artifacts survive a push and a pull", async () => {
+    const { server, client } = setup();
+    const local = new MemorySessionStore();
+    local.write("s1", log(2));
+    appendArtifacts(local, "s1", { commits: ["abc"], prs: [{ url: "https://x/pull/1" }] });
+    await client.push("s1", local.read("s1"));
+    appendArtifacts(local, "s1", { commits: ["abc", "def"], issues: ["https://x/issues/2"] });
+    await client.push("s1", local.read("s1"));
+
+    const expected = {
+      commits: ["abc", "def"],
+      issues: ["https://x/issues/2"],
+      prs: [{ url: "https://x/pull/1" }],
+    };
+    expect(server.sessions.get("s1").metadata.artifacts).toEqual(expected);
+    expect((await client.status("s1")).metadata.artifacts).toEqual(expected);
+
+    const pulled = new MemorySessionStore();
+    await client.pull("s1", pulled);
+    expect(readArtifacts(pulled, "s1")).toEqual(expected);
+  });
+
+  test("a server without artifacts in its metadata still syncs", async () => {
+    const { server, client } = setup();
+    const local = new MemorySessionStore();
+    local.write("s1", log(1));
+    appendArtifacts(local, "s1", { commits: ["abc"] });
+    await client.push("s1", local.read("s1"), { metadata: { cwd: "/project" } });
+    expect(server.sessions.get("s1").metadata.artifacts).toBeUndefined();
+    const pulled = new MemorySessionStore();
+    await client.pull("s1", pulled);
+    expect(readArtifacts(pulled, "s1").commits).toEqual(["abc"]);
   });
 
   test("detects GitHub Actions", () => {

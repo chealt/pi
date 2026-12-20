@@ -1,3 +1,5 @@
+import { artifactsFromEntries } from "@chealt/harness-store/interface";
+
 /**
  * The sync protocol shared by `@chealt/harness-sync` (the client) and the
  * cloud sync server (#24). Runtime-agnostic: plain data and `fetch` types.
@@ -157,9 +159,12 @@ const sessionStatus = (entries) => {
 
 /**
  * Session metadata uploaded with every push: where it runs, its working
- * directory, the effective model, thinking level and tools config, and its
- * status. A session that `ended` is idle, even when its log stops mid-turn
- * (it was handed off or quit during a tool call).
+ * directory, the effective model, thinking level and tools config, its
+ * status and, if it recorded any, its `artifacts` (`{ commits, issues, prs }`
+ * from its `session_artifacts` entries). The field is left out when there
+ * are none, so older clients and servers see the metadata they expect. A
+ * session that `ended` is idle, even when its log stops mid-turn (it was
+ * handed off or quit during a tool call).
  */
 const sessionMetadata = (entries, origin, { ended = false } = {}) => {
   const header = entries[0] ?? {};
@@ -168,6 +173,8 @@ const sessionMetadata = (entries, origin, { ended = false } = {}) => {
   const config = entries.findLast(
     (entry) => entry?.type === "custom" && entry.customType === HARNESS_CONFIG_ENTRY
   );
+  const artifacts = artifactsFromEntries(entries);
+  const hasArtifacts = Object.values(artifacts).some((list) => list.length > 0);
   return {
     cwd: header.cwd,
     origin,
@@ -175,6 +182,7 @@ const sessionMetadata = (entries, origin, { ended = false } = {}) => {
     thinkingLevel: thinking?.thinkingLevel,
     tools: config?.data?.tools,
     status: ended ? "idle" : sessionStatus(entries),
+    ...(hasArtifacts ? { artifacts } : {}),
   };
 };
 
