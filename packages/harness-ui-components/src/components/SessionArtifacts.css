@@ -1,6 +1,7 @@
 /* A session's commits, issues and pull requests: a compact card of link rows. */
 .session-artifacts {
   --card-padding: var(--spacing-md);
+  --kind-min-inline-size: 7rem;
 
   .group {
     --row-align: baseline;
@@ -8,6 +9,6 @@
 
   /* The kinds line up as a column while there's room. */
   .kind {
-    min-inline-size: 7rem;
+    min-inline-size: var(--kind-min-inline-size);
   }
 }
