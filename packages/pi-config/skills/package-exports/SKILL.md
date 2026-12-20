@@ -1,0 +1,26 @@
+---
+name: package-exports
+description: Export a package's public API only from its entry file (index.js), never through new subpath exports in package.json. Use whenever you add or change an export in a package under packages/, or edit the "exports" field of a package.json.
+---
+
+# Package exports
+
+A package's public API is what its entry file (`index.js`, the `"."` export)
+exports. Keep it that way:
+
+- Export a new function, class or constant by adding it to the package's
+  `index.js`, re-exported from its module in `src/`.
+- Don't add a subpath (`"./foo": "./src/foo.js"`) to `exports` in
+  `package.json`, even if the package already has some. Every subpath is
+  public API that has to stay compatible, and a second way to import the
+  same thing.
+- Import other workspace packages through their entry
+  (`@chealt/harness-core`), not a subpath or a file under `src/`.
+- Tests may import from `../src/...` directly.
+
+Existing subpaths (for example `@chealt/harness-core/manager`) are published
+and used, so don't remove them as a side effect. Removing one is a breaking
+change for its own pull request.
+
+Before pushing, check `git diff origin/main -- '**/package.json'` adds no
+`exports` entry.
