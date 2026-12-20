@@ -130,6 +130,23 @@ for (const [name, create] of Object.entries(stores)) {
       }
     });
 
+    test("appends well-formed entries that continue the session", () => {
+      const { store, cleanup } = create();
+      try {
+        store.write("s", [header("s")]);
+        appendArtifacts(store, "s", { commits: ["abc"] });
+        appendArtifacts(store, "s", { issues: ["#1"] });
+
+        const [, first, second] = store.read("s");
+        expect(first.id).toMatch(/^[0-9a-f]{8}$/);
+        expect(first.parentId).toBeNull();
+        expect(second.id).not.toBe(first.id);
+        expect(second.parentId).toBe(first.id);
+      } finally {
+        cleanup();
+      }
+    });
+
     test("rejects a session it does not have", () => {
       const { store, cleanup } = create();
       try {

@@ -31,6 +31,17 @@ const isArtifact = (artifact) =>
   (typeof artifact === "string" && artifact !== "") ||
   (artifact !== null && typeof artifact === "object" && !Array.isArray(artifact));
 
+const newEntryId = (entries) => {
+  const ids = new Set(entries.map((entry) => entry?.id));
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    const id = globalThis.crypto.randomUUID().slice(0, 8);
+    if (!ids.has(id)) {
+      return id;
+    }
+  }
+  return globalThis.crypto.randomUUID();
+};
+
 /** Empty artifact lists. */
 const emptyArtifacts = () => ({ commits: [], issues: [], prs: [] });
 
@@ -104,9 +115,14 @@ const appendArtifacts = (store, id, artifacts) => {
   if (ARTIFACT_KINDS.every((kind) => added[kind].length === 0)) {
     return current;
   }
+  const leaf = entries.findLast(
+    (entry) => entry?.type !== "session" && typeof entry?.id === "string"
+  );
   store.append(id, {
     type: "custom",
     customType: SESSION_ARTIFACTS_ENTRY,
+    id: newEntryId(entries),
+    parentId: leaf?.id ?? null,
     timestamp: new Date().toISOString(),
     data: added,
   });
