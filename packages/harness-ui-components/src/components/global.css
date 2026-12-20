@@ -307,8 +307,14 @@
 
 /*
  * Children in a line, centered across it; .wrap lets them wrap.
- * --row-gap and --row-align adjust it.
+ * --row-gap and --row-align adjust it. --row-align doesn't inherit, so it
+ * aligns only the row it's set on, not the rows inside it.
  */
+@property --row-align {
+  syntax: "*";
+  inherits: false;
+}
+
 .row {
   display: flex;
   align-items: var(--row-align, center);
