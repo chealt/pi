@@ -5,17 +5,17 @@ description: Export a package's public API only from its entry file (index.js), 
 
 # Package exports
 
-A package's public API is what its entry file (`index.js`, the `"."` export)
-exports. Keep it that way:
+A package's public API is what its entry file (the `"."` export, usually
+`index.js`) exports. Keep it that way:
 
 - Export a new function, class or constant by adding it to the package's
-  `index.js`, re-exported from its module in `src/`.
+  entry file (usually `index.js`), re-exported from its module in `src/`.
 - Don't add a subpath (`"./foo": "./src/foo.js"`) to `exports` in
   `package.json`, even if the package already has some. Every subpath is
   public API that has to stay compatible, and a second way to import the
   same thing.
-- Import other workspace packages through their entry
-  (`@chealt/harness-core`), not a subpath or a file under `src/`.
+- For new imports, use the package's entry (`@chealt/harness-core`), not a
+  subpath or a file under `src/`. Leave existing subpath imports as they are.
 - Tests may import from `../src/...` directly.
 
 Existing subpaths (for example `@chealt/harness-core/manager`) are published
@@ -23,4 +23,4 @@ and used, so don't remove them as a side effect. Removing one is a breaking
 change for its own pull request.
 
 Before pushing, check `git diff origin/main -- '**/package.json'` adds no
-`exports` entry.
+subpath (`"./foo"`) to an `exports` field.
