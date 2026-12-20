@@ -1,4 +1,4 @@
-import { SESSION_ARTIFACTS_ENTRY, artifactsFromEntries } from "@chealt/harness-store";
+import { SESSION_ARTIFACTS_ENTRY, artifactsFromEntries } from "@chealt/harness-store/interface";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
 import { detectArtifacts } from "./artifacts.js";
 
