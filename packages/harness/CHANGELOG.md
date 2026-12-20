@@ -1,3 +1,10 @@
+# [@chealt/harness-v0.4.1](https://github.com/chealt/pi/compare/v0.4.0...v0.4.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **harness-cli:** always rebase, drop the merge-branch skill and branchUpdate option ([#319](https://github.com/chealt/pi/issues/319)) ([8518d01](https://github.com/chealt/pi/commit/8518d016b68e9c8cedb8a247adf0240421777c60))
+
 # [@chealt/harness-v0.4.0](https://github.com/chealt/pi/compare/v0.3.1...v0.4.0) (2026-12-20)
 
 
