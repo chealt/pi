@@ -1,3 +1,10 @@
+# [@chealt/harness-cli-v1.21.0](https://github.com/chealt/pi/compare/harness-cli-v1.20.0...harness-cli-v1.21.0) (2026-12-21)
+
+
+### Features
+
+* **harness-cli:** suggestions as you type in the TUI, like zsh-autosuggestions ([#417](https://github.com/chealt/pi/issues/417)) ([2b395f5](https://github.com/chealt/pi/commit/2b395f5aa0bac6d7110e28fa493cd50907bb5fc8))
+
 # [@chealt/harness-cli-v1.20.0](https://github.com/chealt/pi/compare/harness-cli-v1.19.1...harness-cli-v1.20.0) (2026-12-21)
 
 

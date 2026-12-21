@@ -1,6 +1,6 @@
 {
   "name": "@chealt/harness-cli",
-  "version": "1.20.0",
+  "version": "1.21.0",
   "description": "The chealt-harness CLI and activity log for the pi durable harness",
   "keywords": [
     "cli",
