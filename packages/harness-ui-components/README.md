@@ -43,8 +43,8 @@ a session's metadata) and `repo` (`owner/name`, so commit SHAs and `#n`
 references link to GitHub): it lists them as links, grouped by kind, and
 renders nothing when there are none. With `events` (the session's artifact
 events, from its `session_artifact_events` entries), each artifact also
-links to the tool call that created it in the transcript. It has no custom
-element.
+links to the tool call that created it in the transcript, or else the first
+that acted on it. It has no custom element.
 
 ```astro
 ---
@@ -134,8 +134,8 @@ page and the live updates agree:
 - `sessionStatus({ running, needsResume })` and `sessionTitle(entries)`.
 - `toolCallAnchor(toolCallId)`: the element id of a tool call in a session
   log (`tool-<toolCallId>`), so other UI can link to it.
-- `artifactLinks(artifacts, { repo })`: the `SessionArtifacts` groups for a
-  session's `{ commits, issues, prs }`, linking commit SHAs and `#n`
+- `artifactLinks(artifacts, { repo, events })`: the `SessionArtifacts` groups
+  for a session's `{ commits, issues, prs }`, linking commit SHAs and `#n`
   references to GitHub when `repo` (`owner/name`) is known. With `events`,
   an artifact gets an `anchor` (`#tool-<toolCallId>`, see `toolCallAnchor`)
   to the tool call that created it, else the first that acted on it.
@@ -173,10 +173,11 @@ stream's entries and agent events are handled in the order it sent them, so
 a page decrypts an encrypted session's live tail with the same key as its
 entries.
 
-`artifactsElement(document, artifacts, { repo })` builds the element
+`artifactsElement(document, artifacts, { repo, events })` builds the element
 `SessionArtifacts.astro` renders (or `null` when there are none), for
 artifacts only the browser can read, such as an end-to-end encrypted
-session's once it's decrypted.
+session's once it's decrypted. As there, `events` adds each artifact's tool
+call link.
 
 ## Contributing
 

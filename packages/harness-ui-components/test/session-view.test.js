@@ -188,25 +188,37 @@ describe("session view", () => {
       },
     ]);
   });
+
+  test("matches commits by SHA prefix, also from commit URLs, and ignores other events", () => {
+    const events = [
+      { kind: "commit", action: "created", ref: "0123456", toolCallId: "call_1" },
+      { kind: "commit", action: "created", ref: "fedcba9", toolCallId: "call_2" },
+      { kind: "commit", action: "created", ref: "9999999", toolCallId: "call_3" },
+      { kind: "branch", action: "pushed", ref: "main", toolCallId: "call_4" },
+    ];
+    const [commits] = artifactLinks(
+      {
+        commits: [
+          "0123456789abcdef",
+          { ref: "abcdef0" },
+          "https://github.com/chealt/pi/commit/fedcba9876543210",
+        ],
+      },
+      { repo: "chealt/pi", events }
+    );
+    expect(commits.links.map((link) => link.anchor)).toEqual([
+      "#tool-call_1",
+      undefined,
+      "#tool-call_2",
+    ]);
+    expect(artifactLinks({ commits: ["0123456"] }, { events: "bad" })[0].links[0].anchor).toBe(
+      undefined
+    );
+  });
 });
 
 describe("toolCallAnchor", () => {
   test("is the element id of a tool call in the session log", () => {
     expect(toolCallAnchor("toolu_1")).toBe("tool-toolu_1");
-  });
-
-  test("matches commits by SHA prefix and ignores events without a match", () => {
-    const events = [
-      { kind: "commit", action: "created", ref: "0123456", toolCallId: "call_1" },
-      { kind: "branch", action: "pushed", ref: "main", toolCallId: "call_2" },
-    ];
-    const [commits] = artifactLinks(
-      { commits: ["0123456789abcdef", { ref: "abcdef0" }] },
-      { repo: "chealt/pi", events }
-    );
-    expect(commits.links.map((link) => link.anchor)).toEqual(["#tool-call_1", undefined]);
-    expect(artifactLinks({ commits: ["0123456"] }, { events: "bad" })[0].links[0].anchor).toBe(
-      undefined
-    );
   });
 });

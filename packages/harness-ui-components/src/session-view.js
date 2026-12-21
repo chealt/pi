@@ -185,24 +185,29 @@ const artifactLink = (kind, artifact, repo) => {
 
 const EVENT_KIND = { commits: "commit", issues: "issue", prs: "pr" };
 
+/** A URL without its fragment, so comment anchors don't hide a match. */
+const withoutFragment = (url) => (typeof url === "string" ? url.split("#")[0] : undefined);
+
 /** Whether artifact `event` (a `session_artifact_events` event) is about this artifact. */
 const isAbout = (event, kind, artifact, link) => {
   if (event?.kind !== EVENT_KIND[kind] || typeof event.ref !== "string") {
     return false;
   }
-  const ref = typeof artifact === "string" ? artifact : artifact?.ref;
   if (kind === "commits") {
-    const sha = typeof ref === "string" ? ref : link.href?.match(GITHUB_COMMIT)?.[1];
+    const ref =
+      typeof artifact === "string" ? artifact : (artifact?.sha ?? artifact?.id ?? artifact?.ref);
+    const sha =
+      typeof ref === "string" && SHA.test(ref) ? ref : link.href?.match(GITHUB_COMMIT)?.[1];
     return (
       typeof sha === "string" &&
-      SHA.test(sha) &&
       SHA.test(event.ref) &&
       (sha.startsWith(event.ref) || event.ref.startsWith(sha))
     );
   }
+  const ref = typeof artifact === "string" ? artifact : artifact?.ref;
   return (
     (typeof ref === "string" && event.ref === ref) ||
-    (link.href !== undefined && event.url?.split("#")[0] === link.href)
+    (link.href !== undefined && withoutFragment(event.url) === withoutFragment(link.href))
   );
 };
 
@@ -211,7 +216,12 @@ const isAbout = (event, kind, artifact, link) => {
  * the first that did anything to it, from the session's artifact events.
  */
 const producerOf = (events, kind, artifact, link) => {
-  const about = events.filter((event) => isAbout(event, kind, artifact, link));
+  const about = events.filter(
+    (event) =>
+      typeof event?.toolCallId === "string" &&
+      event.toolCallId !== "" &&
+      isAbout(event, kind, artifact, link)
+  );
   return (about.find((event) => event.action === "created") ?? about[0])?.toolCallId;
 };
 
