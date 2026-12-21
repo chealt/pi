@@ -16,14 +16,16 @@
   }
 
   /* An empty panel takes no room or gap. */
-  .aside:not(:has(> *)) {
+  .panes > .aside:not(:has(> *)) {
     display: none;
   }
 }
 
 /*
- * 48rem of content, the panel and the gap (container queries can't read
- * custom properties): 48rem + var(--aside-inline-size) + var(--spacing-xl).
+ * Room for both: var(--aside-content-inline-size) + var(--aside-inline-size)
+ * + var(--spacing-xl) = 48rem + 20rem + 1.5rem, written out because
+ * container conditions can't read var(). --page-wide-width in harness-ui's
+ * Layout.css is the same sum.
  */
 @container side-layout (inline-size >= 69.5rem) {
   .side-layout {
@@ -31,8 +33,9 @@
       grid-template-columns: minmax(0, 1fr) var(--aside-inline-size);
     }
 
-    .aside {
+    .panes > .aside {
       grid-column: 2;
+      /* It comes first in the markup; without this the content would wrap to row 2. */
       grid-row: 1;
       position: sticky;
       inset-block-start: var(--spacing-xl);

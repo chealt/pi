@@ -55,8 +55,13 @@
   --spacing-2xl: 2.5rem;
 
   --control-size: 2.25rem;
-  /* A side panel beside content (SideLayout). */
+  /*
+   * SideLayout: the panel, and the content width it's laid beside. The
+   * @container condition in SideLayout.css and --page-wide-width in
+   * harness-ui's Layout.css derive from both; keep them in sync.
+   */
   --aside-inline-size: 20rem;
+  --aside-content-inline-size: 48rem;
   --icon-size: 1.5rem;
   --dot-size: 0.5rem;
   /* The tallest a scrolling box (code, a growing textarea) gets. */

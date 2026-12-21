@@ -13,8 +13,13 @@
   --sidebar-overlay-max-width: 85vw;
   --sidebar-collapsed-width: 3.75rem;
   --page-width: 48rem;
-  /* Room for the page's width of log beside a side panel (SideLayout). */
-  --page-wide-width: calc(var(--page-width) + var(--aside-inline-size) + var(--spacing-xl));
+  /*
+   * Room for content beside a side panel: the sum SideLayout.css's
+   * @container condition also writes out (global.css, --aside-*).
+   */
+  --page-wide-width: calc(
+    var(--aside-content-inline-size) + var(--aside-inline-size) + var(--spacing-xl)
+  );
   --field-min-width: 12rem;
   /* The fixed toggle's footprint from the start edge, kept clear. */
   --toggle-clearance: calc(var(--spacing-md) + var(--control-size));
