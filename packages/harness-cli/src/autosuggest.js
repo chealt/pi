@@ -31,7 +31,8 @@ const promptText = (entry) => {
 
 /** An entry's time in ms, or 0. */
 const entryTime = (entry) => {
-  const ms = Date.parse(entry?.timestamp);
+  const timestamp = entry?.timestamp ?? entry?.message?.timestamp;
+  const ms = typeof timestamp === "number" ? timestamp : Date.parse(timestamp);
   return Number.isFinite(ms) ? ms : 0;
 };
 
@@ -156,7 +157,9 @@ class AutosuggestEditor extends CustomEditor {
   #history;
   #dim;
   #localHistory = [];
+  #suggestions = [];
   #syncedHistory;
+  #syncedLocalHistory;
 
   constructor(tui, theme, keybindings, { history, dim = (text) => `\x1b[2m${text}\x1b[22m` }) {
     super(tui, theme, keybindings);
@@ -165,27 +168,29 @@ class AutosuggestEditor extends CustomEditor {
     this.#syncHistory();
   }
 
-  /** Fills pi's up/down history with the store's prompts, keeping local ones first. */
+  /** Builds the suggestion history and fills pi's up/down history, local prompts first. */
   #syncHistory() {
     const stored = this.#history();
-    if (stored === this.#syncedHistory) {
+    if (stored === this.#syncedHistory && this.#localHistory === this.#syncedLocalHistory) {
       return;
     }
     this.#syncedHistory = stored;
-    const history = [];
+    this.#syncedLocalHistory = this.#localHistory;
+    const suggestions = [];
     const seen = new Set();
-    for (const text of [...this.#localHistory, ...stored.slice(0, EDITOR_HISTORY)]) {
+    for (const text of [...this.#localHistory, ...stored]) {
       const trimmed = text.trim();
       if (trimmed === "" || seen.has(trimmed)) {
         continue;
       }
       seen.add(trimmed);
-      history.push(trimmed);
-      if (history.length === EDITOR_HISTORY) {
+      suggestions.push(trimmed);
+      if (suggestions.length === MAX_HISTORY) {
         break;
       }
     }
-    this.history = history;
+    this.#suggestions = suggestions;
+    this.history = suggestions.slice(0, EDITOR_HISTORY);
   }
 
   addToHistory(text) {
@@ -197,6 +202,7 @@ class AutosuggestEditor extends CustomEditor {
       ].slice(0, EDITOR_HISTORY);
     }
     super.addToHistory(text);
+    this.#syncHistory();
   }
 
   /** The suggestion for the text, or "" when there is none to show. */
@@ -210,7 +216,7 @@ class AutosuggestEditor extends CustomEditor {
     if (line !== lines.length - 1 || col !== lines[line].length) {
       return "";
     }
-    return suggestion(this.history ?? [], this.getText());
+    return suggestion(this.#suggestions, this.getText());
   }
 
   handleInput(data) {

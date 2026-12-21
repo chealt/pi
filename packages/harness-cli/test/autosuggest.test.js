@@ -81,6 +81,18 @@ describe("prompt history", () => {
     expect(reads).toBe(4);
   });
 
+  test("orders prompts by numeric or ISO timestamps", async () => {
+    const store = new MemorySessionStore();
+    store.write("s1", [
+      prompt("older", 1000),
+      prompt("newest", "2026-01-01T00:00:02Z"),
+      prompt("middle", 2000),
+    ]);
+    const history = createPromptHistory(store);
+    await history.refresh();
+    expect(history.prompts()).toEqual(["newest", "middle", "older"]);
+  });
+
   test("runs one refresh at a time, without blocking the event loop", async () => {
     const store = new MemorySessionStore();
     for (let index = 0; index < 5; index += 1) {
@@ -189,6 +201,17 @@ describe("AutosuggestEditor", () => {
     expect(target.getText()).toBe("sent here");
     target.handleInput("\u001B[A");
     expect(target.getText()).toBe("newest");
+  });
+
+  test("suggests from more prompts than the up/down history keeps", () => {
+    const stored = [
+      ...Array.from({ length: 120 }, (_, index) => `other ${index}`),
+      "zebra crossing",
+    ];
+    const target = editor(stored);
+    expect(target.history.includes("zebra crossing")).toBe(false);
+    type(target, "zeb");
+    expect(target.suggestion()).toBe("ra crossing");
   });
 
   test("keeps the newest store prompts first after they change", () => {
