@@ -464,37 +464,26 @@
 }
 
 /*
- * An on/off switch: a track whose .thumb (composed with .icon-box) slides to
- * the end when on. Either a <button aria-pressed> or a <label> around a
- * visually hidden <input type="checkbox" role="switch"> (the tool toggles).
+ * An on/off switch: a <button aria-pressed> drawn as a track whose .thumb
+ * (composed with .icon-box) slides to the end when pressed.
  */
 .switch {
   --switch-inline-size: 3.25rem;
   --thumb-inset: calc((var(--control-size) - var(--icon-size) - 2 * var(--border-width)) / 2);
   --button-background: var(--color-surface);
 
-  display: inline-block;
   position: relative;
   flex-shrink: 0;
   inline-size: var(--switch-inline-size);
-  min-block-size: var(--control-size);
-  border: var(--border);
   border-radius: var(--radius-full);
-  background: var(--button-background);
-  cursor: pointer;
 
-  &:is([aria-pressed="true"], :has(:checked)) {
+  &[aria-pressed="true"] {
     --button-background: var(--color-accent-soft);
     --button-background-hover: color-mix(
       in oklch,
       var(--color-accent-soft) 80%,
       var(--color-accent) 20%
     );
-  }
-
-  &:has(:focus-visible) {
-    border-color: var(--color-accent);
-    box-shadow: var(--focus-ring);
   }
 
   .thumb {
@@ -508,7 +497,7 @@
     transition: inset-inline-start var(--duration);
   }
 
-  &:is([aria-pressed="true"], :has(:checked)) .thumb {
+  &[aria-pressed="true"] .thumb {
     inset-inline-start: calc(100% - var(--icon-size) - var(--thumb-inset));
   }
 }
