@@ -5,14 +5,8 @@
 .side-layout {
   container: side-layout / inline-size;
 
-  /* Only the gap between the panes; their children keep their own. */
   .panes {
-    gap: var(--side-layout-gap);
-
-    /* Children of the grid shrink below their content's width. */
-    > * {
-      min-inline-size: 0;
-    }
+    --stack-gap: var(--side-layout-gap);
   }
 
   /* An empty panel takes no room or gap. */

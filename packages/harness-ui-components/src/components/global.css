@@ -334,6 +334,11 @@
   }
 }
 
+/* A grid or flex child that may shrink below its content's width. */
+.shrink {
+  min-inline-size: 0;
+}
+
 /* Monospaced text: code, tool names. */
 .mono {
   font-family: var(--font-family-mono);
