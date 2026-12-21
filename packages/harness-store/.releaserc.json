@@ -17,6 +17,7 @@
         ]
       }
     ],
+    "../../scripts/release-dependency-updates.mjs",
     "@semantic-release/release-notes-generator",
     [
       "@semantic-release/changelog",
