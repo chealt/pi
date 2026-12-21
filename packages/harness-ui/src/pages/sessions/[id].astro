@@ -84,13 +84,18 @@ const artifacts = mergeArtifacts(
   artifactsFromEntries(session?.entries ?? [])
 );
 const repo = session?.metadata?.origin?.repo;
-// The page widens only for the side panel: when there are artifacts, or may
-// be once an encrypted session is decrypted.
-const hasPanel =
-  session !== undefined && (encrypted || Object.values(artifacts).some((list) => list.length > 0));
+// The page widens for the side panel, which always holds the tool picker.
+const hasPanel = session !== undefined;
 // What each tool call did to them, so the artifacts link to their tool calls.
 const events = artifactEventsFromEntries(session?.entries ?? []);
 const values = pickerValues(session?.config);
+// The tools the config form keeps when it posts without JavaScript: the
+// session's, else the harness defaults.
+const currentTools: string[] =
+  values.tools ??
+  (tools as { name: string; default?: boolean }[])
+    .filter((tool) => tool.default)
+    .map((tool) => tool.name);
 const running = session?.running === true;
 const items = listItems(sessions).map((item) =>
   item.id === id && session?.needsResume ? { ...item, status: "interrupted" as const } : item
@@ -108,6 +113,16 @@ const items = listItems(sessions).map((item) =>
   ) : (
     <div data-session-id={id} data-last-event-id={String(session.entries.length - 1)}>
       <SideLayout label="Session information">
+        <form slot="aside" class="stack" method="post" action={path}>
+          <ToolPicker tools={tools} value={values.tools} />
+          {values.model && <input type="hidden" name="model" value={values.model} />}
+          {values.thinking && <input type="hidden" name="thinking" value={values.thinking} />}
+          <noscript class="apply">
+            <button type="submit" name="intent" value="config">
+              Apply
+            </button>
+          </noscript>
+        </form>
         <SessionArtifacts slot="aside" artifacts={artifacts} repo={repo} events={events} />
         <p class="notice" role="alert" hidden={notice === undefined}>
           {notice}
@@ -150,7 +165,9 @@ const items = listItems(sessions).map((item) =>
               </button>
             </noscript>
           </div>
-          <ToolPicker tools={tools} value={values.tools} />
+          {currentTools.map((tool) => (
+            <input type="hidden" name="tools" value={tool} />
+          ))}
         </form>
       </SideLayout>
     </div>
