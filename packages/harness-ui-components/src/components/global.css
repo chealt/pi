@@ -306,7 +306,7 @@
     transition: rotate var(--duration);
   }
 
-  details[open] > &::before {
+  [open] > &::before {
     rotate: 90deg;
   }
 
