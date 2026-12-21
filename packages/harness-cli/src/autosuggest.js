@@ -155,15 +155,36 @@ const createPromptHistory = (store, { interval = REFRESH_MS, max = MAX_HISTORY }
 class AutosuggestEditor extends CustomEditor {
   #history;
   #dim;
+  #syncedHistory;
 
   constructor(tui, theme, keybindings, { history, dim = (text) => `\x1b[2m${text}\x1b[22m` }) {
     super(tui, theme, keybindings);
     this.#history = history;
     this.#dim = dim;
-    // pi doesn't carry its up/down history over to a custom editor.
-    for (const text of history().slice(0, EDITOR_HISTORY).reverse()) {
-      this.addToHistory(text);
+    this.#syncHistory();
+  }
+
+  /** Fills pi's up/down history with the store's prompts, keeping local ones first. */
+  #syncHistory() {
+    const stored = this.#history();
+    if (stored === this.#syncedHistory) {
+      return;
     }
+    this.#syncedHistory = stored;
+    const history = [];
+    const seen = new Set();
+    for (const text of [...(this.history ?? []), ...stored.slice(0, EDITOR_HISTORY)]) {
+      const trimmed = text.trim();
+      if (trimmed === "" || seen.has(trimmed)) {
+        continue;
+      }
+      seen.add(trimmed);
+      history.push(trimmed);
+      if (history.length === EDITOR_HISTORY) {
+        break;
+      }
+    }
+    this.history = history;
   }
 
   /** The suggestion for the text, or "" when there is none to show. */
@@ -180,6 +201,7 @@ class AutosuggestEditor extends CustomEditor {
   }
 
   handleInput(data) {
+    this.#syncHistory();
     const rest = this.suggestion();
     if (rest !== "") {
       if (matchesKey(data, "right") || matchesKey(data, "end")) {
@@ -195,6 +217,7 @@ class AutosuggestEditor extends CustomEditor {
   }
 
   render(width) {
+    this.#syncHistory();
     const lines = super.render(width);
     const rest = this.suggestion();
     if (rest === "") {
@@ -210,20 +233,22 @@ class AutosuggestEditor extends CustomEditor {
     }
     const line = lines[index];
     const at = line.indexOf(cursor);
+    const after = line.slice(at + cursor.length);
     // After the cursor: the line's padding, then the editor's right padding.
-    const padding = Math.max(0, line.length - at - cursor.length - this.getPaddingX());
+    const padding = Math.max(0, visibleWidth(after) - this.getPaddingX());
     const [first] = rest.split("\n");
-    const [head, ...tail] = [...first];
+    const [head] = [...first];
     if (head === undefined) {
       return lines;
     }
     const more = rest.includes("\n") ? "…" : "";
-    const ghost = truncateToWidth(tail.join("") + more, padding, "…");
+    const room = Math.max(0, padding - (visibleWidth(head) - 1));
+    const ghost = truncateToWidth(first.slice(head.length) + more, room, "…");
     lines[index] =
       line.slice(0, at) +
       renderFakeCursor(head) +
       this.#dim(ghost) +
-      " ".repeat(Math.max(0, line.length - at - cursor.length - visibleWidth(ghost)));
+      " ".repeat(Math.max(0, visibleWidth(after) + 1 - visibleWidth(head) - visibleWidth(ghost)));
     return lines;
   }
 }

@@ -132,7 +132,7 @@ describe("AutosuggestEditor", () => {
   const keybindings = { matches: () => false };
   const editor = (history) => {
     const created = new AutosuggestEditor(tui, theme, keybindings, {
-      history: () => history,
+      history: typeof history === "function" ? history : () => history,
       dim: (text) => `<${text}>`,
     });
     created.focused = true;
@@ -177,5 +177,17 @@ describe("AutosuggestEditor", () => {
   test("fills the up/down history from the store's prompts", () => {
     const target = editor(["newest", "older"]);
     expect(target.history.slice(0, 2)).toEqual(["newest", "older"]);
+  });
+
+  test("adds the store's prompts to up/down history when they finish loading", () => {
+    let prompts = [];
+    const target = editor(() => prompts);
+    expect(target.history).toEqual([]);
+    target.addToHistory("sent here");
+    prompts = ["newest", "older"];
+    target.handleInput("\u001B[A");
+    expect(target.getText()).toBe("sent here");
+    target.handleInput("\u001B[A");
+    expect(target.getText()).toBe("newest");
   });
 });
