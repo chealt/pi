@@ -114,6 +114,9 @@ test.describe("sessions", () => {
       );
       await expect(info.getByRole("group", { name: "Tools" })).toBeVisible();
       await expect(page.getByRole("group", { name: "Tools" })).toHaveCount(1);
+      await expect(
+        info.getByRole("group", { name: "Tools" }).getByRole("switch").first()
+      ).toBeVisible();
       const reply = page.getByText("Hello! The fixture session is ready.");
       const [panel, log] = [await info.boundingBox(), await reply.boundingBox()];
       expect(panel.x).toBeGreaterThan(log.x + log.width - 1);

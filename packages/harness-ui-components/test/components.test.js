@@ -209,12 +209,19 @@ describe("Astro components", () => {
     expect(thinking.querySelector("option[selected]").value).toBe("high");
     const tools = await parse(ToolPicker, {
       tools: [
-        { name: "read", default: true },
+        { name: "read", description: "Read a file", default: true },
         { name: "bash", default: false },
       ],
     });
     expect([...tools.querySelectorAll("input[checked]")].map((input) => input.value)).toEqual([
       "read",
     ]);
+    const switches = [...tools.querySelectorAll('input[name="tools"]')];
+    expect(switches.map((input) => input.getAttribute("role"))).toEqual(["switch", "switch"]);
+    expect(switches.every((input) => input.type === "checkbox")).toBe(true);
+    expect(switches.every((input) => input.classList.contains("switch"))).toBe(true);
+    const rows = tools.querySelectorAll("li");
+    expect(rows[0].querySelector(".caption").textContent).toBe("Read a file");
+    expect(rows[1].querySelector(".caption")).toBeNull();
   });
 });

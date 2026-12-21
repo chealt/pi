@@ -140,41 +140,11 @@
   }
 }
 
-/* The light/dark switch: a track whose thumb shows a sun, sliding to a moon. */
-.theme-switch {
-  --switch-inline-size: 3.25rem;
-  --thumb-inset: calc((var(--control-size) - var(--icon-size) - 2 * var(--border-width)) / 2);
-  --button-background: var(--color-surface);
-
-  position: relative;
-  inline-size: var(--switch-inline-size);
-  border-radius: var(--radius-full);
-  flex-shrink: 0;
-
-  &[aria-pressed="true"] {
-    --button-background: var(--color-accent-soft);
-    --button-background-hover: color-mix(
-      in oklch,
-      var(--color-accent-soft) 80%,
-      var(--color-accent) 20%
-    );
-  }
-
+/* The light/dark switch (.switch): its thumb shows a sun, sliding to a moon. */
+.switch.theme-switch {
   .thumb {
-    position: absolute;
-    inset-block-start: var(--thumb-inset);
-    inset-inline-start: var(--thumb-inset);
-    aspect-ratio: 1;
-    border-radius: var(--radius-full);
-    background: var(--color-raised);
-    box-shadow: var(--shadow);
     color: var(--color-accent);
     font-size: var(--font-size-xs);
-    transition: inset-inline-start var(--duration);
-  }
-
-  &[aria-pressed="true"] .thumb {
-    inset-inline-start: calc(100% - var(--icon-size) - var(--thumb-inset));
   }
 
   /* The sun in light, the moon in dark. */

@@ -277,7 +277,7 @@
 }
 
 /* After the controls' own cursors, so it wins. */
-:where(button, select):disabled {
+:where(button, select, input[type="checkbox"]):disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -286,10 +286,11 @@
   accent-color: var(--color-accent);
 }
 
-/* Checkboxes and radios leave the ring to their label (see .option in ToolPicker.css). */
+/* Checkboxes and radios leave the ring to their label, except a .switch. */
 :where(
   button,
   input:not([type="checkbox"], [type="radio"]),
+  .switch,
   select,
   textarea,
   summary,
@@ -503,6 +504,69 @@
     background: var(--color-accent-soft);
     font-weight: var(--font-weight-medium);
   }
+}
+
+/*
+ * An on/off switch: a track whose thumb slides to the end when on. Either a
+ * <button aria-pressed> with a .thumb (composed with .icon-box), as the
+ * header theme switch, or an <input type="checkbox" role="switch">, whose
+ * ::before is the thumb, as the tool toggles.
+ */
+.switch {
+  --switch-inline-size: 3.25rem;
+  --thumb-inset: calc((var(--control-size) - var(--icon-size) - 2 * var(--border-width)) / 2);
+  --button-background: var(--color-surface);
+
+  position: relative;
+  flex-shrink: 0;
+  inline-size: var(--switch-inline-size);
+  border-radius: var(--radius-full);
+
+  &:is([aria-pressed="true"], :checked) {
+    --button-background: var(--color-accent-soft);
+    --button-background-hover: color-mix(
+      in oklch,
+      var(--color-accent-soft) 80%,
+      var(--color-accent) 20%
+    );
+  }
+
+  /* Only while enabled, so the base disabled rule's cursor shows. */
+  &[type="checkbox"]:enabled {
+    cursor: pointer;
+  }
+
+  .thumb,
+  &[type="checkbox"]::before {
+    position: absolute;
+    inset-block-start: var(--thumb-inset);
+    inset-inline-start: var(--thumb-inset);
+    aspect-ratio: 1;
+    border-radius: var(--radius-full);
+    background: var(--color-raised);
+    box-shadow: var(--shadow);
+    transition: inset-inline-start var(--duration);
+  }
+
+  &[type="checkbox"]::before {
+    content: "";
+    inline-size: var(--icon-size);
+  }
+
+  &[aria-pressed="true"] .thumb,
+  &:checked::before {
+    inset-inline-start: calc(100% - var(--icon-size) - var(--thumb-inset));
+  }
+}
+
+/* The checkbox switch's track, kept low so the base focus rule recolors its border. */
+:where(.switch[type="checkbox"]) {
+  appearance: none;
+  block-size: var(--control-size);
+  margin: 0;
+  border: var(--border);
+  background: var(--button-background);
+  transition: background-color var(--duration);
 }
 
 /*
