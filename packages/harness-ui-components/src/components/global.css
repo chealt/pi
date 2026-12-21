@@ -465,7 +465,8 @@
 
 /*
  * An on/off switch: a <button aria-pressed> drawn as a track whose .thumb
- * (composed with .icon-box) slides to the end when pressed.
+ * (composed with .icon-box) slides to the end when pressed. Shared by the
+ * header theme switch and the session panel's tool toggles (#377).
  */
 .switch {
   --switch-inline-size: 3.25rem;
