@@ -26,12 +26,12 @@ test.describe("sessions", () => {
       expect(lastEventId).not.toBeNull();
       await expect(page.getByText("Hello! The fixture session is ready.")).toHaveCount(1);
       const artifacts = page.getByRole("region", { name: "Artifacts" });
-      await expect(artifacts.getByRole("link", { name: "0123456" })).toHaveAttribute(
+      await expect(artifacts.getByRole("link", { name: "0123456", exact: true })).toHaveAttribute(
         "href",
         /\/commit\/0123456789abcdef/
       );
-      await expect(artifacts.getByRole("link", { name: "#301" })).toBeVisible();
-      await expect(artifacts.getByRole("link", { name: "#325" })).toBeVisible();
+      await expect(artifacts.getByRole("link", { name: "#301", exact: true })).toBeVisible();
+      await expect(artifacts.getByRole("link", { name: "#325", exact: true })).toBeVisible();
       await expect(
         artifacts.getByRole("link", { name: "created 0123456 (tool call)" })
       ).toBeVisible();
