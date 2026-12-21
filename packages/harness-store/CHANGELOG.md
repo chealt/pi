@@ -1,3 +1,10 @@
+# [@chealt/harness-store-v1.1.1](https://github.com/chealt/pi/compare/harness-store-v1.1.0...harness-store-v1.1.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **release:** release packages whose workspace dependencies were released ([#341](https://github.com/chealt/pi/issues/341)) ([cc62dfd](https://github.com/chealt/pi/commit/cc62dfdcd63be0563c2cd344d745212883722e4f))
+
 # [@chealt/harness-store-v1.1.0](https://github.com/chealt/pi/compare/harness-store-v1.0.2...harness-store-v1.1.0) (2026-12-21)
 
 
