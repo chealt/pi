@@ -47,8 +47,8 @@ export default {
         ],
       },
     ],
-    dependencyUpdates,
     "@semantic-release/release-notes-generator",
+    dependencyUpdates,
     [
       "@semantic-release/changelog",
       {
