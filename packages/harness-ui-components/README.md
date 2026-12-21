@@ -21,7 +21,7 @@ that registers the element.
 | ---------------------- | ----------------------------------------------------------- | ---------------------- | ---------------------------------- |
 | `SessionList.astro`    | `sessions: [{ id, title, status }]`, `selected`, `basePath` | `<pi-session-list>`    | `pi-select-session` `{ id }`       |
 | `Transcript.astro`     | `messages: [{ role, blocks }]`, `streaming`                 | `<pi-transcript>`      |                                    |
-| `ToolCall.astro`       | `name`, `arguments`, `status`, `result`, `error`            | `<pi-tool-call>`       |                                    |
+| `ToolCall.astro`       | `id`, `name`, `arguments`, `status`, `result`, `error`      | `<pi-tool-call>`       |                                    |
 | `PromptInput.astro`    | `running`, `disabled`, `placeholder`, `action`              | `<pi-prompt-input>`    | `pi-prompt` `{ text }`, `pi-abort` |
 | `ModelPicker.astro`    | `models` (`GET /models`), `value`, `disabled`               | `<pi-model-picker>`    | `pi-config-change` `{ model }`     |
 | `ThinkingPicker.astro` | `levels`, `value`, `disabled`                               | `<pi-thinking-picker>` | `pi-config-change` `{ thinking }`  |
@@ -35,7 +35,8 @@ until the element takes over.
 A session `status` is `running`, `finished` or `interrupted`. A transcript
 block is `{ type: "text", text }`, `{ type: "thinking", text }` (collapsible)
 or `{ type: "tool", …ToolCall props }`. A tool call `status` is `pending`,
-`done` or `error`.
+`done` or `error`. A tool call with an id renders with `id="tool-<toolCallId>"`
+(see `toolCallAnchor`), so `#tool-<toolCallId>` links to it.
 
 `SessionArtifacts.astro` takes `artifacts` (`{ commits, issues, prs }` from
 a session's metadata) and `repo` (`owner/name`, so commit SHAs and `#n`
@@ -128,6 +129,8 @@ page and the live updates agree:
 - `messagesFromEntries(entries)`: `Transcript` messages from a session's
   entries, with tool results folded into their calls.
 - `sessionStatus({ running, needsResume })` and `sessionTitle(entries)`.
+- `toolCallAnchor(toolCallId)`: the element id of a tool call in a session
+  log (`tool-<toolCallId>`), so other UI can link to it.
 - `artifactLinks(artifacts, { repo })`: the `SessionArtifacts` groups for a
   session's `{ commits, issues, prs }`, linking commit SHAs and `#n`
   references to GitHub when `repo` (`owner/name`) is known.
