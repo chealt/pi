@@ -48,17 +48,19 @@ version bump, tags the release, creates the GitHub release and publishes
 with provenance. Feature and fix commits follow SemVer; every other commit
 type produces a patch release. There is no release pull request.
 
-`npm publish` does not rewrite `workspace:*` dependency ranges. Each
+`npm publish` does not rewrite `workspace:` dependency ranges. Each
 `.releaserc.json` runs `scripts/rewrite-workspace-deps.mjs` as its
-`publishCmd`, which pins them to the current versions of the workspace
-packages before `@semantic-release/npm` publishes.
+`publishCmd`, which replaces them with the current versions of the
+workspace packages before `@semantic-release/npm` publishes: an exact
+version for `workspace:*`, `^version` for `workspace:^`, and `~version`
+for `workspace:~`.
 
 Only published versions are tagged. semantic-release commits the version
 bump and pushes the tag before it publishes, so:
 
 - Each `.releaserc.json` runs `scripts/verify-release.mjs` as its
-  `verifyReleaseCmd`, before anything is committed or tagged. It pins the
-  `workspace:*` ranges, runs `scripts/verify-packed.mjs`, and restores
+  `verifyReleaseCmd`, before anything is committed or tagged. It rewrites
+  the `workspace:` ranges, runs `scripts/verify-packed.mjs`, and restores
   `package.json`. `verify-packed.mjs` packs the package, installs the
   tarball into an empty project, and resolves every export and every bare
   import in the shipped files. npm accepts a publish immediately but serves

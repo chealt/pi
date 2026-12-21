@@ -52,6 +52,15 @@ const listFiles = (dir) =>
     .filter((entry) => entry.isFile())
     .map((entry) => join(entry.parentPath, entry.name));
 
+// A range refers to the workspace version when it is a `workspace:` range (the
+// manifest may not be rewritten yet), or the exact, caret or tilde range on
+// that version that rewrite-workspace-deps.mjs writes.
+const refersToWorkspaceVersion = (range, version) =>
+  range.startsWith("workspace:") ||
+  range === version ||
+  range === `^${version}` ||
+  range === `~${version}`;
+
 // npm accepts a publish immediately but serves the new version only after some
 // delay, so a release that follows its dependency's release would have to wait
 // for the registry. Instead, pack every workspace package the package depends
@@ -81,7 +90,7 @@ const packWorkspaceDeps = () => {
       const manifest = join(dir, "package.json");
       const original = readFileSync(manifest, "utf8");
       const pinned = rewriteWorkspaceDeps(JSON.parse(original), versions);
-      if (!range.startsWith("workspace:") && range !== pinned.version) {
+      if (!refersToWorkspaceVersion(range, pinned.version)) {
         // Pinned to a version other than the workspace one: use the registry.
         continue;
       }
