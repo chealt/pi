@@ -46,6 +46,29 @@ test.describe("sessions", () => {
   );
 
   test(
+    "collapses the thinking to a header, expanded on click",
+    { tag: "@ui" },
+    async ({ page }, testInfo) => {
+      await page.goto("/");
+      await page
+        .getByRole("main")
+        .getByRole("link", { name: /Say hello/ })
+        .click();
+      const thinking = page.locator(".thinking");
+      const header = thinking.getByText("Thinking", { exact: true });
+      const body = thinking.locator(".body");
+      await expect(body).toBeHidden();
+      await expect(thinking.locator(".preview")).toContainText("The user wants a greeting.");
+      await thinking.scrollIntoViewIfNeeded();
+      await captureUi(page, testInfo, "the thinking, collapsed");
+      await header.click();
+      await expect(body).toBeVisible();
+      await expect(body).toHaveText(/I'll read the notes first/);
+      await captureUi(page, testInfo, "the thinking, expanded");
+    }
+  );
+
+  test(
     "shows the session information beside the log on wide screens, above it on narrow ones",
     { tag: "@ui" },
     async ({ page }, testInfo) => {

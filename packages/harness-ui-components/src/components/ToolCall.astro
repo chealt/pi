@@ -35,7 +35,7 @@ const output = status === "pending" ? undefined : failed ? (error ?? result) : r
   id={id === undefined ? undefined : toolCallAnchor(id)}
 >
   <details class="details" open={failed}>
-    <summary class="summary unstyled-summary row hoverable">
+    <summary class="summary unstyled-summary disclosure row hoverable">
       <span class="name mono">{name}</span>
       <span class="args truncate mono">{toolSummary(args)}</span>
       <Status labels={TOOL_STATUS} status={status} />

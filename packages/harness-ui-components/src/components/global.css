@@ -294,6 +294,27 @@
   }
 }
 
+/*
+ * A <summary> as the header row of a clipped card (.tool-call, .thinking):
+ * a chevron that turns when its <details> opens, and an inset focus ring the
+ * card's overflow: hidden keeps.
+ */
+.disclosure {
+  &::before {
+    content: "›";
+    color: var(--color-text-muted);
+    transition: rotate var(--duration);
+  }
+
+  [open] > &::before {
+    rotate: 90deg;
+  }
+
+  &:focus-visible {
+    box-shadow: inset var(--focus-ring);
+  }
+}
+
 /* Hidden on screen, still read by assistive technology. */
 .visually-hidden {
   position: absolute;

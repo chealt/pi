@@ -103,7 +103,14 @@ describe("Astro components", () => {
     const [user, assistant] = html.querySelectorAll(".messages > li");
     expect(user.getAttribute("aria-busy")).toBeNull();
     expect(assistant.getAttribute("aria-busy")).toBe("true");
-    expect(assistant.querySelector(".thinking").open).toBe(false);
+    const thinking = assistant.querySelector(".thinking");
+    expect(thinking.open).toBe(false);
+    expect(thinking.querySelector("summary .label").textContent).toBe("Thinking");
+    // A preview of the text in the header, hidden from assistive technology.
+    const preview = thinking.querySelector("summary .preview");
+    expect(preview.textContent).toBe("Hmm");
+    expect(preview.getAttribute("aria-hidden")).toBe("true");
+    expect(thinking.querySelector(".body").textContent).toBe("Hmm");
     expect(assistant.querySelector("pi-tool-call").dataset.status).toBe("done");
     expect(html.querySelectorAll("pi-transcript > template").length).toBe(5);
   });

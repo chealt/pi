@@ -105,7 +105,9 @@ describe("custom elements", () => {
     element.appendText("lo");
     const message = element.querySelectorAll(".messages > li")[1];
     expect(message.getAttribute("aria-busy")).toBe("true");
-    expect(message.querySelector(".thinking p").textContent).toBe("Let me look");
+    expect(message.querySelectorAll(".thinking")).toHaveLength(1);
+    expect(message.querySelector(".thinking .body").textContent).toBe("Let me look");
+    expect(message.querySelector(".thinking .preview").textContent).toBe("Let me look");
     expect(message.querySelector(".text").textContent).toBe("Hello");
     expect(call.querySelector(".name").textContent).toBe("read");
     expect(call.id).toBe("tool-t1");
