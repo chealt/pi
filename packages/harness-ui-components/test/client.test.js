@@ -82,4 +82,70 @@ describe("harness client", () => {
       ["connected", false],
     ]);
   });
+
+  const sessionsClient = () => {
+    FakeEventSource.instances = [];
+    return createHarnessClient({
+      baseUrl: "http://h",
+      token: "t",
+      EventSource: FakeEventSource,
+      retryDelay: () => 0,
+    });
+  };
+
+  test("streams session list changes and reconnects", async () => {
+    const seen = [];
+    const subscription = sessionsClient().subscribeSessions({
+      onSession: (item) => seen.push(["session", item.id]),
+      onConnectionChange: (connected) => seen.push(["connected", connected]),
+      onUnavailable: () => seen.push(["unavailable"]),
+    });
+    const first = FakeEventSource.instances[0];
+    expect(first.url).toBe("http://h/sessions/events?token=t");
+    first.onopen();
+    first.send("session", { id: "a" });
+    first.readyState = 2;
+    first.onerror();
+    expect(first.closed).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const second = FakeEventSource.instances[1];
+    expect(second.url).toBe("http://h/sessions/events?token=t");
+    second.onopen();
+    second.send("session", { id: "b" });
+    subscription.close();
+    expect(second.closed).toBe(true);
+    expect(seen).toEqual([
+      ["connected", true],
+      ["session", "a"],
+      ["connected", false],
+      ["connected", true],
+      ["session", "b"],
+    ]);
+  });
+
+  test("retries network errors before the stream opens", async () => {
+    const seen = [];
+    sessionsClient().subscribeSessions({ onUnavailable: () => seen.push("unavailable") });
+    const first = FakeEventSource.instances[0];
+    first.readyState = 0;
+    first.onerror();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(FakeEventSource.instances).toHaveLength(2);
+    expect(seen).toEqual([]);
+  });
+
+  test("reports a refused stream as unavailable and stops", async () => {
+    const seen = [];
+    sessionsClient().subscribeSessions({
+      onUnavailable: () => seen.push("unavailable"),
+      onConnectionChange: (connected) => seen.push(connected),
+    });
+    const first = FakeEventSource.instances[0];
+    first.readyState = 2;
+    first.onerror();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(first.closed).toBe(true);
+    expect(FakeEventSource.instances).toHaveLength(1);
+    expect(seen).toEqual(["unavailable"]);
+  });
 });
