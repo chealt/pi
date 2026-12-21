@@ -464,9 +464,9 @@
 }
 
 /*
- * An on/off switch: a track whose .thumb slides to the end when on. Either a
- * <button aria-pressed> or a <label> around a visually hidden
- * <input type="checkbox" role="switch">.
+ * An on/off switch: a track whose .thumb (composed with .icon-box) slides to
+ * the end when on. Either a <button aria-pressed> or a <label> around a
+ * visually hidden <input type="checkbox" role="switch"> (the tool toggles).
  */
 .switch {
   --switch-inline-size: 3.25rem;
@@ -498,12 +498,9 @@
   }
 
   .thumb {
-    display: grid;
-    place-items: center;
     position: absolute;
     inset-block-start: var(--thumb-inset);
     inset-inline-start: var(--thumb-inset);
-    inline-size: var(--icon-size);
     aspect-ratio: 1;
     border-radius: var(--radius-full);
     background: var(--color-raised);
