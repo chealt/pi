@@ -13,8 +13,8 @@
   --sidebar-overlay-max-width: 85vw;
   --sidebar-collapsed-width: 3.75rem;
   --page-width: 48rem;
-  /* Room for a 48rem log beside a side panel. */
-  --page-wide-width: 72rem;
+  /* Room for the page's width of log beside a side panel (SideLayout). */
+  --page-wide-width: calc(var(--page-width) + var(--aside-inline-size) + var(--spacing-xl));
   --field-min-width: 12rem;
   /* The fixed toggle's footprint from the start edge, kept clear. */
   --toggle-clearance: calc(var(--spacing-md) + var(--control-size));

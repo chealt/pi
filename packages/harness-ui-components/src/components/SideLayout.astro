@@ -16,10 +16,12 @@ const { label } = Astro.props;
 ---
 
 <div class="side-layout">
-  <aside class="aside stack" aria-label={label}>
-    <slot name="aside" />
-  </aside>
-  <div class="main stack">
-    <slot />
+  <div class="panes">
+    <aside class="aside stack" aria-label={label}>
+      <slot name="aside" />
+    </aside>
+    <div class="main stack">
+      <slot />
+    </div>
   </div>
 </div>

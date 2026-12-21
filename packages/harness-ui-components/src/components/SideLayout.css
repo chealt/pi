@@ -1,13 +1,18 @@
-/* Content with a side panel: stacked, then side by side once there's room. */
+/*
+ * Content with a side panel: stacked, then side by side once the layout
+ * itself (not the viewport, which includes the nav) has room for both.
+ */
 .side-layout {
-  --aside-inline-size: 20rem;
+  container: side-layout / inline-size;
 
-  display: grid;
-  gap: var(--spacing-xl);
+  .panes {
+    display: grid;
+    gap: var(--spacing-xl);
 
-  /* Children of the grid shrink below their content's width. */
-  > * {
-    min-inline-size: 0;
+    /* Children of the grid shrink below their content's width. */
+    > * {
+      min-inline-size: 0;
+    }
   }
 
   /* An empty panel takes no room or gap. */
@@ -16,9 +21,15 @@
   }
 }
 
-@media (width >= 80rem) {
-  .side-layout:has(> .aside > *) {
-    grid-template-columns: minmax(0, 1fr) var(--aside-inline-size);
+/*
+ * 48rem of content, the panel and the gap (container queries can't read
+ * custom properties): 48rem + var(--aside-inline-size) + var(--spacing-xl).
+ */
+@container side-layout (inline-size >= 69.5rem) {
+  .side-layout {
+    .panes:has(> .aside > *) {
+      grid-template-columns: minmax(0, 1fr) var(--aside-inline-size);
+    }
 
     .aside {
       grid-column: 2;

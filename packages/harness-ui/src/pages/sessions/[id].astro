@@ -80,6 +80,10 @@ const artifacts = mergeArtifacts(
   artifactsFromEntries(session?.entries ?? [])
 );
 const repo = session?.metadata?.origin?.repo;
+// The page widens only for the side panel: when there are artifacts, or may
+// be once an encrypted session is decrypted.
+const hasPanel =
+  session !== undefined && (encrypted || Object.values(artifacts).some((list) => list.length > 0));
 const values = pickerValues(session?.config);
 const running = session?.running === true;
 const items = listItems(sessions).map((item) =>
@@ -91,7 +95,7 @@ const items = listItems(sessions).map((item) =>
   title={session === undefined ? "Not found" : pageTitle(items.find((item) => item.id === id))}
   sessions={items}
   selected={id}
-  wide={session !== undefined}
+  wide={hasPanel}
 >
   {session === undefined ? (
     <p class="card raised">There is no session {id}.</p>
@@ -222,7 +226,7 @@ const items = listItems(sessions).map((item) =>
         );
         if (artifacts !== null) {
           page.querySelector(".session-artifacts")?.remove();
-          page.querySelector(".side-layout > .aside")?.append(artifacts);
+          page.querySelector(".side-layout .aside")?.append(artifacts);
         }
         placeholder.hidden = true;
       }

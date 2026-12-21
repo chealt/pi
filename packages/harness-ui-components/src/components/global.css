@@ -55,6 +55,8 @@
   --spacing-2xl: 2.5rem;
 
   --control-size: 2.25rem;
+  /* A side panel beside content (SideLayout). */
+  --aside-inline-size: 20rem;
   --icon-size: 1.5rem;
   --dot-size: 0.5rem;
   /* The tallest a scrolling box (code, a growing textarea) gets. */

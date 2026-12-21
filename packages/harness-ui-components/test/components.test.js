@@ -93,10 +93,10 @@ describe("Astro components", () => {
         { default: "<p>log</p>", aside: "<p>info</p>" }
       )
     );
-    const aside = html.querySelector(".side-layout > aside.aside");
+    const aside = html.querySelector(".side-layout .panes > aside.aside");
     expect(aside.getAttribute("aria-label")).toBe("Session information");
     expect(aside.textContent.trim()).toBe("info");
-    expect(html.querySelector(".side-layout > .main").textContent.trim()).toBe("log");
+    expect(html.querySelector(".side-layout .panes > .main").textContent.trim()).toBe("log");
     expect(aside.nextElementSibling.classList.contains("main")).toBe(true);
   });
 
