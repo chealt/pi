@@ -19,7 +19,8 @@ deploy workflows:
   for `packages/issue-agent`
 - `.github/workflows/issue-agent.yml` — the issue workflow itself, which
   runs on `issues.opened`, and on `issues.unlabeled` when `agent:blocked`
-  is removed. Only one run of it goes at a time
+  is removed. Only one run of it goes at a time. Issues labelled `artisan`
+  (work done by a human or a local agent session) never start it
 - `.github/workflows/issue-agent-blocked-sweep.yml` — on every push to main,
   the durable harness re-checks each `agent:blocked` issue against its block
   reason, the comments since and the push
