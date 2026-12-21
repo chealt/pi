@@ -50,7 +50,8 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
 ## How it works
 
 - `/` lists the sessions and starts a new one, with a model, thinking
-  level, tools and an optional first prompt.
+  level, tools and an optional first prompt. On the Worker, tabs filter
+  the list by the device whose terminal ran each session.
 - `/sessions/:id` renders the whole session on the server: the transcript,
   artifacts, tool calls, config and whether the last run needs resuming, so
   a reload or a link needs no client fetch. An end-to-end encrypted
