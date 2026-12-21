@@ -188,7 +188,8 @@ const artifactLink = (kind, artifact, repo) => {
  * groups of links for `SessionArtifacts.astro`, leaving out empty kinds.
  * Commit SHAs and `#n` references link to GitHub when `repo`
  * (`owner/name`, e.g. the session origin's) is known; only http(s) URLs
- * become links.
+ * become links. An artifact with a `toolCallId` also gets an `anchor`
+ * (`#tool-<toolCallId>`) to the tool call that produced it.
  */
 const artifactLinks = (artifacts, { repo } = {}) =>
   ["commits", "issues", "prs"]
@@ -196,9 +197,21 @@ const artifactLinks = (artifacts, { repo } = {}) =>
       kind,
       label: ARTIFACT_LABELS[kind],
       links: (Array.isArray(artifacts?.[kind]) ? artifacts[kind] : [])
-        .map((artifact) => artifactLink(kind, artifact, repo))
-        .filter((link) => link !== undefined)
-        .map(({ label, href }) => (href ? { label, href } : { label })),
+        .map((artifact) => {
+          const link = artifactLink(kind, artifact, repo);
+          if (link === undefined) {
+            return undefined;
+          }
+          const toolCallId = artifact?.toolCallId;
+          return {
+            label: link.label,
+            ...(link.href ? { href: link.href } : {}),
+            ...(typeof toolCallId === "string" && toolCallId !== ""
+              ? { anchor: `#tool-${encodeURIComponent(toolCallId)}` }
+              : {}),
+          };
+        })
+        .filter((link) => link !== undefined),
     }))
     .filter((group) => group.links.length > 0);
 

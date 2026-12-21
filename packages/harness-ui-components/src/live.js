@@ -59,6 +59,13 @@ const artifactsElement = (doc, artifacts, { repo } = {}) => {
         anchor.textContent = link.label;
         item.append(anchor);
       }
+      if (link.anchor !== undefined) {
+        const toolLink = doc.createElement("a");
+        toolLink.href = link.anchor;
+        toolLink.textContent = "tool call";
+        toolLink.setAttribute("aria-label", `Tool call for ${link.label}`);
+        item.append(" ", toolLink);
+      }
       list.append(item);
     }
     row.append(heading, list);

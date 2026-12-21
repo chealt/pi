@@ -150,6 +150,24 @@ describe("session view", () => {
       },
     ]);
   });
+
+  test("links an artifact with a toolCallId to its tool call", () => {
+    const issues = [{ number: 7, toolCallId: "call_1" }, { number: 8 }];
+    expect(artifactLinks({ issues }, { repo: "chealt/pi" })).toEqual([
+      {
+        kind: "issues",
+        label: "Issues",
+        links: [
+          {
+            label: "#7",
+            href: "https://github.com/chealt/pi/issues/7",
+            anchor: "#tool-call_1",
+          },
+          { label: "#8", href: "https://github.com/chealt/pi/issues/8" },
+        ],
+      },
+    ]);
+  });
 });
 
 describe("toolCallAnchor", () => {
