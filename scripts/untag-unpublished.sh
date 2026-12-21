@@ -7,7 +7,7 @@ set -euo pipefail
 
 package_dir="$1"
 name=$(node -p "require('./$package_dir/package.json').name")
-tag_format=$(node -p "require('./$package_dir/.releaserc.json').tagFormat")
+tag_format=$(node --input-type=module -e "const { default: c } = await import('./$package_dir/.releaserc.mjs'); console.log(c.tagFormat);")
 prefix="${tag_format%%\$\{version\}*}"
 
 git fetch --tags --force origin
