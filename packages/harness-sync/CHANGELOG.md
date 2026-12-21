@@ -1,3 +1,10 @@
+# [@chealt/harness-sync-v1.13.0](https://github.com/chealt/pi/compare/harness-sync-v1.12.3...harness-sync-v1.13.0) (2026-12-21)
+
+
+### Features
+
+* **harness-sync:** record tool calls and artifact events in session metadata ([#401](https://github.com/chealt/pi/issues/401)) ([e49ec4c](https://github.com/chealt/pi/commit/e49ec4c0502fe11b52842c0a796c0df8818570b3))
+
 # [@chealt/harness-sync-v1.12.3](https://github.com/chealt/pi/compare/harness-sync-v1.12.2...harness-sync-v1.12.3) (2026-12-21)
 
 
