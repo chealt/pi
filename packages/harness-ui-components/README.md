@@ -48,6 +48,12 @@ events, from its `session_artifact_events` entries), each artifact also
 links to the tool call that created it in the transcript, or else the first
 that acted on it. It has no custom element.
 
+`ToolsUsed.astro` takes `toolCalls` (`[{ name, toolCallId }]` from a
+session's metadata, in log order) and, when they're missing, `entries` (the
+session's entries): it lists one row per tool with a link per call to its
+`#tool-<toolCallId>` anchor, e.g. `bash 1 · 2 · 3`, and renders nothing when
+there are none. It has no custom element.
+
 `SideLayout.astro` puts its content beside a side panel: whatever goes in
 the `aside` slot (named by `label` for assistive technology) sits above
 the content while the layout is narrow and, once the layout itself is
@@ -150,6 +156,10 @@ page and the live updates agree:
 - `sessionStatus({ running, needsResume })` and `sessionTitle(entries)`.
 - `toolCallAnchor(toolCallId)`: the element id of a tool call in a session
   log (`tool-<toolCallId>`), so other UI can link to it.
+- `toolCallLinks(toolCalls, entries)`: the `ToolsUsed` groups, one per tool
+  in the order first used, with each call numbered and linked to its
+  `#tool-<toolCallId>` anchor. `toolCalls` is the metadata's index; when it's
+  missing, the assistant `toolCall` parts in `entries` are used instead.
 - `artifactLinks(artifacts, { repo, events })`: the `SessionArtifacts` groups
   for a session's `{ commits, issues, prs }`, linking commit SHAs and `#n`
   references to GitHub when `repo` (`owner/name`) is known. With `events`,
@@ -194,6 +204,12 @@ entries.
 artifacts only the browser can read, such as an end-to-end encrypted
 session's once it's decrypted. As there, `events` adds each artifact's tool
 call link.
+
+`toolsUsedElement(document, toolCalls, entries)` builds the element
+`ToolsUsed.astro` renders (or `null` when there are none), for tool calls
+only the browser can read, such as an end-to-end encrypted session's once
+it's decrypted. As there, it uses the metadata's `toolCalls` when present,
+else the assistant `toolCall` parts in `entries`.
 
 ## Contributing
 
