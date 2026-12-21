@@ -66,14 +66,14 @@ jobs:
       - name: Write pi credentials
         if: steps.changes.outputs.relevant == 'true'
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           RADIUS_API_KEY: ${{ secrets.RADIUS_API_KEY }}
         run: |
           mkdir -p "$HOME/.pi/agent"
           node -e '
             const fs = require("node:fs");
             fs.writeFileSync(process.env.HOME + "/.pi/agent/auth.json", JSON.stringify({
-              ...(process.env.ANTHROPIC_API_KEY ? { anthropic: { type: "api_key", key: process.env.ANTHROPIC_API_KEY } } : {}),
+              ...(process.env.DEEPSEEK_API_KEY ? { deepseek: { type: "api_key", key: process.env.DEEPSEEK_API_KEY } } : {}),
               ...(process.env.RADIUS_API_KEY ? { radius: { type: "api_key", key: process.env.RADIUS_API_KEY } } : {})
             }));
           '
@@ -115,7 +115,7 @@ jobs:
         run: >-
           bun packages/harness-cli/src/cli.js
           --store "$RUNNER_TEMP/harness"
-          --model "anthropic/claude-opus-5-5"
+          --model "deepseek/deepseek-flash"
           --thinking low
           --tools read,grep,find,ls
           --output "$RUNNER_TEMP/report.md"
@@ -134,7 +134,7 @@ jobs:
           {
             printf '%s\n### CSS sustainability check\n\n' "$MARKER"
             cat "$RUNNER_TEMP/report.md"
-            printf '\n\n<sub>By chealt-harness (anthropic/claude-opus-5-5, low thinking) with .github/css-sustainability-check.md, for %s.</sub>\n' "${{ github.event.pull_request.head.sha }}"
+            printf '\n\n<sub>By chealt-harness (deepseek/deepseek-flash, low thinking) with .github/css-sustainability-check.md, for %s.</sub>\n' "${{ github.event.pull_request.head.sha }}"
           } > "$RUNNER_TEMP/comment.md"
           id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
             --jq ".[] | select(.body | startswith(\"$MARKER\")) | .id" | head -n 1)

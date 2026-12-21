@@ -21,7 +21,7 @@ fi
 } > "$tmp/prompt.md"
 bun packages/harness-cli/src/cli.js \
   --store "$tmp/harness" \
-  --model "anthropic/claude-opus-5-5" \
+  --model "deepseek/deepseek-flash" \
   --thinking low \
   --tools read,grep,find,ls \
   --output "$tmp/report.md" \
