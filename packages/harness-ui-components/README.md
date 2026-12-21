@@ -21,7 +21,7 @@ that registers the element.
 | ---------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------- | ---------------------------------- |
 | `SessionList.astro`    | `sessions: [{ id, title, subtitle, detail, status }]`, `selected`, `basePath`, `limit`, `empty`, `details` | `<pi-session-list>`    | `pi-select-session` `{ id }`       |
 | `Transcript.astro`     | `messages: [{ role, blocks }]`, `streaming`                                                                | `<pi-transcript>`      |                                    |
-| `ToolCall.astro`       | `id`, `name`, `arguments`, `status`, `result`, `error`, `events`                                           | `<pi-tool-call>`       |                                    |
+| `ToolCall.astro`       | `id`, `name`, `arguments`, `status`, `result`, `error`, `startedAt`, `endedAt`, `events`                   | `<pi-tool-call>`       |                                    |
 | `PromptInput.astro`    | `running`, `disabled`, `placeholder`, `action`                                                             | `<pi-prompt-input>`    | `pi-prompt` `{ text }`, `pi-abort` |
 | `ModelPicker.astro`    | `models` (`GET /models`), `value`, `disabled`                                                              | `<pi-model-picker>`    | `pi-config-change` `{ model }`     |
 | `ThinkingPicker.astro` | `levels`, `value`, `disabled`                                                                              | `<pi-thinking-picker>` | `pi-config-change` `{ thinking }`  |
@@ -35,7 +35,8 @@ until the element takes over.
 A session `status` is `running`, `finished` or `interrupted`. A transcript
 block is `{ type: "text", text }`, `{ type: "thinking", text }` (collapsible)
 or `{ type: "tool", …ToolCall props }`. A tool call `status` is `pending`,
-`done` or `error`. A tool call with an id renders with `id="tool-<toolCallId>"`
+`done` or `error`, and `startedAt`/`endedAt` (ms) are when it ran, when
+known. A tool call with an id renders with `id="tool-<toolCallId>"`
 (see `toolCallAnchor`), so `#tool-<toolCallId>` links to it. A tool call's
 `events` are the artifact event tags it produced, e.g. "PR #42 created"
 (see `artifactEventTag`), shown as chips under the call.
@@ -152,7 +153,8 @@ page and the live updates agree:
 
 - `messagesFromEntries(entries)`: `Transcript` messages from a session's
   entries, with tool results and artifact events (`session_artifact_events`
-  entries) folded into their tool calls as `events` tags.
+  entries) folded into their tool calls as `events` tags, and each tool call
+  timed (`startedAt`, `endedAt`, ms) by its message and `toolResult` entry.
 - `artifactEventTag(event)`: an artifact event as a `{ label, href? }` tag
   for a tool call, e.g. "commit 1a2b3c4", "pushed main", "PR #42 created";
   only http(s) event URLs become links. Undefined when it isn't an event.
