@@ -1,3 +1,4 @@
+import { AccountObject } from "./account-object.js";
 import { createCloudHandler } from "./handler.js";
 import { SessionObject } from "./session-object.js";
 
@@ -16,5 +17,5 @@ const worker = {
   },
 };
 
-export { SessionObject, createCloudHandler };
+export { AccountObject, SessionObject, createCloudHandler };
 export default worker;

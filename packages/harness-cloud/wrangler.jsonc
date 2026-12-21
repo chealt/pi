@@ -4,9 +4,15 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-05-01",
   "durable_objects": {
-    "bindings": [{ "name": "SESSIONS", "class_name": "SessionObject" }],
+    "bindings": [
+      { "name": "SESSIONS", "class_name": "SessionObject" },
+      { "name": "ACCOUNTS", "class_name": "AccountObject" },
+    ],
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SessionObject"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["SessionObject"] },
+    { "tag": "v2", "new_sqlite_classes": ["AccountObject"] },
+  ],
   "d1_databases": [
     {
       "binding": "DB",

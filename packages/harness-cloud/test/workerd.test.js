@@ -23,7 +23,10 @@ beforeAll(async () => {
       modules: true,
       script: await build.outputs[0].text(),
       compatibilityDate: "2026-05-01",
-      durableObjects: { SESSIONS: { className: "SessionObject", useSQLite: true } },
+      durableObjects: {
+        SESSIONS: { className: "SessionObject", useSQLite: true },
+        ACCOUNTS: { className: "AccountObject", useSQLite: true },
+      },
       d1Databases: ["DB"],
       bindings: {
         SESSION_SECRET: "test-secret",
