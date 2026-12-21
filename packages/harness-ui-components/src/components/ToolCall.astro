@@ -29,7 +29,7 @@ const output = status === "pending" ? undefined : failed ? (error ?? result) : r
 ---
 
 <pi-tool-call
-  class="tool-call card"
+  class="tool-call card collapsible"
   data-status={status}
   data-tool-call-id={id}
   id={id === undefined ? undefined : toolCallAnchor(id)}
@@ -40,15 +40,19 @@ const output = status === "pending" ? undefined : failed ? (error ?? result) : r
       <span class="args truncate mono">{toolSummary(args)}</span>
       <Status labels={TOOL_STATUS} status={status} />
     </summary>
-    <pre class="code arguments pre-wrap mono">{formatValue(args)}</pre>
+    <pre class="code card-body arguments pre-wrap mono">{formatValue(args)}</pre>
     <pre
-      class={failed ? "code output pre-wrap mono error" : "code output pre-wrap mono"}
+      class={
+        failed ? "code card-body output pre-wrap mono error" : "code card-body output pre-wrap mono"
+      }
       data-kind={failed ? "error" : "result"}
       hidden={status === "pending"}
     >{output === undefined ? "" : formatValue(output)}</pre>
   </details>
   <pre
-    class={failed ? "code preview pre-wrap mono error" : "code preview pre-wrap mono"}
+    class={
+      failed ? "code card-body preview pre-wrap mono error" : "code card-body preview pre-wrap mono"
+    }
     hidden={status === "pending"}
   >{output === undefined ? "" : previewText(output)}</pre>
   <ul class="events unstyled-list row wrap" aria-label="Artifacts" hidden={events.length === 0}>
