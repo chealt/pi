@@ -79,6 +79,7 @@ describe("Astro components", () => {
 
   test("tool call shows pending, result and error", async () => {
     const pending = await parse(ToolCall, { name: "bash", arguments: { cmd: "ls" } });
+    expect(pending.querySelector("pi-tool-call").hasAttribute("id")).toBe(false);
     expect(visibleStatus(pending)).toBe("Running");
     expect(pending.querySelector(".output").hidden).toBe(true);
     const done = await parse(ToolCall, { name: "bash", status: "done", result: { ok: true } });
@@ -93,12 +94,14 @@ describe("Astro components", () => {
   test("tool call header and preview follow the TUI log", async () => {
     const long = Array.from({ length: 12 }, (_, index) => `line ${index}`).join("\n");
     const html = await parse(ToolCall, {
+      id: "toolu_1",
       name: "bash",
       arguments: { command: "ls -la" },
       status: "done",
       result: long,
     });
     expect(visibleStatus(html)).toBe("Done");
+    expect(html.querySelector("pi-tool-call").id).toBe("tool-toolu_1");
     expect(html.querySelector(".name").textContent).toBe("bash");
     expect(html.querySelector(".args").textContent).toBe("ls -la");
     expect(html.querySelector(".preview").textContent).toBe(

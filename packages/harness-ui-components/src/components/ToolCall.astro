@@ -5,6 +5,7 @@
  * Expanding it shows the full arguments and result.
  */
 import { formatValue, previewText, TOOL_STATUS, toolSummary } from "../labels.js";
+import { toolCallAnchor } from "../session-view.js";
 import Status from "./Status.astro";
 import "./global.css";
 import "./ToolCall.css";
@@ -25,7 +26,12 @@ const failed = status === "error";
 const output = status === "pending" ? undefined : failed ? (error ?? result) : result;
 ---
 
-<pi-tool-call class="tool-call card" data-status={status} data-tool-call-id={id}>
+<pi-tool-call
+  class="tool-call card"
+  data-status={status}
+  data-tool-call-id={id}
+  id={id === undefined ? undefined : toolCallAnchor(id)}
+>
   <details class="details" open={failed}>
     <summary class="summary unstyled-summary row hoverable">
       <span class="name mono">{name}</span>

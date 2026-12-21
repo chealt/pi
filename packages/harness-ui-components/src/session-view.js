@@ -130,6 +130,12 @@ const configUpdate = ({ model, thinking, tools } = {}) => {
   return update;
 };
 
+/**
+ * The element id of the tool call with `toolCallId` in a session log, so
+ * other UI can link to it (`#tool-<toolCallId>`).
+ */
+const toolCallAnchor = (toolCallId) => `tool-${toolCallId}`;
+
 const SHORT_SHA = 7;
 const GITHUB_NUMBER = /\/(?:issues|pull)\/(\d+)(?:[/?#]|$)/;
 const GITHUB_COMMIT = /\/commit\/([0-9a-f]{7,40})(?:[/?#]|$)/i;
@@ -204,4 +210,5 @@ export {
   pickerValues,
   sessionStatus,
   sessionTitle,
+  toolCallAnchor,
 };
