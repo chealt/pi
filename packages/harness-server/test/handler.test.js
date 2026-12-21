@@ -149,6 +149,7 @@ describe("createHarnessHandler", () => {
     expect((await request(handler, "POST", "/sessions", { id: "chosen-1" })).status).toBe(409);
     expect((await request(handler, "POST", "/sessions", { id: "../x" })).status).toBe(400);
     expect((await request(handler, "POST", "/sessions", { id: 7 })).status).toBe(400);
+    expect((await request(handler, "POST", "/sessions", { id: "events" })).status).toBe(400);
   });
 
   test("changes the config between turns and rejects bad config", async () => {

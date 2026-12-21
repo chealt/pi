@@ -4,6 +4,9 @@ import { ObservableSessionStore } from "./observable-store.js";
 
 const HEARTBEAT_MS = 15_000;
 
+/** Route segments under `/sessions` that a session id cannot use. */
+const RESERVED_SESSION_IDS = new Set(["events"]);
+
 /** Agent events the stream forwards, so the UI can render a run live. */
 const STREAMED_EVENTS = new Set([
   "agent_start",
@@ -315,6 +318,9 @@ const createHarnessHandler = (options = {}) => {
     if (id !== undefined) {
       if (typeof id !== "string" || !SESSION_ID_PATTERN.test(id)) {
         throw new HttpError(400, "id must be a session id");
+      }
+      if (RESERVED_SESSION_IDS.has(id)) {
+        throw new HttpError(400, `id ${JSON.stringify(id)} is reserved`);
       }
       if (store.read(id) !== undefined || sessions.get(id)?.opening !== undefined) {
         throw new HttpError(409, `Session ${id} already exists`);

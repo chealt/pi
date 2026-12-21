@@ -76,8 +76,9 @@ All bodies are JSON.
 | `GET /tools`                 | Tools, with `default` for the ones active without a tools config            |
 
 A run that is already going answers `409`; invalid config answers `400`.
-A session the server has not opened yet is opened from the store on first
-use, so after a restart `GET /sessions/:id` shows `needsResume` and
+The id `events` is reserved for the session list stream. A session the server
+has not opened yet is opened from the store on first use, so after a restart
+`GET /sessions/:id` shows `needsResume` and
 `POST /sessions/:id/resume` continues the interrupted run.
 
 ### Events
