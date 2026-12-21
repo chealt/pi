@@ -517,6 +517,94 @@ const createCloudHandler = (env, options = {}) => {
     );
   };
 
+  /**
+   * `GET /sessions/events`: the `session` events of every owner `who` may
+   * read, merged into one stream, in the format of harness-server's
+   * `GET /sessions/events`. Each owner's `AccountObject` streams its own;
+   * this forwards their `session` frames and sends its own heartbeats.
+   */
+  const streamSessionList = async (who, request) => {
+    if (env.ACCOUNTS === undefined) {
+      throw new HttpError(404, "Session list events are not configured");
+    }
+    const aborter = new AbortController();
+    request.signal?.addEventListener("abort", () => aborter.abort());
+    const upstreams = await Promise.all(
+      who.owners.map((owner) =>
+        env.ACCOUNTS.get(env.ACCOUNTS.idFromName(owner)).fetch(
+          new Request("https://account/events", { signal: aborter.signal })
+        )
+      )
+    );
+    const encoder = new TextEncoder();
+    let cleanup;
+    const body = new ReadableStream({
+      start(controller) {
+        const readers = upstreams.map((response) => response.body.getReader());
+        const send = (text) => {
+          try {
+            controller.enqueue(encoder.encode(text));
+          } catch {
+            cleanup?.();
+          }
+        };
+        send("retry: 1000\n\n");
+        const heartbeat = setInterval(() => send(": ping\n\n"), 15_000);
+        cleanup = () => {
+          clearInterval(heartbeat);
+          aborter.abort();
+          for (const reader of readers) {
+            reader.cancel().catch(() => {});
+          }
+        };
+        aborter.signal.addEventListener("abort", () => {
+          clearInterval(heartbeat);
+          try {
+            controller.close();
+          } catch {
+            // Already closed.
+          }
+        });
+        const decoder = new TextDecoder();
+        for (const reader of readers) {
+          (async () => {
+            let buffer = "";
+            for (;;) {
+              const { value, done } = await reader.read();
+              if (done) {
+                break;
+              }
+              buffer += decoder.decode(value, { stream: true });
+              let end;
+              while ((end = buffer.indexOf("\n\n")) !== -1) {
+                const frame = buffer.slice(0, end);
+                buffer = buffer.slice(end + 2);
+                if (frame.split("\n").includes("event: session")) {
+                  send(`${frame}\n\n`);
+                }
+              }
+            }
+            // An owner's stream ended (e.g. the object was evicted): end this
+            // one too, so the client reconnects to all of them.
+            cleanup();
+            aborter.abort();
+          })().catch(() => {
+            cleanup();
+          });
+        }
+      },
+      cancel() {
+        cleanup?.();
+      },
+    });
+    return new Response(body, {
+      headers: {
+        "content-type": "text/event-stream; charset=utf-8",
+        "cache-control": "no-cache",
+      },
+    });
+  };
+
   const sessionsApi = async (request, url) => {
     const who = await requirePrincipal(request, url);
     if (who.kind === "sync") {
@@ -528,6 +616,9 @@ const createCloudHandler = (env, options = {}) => {
     }
     if (id === undefined) {
       return listSessions(who, url);
+    }
+    if (id === "events" && action === undefined) {
+      return streamSessionList(who, request);
     }
     if (extra === undefined && action === undefined) {
       return describeSession(who, id);
@@ -1046,6 +1137,9 @@ const createCloudHandler = (env, options = {}) => {
     }
     if (pathname === "/sessions" || pathname.startsWith("/sessions/")) {
       return sessionsApi(request, url);
+    }
+    if (pathname === "/v1/sessions/events") {
+      return sessionsApi(request, new URL("/sessions/events" + url.search, url));
     }
     if (pathname === "/v1/tokens" || pathname.startsWith("/v1/tokens/")) {
       return tokensApi(request, url);

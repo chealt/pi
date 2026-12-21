@@ -11,7 +11,8 @@ UI through the same read API as
 - One Durable Object (`AccountObject`) per owner, storing nothing: after
   indexing a push, the Worker sends it the session's list item (as
   `GET /sessions` returns it), and it fans that out to the owner's open
-  streams as `session` events.
+  streams as `session` events. `GET /sessions/events` merges the streams of
+  every owner the reader may read.
 - A D1 database (`migrations/`) indexes sessions per owner for listing and
   search, and holds API tokens and device-code logins.
 
@@ -30,6 +31,7 @@ The sync endpoints implement the protocol in
 | `GET/POST /v1/sync/sessions/:id[/entries]`         | an API token                                                                                                                                                                                       |
 | `GET /sessions[?q=&limit=]`                        | a token or a user cookie                                                                                                                                                                           |
 | `GET /sessions/:id`                                | a token or a user cookie                                                                                                                                                                           |
+| `GET /sessions/events` (SSE), also `/v1/…`         | a token (`?token=`) or a cookie; `session` events (list items) of every owner the reader may read, as harness-server's `GET /sessions/events`                                                      |
 | `GET /sessions/:id/events` (SSE)                   | a token (`?token=`) or a cookie                                                                                                                                                                    |
 | `POST /v1/auth/github-actions` `{token}`           | a GitHub Actions OIDC token                                                                                                                                                                        |
 | `POST /v1/auth/device`, `/v1/auth/device/token`    | the CLI's device-code login; the token response carries `userId` (the username, the Signal address name and the prekey API's `:userId`) and a Signal `deviceId` (1-127, `409` when all are in use) |
