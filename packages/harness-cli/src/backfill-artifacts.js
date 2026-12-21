@@ -41,34 +41,45 @@ const grouped = (detected) => {
  * so it runs before a session opens and that session's manager loads the
  * new entry. Returns the ids of the sessions that got new artifacts; a
  * session that fails to read or write is skipped and reported to `logger`.
+ * A failure to list the sessions or write the marker is reported too, never
+ * thrown: the harness still starts.
  */
 const backfillArtifacts = ({ store, agentDir, logger }) => {
   const marker = join(agentDir, MARKER_PATH);
-  if (doneVersion(marker) >= BACKFILL_VERSION) {
+  try {
+    if (doneVersion(marker) >= BACKFILL_VERSION) {
+      return [];
+    }
+    const changed = [];
+    for (const id of store.list()) {
+      try {
+        const entries = store.read(id);
+        if (entries === undefined || entries.length === 0) {
+          continue;
+        }
+        const before = countOf(artifactsFromEntries(entries));
+        const after = countOf(appendArtifacts(store, id, grouped(detectArtifacts(entries))));
+        if (after > before) {
+          changed.push(id);
+        }
+      } catch (error) {
+        logger?.log?.(`artifacts backfill: session ${id}: ${error?.message ?? error}`);
+      }
+    }
+    try {
+      mkdirSync(dirname(marker), { recursive: true });
+      writeFileSync(
+        marker,
+        `${JSON.stringify({ version: BACKFILL_VERSION, sessions: changed.length })}\n`
+      );
+    } catch (error) {
+      logger?.log?.(`artifacts backfill: marker ${marker}: ${error?.message ?? error}`);
+    }
+    return changed;
+  } catch (error) {
+    logger?.log?.(`artifacts backfill: ${error?.message ?? error}`);
     return [];
   }
-  const changed = [];
-  for (const id of store.list()) {
-    try {
-      const entries = store.read(id);
-      if (entries === undefined || entries.length === 0) {
-        continue;
-      }
-      const before = countOf(artifactsFromEntries(entries));
-      const after = countOf(appendArtifacts(store, id, grouped(detectArtifacts(entries))));
-      if (after > before) {
-        changed.push(id);
-      }
-    } catch (error) {
-      logger?.log?.(`artifacts backfill: session ${id}: ${error?.message ?? error}`);
-    }
-  }
-  mkdirSync(dirname(marker), { recursive: true });
-  writeFileSync(
-    marker,
-    `${JSON.stringify({ version: BACKFILL_VERSION, sessions: changed.length })}\n`
-  );
-  return changed;
 };
 
 export { BACKFILL_VERSION, MARKER_PATH, backfillArtifacts };

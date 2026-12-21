@@ -117,6 +117,29 @@ describe("backfillArtifacts", () => {
       cleanup();
     }
   });
+
+  test("reports a store or marker it cannot use, without failing the start", () => {
+    const { dir, agentDir, store, cleanup } = setup();
+    try {
+      const logs = [];
+      const logger = { log: (line) => logs.push(line) };
+      const broken = {
+        list: () => {
+          throw new Error("broken store");
+        },
+      };
+      expect(backfillArtifacts({ store: broken, agentDir, logger })).toEqual([]);
+      expect(logs.at(-1)).toContain("broken store");
+
+      store.write("old", oldSession("old"));
+      const markerFile = join(dir, "not-a-directory");
+      writeFileSync(markerFile, "");
+      expect(backfillArtifacts({ store, agentDir: markerFile, logger })).toEqual(["old"]);
+      expect(logs.at(-1)).toContain("marker");
+    } finally {
+      cleanup();
+    }
+  });
 });
 
 describe("pushExisting", () => {
