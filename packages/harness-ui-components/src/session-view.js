@@ -3,7 +3,7 @@
  * props the Astro components take, so a page and the live updates render
  * a session the same way.
  */
-import { ARTIFACT_LABELS } from "./labels.js";
+import { ARTIFACT_LABELS, formatDuration } from "./labels.js";
 
 /** The text of a message's content: a string or text parts. */
 const contentText = (content) =>
@@ -14,8 +14,24 @@ const contentText = (content) =>
         .map((part) => part.text)
         .join("");
 
-/** Transcript blocks for an assistant message's content. */
-const assistantBlocks = (content) =>
+/** An entry's time in ms (its ISO `timestamp`, else its message's), or undefined. */
+const entryTime = (entry) => {
+  const value = entry?.timestamp ?? entry?.message?.timestamp;
+  const ms = typeof value === "number" ? value : Date.parse(value);
+  return Number.isFinite(ms) ? ms : undefined;
+};
+
+/** `{ startedAt?, endedAt? }` with only the times that are known. */
+const callTimes = (startedAt, endedAt) => ({
+  ...(startedAt === undefined ? {} : { startedAt }),
+  ...(endedAt === undefined ? {} : { endedAt }),
+});
+
+/**
+ * Transcript blocks for an assistant message's content; its tool calls
+ * started at `startedAt` (ms), the message's time.
+ */
+const assistantBlocks = (content, startedAt) =>
   (content ?? []).flatMap((part) => {
     if (part.type === "text") {
       return part.text === "" ? [] : [{ type: "text", text: part.text }];
@@ -31,20 +47,22 @@ const assistantBlocks = (content) =>
           name: part.name,
           arguments: part.arguments,
           status: "pending",
+          ...callTimes(startedAt),
         },
       ];
     }
     return [];
   });
 
-/** Applies a tool result message to the tool block with its call id. */
-const applyToolResult = (messages, result) => {
+/** Applies a tool result message, made at `endedAt` (ms), to the tool block with its call id. */
+const applyToolResult = (messages, result, endedAt) => {
   const text = contentText(result.content);
   for (const message of messages) {
     for (const block of message.blocks) {
       if (block.type === "tool" && block.id === result.toolCallId) {
         block.status = result.isError === true ? "error" : "done";
         block[result.isError === true ? "error" : "result"] = text;
+        Object.assign(block, callTimes(undefined, endedAt));
         return;
       }
     }
@@ -123,13 +141,13 @@ const messagesFromEntries = (entries = []) => {
         blocks: [{ type: "text", text: contentText(message.content) }],
       });
     } else if (message?.role === "assistant") {
-      const blocks = assistantBlocks(message.content);
+      const blocks = assistantBlocks(message.content, entryTime(entry));
       if (message.errorMessage) {
         blocks.push({ type: "text", text: message.errorMessage });
       }
       messages.push({ role: "assistant", blocks });
     } else if (message?.role === "toolResult") {
-      applyToolResult(messages, message);
+      applyToolResult(messages, message, entryTime(entry));
     }
   }
   return messages;
@@ -328,29 +346,91 @@ const artifactLinks = (artifacts, { repo, events = [] } = {}) =>
     }))
     .filter((group) => group.links.length > 0);
 
-/** `{ name, toolCallId }` from the `toolCall` parts of assistant messages, in log order. */
-const toolCallsFromEntries = (entries) =>
-  (Array.isArray(entries) ? entries : []).flatMap((entry) => {
+/**
+ * The tool calls in a session's log, in order: `{ name, toolCallId,
+ * startedAt?, endedAt? }`, from the `toolCall` parts of assistant messages,
+ * timed (ms) by that message and by the call's `toolResult` entry.
+ */
+const toolCallsFromEntries = (entries) => {
+  const list = Array.isArray(entries) ? entries : [];
+  const ended = new Map();
+  for (const entry of list) {
+    const message = entry?.type === "message" ? entry.message : undefined;
+    if (message?.role === "toolResult" && typeof message.toolCallId === "string") {
+      ended.set(message.toolCallId, entryTime(entry));
+    }
+  }
+  return list.flatMap((entry) => {
     const message = entry?.type === "message" ? entry.message : undefined;
     if (message?.role !== "assistant" || !Array.isArray(message.content)) {
       return [];
     }
+    const startedAt = entryTime(entry);
     return message.content
       .filter((part) => part?.type === "toolCall")
-      .map((part) => ({ name: part.name, toolCallId: part.id }));
+      .map((part) => ({
+        name: part.name,
+        toolCallId: part.id,
+        ...callTimes(startedAt, ended.get(part.id)),
+      }));
   });
+};
+
+/**
+ * Where each call sits on the session's tool time: the time at least one
+ * tool was running, with the gaps between calls (the model thinking, the
+ * user away) left out. `intervals` are `[start, end]` (ms); returns
+ * `[start, length]` per interval as fractions of the whole, or undefined
+ * when no tool took any time.
+ */
+const toolTimeline = (intervals) => {
+  const busy = [];
+  for (const [start, end] of [...intervals].sort((a, b) => a[0] - b[0])) {
+    const last = busy.at(-1);
+    if (last !== undefined && start <= last.end) {
+      last.end = Math.max(last.end, end);
+    } else {
+      busy.push({ start, end });
+    }
+  }
+  let total = 0;
+  for (const span of busy) {
+    span.offset = total;
+    total += span.end - span.start;
+  }
+  if (total <= 0) {
+    return undefined;
+  }
+  const at = (time) => {
+    const span = busy.findLast((candidate) => candidate.start <= time);
+    return span === undefined ? 0 : span.offset + Math.min(time, span.end) - span.start;
+  };
+  return intervals.map(([start, end]) => [at(start) / total, (at(end) - at(start)) / total]);
+};
 
 /**
  * The tools a session used, for `ToolsUsed.astro`: one group per tool name,
  * in the order first used, with a link (`#tool-<toolCallId>`) per call
  * numbered from 1. From the synced metadata's `toolCalls`, else (a local
- * harness, or a session synced without them) the tool calls in `entries`.
+ * harness, a session synced without them or before they were timed) the
+ * tool calls in `entries`.
+ *
+ * Each link has a `description` ("bash call 2, 3.2 s"), `start` and
+ * `length` (its place on the session's tool time, `toolTimeline`, as
+ * fractions) and, when its call is timed, `duration` (ms); a call still
+ * running lasts until `now`. Without times for every call, each takes an
+ * equal slot in call order.
  */
-const toolCallLinks = (toolCalls, entries) => {
-  const calls = Array.isArray(toolCalls) ? toolCalls : toolCallsFromEntries(entries);
-  const groups = new Map();
+const toolCallLinks = (toolCalls, entries, now = Date.now()) => {
+  // Metadata synced before calls were timed loses to the entries, if readable.
+  const fromEntries = toolCallsFromEntries(entries);
+  const listed =
+    Array.isArray(toolCalls) &&
+    (fromEntries.length === 0 || toolCalls.every((call) => Number.isFinite(call?.startedAt)))
+      ? toolCalls
+      : fromEntries;
   const seen = new Set();
-  for (const call of calls) {
+  const calls = listed.filter((call) => {
     const { name, toolCallId } = call ?? {};
     if (
       typeof name !== "string" ||
@@ -359,15 +439,42 @@ const toolCallLinks = (toolCalls, entries) => {
       toolCallId === "" ||
       seen.has(toolCallId)
     ) {
-      continue;
+      return false;
     }
     seen.add(toolCallId);
-    if (!groups.has(name)) {
-      groups.set(name, []);
+    return true;
+  });
+  const timed = calls.every((call) => Number.isFinite(call.startedAt));
+  const intervals = timed
+    ? calls.map(({ startedAt, endedAt }) => [
+        startedAt,
+        Math.max(startedAt, Number.isFinite(endedAt) ? endedAt : now),
+      ])
+    : [];
+  const places =
+    (timed ? toolTimeline(intervals) : undefined) ??
+    calls.map((_, index) => [index / calls.length, 1 / calls.length]);
+  const groups = new Map();
+  calls.forEach((call, index) => {
+    if (!groups.has(call.name)) {
+      groups.set(call.name, []);
     }
-    const links = groups.get(name);
-    links.push({ label: String(links.length + 1), anchor: `#${toolCallAnchor(toolCallId)}` });
-  }
+    const links = groups.get(call.name);
+    const [start, length] = places[index];
+    const label = String(links.length + 1);
+    const duration = timed ? intervals[index][1] - intervals[index][0] : undefined;
+    links.push({
+      label,
+      anchor: `#${toolCallAnchor(call.toolCallId)}`,
+      description:
+        duration === undefined
+          ? `${call.name} call ${label}`
+          : `${call.name} call ${label}, ${formatDuration(duration)}`,
+      start,
+      length,
+      ...(duration === undefined ? {} : { duration }),
+    });
+  });
   return [...groups].map(([name, links]) => ({ name, links }));
 };
 

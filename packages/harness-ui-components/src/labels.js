@@ -48,8 +48,19 @@ const previewText = (value, lines = PREVIEW_LINES) => {
   return `${all.slice(0, lines).join("\n")}\n... (${more} more ${more === 1 ? "line" : "lines"})`;
 };
 
+/** A duration (ms) to read: "0.4 s", "12.0 s", "3 min 5 s". */
+const formatDuration = (ms) => {
+  const seconds = Math.max(0, ms) / 1000;
+  if (seconds < 60) {
+    return `${seconds.toFixed(1)} s`;
+  }
+  const whole = Math.round(seconds);
+  return `${Math.floor(whole / 60)} min ${whole % 60} s`;
+};
+
 export {
   ARTIFACT_LABELS,
+  formatDuration,
   formatValue,
   PREVIEW_LINES,
   previewText,

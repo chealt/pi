@@ -44,8 +44,10 @@ down mid-turn), and `active` otherwise. `artifacts` is optional:
 `session_artifacts` entries (see `appendArtifacts` in
 `@chealt/harness-store`). It's left out when the session has none, and a
 missing field means no artifacts, so older clients and servers keep
-working. `toolCalls` (`[{ name, toolCallId }]`, the `toolCall` parts of the
-session's assistant messages in log order; not `tools`, the tools config)
+working. `toolCalls` (`[{ name, toolCallId, startedAt?, endedAt? }]`, the
+`toolCall` parts of the session's assistant messages in log order, timed in
+ms by that message and by the call's `toolResult` entry; not `tools`, the
+tools config)
 and `artifactEvents` (the session's `session_artifact_events` entries, see
 `artifactEventsFromEntries` in `@chealt/harness-store`) are optional too,
 each left out when empty.

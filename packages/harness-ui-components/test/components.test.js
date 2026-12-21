@@ -75,13 +75,14 @@ describe("Astro components", () => {
     expect(section.getAttribute("aria-label")).toBe("Tools used");
     const rows = [...section.querySelectorAll(".group")];
     expect(rows.map((row) => row.querySelector(".label").textContent)).toEqual(["bash", "read"]);
-    expect([...rows[0].querySelectorAll("li")].map((item) => item.textContent.trim())).toEqual([
-      "1",
-      "· 2",
-    ]);
-    const links = [...rows[0].querySelectorAll("a")];
+    // A bar per call on the session's tool calls, the other tools' leaving gaps.
+    expect(
+      [...rows[0].querySelectorAll(".call")].map((item) => item.getAttribute("style"))
+    ).toEqual([`--start: 0; --length: ${1 / 3};`, `--start: ${2 / 3}; --length: ${1 / 3};`]);
+    const links = [...rows[0].querySelectorAll("a.bar")];
     expect(links.map((link) => link.getAttribute("href"))).toEqual(["#tool-a", "#tool-c"]);
     expect(links[1].getAttribute("aria-label")).toBe("bash call 2");
+    expect(links[1].getAttribute("title")).toBe("bash call 2");
     expect((await render(ToolsUsed, {})).trim()).toBe("");
   });
 

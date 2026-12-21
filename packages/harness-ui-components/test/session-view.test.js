@@ -63,6 +63,22 @@ describe("session view", () => {
     ]);
   });
 
+  test("times tool calls by their message and their result", () => {
+    const [assistant] = messagesFromEntries([
+      {
+        type: "message",
+        timestamp: "1970-01-01T00:00:01.000Z",
+        message: { role: "assistant", content: [{ type: "toolCall", id: "t", name: "bash" }] },
+      },
+      {
+        type: "message",
+        timestamp: "1970-01-01T00:00:03.000Z",
+        message: { role: "toolResult", toolCallId: "t", content: [] },
+      },
+    ]);
+    expect(assistant.blocks[0]).toMatchObject({ startedAt: 1000, endedAt: 3000, status: "done" });
+  });
+
   test("shows an assistant error", () => {
     const entries = [message({ role: "assistant", content: [], errorMessage: "No credentials" })];
     expect(messagesFromEntries(entries)[0].blocks).toEqual([
@@ -293,44 +309,127 @@ describe("messagesFromEntries artifact events", () => {
     });
     const call = (name, id) => ({ type: "toolCall", name, id, arguments: {} });
 
-    test("groups the metadata's tool calls by tool, numbered per tool", () => {
-      expect(
-        toolCallLinks(
-          [
-            { name: "bash", toolCallId: "a" },
-            { name: "read", toolCallId: "b" },
-            { name: "bash", toolCallId: "c" },
-          ],
-          [assistant(call("edit", "x"))]
-        )
-      ).toEqual([
+    // Just where each link goes and how it's named.
+    const names = (groups) =>
+      groups.map(({ name, links }) => ({
+        name,
+        links: links.map(({ label, anchor, description }) => ({ label, anchor, description })),
+      }));
+    // Just where each call sits: [start, length] per link, rounded.
+    const places = (groups) =>
+      groups.map(({ links }) =>
+        links.map(({ start, length }) => [+start.toFixed(3), +length.toFixed(3)])
+      );
+
+    test("groups the metadata's tool calls by tool, numbered per tool, in equal slots untimed", () => {
+      const groups = toolCallLinks([
+        { name: "bash", toolCallId: "a" },
+        { name: "read", toolCallId: "b" },
+        { name: "bash", toolCallId: "c" },
+        { name: "bash", toolCallId: "d" },
+      ]);
+      expect(names(groups)).toEqual([
         {
           name: "bash",
           links: [
-            { label: "1", anchor: "#tool-a" },
-            { label: "2", anchor: "#tool-c" },
+            { label: "1", anchor: "#tool-a", description: "bash call 1" },
+            { label: "2", anchor: "#tool-c", description: "bash call 2" },
+            { label: "3", anchor: "#tool-d", description: "bash call 3" },
           ],
         },
-        { name: "read", links: [{ label: "1", anchor: "#tool-b" }] },
+        { name: "read", links: [{ label: "1", anchor: "#tool-b", description: "read call 1" }] },
       ]);
+      expect(places(groups)).toEqual([
+        [
+          [0, 0.25],
+          [0.5, 0.25],
+          [0.75, 0.25],
+        ],
+        [[0.25, 0.25]],
+      ]);
+      expect(groups[0].links[0]).not.toHaveProperty("duration");
     });
 
-    test("falls back to the assistant tool calls in the entries", () => {
+    test("sizes timed calls by how long they ran, on tool time without the gaps between", () => {
+      const groups = toolCallLinks([
+        { name: "bash", toolCallId: "a", startedAt: 1000, endedAt: 4000 },
+        // Ten seconds of the model thinking, left out.
+        { name: "read", toolCallId: "b", startedAt: 14_000, endedAt: 15_000 },
+        { name: "bash", toolCallId: "c", startedAt: 15_000, endedAt: 15_000 },
+      ]);
+      expect(places(groups)).toEqual([
+        [
+          [0, 0.75],
+          [1, 0],
+        ],
+        [[0.75, 0.25]],
+      ]);
+      expect(groups[0].links[0]).toMatchObject({
+        duration: 3000,
+        description: "bash call 1, 3.0 s",
+      });
+    });
+
+    test("overlaps calls that ran at the same time, and runs an unfinished one until now", () => {
+      const groups = toolCallLinks(
+        [
+          { name: "bash", toolCallId: "a", startedAt: 0, endedAt: 2000 },
+          { name: "read", toolCallId: "b", startedAt: 1000, endedAt: 3000 },
+          { name: "edit", toolCallId: "c", startedAt: 3000 },
+        ],
+        undefined,
+        4000
+      );
+      expect(places(groups)).toEqual([[[0, 0.5]], [[0.25, 0.5]], [[0.75, 0.25]]]);
+      expect(groups[2].links[0].duration).toBe(1000);
+    });
+
+    test("falls back to the assistant tool calls in the entries, timed by their results", () => {
+      const at = (seconds) => new Date(seconds * 1000).toISOString();
       const entries = [
         { type: "session" },
         { type: "message", message: { role: "user", content: [call("bash", "u")] } },
-        assistant({ type: "text", text: "hi" }, call("bash", "a"), call("read", "b")),
-        assistant(call("bash", "c")),
+        {
+          ...assistant({ type: "text", text: "hi" }, call("bash", "a"), call("read", "b")),
+          timestamp: at(0),
+        },
+        { type: "message", timestamp: at(1), message: { role: "toolResult", toolCallId: "a" } },
+        { type: "message", timestamp: at(3), message: { role: "toolResult", toolCallId: "b" } },
+        { ...assistant(call("bash", "c")), timestamp: at(10) },
+        { type: "message", timestamp: at(11), message: { role: "toolResult", toolCallId: "c" } },
       ];
-      expect(toolCallLinks(undefined, entries)).toEqual([
+      const groups = toolCallLinks(undefined, entries);
+      expect(names(groups)).toEqual([
         {
           name: "bash",
           links: [
-            { label: "1", anchor: "#tool-a" },
-            { label: "2", anchor: "#tool-c" },
+            { label: "1", anchor: "#tool-a", description: "bash call 1, 1.0 s" },
+            { label: "2", anchor: "#tool-c", description: "bash call 2, 1.0 s" },
           ],
         },
-        { name: "read", links: [{ label: "1", anchor: "#tool-b" }] },
+        {
+          name: "read",
+          links: [{ label: "1", anchor: "#tool-b", description: "read call 1, 3.0 s" }],
+        },
+      ]);
+      expect(places(groups)).toEqual([
+        [
+          [0, 0.25],
+          [0.75, 0.25],
+        ],
+        [[0, 0.75]],
+      ]);
+    });
+
+    test("prefers timed metadata, and the entries to metadata synced before calls were timed", () => {
+      const entries = [{ ...assistant(call("edit", "x")), timestamp: new Date(0).toISOString() }];
+      const timed = [{ name: "bash", toolCallId: "a", startedAt: 0, endedAt: 1 }];
+      expect(toolCallLinks(timed, entries).map((group) => group.name)).toEqual(["bash"]);
+      const untimed = [{ name: "bash", toolCallId: "a" }];
+      expect(toolCallLinks(untimed, entries).map((group) => group.name)).toEqual(["edit"]);
+      // An encrypted session's entries can't be read: its metadata it is.
+      expect(toolCallLinks(untimed, [{ ciphertext: "…" }]).map((group) => group.name)).toEqual([
+        "bash",
       ]);
     });
 
@@ -343,11 +442,15 @@ describe("messagesFromEntries artifact events", () => {
 
     test("counts a tool call once, by its id", () => {
       expect(
-        toolCallLinks([
-          { name: "bash", toolCallId: "a" },
-          { name: "read", toolCallId: "a" },
-        ])
-      ).toEqual([{ name: "bash", links: [{ label: "1", anchor: "#tool-a" }] }]);
+        names(
+          toolCallLinks([
+            { name: "bash", toolCallId: "a" },
+            { name: "read", toolCallId: "a" },
+          ])
+        )
+      ).toEqual([
+        { name: "bash", links: [{ label: "1", anchor: "#tool-a", description: "bash call 1" }] },
+      ]);
     });
   });
 });

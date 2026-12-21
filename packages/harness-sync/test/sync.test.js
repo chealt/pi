@@ -294,6 +294,36 @@ describe("metadata and origin", () => {
     expect(metadata.artifactEvents).toEqual([event]);
   });
 
+  test("times each tool call by its message and its tool result", () => {
+    const entries = [
+      header(),
+      {
+        type: "message",
+        id: "a",
+        timestamp: "2026-01-01T00:00:00.000Z",
+        message: {
+          role: "assistant",
+          content: [
+            { type: "toolCall", id: "call-1", name: "read", arguments: {} },
+            { type: "toolCall", id: "call-2", name: "bash", arguments: {} },
+          ],
+        },
+      },
+      {
+        type: "message",
+        id: "r",
+        timestamp: "2026-01-01T00:00:02.500Z",
+        message: { role: "toolResult", toolCallId: "call-1", content: [] },
+      },
+    ];
+    const start = Date.parse("2026-01-01T00:00:00.000Z");
+    expect(sessionMetadata(entries, { runtime: "local" }).toolCalls).toEqual([
+      { name: "read", toolCallId: "call-1", startedAt: start, endedAt: start + 2500 },
+      // Still running: no end yet.
+      { name: "bash", toolCallId: "call-2", startedAt: start },
+    ]);
+  });
+
   test("leaves tool calls and artifact events out when there are none", () => {
     const metadata = sessionMetadata(log(1), { runtime: "local" });
     expect(metadata).not.toHaveProperty("toolCalls");

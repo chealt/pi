@@ -49,11 +49,13 @@ events, from its synced metadata or, when they're missing, its
 call that touched it in the transcript, labelled with what it did (e.g.
 "created", "commented"), in log order. It has no custom element.
 
-`ToolsUsed.astro` takes `toolCalls` (`[{ name, toolCallId }]` from a
-session's metadata, in log order) and, when they're missing, `entries` (the
-session's entries): it lists one row per tool with a link per call to its
-`#tool-<toolCallId>` anchor, e.g. `bash 1 · 2 · 3`, and renders nothing when
-there are none. It has no custom element.
+`ToolsUsed.astro` takes `toolCalls` (`[{ name, toolCallId, startedAt?,
+endedAt? }]` from a session's metadata, in log order) and, when they're
+missing or untimed, `entries` (the session's entries): it shows one row per
+tool, each call a bar on the session's tool time (the time a tool was
+running), as wide as the call ran and linked to its `#tool-<toolCallId>`
+anchor; the other tools' calls leave gaps. It renders nothing when there
+are none, and has no custom element.
 
 `SideLayout.astro` puts its content beside a side panel: whatever goes in
 the `aside` slot (named by `label` for assistive technology) sits above
@@ -157,10 +159,15 @@ page and the live updates agree:
 - `sessionStatus({ running, needsResume })` and `sessionTitle(entries)`.
 - `toolCallAnchor(toolCallId)`: the element id of a tool call in a session
   log (`tool-<toolCallId>`), so other UI can link to it.
-- `toolCallLinks(toolCalls, entries)`: the `ToolsUsed` groups, one per tool
-  in the order first used, with each call numbered and linked to its
-  `#tool-<toolCallId>` anchor. `toolCalls` is the metadata's index; when it's
-  missing, the assistant `toolCall` parts in `entries` are used instead.
+- `toolCallLinks(toolCalls, entries, now)`: the `ToolsUsed` groups, one per
+  tool in the order first used, with each call numbered, described ("bash
+  call 2, 3.2 s") and linked to its `#tool-<toolCallId>` anchor. Each link's
+  `start` and `length` place it on the session's tool time (the gaps between
+  calls left out, parallel calls overlapping, a running one lasting until
+  `now`), as fractions; without times every call gets an equal slot.
+  `toolCalls` is the metadata's index; when it's missing, or untimed and
+  `entries` has calls, the assistant `toolCall` parts in `entries` (timed by
+  their message and `toolResult`) are used instead.
 - `artifactLinks(artifacts, { repo, events })`: the `SessionArtifacts` groups
   for a session's `{ commits, issues, prs }`, linking commit SHAs and `#n`
   references to GitHub when `repo` (`owner/name`) is known. With `events`,
@@ -211,12 +218,12 @@ call links.
 `toolsUsedElement(document, toolCalls, entries)` builds the element
 `ToolsUsed.astro` renders (or `null` when there are none), for tool calls
 only the browser can read, such as an end-to-end encrypted session's once
-it's decrypted. As there, it uses the metadata's `toolCalls` when present,
-else the assistant `toolCall` parts in `entries`.
+it's decrypted. It picks the calls as `toolCallLinks` does.
 
 `refreshToolsUsed(root)` re-renders the page's `ToolsUsed` card from the tool
-calls in its `<pi-transcript>`, adding it or removing it as needed, as
-`connectSession` does when calls stream in.
+calls in its `<pi-transcript>` (timed by their `data-started-at` and
+`data-ended-at`), adding it or removing it as needed, as `connectSession`
+does when calls stream in and finish.
 
 ## Contributing
 

@@ -10,8 +10,17 @@ class PiToolCall extends PiElement {
     return this.dataset.status;
   }
 
-  /** Sets the tool name and arguments, for a call cloned from a template. */
-  setCall({ id, name, arguments: args }) {
+  /**
+   * Sets the tool name, arguments and the times (ms) it has, for a call
+   * cloned from a template.
+   */
+  setCall({ id, name, arguments: args, startedAt, endedAt }) {
+    if (startedAt !== undefined) {
+      this.dataset.startedAt = String(startedAt);
+    }
+    if (endedAt !== undefined) {
+      this.dataset.endedAt = String(endedAt);
+    }
     if (id !== undefined) {
       this.dataset.toolCallId = id;
       this.id = toolCallAnchor(id);
@@ -57,8 +66,12 @@ class PiToolCall extends PiElement {
     this.#finish("error", error);
   }
 
+  /** Ends the call; a timed one ends now, unless it was given an end time. */
   #finish(status, value) {
     this.dataset.status = status;
+    if (this.dataset.startedAt !== undefined) {
+      this.dataset.endedAt ??= String(Date.now());
+    }
     for (const label of this.querySelectorAll(".status-label")) {
       showStatus(label, status);
     }

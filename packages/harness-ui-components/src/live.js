@@ -102,26 +102,26 @@ const toolsUsedElement = (doc, toolCalls, entries) => {
   section.setAttribute("aria-label", "Tools used");
   for (const group of groups) {
     const row = doc.createElement("div");
-    row.className = "group row wrap";
+    row.className = "group row";
     const heading = doc.createElement("h2");
     heading.className = "label caption mono";
     heading.textContent = group.name;
-    const list = doc.createElement("ul");
-    list.className = "unstyled-list row wrap";
-    group.links.forEach((link, index) => {
+    const track = doc.createElement("ol");
+    track.className = "track unstyled-list shrink";
+    for (const link of group.links) {
       const item = doc.createElement("li");
-      item.className = "mono";
-      if (index > 0) {
-        item.append("· ");
-      }
-      const anchor = doc.createElement("a");
-      anchor.href = link.anchor;
-      anchor.textContent = link.label;
-      anchor.setAttribute("aria-label", `${group.name} call ${link.label}`);
-      item.append(anchor);
-      list.append(item);
-    });
-    row.append(heading, list);
+      item.className = "call";
+      item.style.setProperty("--start", String(link.start));
+      item.style.setProperty("--length", String(link.length));
+      const bar = doc.createElement("a");
+      bar.className = "bar";
+      bar.href = link.anchor;
+      bar.setAttribute("aria-label", link.description);
+      bar.title = link.description;
+      item.append(bar);
+      track.append(item);
+    }
+    row.append(heading, track);
     section.append(row);
   }
   return section;
@@ -129,10 +129,15 @@ const toolsUsedElement = (doc, toolCalls, entries) => {
 
 /** The tool calls in `transcript`, in log order, as `toolCallLinks` takes them. */
 const transcriptToolCalls = (transcript) =>
-  [...transcript.querySelectorAll("pi-tool-call[data-tool-call-id]")].map((call) => ({
-    name: call.querySelector(".name")?.textContent ?? "",
-    toolCallId: call.dataset.toolCallId,
-  }));
+  [...transcript.querySelectorAll("pi-tool-call[data-tool-call-id]")].map((call) => {
+    const time = (value) => (value === undefined ? undefined : Number(value));
+    return {
+      name: call.querySelector(".name")?.textContent ?? "",
+      toolCallId: call.dataset.toolCallId,
+      startedAt: time(call.dataset.startedAt),
+      endedAt: time(call.dataset.endedAt),
+    };
+  });
 
 /**
  * Re-renders the page's "Tools used" card from the tool calls in its
@@ -275,13 +280,15 @@ const connectSession = ({
       } else if (update.type === "thinking_delta") {
         transcript.appendThinking(update.delta);
       } else if (update.type === "toolcall_end") {
-        transcript.addToolCall(update.toolCall);
+        // Streamed now: its entry, with the message's time, comes later.
+        transcript.addToolCall({ ...update.toolCall, startedAt: Date.now() });
         refreshToolsUsed(root);
       }
     } else if (event.type === "tool_execution_end") {
       const result =
         event.result?.content === undefined ? event.result : contentText(event.result.content);
       finishToolCall(transcript, event.toolCallId, event.isError, result);
+      refreshToolsUsed(root);
     } else if (event.type === "message_end" && event.message?.role === "assistant") {
       streaming = false;
     } else if (event.type === "agent_end") {
