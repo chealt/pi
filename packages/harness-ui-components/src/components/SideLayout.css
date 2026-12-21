@@ -5,9 +5,9 @@
 .side-layout {
   container: side-layout / inline-size;
 
-  /* The gap --page-wide-width allows for. */
+  /* Only the gap between the panes; their children keep their own. */
   .panes {
-    --stack-gap: var(--spacing-xl);
+    gap: var(--side-layout-gap);
 
     /* Children of the grid shrink below their content's width. */
     > * {
@@ -21,12 +21,7 @@
   }
 }
 
-/*
- * Room for both: harness-ui's var(--page-width) + var(--aside-inline-size)
- * + var(--spacing-xl) = 48rem + 20rem + 1.5rem, written out because
- * container conditions can't read var(). --page-wide-width in harness-ui's
- * Layout.css is the same sum.
- */
+/* var(--side-layout-min-inline-size), written out: conditions can't read var(). */
 @container side-layout (inline-size >= 69.5rem) {
   .side-layout {
     .panes:has(> .aside > *) {
@@ -38,8 +33,11 @@
       /* It comes first in the markup; without this the content would wrap to row 2. */
       grid-row: 1;
       position: sticky;
-      inset-block-start: var(--spacing-xl);
+      inset-block-start: var(--side-layout-gap);
       align-self: start;
+      /* A long panel scrolls on its own, as the nav does. */
+      max-block-size: calc(100dvh - 2 * var(--side-layout-gap));
+      overflow-y: auto;
     }
   }
 }

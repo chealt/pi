@@ -49,9 +49,10 @@ that acted on it. It has no custom element.
 `SideLayout.astro` puts its content beside a side panel: whatever goes in
 the `aside` slot (named by `label` for assistive technology) sits above
 the content while the layout is narrow and, once the layout itself is
-`69.5rem` wide (a container query, so the nav beside the page counts), in a
-sticky `--aside-inline-size` (`20rem`) column beside it. An empty panel
-takes no room. It has no custom element either.
+`--side-layout-min-inline-size` (`69.5rem`) wide (a container query, so
+the nav beside the page counts), in a sticky `--aside-inline-size`
+(`20rem`) column beside it, scrolling on its own when it's taller than the
+screen. An empty panel takes no room. It has no custom element either.
 
 ```astro
 ---

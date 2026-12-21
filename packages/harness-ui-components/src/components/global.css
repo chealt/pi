@@ -56,10 +56,14 @@
 
   --control-size: 2.25rem;
   /*
-   * SideLayout's panel. With harness-ui's --page-width, it makes up the
-   * @container condition in SideLayout.css and --page-wide-width.
+   * SideLayout: its panel, the gap beside it, and the width from which the
+   * panel sits beside the content: 48rem of content + 20rem + 1.5rem. The
+   * @container condition in SideLayout.css repeats that number (conditions
+   * can't read var()); change both together.
    */
   --aside-inline-size: 20rem;
+  --side-layout-gap: var(--spacing-xl);
+  --side-layout-min-inline-size: 69.5rem;
   --icon-size: 1.5rem;
   --dot-size: 0.5rem;
   /* The tallest a scrolling box (code, a growing textarea) gets. */
