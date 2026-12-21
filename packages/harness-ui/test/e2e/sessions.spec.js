@@ -49,17 +49,27 @@ test.describe("sessions", () => {
     "collapses the thinking to a header, expanded on click",
     { tag: "@ui" },
     async ({ page }, testInfo) => {
+      // The component tests cover the preview markup and streaming into both the
+      // body and the preview; this shows the block collapsed and open.
       await page.goto("/");
       await page
         .getByRole("main")
         .getByRole("link", { name: /Say hello/ })
         .click();
-      const thinking = page.locator(".thinking");
-      const header = thinking.getByText("Thinking", { exact: true });
-      const body = thinking.locator(".body");
+      const transcript = page
+        .getByRole("list")
+        .filter({ hasText: "Hello! The fixture session is ready." });
+      const header = transcript.getByText("Thinking", { exact: true });
+      const body = transcript
+        .getByRole("paragraph")
+        .filter({ hasText: /I'll read the notes first/ });
       await expect(body).toBeHidden();
-      await expect(thinking.locator(".preview")).toContainText("The user wants a greeting.");
-      await thinking.scrollIntoViewIfNeeded();
+      await expect(
+        transcript
+          .getByText("The user wants a greeting.", { exact: false })
+          .filter({ visible: true })
+      ).toContainText("The user wants a greeting.");
+      await header.scrollIntoViewIfNeeded();
       await captureUi(page, testInfo, "the thinking, collapsed");
       await header.click();
       await expect(body).toBeVisible();
