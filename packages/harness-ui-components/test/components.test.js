@@ -55,8 +55,8 @@ describe("Astro components", () => {
     const groups = [...section.querySelectorAll(".group")];
     expect(groups.map((group) => group.dataset.kind)).toEqual(["commits", "prs"]);
     const tool = groups[0].querySelector('a[href="#tool-call_1"]');
-    expect(tool.textContent).toBe("tool call");
-    expect(tool.getAttribute("aria-label")).toBe("Tool call for 0123456");
+    expect(tool.textContent).toBe("created");
+    expect(tool.getAttribute("aria-label")).toBe("created 0123456 (tool call)");
     const pr = groups[1].querySelector("a");
     expect(pr.textContent).toBe("#5");
     expect(pr.getAttribute("href")).toBe("https://github.com/chealt/pi/pull/5");

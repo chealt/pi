@@ -44,9 +44,10 @@ or `{ type: "tool", …ToolCall props }`. A tool call `status` is `pending`,
 a session's metadata) and `repo` (`owner/name`, so commit SHAs and `#n`
 references link to GitHub): it lists them as links, grouped by kind, and
 renders nothing when there are none. With `events` (the session's artifact
-events, from its `session_artifact_events` entries), each artifact also
-links to the tool call that created it in the transcript, or else the first
-that acted on it. It has no custom element.
+events, from its synced metadata or, when they're missing, its
+`session_artifact_events` entries), each artifact also links to every tool
+call that touched it in the transcript, labelled with what it did (e.g.
+"created", "commented"), in log order. It has no custom element.
 
 `ToolsUsed.astro` takes `toolCalls` (`[{ name, toolCallId }]` from a
 session's metadata, in log order) and, when they're missing, `entries` (the
@@ -163,8 +164,9 @@ page and the live updates agree:
 - `artifactLinks(artifacts, { repo, events })`: the `SessionArtifacts` groups
   for a session's `{ commits, issues, prs }`, linking commit SHAs and `#n`
   references to GitHub when `repo` (`owner/name`) is known. With `events`,
-  an artifact gets an `anchor` (`#tool-<toolCallId>`, see `toolCallAnchor`)
-  to the tool call that created it, else the first that acted on it.
+  an artifact gets `toolCalls: [{ action, anchor }]`: every call that touched
+  it, in log order, once per call and action, each linked to its
+  `#tool-<toolCallId>` anchor (see `toolCallAnchor`).
 - `pickerValues(config)`: picker values from a harness config, and
   `configUpdate(values)`: the `PATCH /sessions/:id/config` body for them
   (a tool list becomes `tools.allow`).
@@ -204,7 +206,7 @@ entries.
 `SessionArtifacts.astro` renders (or `null` when there are none), for
 artifacts only the browser can read, such as an end-to-end encrypted
 session's once it's decrypted. As there, `events` adds each artifact's tool
-call link.
+call links.
 
 `toolsUsedElement(document, toolCalls, entries)` builds the element
 `ToolsUsed.astro` renders (or `null` when there are none), for tool calls

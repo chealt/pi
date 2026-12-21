@@ -87,8 +87,13 @@ const artifacts = mergeArtifacts(
 const repo = session?.metadata?.origin?.repo;
 // The page widens for the side panel, which always holds the tool picker.
 const hasPanel = session !== undefined;
-// What each tool call did to them, so the artifacts link to their tool calls.
-const events = artifactEventsFromEntries(session?.entries ?? []);
+// What each tool call did to them, so the artifacts link to their tool
+// calls: the synced metadata's, else those in the entries (a local harness,
+// or a session synced before they were in its metadata).
+// TODO(#403): drop the fallback once synced sessions are re-pushed.
+const events = Array.isArray(session?.metadata?.artifactEvents)
+  ? session.metadata.artifactEvents
+  : artifactEventsFromEntries(session?.entries ?? []);
 const values = pickerValues(session?.config);
 // The tools the config form keeps when it posts without JavaScript: the
 // session's, else the harness defaults.
@@ -262,7 +267,9 @@ const items = listItems(sessions).map((item) =>
           mergeArtifacts(session.metadata?.artifacts, artifactsFromEntries(session.entries)),
           {
             repo: session.metadata?.origin?.repo,
-            events: artifactEventsFromEntries(session.entries),
+            events: Array.isArray(session.metadata?.artifactEvents)
+              ? session.metadata.artifactEvents
+              : artifactEventsFromEntries(session.entries),
           }
         );
         if (artifacts !== null) {
