@@ -5,7 +5,6 @@
  */
 import { artifactLinks } from "../session-view.js";
 import "./global.css";
-import "./SessionArtifacts.css";
 
 interface Props {
   /** `{ commits, issues, prs }` from the session metadata. */
@@ -23,10 +22,10 @@ const groups = artifactLinks(artifacts, { repo, events });
 ---
 
 {groups.length > 0 && (
-  <section class="session-artifacts card stack tight" aria-label="Artifacts">
+  <section class="session-artifacts index-card card stack tight" aria-label="Artifacts">
     {groups.map((group) => (
       <div class="group row wrap" data-kind={group.kind}>
-        <h2 class="kind caption">{group.label}</h2>
+        <h2 class="label caption">{group.label}</h2>
         <ul class="unstyled-list row wrap">
           {group.links.map((link) => (
             <li class="mono">

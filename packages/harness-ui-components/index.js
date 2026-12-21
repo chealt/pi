@@ -22,4 +22,5 @@ export {
   sessionStatus,
   sessionTitle,
   toolCallAnchor,
+  toolCallLinks,
 } from "./src/session-view.js";

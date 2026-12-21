@@ -48,6 +48,12 @@ events, from its `session_artifact_events` entries), each artifact also
 links to the tool call that created it in the transcript, or else the first
 that acted on it. It has no custom element.
 
+`ToolsUsed.astro` takes `toolCalls` (`[{ name, toolCallId }]` from a
+session's metadata, in log order) and, when they're missing, `entries` (the
+session's entries): it lists one row per tool with a link per call to its
+`#tool-<toolCallId>` anchor, e.g. `bash 1 · 2 · 3`, and renders nothing when
+there are none. It has no custom element.
+
 `SideLayout.astro` puts its content beside a side panel: whatever goes in
 the `aside` slot (named by `label` for assistive technology) sits above
 the content while the layout is narrow and, once the layout itself is
@@ -150,6 +156,10 @@ page and the live updates agree:
 - `sessionStatus({ running, needsResume })` and `sessionTitle(entries)`.
 - `toolCallAnchor(toolCallId)`: the element id of a tool call in a session
   log (`tool-<toolCallId>`), so other UI can link to it.
+- `toolCallLinks(toolCalls, entries)`: the `ToolsUsed` groups, one per tool
+  in the order first used, with each call numbered and linked to its
+  `#tool-<toolCallId>` anchor. `toolCalls` is the metadata's index; when it's
+  missing, the assistant `toolCall` parts in `entries` are used instead.
 - `artifactLinks(artifacts, { repo, events })`: the `SessionArtifacts` groups
   for a session's `{ commits, issues, prs }`, linking commit SHAs and `#n`
   references to GitHub when `repo` (`owner/name`) is known. With `events`,
@@ -178,10 +188,11 @@ const connection = connectSession({
 
 The elements' `pi-prompt`, `pi-abort` and `pi-config-change` events call the
 client, and the event stream adds entries to `<pi-transcript>`, streams the
-running reply into it, and keeps `<pi-prompt-input>` and the session's
-`<pi-session-list>` item up to date. When the harness CLI replaces the
-session with a new, resumed or forked one, it appends a
-`harness-next-session` entry, and `onNextSession` gets the new session's id.
+running reply into it, and keeps `<pi-prompt-input>`, the session's
+`<pi-session-list>` item and the side panel's `ToolsUsed` card up to date.
+When the harness CLI replaces the session with a new, resumed or forked one,
+it appends a `harness-next-session` entry, and `onNextSession` gets the new
+session's id.
 
 `decrypt` is `{ entry(entry, sequence), agent(event) }`: each may be async,
 and resolves to the plaintext frame, or to `undefined` to skip it. The
@@ -194,6 +205,16 @@ entries.
 artifacts only the browser can read, such as an end-to-end encrypted
 session's once it's decrypted. As there, `events` adds each artifact's tool
 call link.
+
+`toolsUsedElement(document, toolCalls, entries)` builds the element
+`ToolsUsed.astro` renders (or `null` when there are none), for tool calls
+only the browser can read, such as an end-to-end encrypted session's once
+it's decrypted. As there, it uses the metadata's `toolCalls` when present,
+else the assistant `toolCall` parts in `entries`.
+
+`refreshToolsUsed(root)` re-renders the page's `ToolsUsed` card from the tool
+calls in its `<pi-transcript>`, adding it or removing it as needed, as
+`connectSession` does when calls stream in.
 
 ## Contributing
 

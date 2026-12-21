@@ -60,10 +60,12 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   sessions with the same filter.
 - `/sessions/:id` renders the whole session on the server: the transcript
   (tool calls tagged with the artifacts they produced) and, beside it, the
-  session's artifacts and tool picker (above it on narrow screens), plus
-  config and whether the last run needs resuming, so a reload or a link
-  needs no client fetch. An end-to-end encrypted session's artifacts are
-  decrypted in the browser after render and shown then.
+  session's artifacts and tools used, and the tool picker (above it on
+  narrow screens), plus config and whether the last run needs resuming, so
+  a reload or a link needs no client fetch. An end-to-end encrypted
+  session's artifacts and tools used are decrypted in the browser after
+  render and shown then. The tools used card follows the log as calls
+  stream in.
 - Prompting, aborting, resuming and changing the config are form posts to
   the page, so they work before JavaScript loads. Once it loads,
   `connectSession` from `@chealt/harness-ui-components/live` sends them through

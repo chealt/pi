@@ -1,9 +1,13 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHarnessHandler } from "@chealt/harness-server";
 import { MemorySessionStore, appendArtifacts } from "@chealt/harness-store/interface";
-import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai/providers/faux";
+import {
+  fauxAssistantMessage,
+  fauxProvider,
+  fauxToolCall,
+} from "@earendil-works/pi-ai/providers/faux";
 import { ModelRuntime, SettingsManager } from "@earendil-works/pi-coding-agent";
 
 // A harness server for the end-to-end tests: an in-memory store, a fake model
@@ -14,6 +18,9 @@ const TOKEN = "e2e";
 const port = Number(process.env.HARNESS_E2E_PORT ?? 4417);
 
 const cwd = mkdtempSync(join(tmpdir(), "harness-ui-e2e-"));
+// Deterministic input for the fixture's tool call, so its result is the same
+// in every screenshot.
+writeFileSync(join(cwd, "NOTES.md"), "The fixture notes.\n");
 const agentDir = join(cwd, ".agent");
 const faux = fauxProvider({ models: [{ id: "plain" }] });
 const modelRuntime = await ModelRuntime.create({
@@ -67,7 +74,10 @@ globalThis.Date = class extends RealDate {
   }
 };
 
-faux.setResponses([fauxAssistantMessage("Hello! The fixture session is ready.")]);
+faux.setResponses([
+  fauxAssistantMessage(fauxToolCall("read", { path: "NOTES.md" }), { stopReason: "toolUse" }),
+  fauxAssistantMessage("Hello! The fixture session is ready."),
+]);
 const session = await (await harnessFetch("/sessions", { method: "POST" })).json();
 await harnessFetch(`/sessions/${session.id}/prompt`, {
   method: "POST",

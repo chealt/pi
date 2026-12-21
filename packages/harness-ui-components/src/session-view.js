@@ -317,6 +317,49 @@ const artifactLinks = (artifacts, { repo, events = [] } = {}) =>
     }))
     .filter((group) => group.links.length > 0);
 
+/** `{ name, toolCallId }` from the `toolCall` parts of assistant messages, in log order. */
+const toolCallsFromEntries = (entries) =>
+  (Array.isArray(entries) ? entries : []).flatMap((entry) => {
+    const message = entry?.type === "message" ? entry.message : undefined;
+    if (message?.role !== "assistant" || !Array.isArray(message.content)) {
+      return [];
+    }
+    return message.content
+      .filter((part) => part?.type === "toolCall")
+      .map((part) => ({ name: part.name, toolCallId: part.id }));
+  });
+
+/**
+ * The tools a session used, for `ToolsUsed.astro`: one group per tool name,
+ * in the order first used, with a link (`#tool-<toolCallId>`) per call
+ * numbered from 1. From the synced metadata's `toolCalls`, else (a local
+ * harness, or a session synced without them) the tool calls in `entries`.
+ */
+const toolCallLinks = (toolCalls, entries) => {
+  const calls = Array.isArray(toolCalls) ? toolCalls : toolCallsFromEntries(entries);
+  const groups = new Map();
+  const seen = new Set();
+  for (const call of calls) {
+    const { name, toolCallId } = call ?? {};
+    if (
+      typeof name !== "string" ||
+      name === "" ||
+      typeof toolCallId !== "string" ||
+      toolCallId === "" ||
+      seen.has(toolCallId)
+    ) {
+      continue;
+    }
+    seen.add(toolCallId);
+    if (!groups.has(name)) {
+      groups.set(name, []);
+    }
+    const links = groups.get(name);
+    links.push({ label: String(links.length + 1), anchor: `#${toolCallAnchor(toolCallId)}` });
+  }
+  return [...groups].map(([name, links]) => ({ name, links }));
+};
+
 export {
   artifactEventTag,
   artifactEventsOf,
@@ -328,4 +371,5 @@ export {
   sessionStatus,
   sessionTitle,
   toolCallAnchor,
+  toolCallLinks,
 };

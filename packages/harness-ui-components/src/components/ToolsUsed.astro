@@ -1,0 +1,38 @@
+---
+/**
+ * The tools a session used: a row per tool with a link per call to where it
+ * happened in the log (`#tool-<toolCallId>`), e.g. `bash 1 · 2 · 3`.
+ * Renders nothing when there are none.
+ */
+import { toolCallLinks } from "../session-view.js";
+import "./global.css";
+
+interface Props {
+  /** `[{ name, toolCallId }]` from the synced session metadata, in log order. */
+  toolCalls?: { name: string; toolCallId: string }[];
+  /** The session's entries, for its tool calls when `toolCalls` is missing. */
+  entries?: unknown[];
+}
+const { toolCalls, entries } = Astro.props;
+const groups = toolCallLinks(toolCalls, entries);
+---
+
+{groups.length > 0 && (
+  <section class="session-tools index-card card stack tight" aria-label="Tools used">
+    {groups.map((group) => (
+      <div class="group row wrap">
+        <h2 class="label caption mono">{group.name}</h2>
+        <ul class="unstyled-list row wrap">
+          {group.links.map((link, index) => (
+            <li class="mono">
+              {index > 0 && "· "}
+              <a href={link.anchor} aria-label={`${group.name} call ${link.label}`}>
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))}
+  </section>
+)}

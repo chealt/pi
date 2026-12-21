@@ -41,7 +41,7 @@
   /* White on the brand gradient in both themes: the gradient is vivid in both. */
   --color-on-brand: light-dark(oklch(100% 0 0), oklch(100% 0 0));
   --color-running: light-dark(oklch(55% 0.15 240), oklch(76% 0.12 240));
-  --color-success: light-dark(oklch(54% 0.14 155), oklch(78% 0.15 155));
+  --color-success: light-dark(oklch(50% 0.14 155), oklch(78% 0.15 155));
   --color-error: light-dark(oklch(55% 0.21 25), oklch(72% 0.17 25));
   --color-error-soft: light-dark(oklch(96% 0.025 25), oklch(28% 0.06 25));
   --gradient-brand: linear-gradient(135deg, var(--color-accent), var(--color-brand-end));
@@ -478,4 +478,22 @@
 .caption {
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
+}
+
+/*
+ * A compact card of labelled link rows in the session side panel
+ * (SessionArtifacts, ToolsUsed): a `.group` row per label, its `.label`
+ * lined up as a column while there's room.
+ */
+.index-card {
+  --card-padding: var(--spacing-md);
+  --label-min-inline-size: 7rem;
+
+  .group {
+    --row-align: baseline;
+  }
+
+  .label {
+    min-inline-size: var(--label-min-inline-size);
+  }
 }

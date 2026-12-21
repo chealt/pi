@@ -7,6 +7,7 @@ import SideLayout from "../src/components/SideLayout.astro";
 import ThinkingPicker from "../src/components/ThinkingPicker.astro";
 import ToolCall from "../src/components/ToolCall.astro";
 import ToolPicker from "../src/components/ToolPicker.astro";
+import ToolsUsed from "../src/components/ToolsUsed.astro";
 import Transcript from "../src/components/Transcript.astro";
 import { parse as parseHtml } from "./dom.js";
 import { render } from "./render.js";
@@ -60,6 +61,28 @@ describe("Astro components", () => {
     expect(pr.textContent).toBe("#5");
     expect(pr.getAttribute("href")).toBe("https://github.com/chealt/pi/pull/5");
     expect((await render(SessionArtifacts, {})).trim()).toBe("");
+  });
+
+  test("tools used link each call to its tool call, and render nothing without any", async () => {
+    const html = await parse(ToolsUsed, {
+      toolCalls: [
+        { name: "bash", toolCallId: "a" },
+        { name: "read", toolCallId: "b" },
+        { name: "bash", toolCallId: "c" },
+      ],
+    });
+    const section = html.querySelector(".session-tools");
+    expect(section.getAttribute("aria-label")).toBe("Tools used");
+    const rows = [...section.querySelectorAll(".group")];
+    expect(rows.map((row) => row.querySelector(".label").textContent)).toEqual(["bash", "read"]);
+    expect([...rows[0].querySelectorAll("li")].map((item) => item.textContent.trim())).toEqual([
+      "1",
+      "· 2",
+    ]);
+    const links = [...rows[0].querySelectorAll("a")];
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["#tool-a", "#tool-c"]);
+    expect(links[1].getAttribute("aria-label")).toBe("bash call 2");
+    expect((await render(ToolsUsed, {})).trim()).toBe("");
   });
 
   test("transcript renders text, collapsible thinking and tool calls", async () => {
