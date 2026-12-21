@@ -151,7 +151,7 @@
 }
 
 /* The light/dark switch (.switch): its thumb shows a sun, sliding to a moon. */
-.theme-switch {
+.switch.theme-switch {
   .thumb {
     color: var(--color-accent);
     font-size: var(--font-size-xs);
