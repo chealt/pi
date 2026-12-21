@@ -42,12 +42,19 @@ describe("Astro components", () => {
   test("session artifacts render links by kind, and nothing without any", async () => {
     const html = await parse(SessionArtifacts, {
       repo: "chealt/pi",
-      artifacts: { commits: ["0123456789abcdef"], prs: ["https://github.com/chealt/pi/pull/5"] },
+      artifacts: {
+        commits: [{ type: "commit", ref: "0123456" }],
+        prs: ["https://github.com/chealt/pi/pull/5"],
+      },
+      events: [{ kind: "commit", action: "created", ref: "0123456", toolCallId: "call_1" }],
     });
     const section = html.querySelector(".session-artifacts");
     expect(section.getAttribute("aria-label")).toBe("Artifacts");
     const groups = [...section.querySelectorAll(".group")];
     expect(groups.map((group) => group.dataset.kind)).toEqual(["commits", "prs"]);
+    const tool = groups[0].querySelector('a[href="#tool-call_1"]');
+    expect(tool.textContent).toBe("tool call");
+    expect(tool.getAttribute("aria-label")).toBe("Tool call for 0123456");
     const pr = groups[1].querySelector("a");
     expect(pr.textContent).toBe("#5");
     expect(pr.getAttribute("href")).toBe("https://github.com/chealt/pi/pull/5");

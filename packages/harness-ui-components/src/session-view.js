@@ -183,22 +183,81 @@ const artifactLink = (kind, artifact, repo) => {
       };
 };
 
+const EVENT_KIND = { commits: "commit", issues: "issue", prs: "pr" };
+
+/** A URL without its fragment, so comment anchors don't hide a match. */
+const withoutFragment = (url) => (typeof url === "string" ? url.split("#")[0] : undefined);
+
+/** Whether artifact `event` (a `session_artifact_events` event) is about this artifact. */
+const isAbout = (event, kind, artifact, link) => {
+  if (event?.kind !== EVENT_KIND[kind] || typeof event.ref !== "string") {
+    return false;
+  }
+  if (kind === "commits") {
+    const ref =
+      typeof artifact === "string" ? artifact : (artifact?.sha ?? artifact?.id ?? artifact?.ref);
+    const sha =
+      typeof ref === "string" && SHA.test(ref) ? ref : link.href?.match(GITHUB_COMMIT)?.[1];
+    return (
+      typeof sha === "string" &&
+      SHA.test(event.ref) &&
+      (sha.startsWith(event.ref) || event.ref.startsWith(sha))
+    );
+  }
+  const ref = typeof artifact === "string" ? artifact : artifact?.ref;
+  return (
+    (typeof ref === "string" && event.ref === ref) ||
+    (link.href !== undefined && withoutFragment(event.url) === withoutFragment(link.href))
+  );
+};
+
+/**
+ * The tool call that produced an artifact: the one that `created` it, else
+ * the first that did anything to it, from the session's artifact events.
+ */
+const producerOf = (events, kind, artifact, link) => {
+  const about = events.filter(
+    (event) =>
+      typeof event?.toolCallId === "string" &&
+      event.toolCallId !== "" &&
+      isAbout(event, kind, artifact, link)
+  );
+  return (about.find((event) => event.action === "created") ?? about[0])?.toolCallId;
+};
+
 /**
  * A session's artifacts (`{ commits, issues, prs }` from its metadata) as
  * groups of links for `SessionArtifacts.astro`, leaving out empty kinds.
  * Commit SHAs and `#n` references link to GitHub when `repo`
  * (`owner/name`, e.g. the session origin's) is known; only http(s) URLs
- * become links.
+ * become links. With the session's artifact `events` (from its
+ * `session_artifact_events` entries), an artifact also gets an `anchor`
+ * (`#tool-<toolCallId>`) to the tool call that produced it.
  */
-const artifactLinks = (artifacts, { repo } = {}) =>
+const artifactLinks = (artifacts, { repo, events = [] } = {}) =>
   ["commits", "issues", "prs"]
     .map((kind) => ({
       kind,
       label: ARTIFACT_LABELS[kind],
       links: (Array.isArray(artifacts?.[kind]) ? artifacts[kind] : [])
-        .map((artifact) => artifactLink(kind, artifact, repo))
-        .filter((link) => link !== undefined)
-        .map(({ label, href }) => (href ? { label, href } : { label })),
+        .map((artifact) => {
+          const link = artifactLink(kind, artifact, repo);
+          if (link === undefined) {
+            return undefined;
+          }
+          const href = link.href || undefined;
+          const toolCallId = Array.isArray(events)
+            ? producerOf(events, kind, artifact, { href })
+            : undefined;
+          return {
+            label: link.label,
+            ...(href ? { href } : {}),
+            ...(typeof toolCallId === "string" && toolCallId !== ""
+              ? { anchor: `#${toolCallAnchor(toolCallId)}` }
+              : {}),
+          };
+        })
+        .filter((link) => link !== undefined),
     }))
     .filter((group) => group.links.length > 0);
 

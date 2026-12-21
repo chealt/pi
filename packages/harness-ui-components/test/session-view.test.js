@@ -150,6 +150,71 @@ describe("session view", () => {
       },
     ]);
   });
+
+  test("links an artifact to the tool call that produced it, from the artifact events", () => {
+    const issues = [{ number: 7 }, { number: 8 }];
+    const events = [
+      // Commented on first, created later (e.g. a session that reopened it):
+      // the creating call wins.
+      {
+        kind: "issue",
+        action: "commented",
+        ref: "chealt/pi#7",
+        url: "https://github.com/chealt/pi/issues/7#issuecomment-1",
+        toolCallId: "call_0",
+      },
+      {
+        kind: "issue",
+        action: "created",
+        ref: "chealt/pi#7",
+        url: "https://github.com/chealt/pi/issues/7",
+        toolCallId: "call_1",
+      },
+      // A PR with the same number is not this issue.
+      { kind: "pr", action: "created", ref: "chealt/pi#8", toolCallId: "call_2" },
+    ];
+    expect(artifactLinks({ issues }, { repo: "chealt/pi", events })).toEqual([
+      {
+        kind: "issues",
+        label: "Issues",
+        links: [
+          {
+            label: "#7",
+            href: "https://github.com/chealt/pi/issues/7",
+            anchor: "#tool-call_1",
+          },
+          { label: "#8", href: "https://github.com/chealt/pi/issues/8" },
+        ],
+      },
+    ]);
+  });
+
+  test("matches commits by SHA prefix, also from commit URLs, and ignores other events", () => {
+    const events = [
+      { kind: "commit", action: "created", ref: "0123456", toolCallId: "call_1" },
+      { kind: "commit", action: "created", ref: "fedcba9", toolCallId: "call_2" },
+      { kind: "commit", action: "created", ref: "9999999", toolCallId: "call_3" },
+      { kind: "branch", action: "pushed", ref: "main", toolCallId: "call_4" },
+    ];
+    const [commits] = artifactLinks(
+      {
+        commits: [
+          "0123456789abcdef",
+          { ref: "abcdef0" },
+          "https://github.com/chealt/pi/commit/fedcba9876543210",
+        ],
+      },
+      { repo: "chealt/pi", events }
+    );
+    expect(commits.links.map((link) => link.anchor)).toEqual([
+      "#tool-call_1",
+      undefined,
+      "#tool-call_2",
+    ]);
+    expect(artifactLinks({ commits: ["0123456"] }, { events: "bad" })[0].links[0].anchor).toBe(
+      undefined
+    );
+  });
 });
 
 describe("toolCallAnchor", () => {
