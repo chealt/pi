@@ -145,6 +145,39 @@ describe("followSessions", () => {
     expect(closed).toBe(true);
   });
 
+  test("keeps polling through repeated reconnect errors", async () => {
+    let handlers;
+    let calls = 0;
+    const client = {
+      listSessions: async () => {
+        calls += 1;
+        return [];
+      },
+      subscribeSessions: (given) => {
+        handlers = given;
+        return { close: () => {} };
+      },
+    };
+    const follow = followSessions({ lists: [], client, doc: fakeDocument(), interval: 200 });
+    handlers.onConnectionChange(true);
+    await Bun.sleep(0);
+    const connected = calls;
+    handlers.onConnectionChange(false);
+    await Bun.sleep(20);
+    handlers.onConnectionChange(false);
+    await Bun.sleep(20);
+    handlers.onConnectionChange(false);
+    await Bun.sleep(20);
+    handlers.onConnectionChange(false);
+    await Bun.sleep(20);
+    handlers.onConnectionChange(false);
+    // Reconnect errors arrive more often than the interval; they must not
+    // restart the poll timer each time.
+    await Bun.sleep(170);
+    expect(calls).toBeGreaterThan(connected);
+    follow.stop();
+  });
+
   test("falls back to polling when the stream is unavailable", async () => {
     let calls = 0;
     const client = {

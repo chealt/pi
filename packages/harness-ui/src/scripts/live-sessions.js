@@ -85,9 +85,15 @@ const followSessions = ({ lists, client, doc = document, interval = INTERVAL_MS 
     }
   };
   const schedule = () => {
+    const poll = !streaming && doc.visibilityState !== "hidden";
+    if (poll && timer !== undefined) {
+      // Already polling: don't restart the interval, or repeated reconnect
+      // errors would keep postponing the next refresh.
+      return;
+    }
     clearInterval(timer);
     timer = undefined;
-    if (!streaming && doc.visibilityState !== "hidden") {
+    if (poll) {
       timer = setInterval(refresh, interval);
     }
   };
