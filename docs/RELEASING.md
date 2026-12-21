@@ -69,11 +69,15 @@ released, even if no commit changed it. semantic-release-monorepo only
 analyzes commits that touch the package, but the published package pins
 its workspace dependencies (see below), so its latest version would keep
 the old ones. `scripts/release-dependency-updates.mjs`, a plugin in each
-`.releaserc.mjs`, compares the ranges the package would pin now with those
-of its last published version, asks for a patch release when they differ
-and lists the updates in the release notes. semantic-release-monorepo
-imports plugins from its own location in `node_modules`, so the configs
-pass the plugin's absolute path.
+`.releaserc.mjs`, compares the ranges a release would pin now with those
+the last release pinned, asks for a patch release when they differ and
+lists the updates in the release notes. It reads those ranges from the
+last release tag: it rewrites the package manifest at the tag with the
+dependency versions at that tag. It does not read the published manifest
+from the registry, which does not serve a version right after it was
+published (see below). semantic-release-monorepo imports plugins from its
+own location in `node_modules`, so the configs pass the plugin's absolute
+path.
 
 `npm publish` does not rewrite `workspace:` dependency ranges. Each
 `.releaserc.mjs` runs `scripts/rewrite-workspace-deps.mjs` as its
