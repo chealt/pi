@@ -70,11 +70,11 @@ const EVENT_NOUN = { pr: "PR", issue: "issue" };
  * "commit 1a2b3c4". Undefined when it isn't one.
  */
 const artifactEventTag = (event) => {
-  const { kind, action, ref } = event ?? {};
+  const { kind, action, ref, url } = event ?? {};
   if (typeof kind !== "string" || typeof action !== "string" || typeof ref !== "string") {
     return undefined;
   }
-  const href = safeUrl(event.url);
+  const href = safeUrl(url);
   const withHref = (label) => (href ? { label, href } : { label });
   if (kind === "commit") {
     const sha = ref.slice(0, SHORT_SHA);

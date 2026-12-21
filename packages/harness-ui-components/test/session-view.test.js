@@ -240,6 +240,8 @@ describe("artifactEventTag", () => {
       label: "commented on issue #7",
     });
     expect(artifactEventTag({ kind: "pr" })).toBeUndefined();
+    expect(artifactEventTag(undefined)).toBeUndefined();
+    expect(artifactEventTag(null)).toBeUndefined();
   });
 });
 
