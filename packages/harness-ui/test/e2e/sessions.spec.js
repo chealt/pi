@@ -11,6 +11,22 @@ test.describe("sessions", () => {
   });
 
   test(
+    "styles the model and thinking pickers like the other controls",
+    { tag: "@ui" },
+    async ({ page }, testInfo) => {
+      await page.goto("/");
+      const model = page.getByRole("combobox", { name: "Model" });
+      const thinking = page.getByRole("combobox", { name: "Thinking" });
+      await expect(model).toHaveValue("");
+      await expect(thinking).toHaveValue("");
+      await thinking.selectOption("high");
+      await expect(thinking).toHaveValue("high");
+      await model.scrollIntoViewIfNeeded();
+      await captureUi(page, testInfo, "the model and thinking pickers");
+    }
+  );
+
+  test(
     "shows a session's transcript once, with the live stream connected",
     { tag: "@ui" },
     async ({ page }, testInfo) => {
