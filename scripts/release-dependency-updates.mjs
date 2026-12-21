@@ -6,10 +6,10 @@
 // versions current at publish time. Without this, a dependency release leaves
 // the package's latest version pinned to the old one (docs/RELEASING.md).
 //
-// The ranges the last release pinned are read from its tag's commit, not from
-// the registry. npm accepts a publish immediately but serves the version only
-// after a few minutes (docs/RELEASING.md), so fetching the last release's
-// published manifest right after publishing it answers 404 and fails the run.
+// The manifest the last release published is derived from its tag's commit,
+// not fetched from the registry. npm accepts a publish immediately but serves
+// the version only after a few minutes (docs/RELEASING.md), so fetching the
+// last release's manifest right after publishing it answers 404 and fails.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
