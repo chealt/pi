@@ -1,3 +1,15 @@
+# [@chealt/harness-core-v1.3.2](https://github.com/chealt/pi/compare/harness-core-v1.3.1...harness-core-v1.3.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* **release:** release packages whose workspace dependencies were released ([#341](https://github.com/chealt/pi/issues/341)) ([cc62dfd](https://github.com/chealt/pi/commit/cc62dfdcd63be0563c2cd344d745212883722e4f))
+
+
+### Dependencies
+
+* **@chealt/harness-store:** ^1.1.0 → ^1.1.1
+
 # [@chealt/harness-core-v1.3.1](https://github.com/chealt/pi/compare/harness-core-v1.3.0...harness-core-v1.3.1) (2026-12-21)
 
 
