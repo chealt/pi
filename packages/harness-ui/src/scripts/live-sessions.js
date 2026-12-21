@@ -15,6 +15,7 @@ import {
   filterSessions,
   listItems,
   sessionFacets,
+  UNKNOWN_DEVICE,
 } from "../lib/sessions.js";
 
 const INTERVAL_MS = 10_000;
@@ -86,7 +87,10 @@ const updateFacets = (doc, items) => {
   if (deviceSelect !== undefined && deviceSelect !== null) {
     const tabs = deviceTabs(items, devices, filter.device ?? "all").slice(1);
     const entries = tabs.map(({ id, label, count }) => ({ value: id, label, count }));
-    const labelFor = (value) => devices.find((device) => device.id === value)?.label ?? value;
+    const labelFor = (value) =>
+      value === UNKNOWN_DEVICE
+        ? "Unknown"
+        : (devices.find((device) => device.id === value)?.label ?? value);
     setOptions(deviceSelect, withSelection(entries, filter.device, labelFor), filter.device);
   }
 };
