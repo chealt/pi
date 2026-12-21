@@ -46,11 +46,15 @@ const changedWorkspaceDeps = (pkg, published, versions) => {
 const fetchPublished = async (
   name,
   version,
-  { attempts = REGISTRY_ATTEMPTS, delay = REGISTRY_RETRY_DELAY_MS } = {}
+  {
+    attempts = REGISTRY_ATTEMPTS,
+    delay = REGISTRY_RETRY_DELAY_MS,
+    fetch: fetchImpl = globalThis.fetch,
+  } = {}
 ) => {
   const url = `${REGISTRY}/${name.replace("/", "%2f")}/${version}`;
   for (let attempt = 1; ; attempt += 1) {
-    const response = await fetch(url);
+    const response = await fetchImpl(url);
     if (response.ok) {
       return response.json();
     }

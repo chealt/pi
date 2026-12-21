@@ -43,10 +43,9 @@ describe("changedWorkspaceDeps", () => {
 });
 
 describe("fetchPublished", () => {
-  const withFetch = async (responses, run) => {
-    const original = globalThis.fetch;
+  const fakeRegistry = (responses) => {
     const calls = [];
-    globalThis.fetch = async (url) => {
+    const fetch = async (url) => {
       calls.push(url);
       const response = responses[Math.min(calls.length - 1, responses.length - 1)];
       return {
@@ -55,37 +54,33 @@ describe("fetchPublished", () => {
         json: async () => response.body,
       };
     };
-    try {
-      return await run(calls);
-    } finally {
-      globalThis.fetch = original;
-    }
+    return { calls, fetch };
   };
 
   test("waits for a version the registry has not served yet", async () => {
     const published = { dependencies: { "@chealt/a": "1.2.3" } };
-    await withFetch([{ status: 404 }, { status: 200, body: published }], async (calls) => {
-      const result = await fetchPublished("@chealt/a", "1.2.3", { attempts: 2, delay: 0 });
-      expect(result).toEqual(published);
-      expect(calls).toHaveLength(2);
-    });
+    const registry = fakeRegistry([{ status: 404 }, { status: 200, body: published }]);
+    const options = { attempts: 2, delay: 0, fetch: registry.fetch };
+    const result = await fetchPublished("@chealt/a", "1.2.3", options);
+    expect(result).toEqual(published);
+    expect(registry.calls).toHaveLength(2);
   });
 
   test("fails after the last 404 attempt", async () => {
-    await withFetch([{ status: 404 }], async (calls) => {
-      await expect(fetchPublished("@chealt/a", "1.2.3", { attempts: 2, delay: 0 })).rejects.toThrow(
-        "registry responded 404"
-      );
-      expect(calls).toHaveLength(2);
-    });
+    const registry = fakeRegistry([{ status: 404 }]);
+    const options = { attempts: 2, delay: 0, fetch: registry.fetch };
+    await expect(fetchPublished("@chealt/a", "1.2.3", options)).rejects.toThrow(
+      "registry responded 404"
+    );
+    expect(registry.calls).toHaveLength(2);
   });
 
   test("does not retry other registry errors", async () => {
-    await withFetch([{ status: 500 }], async (calls) => {
-      await expect(fetchPublished("@chealt/a", "1.2.3", { attempts: 2, delay: 0 })).rejects.toThrow(
-        "registry responded 500"
-      );
-      expect(calls).toHaveLength(1);
-    });
+    const registry = fakeRegistry([{ status: 500 }]);
+    const options = { attempts: 2, delay: 0, fetch: registry.fetch };
+    await expect(fetchPublished("@chealt/a", "1.2.3", options)).rejects.toThrow(
+      "registry responded 500"
+    );
+    expect(registry.calls).toHaveLength(1);
   });
 });
