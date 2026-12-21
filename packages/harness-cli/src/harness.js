@@ -66,20 +66,26 @@ const prepare = (options) => {
         : (options.localUi ??
           (() => startLocalUi({ cwd, agentDir, store, configDefaults, stdio: "ignore" }))),
   });
+  const { storeExtensionFactories = [], ...inheritedOptions } = options;
   const coreOptions = {
-    ...options,
+    ...inheritedOptions,
     cwd,
     agentDir,
     store,
     configDefaults,
     resourceLoaderOptions: {
-      ...options.resourceLoaderOptions,
+      ...inheritedOptions.resourceLoaderOptions,
       additionalSkillPaths: [
-        ...(options.resourceLoaderOptions?.additionalSkillPaths ?? []),
+        ...(inheritedOptions.resourceLoaderOptions?.additionalSkillPaths ?? []),
         ...DEFAULT_SKILL_PATHS,
       ],
     },
-    extensionFactories: [...(options.extensionFactories ?? []), sync.extension],
+    extensionFactories: [
+      ...(inheritedOptions.extensionFactories ?? []),
+      // Extensions that read the store, such as the editor's prompt history.
+      ...storeExtensionFactories.map((create) => create(store)),
+      sync.extension,
+    ],
   };
   const closeStore = () => {
     if (options.store === undefined) {

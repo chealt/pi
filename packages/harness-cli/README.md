@@ -72,6 +72,14 @@ harness adds pi extensions:
   points at another `dist/server/entry.mjs`). `localUi: false` turns it off,
   and a function replaces it. `startLocalServer` and `startLocalUi` start the
   pieces from code.
+- `autosuggest`: suggestions as you type, like zsh-autosuggestions. While
+  the cursor is at the end of the prompt, the rest of the newest earlier
+  prompt that starts with what you typed shows dimmed after it; → or End
+  accepts it, Alt+→ or Ctrl+→ its next word. The prompts come from every
+  session in the store, newest first, and fill ↑/↓ history too. They are
+  re-read in the background every 30 seconds and after each run, one
+  session per event loop tick and only the entries added since, so
+  reading never blocks typing.
 - `durable-session`: `/new` starts a new durable session in the same
   store; pi's `/resume`, `/fork`, `/clone` and `/import` are refused. Pass
   `--session <id>` to open another session.

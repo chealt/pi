@@ -5,6 +5,7 @@ import { forgetSyncCredentials } from "@chealt/harness-sync";
 import { loginToSync } from "@chealt/harness-sync/login";
 import { getAgentDir, InteractiveMode } from "@earendil-works/pi-coding-agent";
 import { createHarnessLogger, openDurableHarness, openDurableRuntime } from "../index.js";
+import { createAutosuggestExtension, createPromptHistory } from "./autosuggest.js";
 import { createBrandingExtension } from "./branding.js";
 import { createFooterExtension } from "./footer.js";
 import { createUpdateBannerExtension } from "./update-banner.js";
@@ -194,6 +195,13 @@ const runInteractive = async (parsed, agentDir) => {
           upgrade: createUpgradeAction({ valueFlags: VALUE_FLAGS }),
         }),
       },
+    ],
+    // Suggestions as you type, from the prompts of every session in the store.
+    storeExtensionFactories: [
+      (store) => ({
+        name: "autosuggest",
+        factory: createAutosuggestExtension(createPromptHistory(store)),
+      }),
     ],
   });
   getSession = () => runtime.session;

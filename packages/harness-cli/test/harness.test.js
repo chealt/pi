@@ -820,6 +820,36 @@ describe("openDurableRuntime", () => {
     }
   });
 
+  test("creates store extensions once from the prepared store", async () => {
+    const project = temporaryProject();
+    try {
+      const faux = fauxProvider();
+      const options = await harnessOptions({ ...project, faux, responses: [] });
+      const stores = [];
+      const { runtime, harness } = await openDurableRuntime({
+        ...options,
+        sync: false,
+        storeExtensionFactories: [
+          (store) => {
+            stores.push(store);
+            return { name: "store-extension-test", factory: () => {} };
+          },
+        ],
+      });
+      try {
+        expect(stores).toHaveLength(1);
+        expect(stores[0].read(harness.sessionId)?.[0]).toMatchObject({
+          type: "session",
+          id: harness.sessionId,
+        });
+      } finally {
+        await runtime.dispose();
+      }
+    } finally {
+      project.cleanup();
+    }
+  });
+
   test("refuses switching to other sessions, keeping the durable session", async () => {
     const project = temporaryProject();
     try {
