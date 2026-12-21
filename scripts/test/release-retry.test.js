@@ -36,7 +36,7 @@ const writeReleaseStub = (bin, script) => {
   chmodSync(path, 0o755);
 };
 
-const runRelease = ({ root, work, bin }) => {
+const runRelease = ({ root, work, bin }, env = {}) => {
   return spawnSync("bash", [release], {
     cwd: work,
     encoding: "utf8",
@@ -45,6 +45,7 @@ const runRelease = ({ root, work, bin }) => {
       PATH: `${bin}:${process.env.PATH}`,
       RELEASE_RETRY_DELAY: "0",
       STATE: join(root, "state"),
+      ...env,
     },
   });
 };
@@ -85,6 +86,74 @@ git push -q origin HEAD:main
       "chore(release): 1.2.0 [skip ci]"
     );
     expect(result.stdout).toContain("retrying in 0 seconds");
+  });
+
+  test("retries on the new main when another release lands while it runs", () => {
+    const repository = makeRepository();
+    const other = join(repository.root, "other");
+    execFileSync("git", ["clone", "-q", repository.remote, other]);
+    git(other, "config", "user.email", "other@example.com");
+    git(other, "config", "user.name", "other");
+    writeReleaseStub(
+      repository.bin,
+      `#!/usr/bin/env bash
+set -euo pipefail
+n=$(cat "$STATE" 2>/dev/null || echo 0)
+n=$((n + 1))
+echo "$n" > "$STATE"
+if [ "$n" -eq 1 ]; then
+  # Another package's release commits to main while this release runs, so
+  # semantic-release finds the checkout behind main and skips publishing.
+  git -C "$OTHER" pull -q origin main
+  echo "other release" >> "$OTHER/file.txt"
+  git -C "$OTHER" commit -qam "chore(release): 1.1.0 [skip ci]"
+  git -C "$OTHER" push -q origin HEAD:main
+  echo "The local branch main is behind the remote one, therefore a new version won't be published."
+  exit 0
+fi
+echo "release" >> file.txt
+git config user.email release@example.com
+git config user.name release-bot
+git add file.txt
+git commit -qm "chore(release): 1.2.0 [skip ci]"
+git push -q origin HEAD:main
+`
+    );
+
+    const result = runRelease(repository, { OTHER: other });
+
+    expect(result.status).toBe(0);
+    // The first attempt skipped, the second released from the new main.
+    expect(state(repository)).toBe("2");
+    expect(git(repository.remote, "rev-list", "--count", "main")).toBe("3");
+    expect(git(repository.remote, "log", "--format=%s", "-1", "main")).toBe(
+      "chore(release): 1.2.0 [skip ci]"
+    );
+    expect(result.stdout).toContain("Only release commits landed on main");
+  });
+
+  test("fails when the release commit landed but a later step failed", () => {
+    const repository = makeRepository();
+    writeReleaseStub(
+      repository.bin,
+      `#!/usr/bin/env bash
+set -euo pipefail
+echo "release" >> file.txt
+git config user.email release@example.com
+git config user.name release-bot
+git add file.txt
+git commit -qm "chore(release): 1.2.0 [skip ci]"
+git push -q origin HEAD:main
+echo "npm publish failed" >&2
+exit 1
+`
+    );
+
+    const result = runRelease(repository);
+
+    expect(result.status).not.toBe(0);
+    // The release commit landed, so it is not retried from the same main.
+    expect(git(repository.remote, "rev-list", "--count", "main")).toBe("2");
   });
 
   test("does not retry a failure that is not a rejected push", () => {
