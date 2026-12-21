@@ -14,8 +14,8 @@ import { readWorkspaceVersions, rewriteWorkspaceDeps } from "./rewrite-workspace
 const DEP_FIELDS = ["dependencies", "peerDependencies", "optionalDependencies"];
 const REGISTRY = "https://registry.npmjs.org";
 // npm accepts a publish immediately but only serves the version a few minutes
-// later. A release run that follows another package's release can therefore
-// get a 404 for the version that release just published.
+// later. A release run that starts right after a version was published can
+// therefore get a 404 for it.
 const REGISTRY_ATTEMPTS = 20;
 const REGISTRY_RETRY_DELAY_MS = 30_000;
 
