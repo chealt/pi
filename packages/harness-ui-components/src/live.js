@@ -40,7 +40,7 @@ const appendMessage = (transcript, message) => {
  * `SessionArtifacts.astro` renders, made in `doc`, for artifacts only the
  * browser can read (an end-to-end encrypted session's). `repo` links commit
  * SHAs and `#n` references to GitHub; `events` (its artifact events) link
- * artifacts to their tool calls. Null when there are none.
+ * artifacts to every tool call that touched them. Null when there are none.
  */
 const artifactsElement = (doc, artifacts, { repo, events } = {}) => {
   const groups = artifactLinks(artifacts, { repo, events });
@@ -71,11 +71,11 @@ const artifactsElement = (doc, artifacts, { repo, events } = {}) => {
         anchor.textContent = link.label;
         item.append(anchor);
       }
-      if (link.anchor !== undefined) {
+      for (const call of link.toolCalls ?? []) {
         const toolLink = doc.createElement("a");
-        toolLink.href = link.anchor;
-        toolLink.textContent = "tool call";
-        toolLink.setAttribute("aria-label", `Tool call for ${link.label}`);
+        toolLink.href = call.anchor;
+        toolLink.textContent = call.action;
+        toolLink.setAttribute("aria-label", `${call.action} ${link.label} (tool call)`);
         item.append(" ", toolLink);
       }
       list.append(item);

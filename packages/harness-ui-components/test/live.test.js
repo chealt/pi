@@ -309,13 +309,24 @@ describe("connectSession", () => {
         url: "https://github.com/chealt/pi/issues/7",
         toolCallId: "call_1",
       },
+      {
+        kind: "issue",
+        action: "commented",
+        ref: "chealt/pi#7",
+        url: "https://github.com/chealt/pi/issues/7#issuecomment-1",
+        toolCallId: "call_2",
+      },
     ];
     const server = await render(SessionArtifacts, { artifacts, repo, events });
     const normalize = (html) => html.replace(/\s+(?=<)|(?<=>)\s+/g, "");
     document.body.innerHTML = server;
     const expected = normalize(document.body.querySelector(".session-artifacts").outerHTML);
-    const tool = document.body.querySelector('.session-artifacts a[href="#tool-call_1"]');
-    expect(tool.textContent).toBe("tool call");
+    const tools = [...document.body.querySelectorAll('.session-artifacts a[href^="#tool-"]')];
+    expect(tools.map((tool) => [tool.getAttribute("href"), tool.textContent])).toEqual([
+      ["#tool-call_1", "created"],
+      ["#tool-call_2", "commented"],
+    ]);
+    expect(tools[1].getAttribute("aria-label")).toBe("commented #7 (tool call)");
     expect(normalize(artifactsElement(document, artifacts, { repo, events }).outerHTML)).toBe(
       expected
     );

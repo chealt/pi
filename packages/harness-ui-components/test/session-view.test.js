@@ -153,11 +153,10 @@ describe("session view", () => {
     ]);
   });
 
-  test("links an artifact to the tool call that produced it, from the artifact events", () => {
+  test("links an artifact to every tool call that touched it, in log order", () => {
     const issues = [{ number: 7 }, { number: 8 }];
     const events = [
-      // Commented on first, created later (e.g. a session that reopened it):
-      // the creating call wins.
+      // Commented on first, created later: both calls link, in log order.
       {
         kind: "issue",
         action: "commented",
@@ -168,6 +167,21 @@ describe("session view", () => {
       {
         kind: "issue",
         action: "created",
+        ref: "chealt/pi#7",
+        url: "https://github.com/chealt/pi/issues/7",
+        toolCallId: "call_1",
+      },
+      // The same call and action again is listed once.
+      {
+        kind: "issue",
+        action: "created",
+        ref: "chealt/pi#7",
+        url: "https://github.com/chealt/pi/issues/7",
+        toolCallId: "call_1",
+      },
+      {
+        kind: "issue",
+        action: "closed",
         ref: "chealt/pi#7",
         url: "https://github.com/chealt/pi/issues/7",
         toolCallId: "call_1",
@@ -183,7 +197,11 @@ describe("session view", () => {
           {
             label: "#7",
             href: "https://github.com/chealt/pi/issues/7",
-            anchor: "#tool-call_1",
+            toolCalls: [
+              { action: "commented", anchor: "#tool-call_0" },
+              { action: "created", anchor: "#tool-call_1" },
+              { action: "closed", anchor: "#tool-call_1" },
+            ],
           },
           { label: "#8", href: "https://github.com/chealt/pi/issues/8" },
         ],
@@ -208,12 +226,12 @@ describe("session view", () => {
       },
       { repo: "chealt/pi", events }
     );
-    expect(commits.links.map((link) => link.anchor)).toEqual([
-      "#tool-call_1",
+    expect(commits.links.map((link) => link.toolCalls?.map((call) => call.anchor))).toEqual([
+      ["#tool-call_1"],
       undefined,
-      "#tool-call_2",
+      ["#tool-call_2"],
     ]);
-    expect(artifactLinks({ commits: ["0123456"] }, { events: "bad" })[0].links[0].anchor).toBe(
+    expect(artifactLinks({ commits: ["0123456"] }, { events: "bad" })[0].links[0].toolCalls).toBe(
       undefined
     );
   });
