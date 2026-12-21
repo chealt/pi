@@ -1,3 +1,10 @@
+# [@chealt/harness-ui-components-v1.11.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.10.0...harness-ui-components-v1.11.0) (2026-12-21)
+
+
+### Features
+
+* **harness-ui-components:** give tool calls a stable anchor id ([#368](https://github.com/chealt/pi/issues/368)) ([30dac49](https://github.com/chealt/pi/commit/30dac491ba0bd357efc46017070618f04fc23381))
+
 # [@chealt/harness-ui-components-v1.10.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.9.0...harness-ui-components-v1.10.0) (2026-12-21)
 
 
