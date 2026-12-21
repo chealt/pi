@@ -1,3 +1,10 @@
+# [@chealt/harness-store-v1.2.0](https://github.com/chealt/pi/compare/harness-store-v1.1.1...harness-store-v1.2.0) (2026-12-21)
+
+
+### Features
+
+* **harness-core:** record artifact events tied to the tool call that made them ([#362](https://github.com/chealt/pi/issues/362)) ([441ccdc](https://github.com/chealt/pi/commit/441ccdc36936a947216ce1de6e687c83137709f6))
+
 # [@chealt/harness-store-v1.1.1](https://github.com/chealt/pi/compare/harness-store-v1.1.0...harness-store-v1.1.1) (2026-12-21)
 
 
