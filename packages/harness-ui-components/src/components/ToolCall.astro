@@ -17,8 +17,10 @@ interface Props {
   status?: "pending" | "done" | "error";
   result?: unknown;
   error?: unknown;
+  /** Artifact event tags (`artifactEventTag`), e.g. "PR #42 created". */
+  events?: { label: string; href?: string }[];
 }
-const { id, name, result, error } = Astro.props;
+const { id, name, result, error, events = [] } = Astro.props;
 const args = Astro.props.arguments ?? {};
 const status =
   Astro.props.status && TOOL_STATUS[Astro.props.status] ? Astro.props.status : "pending";
@@ -49,6 +51,19 @@ const output = status === "pending" ? undefined : failed ? (error ?? result) : r
     class={failed ? "code preview pre-wrap mono error" : "code preview pre-wrap mono"}
     hidden={status === "pending"}
   >{output === undefined ? "" : previewText(output)}</pre>
+  <ul class="events unstyled-list row wrap" aria-label="Artifacts" hidden={events.length === 0}>
+    {events.map((event) => (
+      <li class="chip mono">
+        {event.href === undefined ? (
+          event.label
+        ) : (
+          <a href={event.href} rel="noreferrer">
+            {event.label}
+          </a>
+        )}
+      </li>
+    ))}
+  </ul>
 </pi-tool-call>
 
 <script>

@@ -51,15 +51,71 @@ const applyToolResult = (messages, result) => {
   }
 };
 
+/** harness-store's `SESSION_ARTIFACT_EVENTS_ENTRY`. */
+const ARTIFACT_EVENTS_ENTRY = "session_artifact_events";
+
+/** The artifact events in a `session_artifact_events` entry, else none. */
+const artifactEventsOf = (entry) =>
+  entry?.type === "custom" &&
+  entry.customType === ARTIFACT_EVENTS_ENTRY &&
+  Array.isArray(entry.data?.events)
+    ? entry.data.events.filter((event) => typeof event?.toolCallId === "string")
+    : [];
+
+const EVENT_NOUN = { pr: "PR", issue: "issue" };
+
+/**
+ * An artifact event (from `session_artifact_events`) as a tag on its tool
+ * call: `{ label, href? }`, e.g. "PR #42 created", "force-pushed main",
+ * "commit 1a2b3c4". Undefined when it isn't one.
+ */
+const artifactEventTag = (event) => {
+  const { kind, action, ref } = event ?? {};
+  if (typeof kind !== "string" || typeof action !== "string" || typeof ref !== "string") {
+    return undefined;
+  }
+  const href = safeUrl(event.url);
+  const withHref = (label) => (href ? { label, href } : { label });
+  if (kind === "commit") {
+    const sha = ref.slice(0, SHORT_SHA);
+    return withHref(action === "created" ? `commit ${sha}` : `commit ${sha} ${action}`);
+  }
+  if (kind === "branch") {
+    return withHref(`${action} ${ref}`);
+  }
+  const noun = EVENT_NOUN[kind] ?? kind;
+  const target = `${noun} #${ref.split("#").pop()}`;
+  return withHref(action === "commented" ? `commented on ${target}` : `${target} ${action}`);
+};
+
+/** Adds artifact event tags to the tool blocks with their call ids. */
+const applyArtifactEvents = (messages, events) => {
+  for (const event of events) {
+    const tag = artifactEventTag(event);
+    const block = messages
+      .flatMap((message) => message.blocks)
+      .find((candidate) => candidate.type === "tool" && candidate.id === event.toolCallId);
+    if (tag !== undefined && block !== undefined) {
+      block.events ??= [];
+      if (!block.events.some((known) => known.label === tag.label)) {
+        block.events.push(tag);
+      }
+    }
+  }
+};
+
 /**
  * The `Transcript.astro` messages of a session's entries: user and
- * assistant messages, with each tool call's result folded into its call.
+ * assistant messages, with each tool call's result folded into its call,
+ * and its artifact events (`session_artifact_events` entries) as `events`
+ * tags (`artifactEventTag`).
  *
  * @returns {{ role: "user" | "assistant", blocks: any[] }[]}
  */
 const messagesFromEntries = (entries = []) => {
   const messages = [];
   for (const entry of entries) {
+    applyArtifactEvents(messages, artifactEventsOf(entry));
     const message = entry?.type === "message" ? entry.message : undefined;
     if (message?.role === "user") {
       messages.push({
@@ -262,6 +318,8 @@ const artifactLinks = (artifacts, { repo, events = [] } = {}) =>
     .filter((group) => group.links.length > 0);
 
 export {
+  artifactEventTag,
+  artifactEventsOf,
   artifactLinks,
   configUpdate,
   contentText,

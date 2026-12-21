@@ -223,6 +223,22 @@ describe("connectSession", () => {
         content: [{ type: "text", text: "missing" }],
       }),
       entry({ role: "toolResult", toolCallId: "t3", content: [] }),
+      {
+        type: "custom",
+        customType: "session_artifact_events",
+        data: {
+          events: [
+            { kind: "branch", action: "pushed", ref: "main", toolCallId: "t1" },
+            {
+              kind: "pr",
+              action: "created",
+              ref: "o/r#5",
+              url: "https://github.com/o/r/pull/5",
+              toolCallId: "t1",
+            },
+          ],
+        },
+      },
     ];
     const messages = messagesFromEntries(entries);
     document.body.innerHTML = await render(Transcript, { messages });
@@ -235,6 +251,39 @@ describe("connectSession", () => {
     }
     const normalize = (html) => html.replace(/\s+(?=<)|(?<=>)\s+/g, "").replace(/ open=""/g, "");
     expect(normalize(document.querySelector(".messages").innerHTML)).toBe(normalize(server));
+    expect(server).toContain("PR #5 created");
+  });
+
+  test("tags a tool call with the artifact events streamed after it", async () => {
+    const root = await mountPage();
+    const client = fakeClient();
+    connectSession({ root, client, sessionId: "s" });
+    const { stream } = client;
+    stream.onEntry(
+      entry({
+        role: "assistant",
+        content: [{ type: "toolCall", id: "t1", name: "bash", arguments: { command: "git push" } }],
+      }),
+      2
+    );
+    const call = root.querySelector("pi-tool-call");
+    expect(call.querySelector(".events").hidden).toBe(true);
+    const events = {
+      type: "custom",
+      customType: "session_artifact_events",
+      data: {
+        events: [
+          { kind: "branch", action: "force-pushed", ref: "agent/x", toolCallId: "t1" },
+          { kind: "pr", action: "merged", ref: "o/r#5", toolCallId: "elsewhere" },
+        ],
+      },
+    };
+    stream.onEntry(events, 3);
+    // A replayed entry doesn't tag it twice.
+    stream.onEntry(events, 3);
+    const tags = [...call.querySelectorAll(".events > li")].map((item) => item.textContent);
+    expect(tags).toEqual(["force-pushed agent/x"]);
+    expect(call.querySelector(".events").hidden).toBe(false);
   });
 
   test("artifactsElement renders artifacts as SessionArtifacts does", async () => {

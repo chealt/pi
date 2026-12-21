@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  artifactEventTag,
   artifactLinks,
   configUpdate,
   messagesFromEntries,
@@ -220,5 +221,43 @@ describe("session view", () => {
 describe("toolCallAnchor", () => {
   test("is the element id of a tool call in the session log", () => {
     expect(toolCallAnchor("toolu_1")).toBe("tool-toolu_1");
+  });
+
+  test("labels artifact events as tags", () => {
+    const tag = (event) => artifactEventTag({ toolCallId: "t", ...event });
+    expect(tag({ kind: "commit", action: "created", ref: "0123456789" })).toEqual({
+      label: "commit 0123456",
+    });
+    expect(tag({ kind: "branch", action: "force-pushed", ref: "main" }).label).toBe(
+      "force-pushed main"
+    );
+    expect(
+      tag({ kind: "pr", action: "created", ref: "o/r#5", url: "https://github.com/o/r/pull/5" })
+    ).toEqual({ label: "PR #5 created", href: "https://github.com/o/r/pull/5" });
+    expect(tag({ kind: "issue", action: "commented", ref: "#7", url: "javascript:x" })).toEqual({
+      label: "commented on issue #7",
+    });
+    expect(artifactEventTag({ kind: "pr" })).toBeUndefined();
+  });
+
+  test("puts artifact events on the tool calls that made them", () => {
+    const [assistant] = messagesFromEntries([
+      message({
+        role: "assistant",
+        content: [{ type: "toolCall", id: "t1", name: "bash", arguments: {} }],
+      }),
+      {
+        type: "custom",
+        customType: "session_artifact_events",
+        data: {
+          events: [
+            { kind: "pr", action: "created", ref: "o/r#5", toolCallId: "t1" },
+            { kind: "pr", action: "created", ref: "o/r#5", toolCallId: "t1" },
+            { kind: "pr", action: "created", ref: "o/r#6", toolCallId: "nowhere" },
+          ],
+        },
+      },
+    ]);
+    expect(assistant.blocks[0].events).toEqual([{ label: "PR #5 created" }]);
   });
 });

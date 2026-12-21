@@ -3,7 +3,14 @@
  * events call the API, and the session's event stream updates the
  * elements in place.
  */
-import { artifactLinks, configUpdate, contentText, messagesFromEntries } from "./session-view.js";
+import {
+  artifactEventTag,
+  artifactEventsOf,
+  artifactLinks,
+  configUpdate,
+  contentText,
+  messagesFromEntries,
+} from "./session-view.js";
 
 /** Appends a message built by `messagesFromEntries` to a `<pi-transcript>`. */
 const appendMessage = (transcript, message) => {
@@ -15,6 +22,9 @@ const appendMessage = (transcript, message) => {
       transcript.appendThinking(block.text);
     } else if (block.type === "tool") {
       const call = transcript.addToolCall(block);
+      if (block.events !== undefined) {
+        call.addEvents(block.events);
+      }
       if (block.status === "error") {
         call.setError(block.error ?? block.result);
       } else if (block.status === "done") {
@@ -148,6 +158,12 @@ const connectSession = ({
         onNextSession?.(next);
       }
       return;
+    }
+    for (const event of artifactEventsOf(entry)) {
+      const tag = artifactEventTag(event);
+      if (tag !== undefined) {
+        transcript?.toolCall(event.toolCallId)?.addEvents([tag]);
+      }
     }
     const message = entry?.type === "message" ? entry.message : undefined;
     if (transcript === null || message === undefined) {
