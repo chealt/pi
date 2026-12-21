@@ -137,6 +137,9 @@ beforeAll(async () => {
   });
   await reports.put("reports/123-1/data/shot.png", "png");
   await reports.put("reports/123-1/ui/visual--list-diff.png", "diff");
+  await reports.put("reports/123-1/ui/evil.png", "<script>alert(1)</script>", {
+    httpMetadata: { contentType: "text/html" },
+  });
   await reports.put("secret", "nope");
 }, 30_000);
 
@@ -186,6 +189,19 @@ describe("the harness-ui Worker", () => {
     const html = await login.text();
     expect(html).toContain('data-passkey="login"');
     expect(html).toContain('data-return="/sessions/s1"');
+  });
+
+  test.each(["/\\evil.example", "//evil.example", "/\n/evil.example"])(
+    "does not send %p off-site",
+    async (value) => {
+      const html = await (await get(`/login?return=${encodeURIComponent(value)}`)).text();
+      expect(html).toContain('data-return="/"');
+    }
+  );
+
+  test("keeps a safe return path", async () => {
+    const safe = await (await get("/login?return=%2Fsessions%2Fs1%3Fx%3D1")).text();
+    expect(safe).toContain('data-return="/sessions/s1?x=1"');
   });
 
   test("registers with a confirmed email", async () => {
@@ -327,7 +343,12 @@ describe("the harness-ui Worker", () => {
     expect(image.status).toBe(200);
     expect(image.headers.get("content-type")).toBe("image/png");
     expect(image.headers.get("cache-control")).toBe("public, max-age=86400");
+    expect(image.headers.get("x-content-type-options")).toBe("nosniff");
     expect(await image.text()).toBe("diff");
+    // A ui/ file's key, not its metadata, decides its type.
+    const evil = await get("/reports/123-1/ui/evil.png");
+    expect(evil.headers.get("content-type")).toBe("image/png");
+    expect(await evil.text()).toBe("<script>alert(1)</script>");
     expect((await get("/reports/123-1/ui/missing.png")).status).toBe(404);
     // Only the ui/ folder's images: the rest of the report needs signing in.
     expect((await get("/reports/123-1/data/shot.png")).status).toBe(302);

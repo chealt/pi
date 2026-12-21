@@ -75,10 +75,15 @@ const GET = async ({ request, url, redirect }) => {
   if (object === null) {
     return notFound();
   }
-  const headers = new Headers();
+  const headers = new Headers({ "x-content-type-options": "nosniff" });
   object.writeHttpMetadata(headers);
-  if (!headers.has("content-type")) {
-    headers.set("content-type", TYPES[key.split(".").at(-1)] ?? "application/octet-stream");
+  // A public ui/ file's key says what it is: never let an object's metadata
+  // make a .png or .webm a document that runs script on this origin.
+  const type = TYPES[key.split(".").at(-1)];
+  if (open) {
+    headers.set("content-type", type ?? "application/octet-stream");
+  } else if (!headers.has("content-type")) {
+    headers.set("content-type", type ?? "application/octet-stream");
   }
   headers.set("cache-control", open ? "public, max-age=86400" : "private, max-age=3600");
   headers.set("etag", object.httpEtag);

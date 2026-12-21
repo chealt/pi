@@ -2,8 +2,29 @@ import { HARNESS_URL } from "astro:env/server";
 import { SESSION_COOKIE, harnessFetch } from "./harness.js";
 
 /** A path on this origin to return to after signing in; anything else is `/`. */
-const safeReturn = (value) =>
-  typeof value === "string" && value.startsWith("/") && !value.startsWith("//") ? value : "/";
+const safeReturn = (value) => {
+  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//")) {
+    return "/";
+  }
+  // Browsers treat backslashes and control characters as URL syntax: `/\evil`
+  // or `/` plus a newline plus `/evil` resolve to another origin. Resolve
+  // against a placeholder origin and keep only a same-origin path.
+  const unsafe = [...value].some((char) => {
+    const code = char.codePointAt(0);
+    return char === "\\" || code < 0x20 || code === 0x7f;
+  });
+  if (unsafe) {
+    return "/";
+  }
+  try {
+    const url = new URL(value, "https://return.invalid");
+    return url.origin === "https://return.invalid" && url.username === "" && url.password === ""
+      ? value
+      : "/";
+  } catch {
+    return "/";
+  }
+};
 
 /**
  * A JSON request to harness-cloud as the user of `request`, through the

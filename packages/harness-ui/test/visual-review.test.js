@@ -224,6 +224,31 @@ describe("review", () => {
     );
   });
 
+  test("refuses an attachment outside the report", async () => {
+    const outside = [
+      {
+        testId: "abc-outside",
+        title: "sessions › leaks a file",
+        annotations: [],
+        results: [
+          {
+            annotations: [{ type: "visual-change", description: "changed: secret.png" }],
+            attachments: [
+              {
+                name: "secret-expected.png",
+                path: "../../../etc/passwd",
+                contentType: "image/png",
+              },
+            ],
+          },
+        ],
+      },
+    ];
+    await expect(review({ tests: outside, env, ...fakes() })).rejects.toThrow(
+      "outside playwright-report"
+    );
+  });
+
   test("doesn't comment without changes or an existing comment", async () => {
     const { calls, ...deps } = fakes([{ id: 1, body: "other" }]);
     await review({ tests: [], env, ...deps });

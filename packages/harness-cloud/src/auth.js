@@ -51,7 +51,7 @@ const sign = async (secret, payload, { ttlMs = COOKIE_TTL_MS, now = Date.now() }
 };
 
 const verifySigned = async (secret, value, { now = Date.now() } = {}) => {
-  if (typeof value !== "string" || secret === undefined) {
+  if (typeof value !== "string" || typeof secret !== "string" || secret.trim() === "") {
     return undefined;
   }
   const [body, signature] = value.split(".");
