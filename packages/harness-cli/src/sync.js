@@ -448,10 +448,11 @@ const createHarnessSync = ({
    * backfill recorded artifacts in (`backfill-artifacts.js`), but only those
    * the server already has: a session that was never synced stays local.
    * `skip` is the session this harness pushes itself, which a second push
-   * at the same time would race. In the background: failures are logged,
+   * at the same time would race. `ended` marks them idle, as for a session
+   * this harness no longer runs. In the background: failures are logged,
    * never thrown. Resolves to the ids it pushed.
    */
-  const pushExisting = async (ids, { skip } = {}) => {
+  const pushExisting = async (ids, { skip, ended = false } = {}) => {
     const pushed = [];
     const active = on ? currentClient() : undefined;
     if (active === undefined) {
@@ -467,7 +468,7 @@ const createHarnessSync = ({
         }
         const entries = store.read(id);
         if (entries !== undefined && entries.length > 0) {
-          await active.push(id, entries);
+          await active.push(id, entries, { ended });
           pushed.push(id);
         }
       } catch (error) {

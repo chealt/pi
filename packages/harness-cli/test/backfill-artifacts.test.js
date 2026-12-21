@@ -160,8 +160,11 @@ describe("pushExisting", () => {
 
       const changed = backfillArtifacts({ store, agentDir });
       const sync = createHarnessSync({ agentDir, store, client, enabled: true });
-      expect(await sync.pushExisting(changed)).toEqual(["synced"]);
-      expect((await client.status("synced")).metadata.artifacts.prs[0].ref).toBe("chealt/pi#42");
+      expect(await sync.pushExisting(changed, { ended: true })).toEqual(["synced"]);
+      const { metadata } = await client.status("synced");
+      expect(metadata.artifacts.prs[0].ref).toBe("chealt/pi#42");
+      // An old session is not running here, so it stays idle.
+      expect(metadata.status).toBe("idle");
       expect(await client.status("local")).toBeUndefined();
     } finally {
       cleanup();

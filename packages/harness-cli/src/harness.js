@@ -87,10 +87,11 @@ const prepare = (options) => {
     }
   };
   // The sessions the backfill changed, to the server that has them, after
-  // the harness opened (`skip`: the one it pushes itself).
+  // the harness opened (`skip`: the one it pushes itself). They are not
+  // running here, so their metadata says idle, as when one is replaced.
   const pushBackfilled = (skip) => {
     if (backfilled.length > 0) {
-      sync.pushExisting(backfilled, { skip }).catch(() => {});
+      sync.pushExisting(backfilled, { skip, ended: true }).catch(() => {});
     }
   };
   return { coreOptions, sync, closeStore, pushBackfilled };
