@@ -86,7 +86,7 @@ const prepare = (options) => {
       store.close?.();
     }
   };
-  // The sessions the backfill changed, to the server that has them, after
+  // The sessions the backfill read, to the server that has them, after
   // the harness opened (`skip`: the one it pushes itself). They are not
   // running here, so their metadata says idle, as when one is replaced.
   const pushBackfilled = (skip) => {
