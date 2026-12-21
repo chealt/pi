@@ -129,6 +129,7 @@ describe("connectSession", () => {
     expect(texts(root)[3]).toBe("Done");
     const call = root.querySelector("pi-tool-call");
     expect(call.dataset.status).toBe("done");
+    expect(call.id).toBe("tool-t1");
     expect(call.querySelector(".output").textContent).toBe("file a");
     expect(root.querySelector("pi-prompt-input").running).toBe(false);
     expect(root.querySelector("[aria-busy]")).toBeNull();

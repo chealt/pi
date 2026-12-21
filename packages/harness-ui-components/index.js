@@ -20,4 +20,5 @@ export {
   pickerValues,
   sessionStatus,
   sessionTitle,
+  toolCallAnchor,
 } from "./src/session-view.js";

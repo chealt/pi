@@ -88,6 +88,7 @@ describe("custom elements", () => {
     expect(message.querySelector(".thinking p").textContent).toBe("Let me look");
     expect(message.querySelector(".text").textContent).toBe("Hello");
     expect(call.querySelector(".name").textContent).toBe("read");
+    expect(call.id).toBe("tool-t1");
     expect(visibleStatus(call)).toBe("Running");
 
     element.toolCall("t1").setError("boom");

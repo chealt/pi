@@ -6,6 +6,7 @@ import {
   pickerValues,
   sessionStatus,
   sessionTitle,
+  toolCallAnchor,
 } from "../index.js";
 
 const message = (message) => ({ type: "message", message });
@@ -148,5 +149,11 @@ describe("session view", () => {
         links: [{ label: "1a2b3c4", href: "https://github.com/chealt/pi/commit/1a2b3c4" }],
       },
     ]);
+  });
+});
+
+describe("toolCallAnchor", () => {
+  test("is the element id of a tool call in the session log", () => {
+    expect(toolCallAnchor("toolu_1")).toBe("tool-toolu_1");
   });
 });

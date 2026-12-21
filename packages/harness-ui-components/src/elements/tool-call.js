@@ -1,4 +1,5 @@
 import { formatValue, previewText, toolSummary } from "../labels.js";
+import { toolCallAnchor } from "../session-view.js";
 import { define, PiElement, showStatus } from "./element.js";
 
 /** Updates a tool call rendered by `ToolCall.astro` as it runs. */
@@ -13,6 +14,7 @@ class PiToolCall extends PiElement {
   setCall({ id, name, arguments: args }) {
     if (id !== undefined) {
       this.dataset.toolCallId = id;
+      this.id = toolCallAnchor(id);
     }
     this.querySelector(".name").textContent = name;
     this.querySelector(".args").textContent = toolSummary(args ?? {});
