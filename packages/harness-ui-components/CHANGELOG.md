@@ -1,3 +1,10 @@
+# [@chealt/harness-ui-components-v1.10.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.9.0...harness-ui-components-v1.10.0) (2026-12-21)
+
+
+### Features
+
+* **harness-ui-components:** add client.subscribeSessions for session list changes ([#348](https://github.com/chealt/pi/issues/348)) ([fce2625](https://github.com/chealt/pi/commit/fce2625ca71b0475ab44a5329190dd57fadf035e))
+
 # [@chealt/harness-ui-components-v1.9.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.8.1...harness-ui-components-v1.9.0) (2026-12-21)
 
 
