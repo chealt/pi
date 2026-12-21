@@ -212,6 +212,7 @@ describe("Astro components", () => {
     const switches = [...tools.querySelectorAll('input[name="tools"]')];
     expect(switches.map((input) => input.getAttribute("role"))).toEqual(["switch", "switch"]);
     expect(switches.every((input) => input.type === "checkbox")).toBe(true);
+    expect(switches.every((input) => input.classList.contains("switch"))).toBe(true);
     const rows = tools.querySelectorAll("li");
     expect(rows[0].querySelector(".caption").textContent).toBe("Read a file");
     expect(rows[1].querySelector(".caption")).toBeNull();

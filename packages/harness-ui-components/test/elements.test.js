@@ -166,6 +166,9 @@ describe("custom elements", () => {
       { tools: [{ name: "read", default: true }, { name: "bash" }] },
       "pi-tool-picker"
     );
+    const switches = [...element.querySelectorAll('input[name="tools"]')];
+    expect(switches.map((input) => input.getAttribute("role"))).toEqual(["switch", "switch"]);
+    expect(switches.every((input) => input.classList.contains("switch"))).toBe(true);
     const changes = [];
     element.addEventListener("pi-config-change", (event) => changes.push(event.detail));
     const bash = element.querySelector('input[value="bash"]');
