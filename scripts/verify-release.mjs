@@ -3,8 +3,9 @@
 // before semantic-release commits the version bump and pushes the tag, so a
 // version that cannot be published is never tagged.
 //
-// Pins `workspace:` dependency ranges (as the publish step will), runs
-// verify-packed, then restores package.json so the pins are not committed.
+// Rewrites `workspace:` dependency ranges (as the publish step will), runs
+// verify-packed, then restores package.json so the rewritten ranges are not
+// committed.
 // Usage: verify-release.mjs [packageDir]
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
