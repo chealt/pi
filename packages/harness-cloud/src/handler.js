@@ -81,6 +81,8 @@ const parseMembers = (value) => {
  * Cloudflare bindings:
  *
  * - `env.SESSIONS`: the `SessionObject` Durable Object namespace.
+ * - `env.ACCOUNTS`: the `AccountObject` Durable Object namespace, one per
+ *   owner, told about every indexed push to fan out session list changes.
  * - `env.DB`: the D1 database (see `migrations/`).
  * - `env.SESSION_SECRET`: signs session cookies.
  * - `env.UI_ORIGIN`: the UI Worker's origin, the WebAuthn relying party.
@@ -297,6 +299,7 @@ const createCloudHandler = (env, options = {}) => {
       }
       await indexSession(owner, id, result, prompt);
       await touchDevice(owner, id, tokenId);
+      await notifyAccount(owner, id);
       return json({ sequence: result.sequence });
     }
     if (route === "POST agent-events") {
@@ -393,6 +396,37 @@ const createCloudHandler = (env, options = {}) => {
       updatedAt: new Date(row.updated_at).toISOString(),
       metadata,
     };
+  };
+
+  /**
+   * Tell `owner`'s account object that session `id` changed, with its list
+   * item. A failure only loses the live update, never the push.
+   */
+  const notifyAccount = async (owner, id) => {
+    if (env.ACCOUNTS === undefined) {
+      return;
+    }
+    try {
+      const row = await db
+        .prepare("SELECT * FROM sessions WHERE owner = ? AND id = ?")
+        .bind(owner, id)
+        .first();
+      if (row === null) {
+        return;
+      }
+      const response = await env.ACCOUNTS.get(env.ACCOUNTS.idFromName(owner)).fetch(
+        new Request("https://account/notify", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ session: rowSummary(row) }),
+        })
+      );
+      if (!response.ok) {
+        throw new Error(`The account object answered ${response.status} for ${owner}`);
+      }
+    } catch (error) {
+      options.onError?.(error);
+    }
   };
 
   const placeholders = (values) => values.map(() => "?").join(", ");

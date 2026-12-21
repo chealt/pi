@@ -1,5 +1,6 @@
 import { Database } from "bun:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
+import { AccountObject } from "../src/account-object.js";
 import { createCloudHandler } from "../src/handler.js";
 import { SessionObject } from "../src/session-object.js";
 
@@ -62,9 +63,27 @@ const namespace = ({ pageSize } = {}) => {
   };
 };
 
+/** A Durable Object namespace that keeps one `AccountObject` per name. */
+const accountNamespace = () => {
+  const objects = new Map();
+  return {
+    objects,
+    idFromName: (name) => name,
+    get: (name) => {
+      let object = objects.get(name);
+      if (object === undefined) {
+        object = new AccountObject();
+        objects.set(name, object);
+      }
+      return { fetch: (request) => object.fetch(request) };
+    },
+  };
+};
+
 const createTestCloud = ({ env = {}, pageSize = 3, ...options } = {}) => {
   const bindings = {
     SESSIONS: namespace({ pageSize }),
+    ACCOUNTS: accountNamespace(),
     DB: d1(),
     SESSION_SECRET: "test-secret",
     ALLOWED_REPOSITORIES: "chealt/pi",
@@ -74,4 +93,4 @@ const createTestCloud = ({ env = {}, pageSize = 3, ...options } = {}) => {
   return { env: bindings, fetch };
 };
 
-export { createTestCloud, d1, namespace, sqlStorage };
+export { accountNamespace, createTestCloud, d1, namespace, sqlStorage };

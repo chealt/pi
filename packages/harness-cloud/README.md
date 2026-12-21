@@ -8,6 +8,10 @@ UI through the same read API as
 
 - One Durable Object (`SessionObject`) per session, keeping the log in its
   SQLite storage. Pushes to one session are serialized by the object.
+- One Durable Object (`AccountObject`) per owner, storing nothing: after
+  indexing a push, the Worker sends it the session's list item (as
+  `GET /sessions` returns it), and it fans that out to the owner's open
+  streams as `session` events.
 - A D1 database (`migrations/`) indexes sessions per owner for listing and
   search, and holds API tokens and device-code logins.
 
