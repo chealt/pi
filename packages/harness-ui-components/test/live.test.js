@@ -240,7 +240,14 @@ describe("connectSession", () => {
   test("artifactsElement renders artifacts as SessionArtifacts does", async () => {
     const artifacts = {
       commits: ["0123456789abcdef"],
-      issues: [{ type: "issue", ref: "chealt/pi#7", url: "https://github.com/chealt/pi/issues/7" }],
+      issues: [
+        {
+          type: "issue",
+          ref: "chealt/pi#7",
+          url: "https://github.com/chealt/pi/issues/7",
+          toolCallId: "call_1",
+        },
+      ],
       prs: ["#9", "draft"],
     };
     const repo = "chealt/pi";
@@ -248,6 +255,8 @@ describe("connectSession", () => {
     const normalize = (html) => html.replace(/\s+(?=<)|(?<=>)\s+/g, "");
     document.body.innerHTML = server;
     const expected = normalize(document.body.querySelector(".session-artifacts").outerHTML);
+    const tool = document.body.querySelector('.session-artifacts a[href="#tool-call_1"]');
+    expect(tool.textContent).toBe("tool call");
     expect(normalize(artifactsElement(document, artifacts, { repo }).outerHTML)).toBe(expected);
     expect(artifactsElement(document, { commits: [] })).toBeNull();
   });
