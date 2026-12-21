@@ -13,6 +13,12 @@ import { readWorkspaceVersions, rewriteWorkspaceDeps } from "./rewrite-workspace
 // Fields that affect what installs with the package.
 const DEP_FIELDS = ["dependencies", "peerDependencies", "optionalDependencies"];
 const REGISTRY = "https://registry.npmjs.org";
+// npm accepts a publish immediately but serves the version a few minutes
+// later. A release run can start right after the previous version was tagged
+// and published, so the version it fetches here can still answer 404. Poll
+// instead of failing the next release.
+const REGISTRY_ATTEMPTS = 20;
+const REGISTRY_RETRY_DELAY_MS = 15_000;
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -35,12 +41,28 @@ const changedWorkspaceDeps = (pkg, published, versions) => {
   return changes;
 };
 
-const fetchPublished = async (name, version) => {
-  const response = await fetch(`${REGISTRY}/${name.replace("/", "%2f")}/${version}`);
-  if (!response.ok) {
-    throw new Error(`${name}@${version}: registry responded ${response.status}`);
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+const fetchPublished = async (
+  name,
+  version,
+  {
+    attempts = REGISTRY_ATTEMPTS,
+    delayMs = REGISTRY_RETRY_DELAY_MS,
+    fetchImpl = fetch,
+    sleepImpl = sleep,
+  } = {}
+) => {
+  for (let attempt = 1; ; attempt++) {
+    const response = await fetchImpl(`${REGISTRY}/${name.replace("/", "%2f")}/${version}`);
+    if (response.ok) {
+      return response.json();
+    }
+    if (response.status !== 404 || attempt >= attempts) {
+      throw new Error(`${name}@${version}: registry responded ${response.status}`);
+    }
+    await sleepImpl(delayMs);
   }
-  return response.json();
 };
 
 // Only the last release's manifest matters, and analyzeCommits and
@@ -79,4 +101,4 @@ const generateNotes = async (_pluginConfig, context) => {
   return `### Dependencies\n\n${lines.join("\n")}`;
 };
 
-export { analyzeCommits, changedWorkspaceDeps, generateNotes };
+export { analyzeCommits, changedWorkspaceDeps, fetchPublished, generateNotes };

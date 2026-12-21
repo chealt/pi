@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { changedWorkspaceDeps } from "../release-dependency-updates.mjs";
+import { changedWorkspaceDeps, fetchPublished } from "../release-dependency-updates.mjs";
+
+const response = (status, body = {}) => ({
+  ok: status >= 200 && status < 300,
+  status,
+  json: async () => body,
+});
 
 const versions = { "@chealt/a": "1.2.3", "@chealt/b": "0.4.0" };
 
@@ -39,5 +45,59 @@ describe("changedWorkspaceDeps", () => {
     const pkg = { devDependencies: { "@chealt/a": "workspace:*" } };
     const published = { devDependencies: { "@chealt/a": "0.0.1" } };
     expect(changedWorkspaceDeps(pkg, published, versions)).toEqual([]);
+  });
+});
+
+describe("fetchPublished", () => {
+  test("retries a version the registry has not served yet", async () => {
+    const statuses = [404, 404, 200];
+    const delays = [];
+    let calls = 0;
+    const published = await fetchPublished("@chealt/a", "1.2.3", {
+      attempts: 3,
+      delayMs: 25,
+      fetchImpl: async () => response(statuses[calls++], { name: "@chealt/a" }),
+      sleepImpl: async (ms) => delays.push(ms),
+    });
+
+    expect(calls).toBe(3);
+    expect(delays).toEqual([25, 25]);
+    expect(published).toEqual({ name: "@chealt/a" });
+  });
+
+  test("fails when the version never appears", async () => {
+    let calls = 0;
+    let delays = 0;
+    const error = await fetchPublished("@chealt/a", "1.2.3", {
+      attempts: 2,
+      fetchImpl: async () => {
+        calls++;
+        return response(404);
+      },
+      sleepImpl: async () => {
+        delays++;
+      },
+    }).catch((caught) => caught);
+
+    expect(error.message).toBe("@chealt/a@1.2.3: registry responded 404");
+    expect(calls).toBe(2);
+    expect(delays).toBe(1);
+  });
+
+  test("does not retry errors other than a missing version", async () => {
+    let calls = 0;
+    const error = await fetchPublished("@chealt/a", "1.2.3", {
+      attempts: 3,
+      fetchImpl: async () => {
+        calls++;
+        return response(500);
+      },
+      sleepImpl: async () => {
+        throw new Error("should not sleep");
+      },
+    }).catch((caught) => caught);
+
+    expect(error.message).toBe("@chealt/a@1.2.3: registry responded 500");
+    expect(calls).toBe(1);
   });
 });
