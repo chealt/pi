@@ -222,7 +222,9 @@ describe("toolCallAnchor", () => {
   test("is the element id of a tool call in the session log", () => {
     expect(toolCallAnchor("toolu_1")).toBe("tool-toolu_1");
   });
+});
 
+describe("artifactEventTag", () => {
   test("labels artifact events as tags", () => {
     const tag = (event) => artifactEventTag({ toolCallId: "t", ...event });
     expect(tag({ kind: "commit", action: "created", ref: "0123456789" })).toEqual({
@@ -239,7 +241,9 @@ describe("toolCallAnchor", () => {
     });
     expect(artifactEventTag({ kind: "pr" })).toBeUndefined();
   });
+});
 
+describe("messagesFromEntries artifact events", () => {
   test("puts artifact events on the tool calls that made them", () => {
     const [assistant] = messagesFromEntries([
       message({
