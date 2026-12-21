@@ -147,8 +147,9 @@ const syncApi = (harness, sync) => {
  *
  * Once per backfill version, opening first records the commits, issues and
  * pull requests of the sessions from before they were recorded as a
- * session runs, and then pushes those the sync server already has
- * (`backfill-artifacts.js`). `backfillArtifacts: false` skips it.
+ * session runs, and what their tool calls did to them, then pushes those
+ * the sync server already has (`backfill-artifacts.js`).
+ * `backfillArtifacts: false` skips it.
  */
 const openDurableHarness = async (options = {}) => {
   const { coreOptions, sync, closeStore, pushBackfilled } = prepare(options);

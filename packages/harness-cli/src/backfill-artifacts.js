@@ -40,8 +40,9 @@ const grouped = (detected) => {
  * the ones it doesn't have yet as a session-artifacts entry, and their
  * events (`detectArtifactEvents`) as an artifact-events entry. Synchronous,
  * so it runs before a session opens and that session's manager loads the
- * new entry. Returns the ids of the sessions that got new artifacts; a
- * session that fails to read or write is skipped and reported to `logger`.
+ * new entry. Returns the ids of the sessions that got new artifacts or
+ * events; a session that fails to read or write is skipped and reported to
+ * `logger`.
  * A failure to list the sessions or write the marker is reported too, never
  * thrown: the harness still starts.
  */

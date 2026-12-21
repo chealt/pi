@@ -1,9 +1,9 @@
 /**
  * Artifact events: what a session did to its commits, branches, issues and
  * pull requests, and when (created, pushed, force-pushed, rebased, merged,
- * closed, commented), each tied to the tool call that did it. They let a
- * session log show an artifact next to the tool call that made it, where
- * `session_artifacts` entries only say which artifacts a session has.
+ * closed, reopened, commented), each tied to the tool call that did it. They
+ * let a session log show an artifact next to the tool call that made it,
+ * where `session_artifacts` entries only say which artifacts a session has.
  *
  * Events persist in the session log as custom entries of type
  * `SESSION_ARTIFACT_EVENTS_ENTRY` with `data: { events }`. Sessions without
@@ -12,7 +12,7 @@
  * @typedef {object} ArtifactEvent
  * @property {"commit" | "branch" | "issue" | "pr"} kind
  * @property {string} action e.g. `created`, `pushed`, `force-pushed`,
- *   `rebased`, `merged`, `closed`, `commented`
+ *   `rebased`, `merged`, `closed`, `reopened`, `commented`
  * @property {string} ref A commit SHA, a branch name or `owner/repo#n`
  * @property {string} toolCallId The tool call that did it
  * @property {string} [timestamp] ISO time of the tool result

@@ -476,7 +476,7 @@ const createHarnessSync = ({
       }
     }
     if (pushed.length > 0) {
-      logger?.log?.(`synced ${pushed.length} sessions with newly recorded artifacts`);
+      logger?.log?.(`synced ${pushed.length} sessions with new artifacts or events`);
     }
     return pushed;
   };
