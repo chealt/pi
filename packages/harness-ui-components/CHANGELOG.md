@@ -1,3 +1,10 @@
+# [@chealt/harness-ui-components-v1.9.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.8.1...harness-ui-components-v1.9.0) (2026-12-21)
+
+
+### Features
+
+* **harness-ui:** show artifacts of end-to-end encrypted sessions ([#345](https://github.com/chealt/pi/issues/345)) ([93814aa](https://github.com/chealt/pi/commit/93814aa5a28fe8b788b4cefe29bf471e7c4d064b))
+
 # [@chealt/harness-ui-components-v1.8.1](https://github.com/chealt/pi/compare/harness-ui-components-v1.8.0...harness-ui-components-v1.8.1) (2026-12-21)
 
 
