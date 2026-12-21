@@ -30,4 +30,5 @@ bun run format:check
 ## Releasing
 
 The package is released to npm on its own by semantic-release when a
-conventional commit that touches `packages/harness-core` lands on `main`.
+conventional commit that touches `packages/harness-core` lands on `main`, or
+when a workspace package it depends on is released.
