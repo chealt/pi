@@ -286,10 +286,11 @@
   accent-color: var(--color-accent);
 }
 
-/* Checkboxes and radios leave the ring to their label, or (.switch) draw their own. */
+/* Checkboxes and radios leave the ring to their label, except a .switch. */
 :where(
   button,
   input:not([type="checkbox"], [type="radio"]),
+  .switch,
   select,
   textarea,
   summary,
@@ -488,29 +489,9 @@
     );
   }
 
-  &[type="checkbox"] {
-    appearance: none;
-    block-size: var(--control-size);
-    margin: 0;
-    border: var(--border);
-    background: var(--button-background);
-    transition: background-color var(--duration);
-
-    /* Only while enabled, so the base disabled rule's cursor shows. */
-    &:enabled {
-      cursor: pointer;
-    }
-
-    /*
-     * The base focus rule leaves checkboxes out: the switch shows its own
-     * ring. Its border-color restates the base one because this rule's
-     * border outranks that :where().
-     */
-    &:focus-visible {
-      outline: none;
-      border-color: var(--color-accent);
-      box-shadow: var(--focus-ring);
-    }
+  /* Only while enabled, so the base disabled rule's cursor shows. */
+  &[type="checkbox"]:enabled {
+    cursor: pointer;
   }
 
   .thumb,
@@ -534,6 +515,16 @@
   &:checked::before {
     inset-inline-start: calc(100% - var(--icon-size) - var(--thumb-inset));
   }
+}
+
+/* The checkbox switch's track, kept low so the base focus rule recolors its border. */
+:where(.switch[type="checkbox"]) {
+  appearance: none;
+  block-size: var(--control-size);
+  margin: 0;
+  border: var(--border);
+  background: var(--button-background);
+  transition: background-color var(--duration);
 }
 
 /*
