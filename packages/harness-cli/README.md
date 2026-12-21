@@ -119,11 +119,13 @@ create`), and the session page in the web UI lists them. Sessions from
 before that was recorded get them once, when a harness first opens after
 the upgrade ([`src/backfill-artifacts.js`](src/backfill-artifacts.js),
 with a marker in `<agentDir>/harness/artifacts-backfill.json`): it records
-them in every local session before the session opens, then pushes the
-changed sessions the server already has, in the background. A session that
-was never synced stays local. Backfill version 2 also records their
-artifact events (what each tool call did to them, see harness-core).
-`backfillArtifacts: false` skips it.
+them in every local session before the session opens, then re-pushes every
+session it read that the server already has, in the background, so their
+metadata gets the fields this version records. A session that was never
+synced stays local. Backfill version 2 also records their artifact events
+(what each tool call did to them, see harness-core); version 3 re-pushes
+the metadata of every session, so sessions synced before then get their
+`toolCalls` and `artifactEvents` too. `backfillArtifacts: false` skips it.
 
 Switching it off:
 

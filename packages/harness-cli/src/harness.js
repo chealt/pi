@@ -86,7 +86,7 @@ const prepare = (options) => {
       store.close?.();
     }
   };
-  // The sessions the backfill changed, to the server that has them, after
+  // The sessions the backfill read, to the server that has them, after
   // the harness opened (`skip`: the one it pushes itself). They are not
   // running here, so their metadata says idle, as when one is replaced.
   const pushBackfilled = (skip) => {
@@ -147,8 +147,9 @@ const syncApi = (harness, sync) => {
  *
  * Once per backfill version, opening first records the commits, issues and
  * pull requests of the sessions from before they were recorded as a
- * session runs, and what their tool calls did to them, then pushes those
- * the sync server already has (`backfill-artifacts.js`).
+ * session runs, and what their tool calls did to them, then re-pushes every
+ * session it read that the sync server already has, so their metadata gets
+ * what this version records (`backfill-artifacts.js`).
  * `backfillArtifacts: false` skips it.
  */
 const openDurableHarness = async (options = {}) => {

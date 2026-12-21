@@ -89,7 +89,8 @@ describe("backfillArtifacts", () => {
     try {
       store.write("old", oldSession("old"));
       store.write("plain", [header("plain")]);
-      expect(backfillArtifacts({ store, agentDir })).toEqual(["old"]);
+      // Every session, so their metadata is pushed again (#403).
+      expect(backfillArtifacts({ store, agentDir }).toSorted()).toEqual(["old", "plain"]);
       const artifacts = artifactsFromEntries(store.read("old"));
       expect(artifacts.commits.map(({ ref }) => ref)).toEqual(["abc1234"]);
       expect(artifacts.commits[0].repo).toBe("chealt/pi");
@@ -127,7 +128,7 @@ describe("backfillArtifacts", () => {
       backfillArtifacts({ store, agentDir });
       const length = store.read("old").length;
       writeFileSync(join(agentDir, MARKER_PATH), JSON.stringify({ version: 0 }));
-      expect(backfillArtifacts({ store, agentDir })).toEqual([]);
+      expect(backfillArtifacts({ store, agentDir })).toEqual(["old"]);
       expect(store.read("old")).toHaveLength(length);
     } finally {
       cleanup();
@@ -191,14 +192,57 @@ describe("pushExisting", () => {
       await client.push("synced", store.read("synced"));
       expect((await client.status("synced")).metadata.artifacts).toBeUndefined();
 
-      const changed = backfillArtifacts({ store, agentDir });
+      const read = backfillArtifacts({ store, agentDir });
       const sync = createHarnessSync({ agentDir, store, client, enabled: true });
-      expect(await sync.pushExisting(changed, { ended: true })).toEqual(["synced"]);
+      expect(await sync.pushExisting(read, { ended: true })).toEqual(["synced"]);
       const { metadata } = await client.status("synced");
       expect(metadata.artifacts.prs[0].ref).toBe("chealt/pi#42");
       // An old session is not running here, so it stays idle.
       expect(metadata.status).toBe("idle");
       expect(await client.status("local")).toBeUndefined();
+    } finally {
+      cleanup();
+    }
+  });
+});
+
+describe("metadata of sessions synced before #401", () => {
+  test("gets toolCalls and artifactEvents on the upgrade start, once", async () => {
+    const { agentDir, store, cleanup } = setup();
+    try {
+      const server = createMemorySyncServer({ token: "secret" });
+      const client = createSyncClient({
+        url: "https://sync.test",
+        token: "secret",
+        origin: { runtime: "local", host: "test" },
+        fetch: (url, init) => server.fetch(new Request(url, init)),
+      });
+      // Synced, and backfilled by version 2, with metadata from before #401.
+      store.write("synced", oldSession("synced"));
+      backfillArtifacts({ store, agentDir });
+      await server.fetch(
+        new Request("https://sync.test/v1/sync/sessions/synced/entries", {
+          method: "POST",
+          headers: { authorization: "Bearer secret", "content-type": "application/json" },
+          body: JSON.stringify({
+            from: 0,
+            entries: store.read("synced"),
+            metadata: { cwd: "/project", status: "idle" },
+          }),
+        })
+      );
+      expect((await client.status("synced")).metadata.toolCalls).toBeUndefined();
+      writeFileSync(join(agentDir, MARKER_PATH), JSON.stringify({ version: 2 }));
+
+      const sync = createHarnessSync({ agentDir, store, client, enabled: true });
+      const ids = backfillArtifacts({ store, agentDir });
+      expect(await sync.pushExisting(ids, { ended: true })).toEqual(["synced"]);
+      const { metadata } = await client.status("synced");
+      expect(metadata.toolCalls.map(({ toolCallId }) => toolCallId)).toEqual(["c1", "c2"]);
+      expect(metadata.artifactEvents).toHaveLength(3);
+
+      // A second start pushes nothing.
+      expect(await sync.pushExisting(backfillArtifacts({ store, agentDir }))).toEqual([]);
     } finally {
       cleanup();
     }
