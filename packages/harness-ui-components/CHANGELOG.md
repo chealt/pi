@@ -1,3 +1,10 @@
+# [@chealt/harness-ui-components-v1.12.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.11.0...harness-ui-components-v1.12.0) (2026-12-21)
+
+
+### Features
+
+* **harness-ui-components:** link artifacts to their tool call anchors ([#357](https://github.com/chealt/pi/issues/357)) ([#358](https://github.com/chealt/pi/issues/358)) ([976daf1](https://github.com/chealt/pi/commit/976daf15682011e74faf8884ea57b8b6a3a5fc19))
+
 # [@chealt/harness-ui-components-v1.11.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.10.0...harness-ui-components-v1.11.0) (2026-12-21)
 
 
