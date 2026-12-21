@@ -1,3 +1,10 @@
+# [@chealt/harness-server-v1.2.0](https://github.com/chealt/pi/compare/harness-server-v1.1.4...harness-server-v1.2.0) (2026-12-21)
+
+
+### Features
+
+* **harness-server:** stream session list changes from GET /sessions/events ([#343](https://github.com/chealt/pi/issues/343)) ([8e9448f](https://github.com/chealt/pi/commit/8e9448ff04fcebdf89f52a83b37347743fedf834))
+
 # [@chealt/harness-server-v1.1.4](https://github.com/chealt/pi/compare/harness-server-v1.1.3...harness-server-v1.1.4) (2026-12-21)
 
 
