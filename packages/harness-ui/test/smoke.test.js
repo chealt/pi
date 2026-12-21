@@ -124,7 +124,6 @@ describe("harness-ui", () => {
     const html = await response.text();
     expect(html).toContain("Say hello");
     expect(html).toContain("Hello from the fake model");
-    expect(html).toContain(`href="/sessions/${created.id}"`);
     expect(html).not.toContain(TOKEN);
 
     const missing = await fetch(`${appUrl}/sessions/nope`);

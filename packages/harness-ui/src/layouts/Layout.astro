@@ -2,9 +2,8 @@
 /**
  * The page shell: a header (logo and title; theme toggle, settings and the
  * signed-in user's avatar menu) over the page's content, beside a
- * collapsible side nav (Sessions, Devices, Account, each with its own pages).
+ * collapsible side nav (New session and Sessions; Devices and Account, each with its own pages).
  */
-import SessionList from "@chealt/harness-ui-components/SessionList.astro";
 import "@chealt/harness-ui-components/global.css";
 import { cloud } from "../lib/account.js";
 import { SESSION_COOKIE, viaBinding } from "../lib/harness.js";
@@ -13,17 +12,10 @@ import "./Layout.css";
 
 interface Props {
   title: string;
-  sessions?: {
-    id: string;
-    title?: string;
-    subtitle?: string;
-    status?: "running" | "finished" | "interrupted";
-  }[];
-  selected?: string;
   /** A wider page, for content with a side panel. */
   wide?: boolean;
 }
-const { title, sessions = [], selected, wide = false } = Astro.props;
+const { title, wide = false } = Astro.props;
 // Accounts exist only on the Worker, in front of harness-cloud.
 const accounts = viaBinding();
 const path = Astro.url.pathname;
@@ -79,46 +71,44 @@ const me =
       </svg>
     </button>
     <nav id="sidebar" class="sidebar" aria-label="Main">
-      <details
-        open={path === "/" || path === "/sessions" || path.startsWith("/sessions/") || undefined}
+      <a class="section nav-row hoverable row" href="/" aria-current={current("/")}>
+        <span class="icon-box">
+          <svg
+            class="glyph"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </span>
+        <span class="label">New session</span>
+      </a>
+      <a
+        class="section nav-row hoverable row"
+        href="/sessions"
+        aria-current={path === "/sessions" || path.startsWith("/sessions/") ? "page" : undefined}
       >
-        <summary class="section unstyled-summary nav-row hoverable row">
-          <span class="icon-box">
-            <svg
-              class="glyph"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-            </svg>
-          </span>
-          <span class="label">Sessions</span>
-        </summary>
-        <div class="pages stack">
-          <ul class="unstyled-list stack">
-            <li>
-              <a class="link home menu-link nav-row hoverable" href="/" aria-current={current("/")}>
-                New session
-              </a>
-            </li>
-            <li>
-              <a
-                class="link menu-link nav-row hoverable"
-                href="/sessions"
-                aria-current={current("/sessions")}
-              >
-                All sessions
-              </a>
-            </li>
-          </ul>
-          <SessionList sessions={sessions} limit={10} selected={selected} basePath="/sessions/" />
-        </div>
-      </details>
+        <span class="icon-box">
+          <svg
+            class="glyph"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+        </span>
+        <span class="label">Sessions</span>
+      </a>
       {accounts && (
         <details
           open={path === "/device" || path === "/devices" || path === "/tokens" || undefined}

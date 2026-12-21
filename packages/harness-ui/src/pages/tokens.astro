@@ -7,8 +7,7 @@
  */
 import Layout from "../layouts/Layout.astro";
 import { cloud } from "../lib/account.js";
-import { harnessClient, viaBinding } from "../lib/harness.js";
-import { listItems } from "../lib/sessions.js";
+import { viaBinding } from "../lib/harness.js";
 
 if (!viaBinding()) {
   return new Response("Not found", { status: 404 });
@@ -36,14 +35,11 @@ if (Astro.request.method === "POST") {
     Astro.response.status = error.status ?? 500;
   }
 }
-const [tokens, sessions] = await Promise.all([
-  cloud(Astro.request, "/v1/tokens?kind=sync"),
-  harnessClient(Astro.request).listSessions(),
-]);
+const tokens = await cloud(Astro.request, "/v1/tokens?kind=sync");
 const when = (ms: number | null) => (ms === null ? "never" : new Date(ms).toLocaleString("en"));
 ---
 
-<Layout title="Sync tokens" sessions={listItems(sessions)}>
+<Layout title="Sync tokens">
   <h1>Sync tokens</h1>
   <p class="caption">
     A sync token lets a machine without a browser, such as CI, push its sessions to your account.

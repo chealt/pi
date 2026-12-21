@@ -15,7 +15,7 @@ test.describe("sessions", () => {
     { tag: "@ui" },
     async ({ page }, testInfo) => {
       await page.goto("/");
-      const sessions = page.getByRole("navigation", { name: "Main" });
+      const sessions = page.getByRole("main");
       // The session's stream, not the session list's (`/sessions/events`).
       const stream = page.waitForRequest((request) =>
         /\/sessions\/[^/]+\/events$/.test(new URL(request.url()).pathname)
@@ -51,10 +51,7 @@ test.describe("sessions", () => {
     async ({ page }, testInfo) => {
       await page.setViewportSize({ width: 1600, height: 900 });
       await page.goto("/");
-      await page
-        .getByRole("navigation", { name: "Main" })
-        .getByRole("link", { name: /Say hello/ })
-        .click();
+      await page.getByRole("main").getByRole("link", { name: /Say hello/ }).click();
       const info = page.getByRole("complementary", { name: "Session information" });
       await expect(info.getByRole("region", { name: "Artifacts" })).toBeVisible();
       const toolsUsed = info.getByRole("region", { name: "Tools used" });
@@ -96,7 +93,7 @@ test.describe("sessions", () => {
     await page.goto("/");
     await page
       .getByRole("navigation", { name: "Main" })
-      .getByRole("link", { name: "All sessions" })
+      .getByRole("link", { name: "Sessions", exact: true })
       .click();
     await expect(page.getByRole("heading", { name: "All sessions" })).toBeVisible();
     const results = page.getByRole("main").locator("pi-session-list");

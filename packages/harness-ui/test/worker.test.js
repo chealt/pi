@@ -154,7 +154,7 @@ describe("the harness-ui Worker", () => {
     seen.length = 0;
     const response = await get("/sessions/s1", { cookie: `other=x; ${SESSION}` });
     expect(response.status).toBe(200);
-    expect(await response.text()).toContain('href="/sessions/s1"');
+    expect(await response.text()).toContain('data-session-id="s1"');
     expect(seen.length).toBeGreaterThan(0);
     for (const request of seen) {
       expect(request.url.startsWith("https://chealt-harness-cloud.test/")).toBe(true);
@@ -252,8 +252,6 @@ describe("the harness-ui Worker", () => {
     const page = await get("/device?code=ABCD-EFGH", { cookie: SESSION });
     const text = await page.text();
     expect(text).toContain('value="ABCD-EFGH"');
-    // The nav shows the user's sessions on this page too.
-    expect(text).toContain('href="/sessions/s1"');
     const approve = (code) =>
       fetch(`${UI}/device`, {
         method: "POST",

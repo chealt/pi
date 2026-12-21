@@ -107,19 +107,8 @@
     padding-block: var(--spacing-xs) var(--spacing-sm);
   }
 
-  .link {
-    &.home {
-      color: var(--color-accent);
-      font-weight: var(--font-weight-medium);
-
-      &::before {
-        content: "+ ";
-      }
-    }
-
-    &[aria-current="page"] {
-      color: var(--color-accent);
-    }
+  .link[aria-current="page"] {
+    color: var(--color-accent);
   }
 }
 
