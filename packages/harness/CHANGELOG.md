@@ -1,3 +1,17 @@
+# [@chealt/harness-v0.5.1](https://github.com/chealt/pi/compare/v0.5.0...v0.5.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **release:** release packages whose workspace dependencies were released ([#341](https://github.com/chealt/pi/issues/341)) ([cc62dfd](https://github.com/chealt/pi/commit/cc62dfdcd63be0563c2cd344d745212883722e4f))
+
+
+### Dependencies
+
+* **@chealt/harness-cli:** 1.17.2 → 1.18.1
+* **@chealt/harness-core:** 1.3.0 → 1.3.2
+* **@chealt/harness-store:** 1.0.2 → 1.1.1
+
 # [@chealt/harness-v0.5.0](https://github.com/chealt/pi/compare/v0.4.2...v0.5.0) (2026-12-21)
 
 
