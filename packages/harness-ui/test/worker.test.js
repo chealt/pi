@@ -161,6 +161,20 @@ describe("the harness-ui Worker", () => {
     }
   });
 
+  test("tabs the session list by device on the Worker", async () => {
+    const page = await get("/?device=t1", { cookie: SESSION });
+    expect(page.status).toBe(200);
+    const text = await page.text();
+    const main = text.slice(text.indexOf("<h2>Sessions</h2>"));
+    expect(main).toContain('aria-label="Devices"');
+    expect(main).toContain('href="?device=all"');
+    expect(main).toContain('href="?device=t1"');
+    expect(main).toContain('aria-current="page"');
+    // The fake session has no device: the laptop tab doesn't show it.
+    expect(main).toContain("No sessions yet.");
+    expect(main).not.toContain('href="/sessions/s1"');
+  });
+
   test("sends a user who is not signed in to sign in with a passkey", async () => {
     const response = await get("/sessions/s1?x=1");
     expect(response.status).toBe(302);

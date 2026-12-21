@@ -3,10 +3,12 @@
 import { configUpdate } from "@chealt/harness-ui-components";
 import ModelPicker from "@chealt/harness-ui-components/ModelPicker.astro";
 import ThinkingPicker from "@chealt/harness-ui-components/ThinkingPicker.astro";
+import SessionList from "@chealt/harness-ui-components/SessionList.astro";
 import ToolPicker from "@chealt/harness-ui-components/ToolPicker.astro";
 import Layout from "../layouts/Layout.astro";
-import { harnessClient } from "../lib/harness.js";
-import { configFromForm, listItems } from "../lib/sessions.js";
+import { cloud } from "../lib/account.js";
+import { harnessClient, viaBinding } from "../lib/harness.js";
+import { configFromForm, deviceTabs, filterByDevice, listItems } from "../lib/sessions.js";
 
 const client = harnessClient(Astro.request);
 let notice: string | undefined;
@@ -27,14 +29,22 @@ if (Astro.request.method === "POST") {
 }
 
 const optional = <T,>(promise: Promise<T>, fallback: T) => promise.catch(() => fallback);
-const [sessions, models, tools] = await Promise.all([
+const [sessions, models, tools, devices] = await Promise.all([
   client.listSessions(),
   optional(client.listModels(), []),
   optional(client.listTools(), []),
+  // Devices (logged-in terminals) exist only on the Worker, in front of harness-cloud.
+  viaBinding() ? optional(cloud(Astro.request, "/v1/tokens"), []) : Promise.resolve([]),
 ]);
+const items = listItems(sessions);
+const requested = Astro.url.searchParams.get("device") ?? "all";
+const tabs = viaBinding() ? deviceTabs(items, devices, requested) : [];
+const device = tabs.find((tab) => tab.selected)?.id ?? "all";
+const shown = filterByDevice(items, device, devices);
+const deviceIds = devices.map((entry: { id: string }) => entry.id).join(",");
 ---
 
-<Layout title="Sessions" sessions={listItems(sessions)}>
+<Layout title="Sessions" sessions={items}>
   <h1>New session</h1>
   <p class="notice" role="alert" hidden={notice === undefined}>
     {notice}
@@ -53,4 +63,25 @@ const [sessions, models, tools] = await Promise.all([
       <button type="submit">Start</button>
     </div>
   </form>
+  <h2>Sessions</h2>
+  {tabs.length > 0 && (
+    <nav aria-label="Devices">
+      <ul class="unstyled-list row wrap">
+        {tabs.map((tab) => (
+          <li>
+            <a
+              class="link nav-row hoverable"
+              href={`?device=${encodeURIComponent(tab.id)}`}
+              aria-current={tab.selected ? "page" : undefined}
+            >
+              {tab.label} ({tab.count})
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )}
+  <div class="stack" data-session-device={device} data-session-devices={deviceIds}>
+    <SessionList sessions={shown} basePath="/sessions/" />
+  </div>
 </Layout>
