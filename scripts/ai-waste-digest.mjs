@@ -201,11 +201,15 @@ const renderDigest = ({ since, failures, findings, rework, guide }) => {
   return out.join("\n");
 };
 
-const ghJson = (args) => JSON.parse(execFileSync("gh", args, { encoding: "utf8" }) || "null");
+/** `gh` output can be large: paginated comments, logs, many pull request commits. */
+const GH_MAX_BUFFER = 64 * 1024 * 1024;
+
+const ghJson = (args) =>
+  JSON.parse(execFileSync("gh", args, { encoding: "utf8", maxBuffer: GH_MAX_BUFFER }) || "null");
 
 const ghText = (args) => {
   try {
-    return execFileSync("gh", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    return execFileSync("gh", args, { encoding: "utf8", maxBuffer: GH_MAX_BUFFER });
   } catch {
     return "";
   }
