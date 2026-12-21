@@ -268,17 +268,25 @@ const isAbout = (event, kind, artifact, link) => {
 };
 
 /**
- * The tool call that produced an artifact: the one that `created` it, else
- * the first that did anything to it, from the session's artifact events.
+ * Every event about an artifact, in order, as `{ action, anchor }` links to
+ * the tool calls (`#tool-<toolCallId>`) that did them, one per action and call.
  */
-const producerOf = (events, kind, artifact, link) => {
-  const about = events.filter(
-    (event) =>
+const eventsOf = (events, kind, artifact, link) => {
+  const links = [];
+  for (const event of events) {
+    if (
       typeof event?.toolCallId === "string" &&
       event.toolCallId !== "" &&
+      typeof event.action === "string" &&
       isAbout(event, kind, artifact, link)
-  );
-  return (about.find((event) => event.action === "created") ?? about[0])?.toolCallId;
+    ) {
+      const anchor = `#${toolCallAnchor(event.toolCallId)}`;
+      if (!links.some((known) => known.action === event.action && known.anchor === anchor)) {
+        links.push({ action: event.action, anchor });
+      }
+    }
+  }
+  return links;
 };
 
 /**
@@ -286,12 +294,15 @@ const producerOf = (events, kind, artifact, link) => {
  * groups of links for `SessionArtifacts.astro`, leaving out empty kinds.
  * Commit SHAs and `#n` references link to GitHub when `repo`
  * (`owner/name`, e.g. the session origin's) is known; only http(s) URLs
- * become links. With the session's artifact `events` (from its
- * `session_artifact_events` entries), an artifact also gets an `anchor`
- * (`#tool-<toolCallId>`) to the tool call that produced it.
+ * become links. With the session's artifact events (the synced metadata's
+ * `artifacts.events` when present, else `events` from its
+ * `session_artifact_events` entries), an artifact also gets `events`: every
+ * event about it (created, pushed, rebased, commented, closed, ...) as
+ * `{ action, anchor }`, `anchor` being its tool call's `#tool-<toolCallId>`.
  */
-const artifactLinks = (artifacts, { repo, events = [] } = {}) =>
-  ["commits", "issues", "prs"]
+const artifactLinks = (artifacts, { repo, events = [] } = {}) => {
+  const known = Array.isArray(artifacts?.events) ? artifacts.events : events;
+  return ["commits", "issues", "prs"]
     .map((kind) => ({
       kind,
       label: ARTIFACT_LABELS[kind],
@@ -302,20 +313,17 @@ const artifactLinks = (artifacts, { repo, events = [] } = {}) =>
             return undefined;
           }
           const href = link.href || undefined;
-          const toolCallId = Array.isArray(events)
-            ? producerOf(events, kind, artifact, { href })
-            : undefined;
+          const about = Array.isArray(known) ? eventsOf(known, kind, artifact, { href }) : [];
           return {
             label: link.label,
             ...(href ? { href } : {}),
-            ...(typeof toolCallId === "string" && toolCallId !== ""
-              ? { anchor: `#${toolCallAnchor(toolCallId)}` }
-              : {}),
+            ...(about.length > 0 ? { events: about } : {}),
           };
         })
         .filter((link) => link !== undefined),
     }))
     .filter((group) => group.links.length > 0);
+};
 
 export {
   artifactEventTag,

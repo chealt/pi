@@ -152,11 +152,9 @@ describe("session view", () => {
     ]);
   });
 
-  test("links an artifact to the tool call that produced it, from the artifact events", () => {
+  test("links every event about an artifact to its tool call", () => {
     const issues = [{ number: 7 }, { number: 8 }];
     const events = [
-      // Commented on first, created later (e.g. a session that reopened it):
-      // the creating call wins.
       {
         kind: "issue",
         action: "commented",
@@ -182,7 +180,10 @@ describe("session view", () => {
           {
             label: "#7",
             href: "https://github.com/chealt/pi/issues/7",
-            anchor: "#tool-call_1",
+            events: [
+              { action: "commented", anchor: "#tool-call_0" },
+              { action: "created", anchor: "#tool-call_1" },
+            ],
           },
           { label: "#8", href: "https://github.com/chealt/pi/issues/8" },
         ],
@@ -207,14 +208,33 @@ describe("session view", () => {
       },
       { repo: "chealt/pi", events }
     );
-    expect(commits.links.map((link) => link.anchor)).toEqual([
+    expect(commits.links.map((link) => link.events?.[0].anchor)).toEqual([
       "#tool-call_1",
       undefined,
       "#tool-call_2",
     ]);
-    expect(artifactLinks({ commits: ["0123456"] }, { events: "bad" })[0].links[0].anchor).toBe(
+    expect(artifactLinks({ commits: ["0123456"] }, { events: "bad" })[0].links[0].events).toBe(
       undefined
     );
+  });
+
+  test("prefers the synced metadata's events over the entries'", () => {
+    const [prs] = artifactLinks(
+      {
+        prs: ["#42"],
+        events: [
+          { kind: "pr", action: "created", ref: "#42", toolCallId: "a" },
+          { kind: "pr", action: "pushed", ref: "#42", toolCallId: "b" },
+          { kind: "pr", action: "rebased", ref: "#42", toolCallId: "c" },
+        ],
+      },
+      { events: [{ kind: "pr", action: "closed", ref: "#42", toolCallId: "d" }] }
+    );
+    expect(prs.links[0].events).toEqual([
+      { action: "created", anchor: "#tool-a" },
+      { action: "pushed", anchor: "#tool-b" },
+      { action: "rebased", anchor: "#tool-c" },
+    ]);
   });
 });
 

@@ -47,15 +47,20 @@ describe("Astro components", () => {
         commits: [{ type: "commit", ref: "0123456" }],
         prs: ["https://github.com/chealt/pi/pull/5"],
       },
-      events: [{ kind: "commit", action: "created", ref: "0123456", toolCallId: "call_1" }],
+      events: [
+        { kind: "commit", action: "created", ref: "0123456", toolCallId: "call_1" },
+        { kind: "commit", action: "pushed", ref: "0123456", toolCallId: "call_2" },
+      ],
     });
     const section = html.querySelector(".session-artifacts");
     expect(section.getAttribute("aria-label")).toBe("Artifacts");
     const groups = [...section.querySelectorAll(".group")];
     expect(groups.map((group) => group.dataset.kind)).toEqual(["commits", "prs"]);
     const tool = groups[0].querySelector('a[href="#tool-call_1"]');
-    expect(tool.textContent).toBe("tool call");
-    expect(tool.getAttribute("aria-label")).toBe("Tool call for 0123456");
+    expect(tool.textContent).toBe("created");
+    expect(tool.getAttribute("aria-label")).toBe("0123456 created: tool call");
+    expect(groups[0].querySelector('a[href="#tool-call_2"]').textContent).toBe("pushed");
+    expect(groups[0].querySelector("li").textContent).toMatch(/created · pushed/);
     const pr = groups[1].querySelector("a");
     expect(pr.textContent).toBe("#5");
     expect(pr.getAttribute("href")).toBe("https://github.com/chealt/pi/pull/5");

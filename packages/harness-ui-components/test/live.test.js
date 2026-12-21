@@ -313,7 +313,7 @@ describe("connectSession", () => {
     document.body.innerHTML = server;
     const expected = normalize(document.body.querySelector(".session-artifacts").outerHTML);
     const tool = document.body.querySelector('.session-artifacts a[href="#tool-call_1"]');
-    expect(tool.textContent).toBe("tool call");
+    expect(tool.textContent).toBe("created");
     expect(normalize(artifactsElement(document, artifacts, { repo, events }).outerHTML)).toBe(
       expected
     );

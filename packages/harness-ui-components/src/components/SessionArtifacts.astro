@@ -9,12 +9,13 @@ import "./SessionArtifacts.css";
 
 interface Props {
   /** `{ commits, issues, prs }` from the session metadata. */
-  artifacts?: { commits?: unknown[]; issues?: unknown[]; prs?: unknown[] };
+  artifacts?: { commits?: unknown[]; issues?: unknown[]; prs?: unknown[]; events?: unknown[] };
   /** `owner/name`, so commit SHAs and `#n` references link to GitHub. */
   repo?: string;
   /**
    * The session's artifact events (`session_artifact_events` entries), so
-   * each artifact links to the tool call that produced it.
+   * each artifact links every event about it to its tool call. The synced
+   * metadata's `artifacts.events` take precedence when present.
    */
   events?: { kind: string; action: string; ref: string; toolCallId: string; url?: string }[];
 }
@@ -37,14 +38,14 @@ const groups = artifactLinks(artifacts, { repo, events });
                   {link.label}
                 </a>
               )}
-              {link.anchor !== undefined && (
+              {(link.events ?? []).map((event, index) => (
                 <>
-                  {" "}
-                  <a href={link.anchor} aria-label={`Tool call for ${link.label}`}>
-                    tool call
+                  {index === 0 ? " " : " · "}
+                  <a href={event.anchor} aria-label={`${link.label} ${event.action}: tool call`}>
+                    {event.action}
                   </a>
                 </>
-              )}
+              ))}
             </li>
           ))}
         </ul>
