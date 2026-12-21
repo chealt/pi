@@ -191,14 +191,13 @@ describe("the harness-ui Worker", () => {
     expect(html).toContain('data-return="/sessions/s1"');
   });
 
-  test.each([
-    "/\\evil.example",
-    "//evil.example",
-    "/\n/evil.example",
-  ])("does not send %p off-site", async (value) => {
-    const html = await (await get(`/login?return=${encodeURIComponent(value)}`)).text();
-    expect(html).toContain('data-return="/"');
-  });
+  test.each(["/\\evil.example", "//evil.example", "/\n/evil.example"])(
+    "does not send %p off-site",
+    async (value) => {
+      const html = await (await get(`/login?return=${encodeURIComponent(value)}`)).text();
+      expect(html).toContain('data-return="/"');
+    }
+  );
 
   test("keeps a safe return path", async () => {
     const safe = await (await get("/login?return=%2Fsessions%2Fs1%3Fx%3D1")).text();
