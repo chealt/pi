@@ -79,7 +79,9 @@ const me =
       </svg>
     </button>
     <nav id="sidebar" class="sidebar" aria-label="Main">
-      <details open={path === "/" || path.startsWith("/sessions/") || undefined}>
+      <details
+        open={path === "/" || path === "/sessions" || path.startsWith("/sessions/") || undefined}
+      >
         <summary class="section unstyled-summary nav-row hoverable row">
           <span class="icon-box">
             <svg
@@ -102,6 +104,15 @@ const me =
             <li>
               <a class="link home menu-link nav-row hoverable" href="/" aria-current={current("/")}>
                 New session
+              </a>
+            </li>
+            <li>
+              <a
+                class="link menu-link nav-row hoverable"
+                href="/sessions"
+                aria-current={current("/sessions")}
+              >
+                All sessions
               </a>
             </li>
           </ul>

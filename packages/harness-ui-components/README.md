@@ -17,15 +17,15 @@ Import them by path, e.g. `@chealt/harness-ui-components/SessionList.astro`.
 Each renders its custom element with the markup inside, and a `<script>`
 that registers the element.
 
-| Component              | Props                                                            | Element                | Events                             |
-| ---------------------- | ---------------------------------------------------------------- | ---------------------- | ---------------------------------- |
-| `SessionList.astro`    | `sessions: [{ id, title, status }]`, `selected`, `basePath`      | `<pi-session-list>`    | `pi-select-session` `{ id }`       |
-| `Transcript.astro`     | `messages: [{ role, blocks }]`, `streaming`                      | `<pi-transcript>`      |                                    |
-| `ToolCall.astro`       | `id`, `name`, `arguments`, `status`, `result`, `error`, `events` | `<pi-tool-call>`       |                                    |
-| `PromptInput.astro`    | `running`, `disabled`, `placeholder`, `action`                   | `<pi-prompt-input>`    | `pi-prompt` `{ text }`, `pi-abort` |
-| `ModelPicker.astro`    | `models` (`GET /models`), `value`, `disabled`                    | `<pi-model-picker>`    | `pi-config-change` `{ model }`     |
-| `ThinkingPicker.astro` | `levels`, `value`, `disabled`                                    | `<pi-thinking-picker>` | `pi-config-change` `{ thinking }`  |
-| `ToolPicker.astro`     | `tools` (`GET /tools`), `value`, `disabled`                      | `<pi-tool-picker>`     | `pi-config-change` `{ tools }`     |
+| Component              | Props                                                                                                      | Element                | Events                             |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------- | ---------------------------------- |
+| `SessionList.astro`    | `sessions: [{ id, title, subtitle, detail, status }]`, `selected`, `basePath`, `limit`, `empty`, `details` | `<pi-session-list>`    | `pi-select-session` `{ id }`       |
+| `Transcript.astro`     | `messages: [{ role, blocks }]`, `streaming`                                                                | `<pi-transcript>`      |                                    |
+| `ToolCall.astro`       | `id`, `name`, `arguments`, `status`, `result`, `error`, `events`                                           | `<pi-tool-call>`       |                                    |
+| `PromptInput.astro`    | `running`, `disabled`, `placeholder`, `action`                                                             | `<pi-prompt-input>`    | `pi-prompt` `{ text }`, `pi-abort` |
+| `ModelPicker.astro`    | `models` (`GET /models`), `value`, `disabled`                                                              | `<pi-model-picker>`    | `pi-config-change` `{ model }`     |
+| `ThinkingPicker.astro` | `levels`, `value`, `disabled`                                                                              | `<pi-thinking-picker>` | `pi-config-change` `{ thinking }`  |
+| `ToolPicker.astro`     | `tools` (`GET /tools`), `value`, `disabled`                                                                | `<pi-tool-picker>`     | `pi-config-change` `{ tools }`     |
 
 With a `basePath`, each session in `SessionList` is a link to `basePath` +
 its id, so the list navigates without JavaScript. With an `action`,
@@ -76,7 +76,7 @@ element, so even streamed content comes from Astro markup:
 - `<pi-tool-call>`: `setCall({ id, name, arguments })`, `setResult(result)`,
   `setError(error)` and `addEvents(tags)`, which adds artifact event tags
   (`{ label, href? }`, see `artifactEventTag`) without repeating any.
-- `<pi-session-list>`: `addSession({ id, title, status })`,
+- `<pi-session-list>`: `addSession({ id, title, subtitle, detail, status })`,
   `setStatus(id, status)` and `select(id)`.
 - `<pi-prompt-input>`: `running` and `disabled`.
 - Pickers: `value`.
@@ -114,11 +114,12 @@ const subscription = client.subscribe(sessionId, {
 subscription.close();
 ```
 
-It has `listSessions`, `createSession`, `getSession`, `updateConfig`,
-`prompt`, `resume`, `abort`, `listModels`, `listTools`, `subscribe` and
-`subscribeSessions`. Failed requests throw a `HarnessApiError` with the
-`status`. The event stream reconnects with backoff and resumes after the
-last entry it saw.
+`listSessions({ limit })` asks the server for at most `limit` sessions;
+without it the server's default applies. It has `listSessions`,
+`createSession`, `getSession`, `updateConfig`, `prompt`, `resume`, `abort`,
+`listModels`, `listTools`, `subscribe` and `subscribeSessions`. Failed
+requests throw a `HarnessApiError` with the `status`. The event stream
+reconnects with backoff and resumes after the last entry it saw.
 
 `subscribeSessions` streams session list changes (`GET /sessions/events`):
 

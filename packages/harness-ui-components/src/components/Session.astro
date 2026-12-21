@@ -10,13 +10,17 @@ interface Props {
     id: string;
     title?: string;
     subtitle?: string;
+    /** A third line, e.g. where it ran: "github-actions · chealt/pi". */
+    detail?: string;
     status?: "running" | "finished" | "interrupted";
   };
   selected?: boolean;
   /** When set, the item is a link to `href`. */
   href?: string;
+  /** Whether to show `session.detail`. */
+  details?: boolean;
 }
-const { session, selected = false, href } = Astro.props;
+const { session, selected = false, href, details = false } = Astro.props;
 const status = session.status && SESSION_STATUS[session.status] ? session.status : "finished";
 ---
 
@@ -32,6 +36,12 @@ const status = session.status && SESSION_STATUS[session.status] ? session.status
         <span class="subtitle caption truncate" hidden={session.subtitle === undefined}>
           {session.subtitle}
         </span>
+        <span
+          class="detail caption truncate mono"
+          hidden={!details || session.detail === undefined}
+        >
+          {session.detail}
+        </span>
       </span>
       <Status labels={SESSION_STATUS} status={status} />
     </button>
@@ -45,6 +55,12 @@ const status = session.status && SESSION_STATUS[session.status] ? session.status
         <span class="title truncate">{session.title ?? session.id}</span>
         <span class="subtitle caption truncate" hidden={session.subtitle === undefined}>
           {session.subtitle}
+        </span>
+        <span
+          class="detail caption truncate mono"
+          hidden={!details || session.detail === undefined}
+        >
+          {session.detail}
         </span>
       </span>
       <Status labels={SESSION_STATUS} status={status} />

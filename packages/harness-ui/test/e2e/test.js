@@ -68,7 +68,7 @@ const slug = (text) =>
 // "{name}-actual.png", like Playwright's for a changed one, for the review
 // (scripts/visual-review.js). On main, --update-snapshots=all makes them the
 // baselines.
-const compareWithMain = async (page, testInfo, caption, scheme, screenshot) => {
+const compareWithMain = async (page, testInfo, caption, scheme, screenshot, mask) => {
   if (!process.env.VISUAL_COMPARE) {
     return;
   }
@@ -78,7 +78,7 @@ const compareWithMain = async (page, testInfo, caption, scheme, screenshot) => {
   const name = `${[title, scheme].filter(Boolean).join("-")}.png`;
   const isNew = !existsSync(testInfo.snapshotPath(name));
   try {
-    await expect(page).toHaveScreenshot(name);
+    await expect(page).toHaveScreenshot(name, { mask });
   } catch {
     if (isNew) {
       const actual = `${name.replace(/\.png$/, "")}-actual.png`;
@@ -121,17 +121,19 @@ const settle = (page) =>
 // and "ui: {caption} (dark)" (or "(light)"), each in its scheme, and each
 // compared with main's (compareWithMain). Not the other scheme when the page
 // has a theme of its own (the theme toggle's data-theme), which the system's
-// scheme doesn't change.
-const captureUi = async (page, testInfo, caption) => {
+// scheme doesn't change. `mask` (locators) covers what differs every run,
+// e.g. the fixture's temporary directory, in the screenshots and the
+// comparison.
+const captureUi = async (page, testInfo, caption, { mask = [] } = {}) => {
   const capture = async (scheme) => {
     const name = [caption, scheme && (caption ? `(${scheme})` : scheme)].filter(Boolean).join(" ");
     await settle(page);
-    const screenshot = await page.screenshot();
+    const screenshot = await page.screenshot({ mask });
     await testInfo.attach(name ? `ui: ${name}` : "ui", {
       contentType: "image/png",
       body: screenshot,
     });
-    await compareWithMain(page, testInfo, caption, scheme, screenshot);
+    await compareWithMain(page, testInfo, caption, scheme, screenshot, mask);
   };
   await capture();
   const { dark, themed } = await page.evaluate(() => ({

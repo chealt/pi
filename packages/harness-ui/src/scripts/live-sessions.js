@@ -5,7 +5,7 @@
  * page is visible, and as soon as it becomes visible again.
  */
 import { createHarnessClient } from "@chealt/harness-ui-components/client";
-import { filterByDevice, listItems } from "../lib/sessions.js";
+import { filterByDevice, filterSessions, listItems } from "../lib/sessions.js";
 
 const INTERVAL_MS = 10_000;
 
@@ -24,10 +24,28 @@ const filterAround = (list) => {
   };
 };
 
-/** The items (from `listItems`) that `list` shows: all, or only its device's. */
+/**
+ * The items (from `listItems`) that `list` shows: those matching the
+ * sessions page's filter around it (`data-session-filter`, JSON of
+ * `sessionFilter`), else its device's, else all.
+ */
 const itemsFor = (list, items) => {
+  const holder = list.closest?.("[data-session-filter]");
+  if (holder !== undefined && holder !== null) {
+    const { devices = [], ...filter } = JSON.parse(holder.dataset.sessionFilter || "{}");
+    return filterSessions(items, filter, devices);
+  }
   const filter = filterAround(list);
   return filter === undefined ? items : filterByDevice(items, filter.device, filter.devices);
+};
+
+/** How many sessions to ask for: more on the sessions page (`data-session-limit`). */
+const limitFor = (doc) => {
+  const limit = Number.parseInt(
+    doc.querySelector?.("[data-session-limit]")?.dataset.sessionLimit ?? "",
+    10
+  );
+  return Number.isInteger(limit) ? limit : undefined;
 };
 
 /**
@@ -44,7 +62,8 @@ const followSessions = ({ lists, client, doc = document, interval = INTERVAL_MS 
     }
     inFlight = true;
     try {
-      const items = listItems(await client.listSessions());
+      const limit = limitFor(doc);
+      const items = listItems(await client.listSessions(limit === undefined ? {} : { limit }));
       for (const list of lists) {
         list.sync(itemsFor(list, items));
       }

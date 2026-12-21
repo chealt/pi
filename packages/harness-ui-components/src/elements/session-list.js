@@ -32,7 +32,7 @@ class PiSessionList extends PiElement {
   }
 
   /** Adds a session at the top of the list and returns its item. */
-  addSession({ id, title, subtitle, status = "running" }) {
+  addSession({ id, title, subtitle, detail, status = "running" }) {
     const item = this.cloneTemplate("session");
     item.dataset.sessionId = id;
     item.querySelector(".title").textContent = title ?? id;
@@ -40,6 +40,11 @@ class PiSessionList extends PiElement {
     if (subtitleElement !== null) {
       subtitleElement.textContent = subtitle ?? "";
       subtitleElement.hidden = subtitle === undefined;
+    }
+    const detailElement = item.querySelector(".detail");
+    if (detailElement !== null) {
+      detailElement.textContent = detail ?? "";
+      detailElement.hidden = detail === undefined || this.dataset.details === undefined;
     }
     const link = item.querySelector("a.item");
     if (link !== null) {
