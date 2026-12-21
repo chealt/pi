@@ -111,4 +111,105 @@ describe("followSessions", () => {
     await follow.refresh();
     follow.stop();
   });
+
+  test("re-lists on each streamed change instead of polling", async () => {
+    let handlers;
+    let closed = false;
+    let calls = 0;
+    const client = {
+      listSessions: async () => {
+        calls += 1;
+        return [{ id: "a", timestamp: "2026-01-01T00:00:00Z" }];
+      },
+      subscribeSessions: (given) => {
+        handlers = given;
+        return { close: () => (closed = true) };
+      },
+    };
+    const list = { sync: () => {} };
+    const follow = followSessions({ lists: [list], client, doc: fakeDocument(), interval: 5 });
+    handlers.onConnectionChange(true);
+    await Bun.sleep(0);
+    expect(calls).toBe(1); // catches up on connect
+    await Bun.sleep(25);
+    expect(calls).toBe(1); // no polling while streaming
+
+    handlers.onSession({ id: "a" });
+    await Bun.sleep(0);
+    expect(calls).toBe(2);
+
+    handlers.onConnectionChange(false);
+    await Bun.sleep(25);
+    expect(calls).toBeGreaterThan(2); // polls while reconnecting
+    follow.stop();
+    expect(closed).toBe(true);
+  });
+
+  test("keeps polling through repeated reconnect errors", async () => {
+    let handlers;
+    let calls = 0;
+    const client = {
+      listSessions: async () => {
+        calls += 1;
+        return [];
+      },
+      subscribeSessions: (given) => {
+        handlers = given;
+        return { close: () => {} };
+      },
+    };
+    const follow = followSessions({ lists: [], client, doc: fakeDocument(), interval: 200 });
+    handlers.onConnectionChange(true);
+    await Bun.sleep(0);
+    const connected = calls;
+    handlers.onConnectionChange(false);
+    await Bun.sleep(20);
+    handlers.onConnectionChange(false);
+    await Bun.sleep(20);
+    handlers.onConnectionChange(false);
+    await Bun.sleep(20);
+    handlers.onConnectionChange(false);
+    await Bun.sleep(20);
+    handlers.onConnectionChange(false);
+    // Reconnect errors arrive more often than the interval; they must not
+    // restart the poll timer each time.
+    await Bun.sleep(170);
+    expect(calls).toBeGreaterThan(connected);
+    follow.stop();
+  });
+
+  test("falls back to polling when the stream is unavailable", async () => {
+    let calls = 0;
+    const client = {
+      listSessions: async () => {
+        calls += 1;
+        return [];
+      },
+      subscribeSessions: ({ onUnavailable }) => {
+        onUnavailable();
+        return { close: () => {} };
+      },
+    };
+    const follow = followSessions({ lists: [], client, doc: fakeDocument(), interval: 5 });
+    await Bun.sleep(25);
+    expect(calls).toBeGreaterThan(0);
+    follow.stop();
+  });
+
+  test("lists again when a change arrives mid-request", async () => {
+    let calls = 0;
+    const client = {
+      listSessions: async () => {
+        calls += 1;
+        await Bun.sleep(5);
+        return [];
+      },
+    };
+    const follow = followSessions({ lists: [], client, doc: fakeDocument(), interval: 1000 });
+    const first = follow.refresh();
+    follow.refresh();
+    await first;
+    expect(calls).toBe(2);
+    follow.stop();
+  });
 });
