@@ -2,7 +2,7 @@
 /**
  * The page shell: a header (logo and title; theme toggle, settings and the
  * signed-in user's avatar menu) over the page's content, beside a
- * collapsible side nav (New session and Sessions; Devices and Account, each with its own pages).
+ * collapsible side nav (Sessions; Devices and Account, each with its own pages).
  */
 import "@chealt/harness-ui-components/global.css";
 import { cloud } from "../lib/account.js";
@@ -71,23 +71,6 @@ const me =
       </svg>
     </button>
     <nav id="sidebar" class="sidebar" aria-label="Main">
-      <a class="section nav-row hoverable row" href="/" aria-current={current("/")}>
-        <span class="icon-box">
-          <svg
-            class="glyph"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-        </span>
-        <span class="label">New session</span>
-      </a>
       <a
         class="section nav-row hoverable row"
         href="/sessions"

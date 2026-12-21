@@ -130,16 +130,18 @@ describe("harness-ui", () => {
     expect(missing.status).toBe(404);
   });
 
-  test("lists sessions on the sessions page, without device tabs off the Worker", async () => {
+  test("sends the home page to the session list, which starts no sessions", async () => {
     const created = await (await harnessFetch("/sessions", { method: "POST" })).json();
-    const html = await (await fetch(`${appUrl}/?device=all`)).text();
-    const main = html.slice(html.indexOf("<h2>Sessions</h2>"));
-    expect(main).toContain(`href="/sessions/${created.id}"`);
-    expect(html).not.toContain('aria-label="Devices"');
+    const home = await fetch(`${appUrl}/`, { redirect: "manual" });
+    expect(home.status).toBe(302);
+    expect(home.headers.get("location")).toBe("/sessions");
+    const html = await (await fetch(`${appUrl}/sessions`)).text();
+    expect(html).toContain(`href="/sessions/${created.id}"`);
+    expect(html).not.toContain("New session");
   });
 
   test("links and serves a favicon", async () => {
-    const html = await (await fetch(`${appUrl}/`)).text();
+    const html = await (await fetch(`${appUrl}/sessions`)).text();
     const head = html.slice(0, html.indexOf("</head>"));
     expect(head).toContain('<link rel="icon" href="/favicon.svg" type="image/svg+xml">');
     const icon = await fetch(`${appUrl}/favicon.svg`);
@@ -148,7 +150,7 @@ describe("harness-ui", () => {
   });
 
   test("sets the saved theme before first paint and renders a toggle", async () => {
-    const html = await (await fetch(`${appUrl}/`)).text();
+    const html = await (await fetch(`${appUrl}/sessions`)).text();
     const head = html.slice(0, html.indexOf("</head>"));
     // Inline in <head>, so it runs before the body paints.
     expect(head).toContain('localStorage.getItem("harness-theme")');
@@ -156,22 +158,11 @@ describe("harness-ui", () => {
     expect(html).toMatch(/<button[^>]*data-theme-toggle[^>]*aria-pressed="false"/);
   });
 
-  test("starts a session and prompts with form posts", async () => {
+  test("prompts a session with form posts", async () => {
     faux.setResponses([fauxAssistantMessage("First answer")]);
     const origin = { origin: appUrl };
-    const created = await fetch(`${appUrl}/`, {
-      method: "POST",
-      redirect: "manual",
-      headers: origin,
-      body: new URLSearchParams({ text: "Start here" }),
-    });
-    expect(created.status).toBe(303);
-    const path = created.headers.get("location");
-    const id = decodeURIComponent(path.split("/").pop());
-    await handler.idle(id);
-    expect(await (await fetch(`${appUrl}${path}`)).text()).toContain("First answer");
-
-    faux.setResponses([fauxAssistantMessage("Second answer")]);
+    const { id } = await (await harnessFetch("/sessions", { method: "POST" })).json();
+    const path = `/sessions/${encodeURIComponent(id)}`;
     const prompted = await fetch(`${appUrl}${path}`, {
       method: "POST",
       redirect: "manual",
@@ -180,7 +171,7 @@ describe("harness-ui", () => {
     });
     expect(prompted.status).toBe(303);
     await handler.idle(id);
-    expect(await (await fetch(`${appUrl}${path}`)).text()).toContain("Second answer");
+    expect(await (await fetch(`${appUrl}${path}`)).text()).toContain("First answer");
   });
 
   test("proxies the API and event stream with the server's token", async () => {

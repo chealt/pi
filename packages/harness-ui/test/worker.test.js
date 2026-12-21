@@ -164,18 +164,18 @@ describe("the harness-ui Worker", () => {
     }
   });
 
-  test("tabs the session list by device on the Worker", async () => {
-    const page = await get("/?device=t1", { cookie: SESSION });
+  test("filters the session list by device on the Worker", async () => {
+    const home = await get("/", { cookie: SESSION });
+    expect(home.status).toBe(302);
+    expect(home.headers.get("location")).toBe("/sessions");
+    const page = await get("/sessions?device=t1", { cookie: SESSION });
     expect(page.status).toBe(200);
     const text = await page.text();
-    const main = text.slice(text.indexOf("<h2>Sessions</h2>"));
-    expect(main).toContain('aria-label="Devices"');
-    expect(main).toContain('href="?device=all"');
-    expect(main).toContain('href="?device=t1"');
-    expect(main).toContain('aria-current="page"');
-    // The fake session has no device: the laptop tab doesn't show it.
-    expect(main).toContain("No sessions yet.");
-    expect(main).not.toContain('href="/sessions/s1"');
+    expect(text).toMatch(/<select name="device">/);
+    expect(text).toMatch(/<option value="t1" selected/);
+    // The fake session has no device: the laptop filter doesn't show it.
+    expect(text).toContain("No sessions match these filters.");
+    expect(text).not.toContain('href="/sessions/s1"');
   });
 
   test("sends a user who is not signed in to sign in with a passkey", async () => {

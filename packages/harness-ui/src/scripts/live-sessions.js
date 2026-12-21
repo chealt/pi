@@ -8,29 +8,14 @@
  * Either way it refreshes as soon as the page becomes visible again.
  */
 import { createHarnessClient } from "@chealt/harness-ui-components/client";
-import { filterByDevice, filterSessions, listItems } from "../lib/sessions.js";
+import { filterSessions, listItems } from "../lib/sessions.js";
 
 const INTERVAL_MS = 10_000;
-
-/** The device filter around `list`, if any: `{ device, devices }`. */
-const filterAround = (list) => {
-  const holder = list.closest?.("[data-session-device]");
-  if (holder === undefined || holder === null) {
-    return undefined;
-  }
-  return {
-    device: holder.dataset.sessionDevice,
-    devices: (holder.dataset.sessionDevices ?? "")
-      .split(",")
-      .filter(Boolean)
-      .map((id) => ({ id })),
-  };
-};
 
 /**
  * The items (from `listItems`) that `list` shows: those matching the
  * sessions page's filter around it (`data-session-filter`, JSON of
- * `sessionFilter`), else its device's, else all.
+ * `sessionFilter`), else all.
  */
 const itemsFor = (list, items) => {
   const holder = list.closest?.("[data-session-filter]");
@@ -38,8 +23,7 @@ const itemsFor = (list, items) => {
     const { devices = [], ...filter } = JSON.parse(holder.dataset.sessionFilter || "{}");
     return filterSessions(items, filter, devices);
   }
-  const filter = filterAround(list);
-  return filter === undefined ? items : filterByDevice(items, filter.device, filter.devices);
+  return items;
 };
 
 /** How many sessions to ask for: more on the sessions page (`data-session-limit`). */
