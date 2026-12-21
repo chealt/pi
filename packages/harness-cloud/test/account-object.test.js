@@ -165,3 +165,71 @@ describe("session list fan-out", () => {
     ]);
   });
 });
+
+describe("GET /sessions/events", () => {
+  const cookie = async (user) => `${COOKIE_NAME}=${await sign("test-secret", { user })}`;
+  const account = (cloud, owner) => cloud.env.ACCOUNTS.get(cloud.env.ACCOUNTS.idFromName(owner));
+
+  test("merges the session events of every owner the user may read", async () => {
+    const cloud = createTestCloud({ env: { ORG_MEMBERS: "chealt:alice" } });
+    const response = await cloud.fetch(
+      new Request(`${BASE}/sessions/events`, { headers: { cookie: await cookie("alice") } })
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("text/event-stream");
+    const events = readSessions(response, 2);
+    // Wait until the per-owner streams are open.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(
+      await (await notify(account(cloud, "user:bob"), { session: { id: "b" } })).json()
+    ).toEqual({ delivered: 0 });
+    await notify(account(cloud, "user:alice"), { session: { id: "a", owner: "user:alice" } });
+    await notify(account(cloud, "github:chealt"), { session: { id: "c", owner: "github:chealt" } });
+    expect(await events).toEqual([
+      { id: "a", owner: "user:alice" },
+      { id: "c", owner: "github:chealt" },
+    ]);
+  });
+
+  test("streams a push to its owner's subscriber, also under /v1", async () => {
+    const cloud = createTestCloud();
+    const fetch = (url, init) => cloud.fetch(new Request(url, init));
+    const { token } = await deviceLogin({
+      url: BASE,
+      label: "test",
+      fetch,
+      sleep: async () => {},
+      onCode: async ({ userCode }) => {
+        await fetch(`${BASE}/v1/auth/device/approve`, {
+          method: "POST",
+          headers: { cookie: await cookie("alice"), "content-type": "application/json" },
+          body: JSON.stringify({ userCode }),
+        });
+      },
+    });
+    const response = await fetch(`${BASE}/v1/sessions/events?token=${token}`);
+    expect(response.status).toBe(200);
+    const events = readSessions(response, 1);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const client = createSyncClient({ url: BASE, token, origin: { runtime: "local" }, fetch });
+    await client.push("s1", [{ type: "session", id: "s1", cwd: "/p", version: 3 }]);
+    const listed = await (
+      await fetch(`${BASE}/sessions`, { headers: { authorization: `Bearer ${token}` } })
+    ).json();
+    expect(await events).toEqual([listed[0]]);
+  });
+
+  test("needs a reader, and stops the owner streams when the client leaves", async () => {
+    const cloud = createTestCloud();
+    expect((await cloud.fetch(new Request(`${BASE}/sessions/events`))).status).toBe(401);
+    const response = await cloud.fetch(
+      new Request(`${BASE}/sessions/events`, { headers: { cookie: await cookie("alice") } })
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await response.body.cancel();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(
+      await (await notify(account(cloud, "user:alice"), { session: { id: "a" } })).json()
+    ).toEqual({ delivered: 0 });
+  });
+});
