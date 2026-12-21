@@ -53,11 +53,11 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   level, tools and an optional first prompt. On the Worker, tabs filter
   the list by the device whose terminal ran each session.
 - `/sessions/:id` renders the whole session on the server: the transcript
-  and, beside it, the session's artifacts (above it on narrow screens),
-  plus tool calls, config and whether the last run needs resuming, so a
-  reload or a link needs no client fetch. An end-to-end encrypted
-  session's artifacts are decrypted in the browser after render and shown
-  then.
+  (tool calls tagged with the artifacts they produced) and, beside it, the
+  session's artifacts (above it on narrow screens), plus config and whether
+  the last run needs resuming, so a reload or a link needs no client fetch.
+  An end-to-end encrypted session's artifacts are decrypted in the browser
+  after render and shown then.
 - Prompting, aborting, resuming and changing the config are form posts to
   the page, so they work before JavaScript loads. Once it loads,
   `connectSession` from `@chealt/harness-ui-components/live` sends them through

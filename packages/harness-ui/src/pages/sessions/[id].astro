@@ -5,7 +5,11 @@
  * config without JavaScript; with it, `connectSession` takes over and
  * follows the event stream from the last rendered entry.
  */
-import { artifactsFromEntries, mergeArtifacts } from "@chealt/harness-store/interface";
+import {
+  artifactEventsFromEntries,
+  artifactsFromEntries,
+  mergeArtifacts,
+} from "@chealt/harness-store/interface";
 import { configUpdate, messagesFromEntries, pickerValues } from "@chealt/harness-ui-components";
 import ModelPicker from "@chealt/harness-ui-components/ModelPicker.astro";
 import PromptInput from "@chealt/harness-ui-components/PromptInput.astro";
@@ -84,6 +88,8 @@ const repo = session?.metadata?.origin?.repo;
 // be once an encrypted session is decrypted.
 const hasPanel =
   session !== undefined && (encrypted || Object.values(artifacts).some((list) => list.length > 0));
+// What each tool call did to them, so the artifacts link to their tool calls.
+const events = artifactEventsFromEntries(session?.entries ?? []);
 const values = pickerValues(session?.config);
 const running = session?.running === true;
 const items = listItems(sessions).map((item) =>
@@ -102,7 +108,7 @@ const items = listItems(sessions).map((item) =>
   ) : (
     <div data-session-id={id} data-last-event-id={String(session.entries.length - 1)}>
       <SideLayout label="Session information">
-        <SessionArtifacts slot="aside" artifacts={artifacts} repo={repo} />
+        <SessionArtifacts slot="aside" artifacts={artifacts} repo={repo} events={events} />
         <p class="notice" role="alert" hidden={notice === undefined}>
           {notice}
         </p>
@@ -154,7 +160,11 @@ const items = listItems(sessions).map((item) =>
 <script>
   import { createHarnessClient } from "@chealt/harness-ui-components/client";
   import { messagesFromEntries } from "@chealt/harness-ui-components";
-  import { artifactsFromEntries, mergeArtifacts } from "@chealt/harness-store/interface";
+  import {
+    artifactEventsFromEntries,
+    artifactsFromEntries,
+    mergeArtifacts,
+  } from "@chealt/harness-store/interface";
   import {
     appendMessage,
     artifactsElement,
@@ -222,7 +232,10 @@ const items = listItems(sessions).map((item) =>
         const artifacts = artifactsElement(
           document,
           mergeArtifacts(session.metadata?.artifacts, artifactsFromEntries(session.entries)),
-          { repo: session.metadata?.origin?.repo }
+          {
+            repo: session.metadata?.origin?.repo,
+            events: artifactEventsFromEntries(session.entries),
+          }
         );
         if (artifacts !== null) {
           page.querySelector(".session-artifacts")?.remove();

@@ -339,6 +339,15 @@
   min-inline-size: 0;
 }
 
+/* A small rounded label: a tool to toggle, a tag. */
+.chip {
+  padding: var(--spacing-xs) var(--spacing-md);
+  border: var(--border);
+  border-radius: var(--radius-full);
+  background: var(--color-raised);
+  font-size: var(--font-size-xs);
+}
+
 /* Monospaced text: code, tool names. */
 .mono {
   font-family: var(--font-family-mono);

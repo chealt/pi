@@ -18,7 +18,7 @@ const active = new Set(value ?? tools.filter((tool) => tool.default).map((tool) 
     <ul class="unstyled-list row wrap">
       {tools.map((tool) => (
         <li>
-          <label class="option row mono" title={tool.description}>
+          <label class="option chip row mono" title={tool.description}>
             <input type="checkbox" name="tools" value={tool.name} checked={active.has(tool.name)} />{" "}
             {tool.name}
           </label>

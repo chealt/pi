@@ -21,6 +21,34 @@ class PiToolCall extends PiElement {
     this.querySelector(".arguments").textContent = formatValue(args ?? {});
   }
 
+  /**
+   * Shows artifact event tags (`artifactEventTag`: `{ label, href? }`) on
+   * the call, leaving out those it shows already.
+   */
+  addEvents(tags) {
+    const list = this.querySelector(".events");
+    const shown = new Set([...list.children].map((item) => item.textContent));
+    for (const tag of tags) {
+      if (shown.has(tag.label)) {
+        continue;
+      }
+      shown.add(tag.label);
+      const item = this.ownerDocument.createElement("li");
+      item.className = "chip mono";
+      if (tag.href === undefined) {
+        item.textContent = tag.label;
+      } else {
+        const link = this.ownerDocument.createElement("a");
+        link.href = tag.href;
+        link.rel = "noreferrer";
+        link.textContent = tag.label;
+        item.append(link);
+      }
+      list.append(item);
+    }
+    list.hidden = list.children.length === 0;
+  }
+
   setResult(result) {
     this.#finish("done", result);
   }

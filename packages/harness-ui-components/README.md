@@ -17,15 +17,15 @@ Import them by path, e.g. `@chealt/harness-ui-components/SessionList.astro`.
 Each renders its custom element with the markup inside, and a `<script>`
 that registers the element.
 
-| Component              | Props                                                       | Element                | Events                             |
-| ---------------------- | ----------------------------------------------------------- | ---------------------- | ---------------------------------- |
-| `SessionList.astro`    | `sessions: [{ id, title, status }]`, `selected`, `basePath` | `<pi-session-list>`    | `pi-select-session` `{ id }`       |
-| `Transcript.astro`     | `messages: [{ role, blocks }]`, `streaming`                 | `<pi-transcript>`      |                                    |
-| `ToolCall.astro`       | `id`, `name`, `arguments`, `status`, `result`, `error`      | `<pi-tool-call>`       |                                    |
-| `PromptInput.astro`    | `running`, `disabled`, `placeholder`, `action`              | `<pi-prompt-input>`    | `pi-prompt` `{ text }`, `pi-abort` |
-| `ModelPicker.astro`    | `models` (`GET /models`), `value`, `disabled`               | `<pi-model-picker>`    | `pi-config-change` `{ model }`     |
-| `ThinkingPicker.astro` | `levels`, `value`, `disabled`                               | `<pi-thinking-picker>` | `pi-config-change` `{ thinking }`  |
-| `ToolPicker.astro`     | `tools` (`GET /tools`), `value`, `disabled`                 | `<pi-tool-picker>`     | `pi-config-change` `{ tools }`     |
+| Component              | Props                                                            | Element                | Events                             |
+| ---------------------- | ---------------------------------------------------------------- | ---------------------- | ---------------------------------- |
+| `SessionList.astro`    | `sessions: [{ id, title, status }]`, `selected`, `basePath`      | `<pi-session-list>`    | `pi-select-session` `{ id }`       |
+| `Transcript.astro`     | `messages: [{ role, blocks }]`, `streaming`                      | `<pi-transcript>`      |                                    |
+| `ToolCall.astro`       | `id`, `name`, `arguments`, `status`, `result`, `error`, `events` | `<pi-tool-call>`       |                                    |
+| `PromptInput.astro`    | `running`, `disabled`, `placeholder`, `action`                   | `<pi-prompt-input>`    | `pi-prompt` `{ text }`, `pi-abort` |
+| `ModelPicker.astro`    | `models` (`GET /models`), `value`, `disabled`                    | `<pi-model-picker>`    | `pi-config-change` `{ model }`     |
+| `ThinkingPicker.astro` | `levels`, `value`, `disabled`                                    | `<pi-thinking-picker>` | `pi-config-change` `{ thinking }`  |
+| `ToolPicker.astro`     | `tools` (`GET /tools`), `value`, `disabled`                      | `<pi-tool-picker>`     | `pi-config-change` `{ tools }`     |
 
 With a `basePath`, each session in `SessionList` is a link to `basePath` +
 its id, so the list navigates without JavaScript. With an `action`,
@@ -36,7 +36,9 @@ A session `status` is `running`, `finished` or `interrupted`. A transcript
 block is `{ type: "text", text }`, `{ type: "thinking", text }` (collapsible)
 or `{ type: "tool", …ToolCall props }`. A tool call `status` is `pending`,
 `done` or `error`. A tool call with an id renders with `id="tool-<toolCallId>"`
-(see `toolCallAnchor`), so `#tool-<toolCallId>` links to it.
+(see `toolCallAnchor`), so `#tool-<toolCallId>` links to it. A tool call's
+`events` are the artifact event tags it produced, e.g. "PR #42 created"
+(see `artifactEventTag`), shown as chips under the call.
 
 `SessionArtifacts.astro` takes `artifacts` (`{ commits, issues, prs }` from
 a session's metadata) and `repo` (`owner/name`, so commit SHAs and `#n`
@@ -71,8 +73,9 @@ element, so even streamed content comes from Astro markup:
 - `<pi-transcript>`: `addMessage(role)`, `appendText(delta)`,
   `appendThinking(delta)`, `addToolCall({ id, name, arguments })`,
   `toolCall(id)` and `setStreaming(streaming)`.
-- `<pi-tool-call>`: `setCall({ id, name, arguments })`, `setResult(result)`
-  and `setError(error)`.
+- `<pi-tool-call>`: `setCall({ id, name, arguments })`, `setResult(result)`,
+  `setError(error)` and `addEvents(tags)`, which adds artifact event tags
+  (`{ label, href? }`, see `artifactEventTag`) without repeating any.
 - `<pi-session-list>`: `addSession({ id, title, status })`,
   `setStatus(id, status)` and `select(id)`.
 - `<pi-prompt-input>`: `running` and `disabled`.
@@ -138,7 +141,11 @@ The main export maps harness data to component props, so a server-rendered
 page and the live updates agree:
 
 - `messagesFromEntries(entries)`: `Transcript` messages from a session's
-  entries, with tool results folded into their calls.
+  entries, with tool results and artifact events (`session_artifact_events`
+  entries) folded into their tool calls as `events` tags.
+- `artifactEventTag(event)`: an artifact event as a `{ label, href? }` tag
+  for a tool call, e.g. "commit 1a2b3c4", "pushed main", "PR #42 created";
+  only http(s) event URLs become links. Undefined when it isn't an event.
 - `sessionStatus({ running, needsResume })` and `sessionTitle(entries)`.
 - `toolCallAnchor(toolCallId)`: the element id of a tool call in a session
   log (`tool-<toolCallId>`), so other UI can link to it.

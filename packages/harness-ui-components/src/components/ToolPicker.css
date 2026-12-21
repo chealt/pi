@@ -9,11 +9,6 @@
   .option {
     --row-gap: var(--spacing-xs);
 
-    padding: var(--spacing-xs) var(--spacing-md);
-    border: var(--border);
-    border-radius: var(--radius-full);
-    background: var(--color-raised);
-    font-size: var(--font-size-xs);
     cursor: pointer;
     transition:
       background-color var(--duration),

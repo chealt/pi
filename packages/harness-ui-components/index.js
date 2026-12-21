@@ -13,6 +13,7 @@ export {
   toolSummary,
 } from "./src/labels.js";
 export {
+  artifactEventTag,
   artifactLinks,
   configUpdate,
   contentText,
