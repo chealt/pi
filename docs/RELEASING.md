@@ -47,15 +47,26 @@ It fails when `main` did not move or already contains the release commit.
 Every push to `main` is a release candidate. Once the package's lint,
 formatting and tests pass, its release job runs
 [semantic-release](https://semantic-release.gitbook.io/semantic-release/)
-with the package's `.releaserc.json`, if commits since the package's last
+with the package's `.releaserc.mjs`, if commits since the package's last
 release changed it. It determines the next version from conventional
 commits, writes the package's `CHANGELOG.md`, commits the changelog and
 version bump, tags the release, creates the GitHub release and publishes
 with provenance. Feature and fix commits follow SemVer; every other commit
 type produces a patch release. There is no release pull request.
 
+A package is also released when the workspace packages it depends on were
+released, even if no commit changed it. semantic-release-monorepo only
+analyzes commits that touch the package, but the published package pins
+its workspace dependencies (see below), so its latest version would keep
+the old ones. `scripts/release-dependency-updates.mjs`, a plugin in each
+`.releaserc.mjs`, compares the ranges the package would pin now with those
+of its last published version, asks for a patch release when they differ
+and lists the updates in the release notes. semantic-release-monorepo
+imports plugins from its own location in `node_modules`, so the configs
+pass the plugin's absolute path.
+
 `npm publish` does not rewrite `workspace:` dependency ranges. Each
-`.releaserc.json` runs `scripts/rewrite-workspace-deps.mjs` as its
+`.releaserc.mjs` runs `scripts/rewrite-workspace-deps.mjs` as its
 `publishCmd`, which replaces them with the current versions of the
 workspace packages before `@semantic-release/npm` publishes: an exact
 version for `workspace:*`, `^version` for `workspace:^`, and `~version`
@@ -64,7 +75,7 @@ for `workspace:~`.
 Only published versions are tagged. semantic-release commits the version
 bump and pushes the tag before it publishes, so:
 
-- Each `.releaserc.json` runs `scripts/verify-release.mjs` as its
+- Each `.releaserc.mjs` runs `scripts/verify-release.mjs` as its
   `verifyReleaseCmd`, before anything is committed or tagged. It rewrites
   the `workspace:` ranges, runs `scripts/verify-packed.mjs`, and restores
   `package.json`. `verify-packed.mjs` packs the package, installs the
