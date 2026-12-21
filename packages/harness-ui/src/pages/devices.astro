@@ -7,21 +7,17 @@ import Status from "@chealt/harness-ui-components/Status.astro";
 import Layout from "../layouts/Layout.astro";
 import { cloud } from "../lib/account.js";
 import { deviceStatus } from "../lib/devices.js";
-import { harnessClient, viaBinding } from "../lib/harness.js";
-import { listItems } from "../lib/sessions.js";
+import { viaBinding } from "../lib/harness.js";
 
 if (!viaBinding()) {
   return new Response("Not found", { status: 404 });
 }
-const [devices, sessions] = await Promise.all([
-  cloud(Astro.request, "/v1/tokens"),
-  harnessClient(Astro.request).listSessions(),
-]);
+const devices = await cloud(Astro.request, "/v1/tokens");
 const when = (ms: number | null) => (ms === null ? "never" : new Date(ms).toLocaleString("en"));
 const labels = { running: "Running", done: "Syncing", finished: "Idle", interrupted: "Revoked" };
 ---
 
-<Layout title="Devices" sessions={listItems(sessions)}>
+<Layout title="Devices">
   <h1>Devices</h1>
   {devices.length === 0 ? (
     <p class="caption">

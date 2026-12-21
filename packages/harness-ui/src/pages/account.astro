@@ -5,20 +5,16 @@
  */
 import Layout from "../layouts/Layout.astro";
 import { cloud } from "../lib/account.js";
-import { harnessClient, viaBinding } from "../lib/harness.js";
-import { listItems } from "../lib/sessions.js";
+import { viaBinding } from "../lib/harness.js";
 
 if (!viaBinding()) {
   return new Response("Not found", { status: 404 });
 }
-const [me, sessions] = await Promise.all([
-  cloud(Astro.request, "/v1/accounts/me"),
-  harnessClient(Astro.request).listSessions(),
-]);
+const me = await cloud(Astro.request, "/v1/accounts/me");
 const when = (iso?: string) => (iso === undefined ? "never" : new Date(iso).toLocaleString("en"));
 ---
 
-<Layout title="Account" sessions={listItems(sessions)}>
+<Layout title="Account">
   <h1>{me.username}</h1>
   {me.email && <p class="caption">{me.email}</p>}
   <section class="stack card raised">

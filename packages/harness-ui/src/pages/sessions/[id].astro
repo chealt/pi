@@ -110,8 +110,6 @@ const items = listItems(sessions).map((item) =>
 
 <Layout
   title={session === undefined ? "Not found" : pageTitle(items.find((item) => item.id === id))}
-  sessions={items}
-  selected={id}
   wide={hasPanel}
 >
   {session === undefined ? (

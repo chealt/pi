@@ -44,7 +44,7 @@ const shown = filterByDevice(items, device, devices);
 const deviceIds = devices.map((entry: { id: string }) => entry.id).join(",");
 ---
 
-<Layout title="Sessions" sessions={items}>
+<Layout title="Sessions">
   <h1>New session</h1>
   <p class="notice" role="alert" hidden={notice === undefined}>
     {notice}
@@ -70,7 +70,7 @@ const deviceIds = devices.map((entry: { id: string }) => entry.id).join(",");
         {tabs.map((tab) => (
           <li>
             <a
-              class="link nav-row hoverable"
+              class="nav-row hoverable"
               href={`?device=${encodeURIComponent(tab.id)}`}
               aria-current={tab.selected ? "page" : undefined}
             >

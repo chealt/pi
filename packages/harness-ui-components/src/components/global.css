@@ -447,12 +447,14 @@
 /*
  * A full-width row of a nav list or menu, a pill without a link's
  * underline, highlighted when it's the current one. Compose with .hoverable.
+ * A component restyles one through --nav-row-padding-inline and
+ * --nav-row-color.
  */
 .nav-row {
   inline-size: 100%;
-  padding-inline: var(--spacing-md);
+  padding-inline: var(--nav-row-padding-inline, var(--spacing-md));
   border-radius: var(--radius);
-  color: var(--color-text);
+  color: var(--nav-row-color, var(--color-text));
   text-align: start;
   text-decoration: none;
 

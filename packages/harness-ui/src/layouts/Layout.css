@@ -86,18 +86,19 @@
     display: grid;
   }
 
-  /* Its icon lines up with the toggle's when collapsed. */
+  /* A top-level row (a link or a group's <summary>), composed with .nav-row. */
   .section {
+    --nav-row-padding-inline: var(--spacing-sm);
+    --nav-row-color: var(--color-text-muted);
+
     padding-block: var(--spacing-sm);
-    padding-inline: var(--spacing-sm);
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-bold);
     letter-spacing: var(--letter-spacing-wide);
     text-transform: uppercase;
-    color: var(--color-text-muted);
 
-    &:hover {
-      color: var(--color-text);
+    &:hover:not([aria-current="page"]) {
+      --nav-row-color: var(--color-text);
     }
   }
 
@@ -107,19 +108,8 @@
     padding-block: var(--spacing-xs) var(--spacing-sm);
   }
 
-  .link {
-    &.home {
-      color: var(--color-accent);
-      font-weight: var(--font-weight-medium);
-
-      &::before {
-        content: "+ ";
-      }
-    }
-
-    &[aria-current="page"] {
-      color: var(--color-accent);
-    }
+  [aria-current="page"] {
+    --nav-row-color: var(--color-accent);
   }
 }
 
