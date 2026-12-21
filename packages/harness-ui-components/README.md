@@ -41,7 +41,9 @@ or `{ type: "tool", …ToolCall props }`. A tool call `status` is `pending`,
 `SessionArtifacts.astro` takes `artifacts` (`{ commits, issues, prs }` from
 a session's metadata) and `repo` (`owner/name`, so commit SHAs and `#n`
 references link to GitHub): it lists them as links, grouped by kind, and
-renders nothing when there are none. It has no custom element.
+renders nothing when there are none. An artifact that carries a
+`toolCallId` also links to its tool call in the transcript. It has no
+custom element.
 
 ```astro
 ---
@@ -133,7 +135,8 @@ page and the live updates agree:
   log (`tool-<toolCallId>`), so other UI can link to it.
 - `artifactLinks(artifacts, { repo })`: the `SessionArtifacts` groups for a
   session's `{ commits, issues, prs }`, linking commit SHAs and `#n`
-  references to GitHub when `repo` (`owner/name`) is known.
+  references to GitHub when `repo` (`owner/name`) is known. An artifact with
+  a `toolCallId` gets an `anchor` (`#tool-<toolCallId>`) to its tool call.
 - `pickerValues(config)`: picker values from a harness config, and
   `configUpdate(values)`: the `PATCH /sessions/:id/config` body for them
   (a tool list becomes `tools.allow`).

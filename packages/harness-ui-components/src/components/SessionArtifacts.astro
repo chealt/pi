@@ -35,10 +35,7 @@ const groups = artifactLinks(artifacts, { repo });
               {link.anchor !== undefined && (
                 <>
                   {" "}
-                  <a
-                    href={link.anchor}
-                    aria-label={`Tool call for ${link.label}`}
-                  >
+                  <a href={link.anchor} aria-label={`Tool call for ${link.label}`}>
                     tool call
                   </a>
                 </>

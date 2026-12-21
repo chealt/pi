@@ -207,7 +207,7 @@ const artifactLinks = (artifacts, { repo } = {}) =>
             label: link.label,
             ...(link.href ? { href: link.href } : {}),
             ...(typeof toolCallId === "string" && toolCallId !== ""
-              ? { anchor: `#tool-${encodeURIComponent(toolCallId)}` }
+              ? { anchor: `#tool-${toolCallId}` }
               : {}),
           };
         })
