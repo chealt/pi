@@ -113,6 +113,16 @@ OIDC variables (`ACTIONS_ID_TOKEN_REQUEST_URL` and `_TOKEN`) out of
 them. The agent's tools, and whatever they run (tests, a pull request's
 scripts), never see them, so they can't sync or act as the token's user.
 
+Each session records the commits, issues and pull requests its `bash`
+calls produced (`git commit`, `git push`, `gh pr create`, `gh issue
+create`), and the session page in the web UI lists them. Sessions from
+before that was recorded get them once, when a harness first opens after
+the upgrade ([`src/backfill-artifacts.js`](src/backfill-artifacts.js),
+with a marker in `<agentDir>/harness/artifacts-backfill.json`): it records
+them in every local session before the session opens, then pushes the
+changed sessions the server already has, in the background. A session that
+was never synced stays local. `backfillArtifacts: false` skips it.
+
 Switching it off:
 
 - at startup: `--no-sync` (`sync: false`), or `CHEALT_SYNC=off`;

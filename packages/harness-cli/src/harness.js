@@ -5,6 +5,7 @@ import { ObservableSessionStore } from "@chealt/harness-server";
 import { JsonlSessionStore, SqliteSessionStore } from "@chealt/harness-store";
 import { syncDisabled } from "@chealt/harness-sync";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
+import { backfillArtifacts } from "./backfill-artifacts.js";
 import { loadHarnessConfig } from "./config.js";
 import { takeSyncEnv } from "./sync-env.js";
 import { createHarnessSync } from "./sync.js";
@@ -44,6 +45,11 @@ const prepare = (options) => {
   // Observable, so the local web UI (which serves the same store) streams
   // the entries the TUI writes, such as the next session's link (sync.js).
   const store = new ObservableSessionStore(createStore(options, agentDir));
+  // Before the session opens, so its manager loads what this records.
+  const backfilled =
+    options.backfillArtifacts === false
+      ? []
+      : backfillArtifacts({ store, agentDir, logger: options.logger });
   const fixed = options.sync !== false && options.sync !== true ? options.sync : undefined;
   const sync = createHarnessSync({
     agentDir,
@@ -80,7 +86,15 @@ const prepare = (options) => {
       store.close?.();
     }
   };
-  return { coreOptions, sync, closeStore };
+  // The sessions the backfill changed, to the server that has them, after
+  // the harness opened (`skip`: the one it pushes itself). They are not
+  // running here, so their metadata says idle, as when one is replaced.
+  const pushBackfilled = (skip) => {
+    if (backfilled.length > 0) {
+      sync.pushExisting(backfilled, { skip, ended: true }).catch(() => {});
+    }
+  };
+  return { coreOptions, sync, closeStore, pushBackfilled };
 };
 
 /** `sync()` (push now), `setSync(enabled)` and `syncState()` on a harness. */
@@ -130,11 +144,18 @@ const syncApi = (harness, sync) => {
  * (`sync-env.js`), so the agent's tools never see them.
  * Pass `sync: false` (or set `CHEALT_SYNC=off`) to start with it off, or a
  * sync client to use that one. `setSync` switches it while running.
+ *
+ * Once per backfill version, opening first records the commits, issues and
+ * pull requests of the sessions from before they were recorded as a
+ * session runs, and then pushes those the sync server already has
+ * (`backfill-artifacts.js`). `backfillArtifacts: false` skips it.
  */
 const openDurableHarness = async (options = {}) => {
-  const { coreOptions, sync, closeStore } = prepare(options);
+  const { coreOptions, sync, closeStore, pushBackfilled } = prepare(options);
   try {
-    return syncApi(await openCoreHarness(coreOptions), sync);
+    const harness = syncApi(await openCoreHarness(coreOptions), sync);
+    pushBackfilled(harness.sessionId);
+    return harness;
   } catch (error) {
     closeStore();
     throw error;
@@ -149,10 +170,12 @@ const openDurableHarness = async (options = {}) => {
  * `openDurableHarness`'s.
  */
 const openDurableRuntime = async (options = {}) => {
-  const { coreOptions, sync, closeStore } = prepare(options);
+  const { coreOptions, sync, closeStore, pushBackfilled } = prepare(options);
   try {
     const { runtime, harness } = await createDurableRuntime(coreOptions);
-    return { runtime, harness: syncApi(harness, sync) };
+    const synced = syncApi(harness, sync);
+    pushBackfilled(synced.sessionId);
+    return { runtime, harness: synced };
   } catch (error) {
     closeStore();
     throw error;
