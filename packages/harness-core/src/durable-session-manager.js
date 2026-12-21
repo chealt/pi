@@ -1,4 +1,11 @@
+import { SESSION_ARTIFACTS_ENTRY, artifactsFromEntries } from "@chealt/harness-store/interface";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
+import { detectArtifacts } from "./artifacts.js";
+
+const KIND_OF_TYPE = { commit: "commits", issue: "issues", pr: "prs" };
+
+const artifactKey = (artifact) =>
+  typeof artifact === "string" ? artifact : (artifact?.ref ?? artifact?.url);
 
 /**
  * A `SessionManager` that commits every entry to a `SessionStore`.
@@ -51,6 +58,35 @@ class DurableSessionManager extends SessionManager {
       return;
     }
     this.store.append(this.sessionKey, entry);
+  }
+
+  appendMessage(message) {
+    const id = super.appendMessage(message);
+    if (message?.role === "toolResult") {
+      this.recordArtifacts();
+    }
+    return id;
+  }
+
+  /**
+   * Record the commits, issues and pull requests the session's tool calls
+   * produced and that aren't recorded yet, as one session-artifacts entry.
+   */
+  recordArtifacts() {
+    const entries = this.getEntries();
+    const recorded = artifactsFromEntries(entries);
+    const added = { commits: [], issues: [], prs: [] };
+    for (const artifact of detectArtifacts(entries)) {
+      const kind = KIND_OF_TYPE[artifact.type];
+      const key = artifactKey(artifact);
+      if (kind && !recorded[kind].some((known) => artifactKey(known) === key)) {
+        recorded[kind].push(artifact);
+        added[kind].push(artifact);
+      }
+    }
+    if (Object.values(added).some((list) => list.length > 0)) {
+      this.appendCustomEntry(SESSION_ARTIFACTS_ENTRY, added);
+    }
   }
 
   isPersisted() {
