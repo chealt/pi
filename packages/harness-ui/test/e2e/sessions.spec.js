@@ -51,7 +51,10 @@ test.describe("sessions", () => {
     async ({ page }, testInfo) => {
       await page.setViewportSize({ width: 1600, height: 900 });
       await page.goto("/");
-      await page.getByRole("main").getByRole("link", { name: /Say hello/ }).click();
+      await page
+        .getByRole("main")
+        .getByRole("link", { name: /Say hello/ })
+        .click();
       const info = page.getByRole("complementary", { name: "Session information" });
       await expect(info.getByRole("region", { name: "Artifacts" })).toBeVisible();
       const toolsUsed = info.getByRole("region", { name: "Tools used" });
