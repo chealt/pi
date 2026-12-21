@@ -165,7 +165,8 @@ jobs:
         run: >-
           bun packages/harness-cli/src/cli.js
           --store "$RUNNER_TEMP/harness"
-          --model "radius/deepseek-v4.1-flash"
+          --model "radius/claude-opus-5-5"
+          --thinking low
           --output "$RUNNER_TEMP/summary.md"
           < "$RUNNER_TEMP/prompt.md"
 

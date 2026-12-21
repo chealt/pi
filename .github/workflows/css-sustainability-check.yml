@@ -113,7 +113,8 @@ jobs:
         run: >-
           bun packages/harness-cli/src/cli.js
           --store "$RUNNER_TEMP/harness"
-          --model "radius/deepseek-v4.1-flash"
+          --model "radius/claude-opus-5-5"
+          --thinking low
           --tools read,grep,find,ls
           --output "$RUNNER_TEMP/report.md"
           < "$RUNNER_TEMP/prompt.md"
@@ -131,7 +132,7 @@ jobs:
           {
             printf '%s\n### CSS sustainability check\n\n' "$MARKER"
             cat "$RUNNER_TEMP/report.md"
-            printf '\n\n<sub>By chealt-harness (radius/deepseek-v4.1-flash) with .github/css-sustainability-check.md, for %s.</sub>\n' "${{ github.event.pull_request.head.sha }}"
+            printf '\n\n<sub>By chealt-harness (radius/claude-opus-5-5, low thinking) with .github/css-sustainability-check.md, for %s.</sub>\n' "${{ github.event.pull_request.head.sha }}"
           } > "$RUNNER_TEMP/comment.md"
           id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
             --jq ".[] | select(.body | startswith(\"$MARKER\")) | .id" | head -n 1)
