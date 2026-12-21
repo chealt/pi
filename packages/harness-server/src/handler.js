@@ -4,6 +4,9 @@ import { ObservableSessionStore } from "./observable-store.js";
 
 const HEARTBEAT_MS = 15_000;
 
+/** Route segments under `/sessions` that a session id cannot use. */
+const RESERVED_SESSION_IDS = new Set(["events"]);
+
 /** Agent events the stream forwards, so the UI can render a run live. */
 const STREAMED_EVENTS = new Set([
   "agent_start",
@@ -126,6 +129,19 @@ const createHarnessHandler = (options = {}) => {
   };
   const sessions = new Map();
   const streams = new Set();
+  // Listeners of `GET /sessions/events`, called with a session id whenever
+  // its list item may have changed.
+  const listListeners = new Set();
+  const sessionChanged = (id) => {
+    for (const listener of listListeners) {
+      try {
+        listener(id);
+      } catch {
+        // A broken list stream must not stop the session from running.
+      }
+    }
+  };
+  const unsubscribeList = store.subscribe((id) => sessionChanged(id));
   let probe;
   let closed = false;
 
@@ -147,6 +163,7 @@ const createHarnessHandler = (options = {}) => {
   const attach = (harness) => {
     const state = sessionState(harness.sessionId);
     state.harness = harness;
+    sessionChanged(harness.sessionId);
     state.unsubscribe = harness.session.subscribe((event) => {
       if (STREAMED_EVENTS.has(event.type)) {
         broadcast(harness.sessionId, { event: "agent", data: streamedEvent(event) });
@@ -205,6 +222,11 @@ const createHarnessHandler = (options = {}) => {
     const state = sessionState(id);
     broadcast(id, { event: "status", data: { running: true } });
     state.running = (async () => {
+      // Wait a microtask, so `state.running` is assigned before listeners
+      // read `isRunning` and a synchronous throw from `action` can't finish
+      // the run before that assignment.
+      await undefined;
+      sessionChanged(id);
       try {
         return await action(harness);
       } catch (error) {
@@ -214,6 +236,7 @@ const createHarnessHandler = (options = {}) => {
       } finally {
         state.running = undefined;
         broadcast(id, { event: "status", data: { running: false } });
+        sessionChanged(id);
       }
     })();
     return state.running;
@@ -265,22 +288,25 @@ const createHarnessHandler = (options = {}) => {
     return text.trim() === "" ? undefined : text.trim();
   };
 
+  /** A session's item in `GET /sessions`, or undefined when it has no header. */
+  const listItem = (id) => {
+    const sessionHeader = header(id);
+    return sessionHeader === undefined
+      ? undefined
+      : {
+          id,
+          cwd: sessionHeader.cwd,
+          timestamp: sessionHeader.timestamp,
+          prompt: firstPrompt(id),
+          open: sessions.get(id)?.harness !== undefined,
+          running: isRunning(id),
+        };
+  };
+
   const listSessions = () =>
     store
       .list()
-      .map((id) => {
-        const sessionHeader = header(id);
-        return sessionHeader === undefined
-          ? undefined
-          : {
-              id,
-              cwd: sessionHeader.cwd,
-              timestamp: sessionHeader.timestamp,
-              prompt: firstPrompt(id),
-              open: sessions.get(id)?.harness !== undefined,
-              running: isRunning(id),
-            };
-      })
+      .map(listItem)
       .filter((session) => session !== undefined);
 
   const createSession = async (request) => {
@@ -292,6 +318,9 @@ const createHarnessHandler = (options = {}) => {
     if (id !== undefined) {
       if (typeof id !== "string" || !SESSION_ID_PATTERN.test(id)) {
         throw new HttpError(400, "id must be a session id");
+      }
+      if (RESERVED_SESSION_IDS.has(id)) {
+        throw new HttpError(400, `id ${JSON.stringify(id)} is reserved`);
       }
       if (store.read(id) !== undefined || sessions.get(id)?.opening !== undefined) {
         throw new HttpError(409, `Session ${id} already exists`);
@@ -422,6 +451,71 @@ const createHarnessHandler = (options = {}) => {
     });
   };
 
+  /**
+   * Server-sent events for the session list: a `session` event with a
+   * session's list item (as `GET /sessions` returns it) when the session is
+   * created, gets entries, is opened or starts or stops running. Items that
+   * didn't change since the stream last sent them are skipped.
+   */
+  const streamSessionList = (request) => {
+    const encoder = new TextEncoder();
+    let cleanup;
+    const body = new ReadableStream({
+      start(controller) {
+        const sent = new Map();
+        const write = (text) => {
+          try {
+            controller.enqueue(encoder.encode(text));
+          } catch {
+            cleanup?.();
+          }
+        };
+        const listener = (id) => {
+          const item = listItem(id);
+          if (item === undefined) {
+            return;
+          }
+          const data = JSON.stringify(item);
+          if (sent.get(id) === data) {
+            return;
+          }
+          sent.set(id, data);
+          write(sseFrame({ event: "session", data: item }));
+        };
+        listListeners.add(listener);
+        write("retry: 1000\n\n");
+        const heartbeat = setInterval(() => write(": ping\n\n"), HEARTBEAT_MS);
+        const stream = {
+          close: () => {
+            cleanup();
+            try {
+              controller.close();
+            } catch {
+              // Already closed by the client.
+            }
+          },
+        };
+        cleanup = () => {
+          clearInterval(heartbeat);
+          listListeners.delete(listener);
+          streams.delete(stream);
+        };
+        streams.add(stream);
+        request.signal?.addEventListener("abort", () => stream.close());
+      },
+      cancel() {
+        cleanup?.();
+      },
+    });
+    return new Response(body, {
+      headers: {
+        "content-type": "text/event-stream; charset=utf-8",
+        "cache-control": "no-cache",
+        connection: "keep-alive",
+      },
+    });
+  };
+
   const listModels = async () => {
     const runtime = await modelRuntime();
     // Every chat model, flagged with whether it has credentials, so the UI
@@ -491,6 +585,12 @@ const createHarnessHandler = (options = {}) => {
       }
       throw new HttpError(405, "Method not allowed");
     }
+    if (id === "events" && action === undefined) {
+      if (method === "GET") {
+        return streamSessionList(request);
+      }
+      throw new HttpError(405, "Method not allowed");
+    }
     const routes = {
       "GET ": () => describeSession(id).then((session) => json(session)),
       "PATCH config": () => configureSession(id, request),
@@ -541,6 +641,7 @@ const createHarnessHandler = (options = {}) => {
   /** Close event streams and harnesses; the store stays open. */
   const close = async () => {
     closed = true;
+    unsubscribeList();
     for (const stream of streams) {
       stream.close();
     }

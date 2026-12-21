@@ -71,12 +71,14 @@ All bodies are JSON.
 | `POST /sessions/:id/resume`  | Resumes an interrupted run; returns `202`                                   |
 | `POST /sessions/:id/abort`   | Aborts the current run                                                      |
 | `GET /sessions/:id/events`   | Server-sent events for the session                                          |
+| `GET /sessions/events`       | Server-sent events for the session list                                     |
 | `GET /models`                | Chat models, with `available` when they have credentials                    |
 | `GET /tools`                 | Tools, with `default` for the ones active without a tools config            |
 
 A run that is already going answers `409`; invalid config answers `400`.
-A session the server has not opened yet is opened from the store on first
-use, so after a restart `GET /sessions/:id` shows `needsResume` and
+The id `events` is reserved for the session list stream. A session the server
+has not opened yet is opened from the store on first use, so after a restart
+`GET /sessions/:id` shows `needsResume` and
 `POST /sessions/:id/resume` continues the interrupted run.
 
 ### Events
@@ -90,6 +92,14 @@ use, so after a restart `GET /sessions/:id` shows `needsResume` and
 - `status`: `{ running }`.
 - `config`: the config after a `PATCH`.
 - `error`: `{ message }` when a run fails.
+
+### Session list events
+
+`GET /sessions/events` sends a `session` event with a session's list item
+(as `GET /sessions` returns it) when the session is created, gets new
+entries, is opened, or starts or stops running. An item that hasn't changed
+since the stream last sent it is skipped. Nothing is replayed on connect:
+fetch `GET /sessions` once, then apply the events.
 
 `EventSource` cannot send headers, so the token can also be passed as
 `?token=`.
