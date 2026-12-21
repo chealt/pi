@@ -13,6 +13,11 @@ import { readWorkspaceVersions, rewriteWorkspaceDeps } from "./rewrite-workspace
 // Fields that affect what installs with the package.
 const DEP_FIELDS = ["dependencies", "peerDependencies", "optionalDependencies"];
 const REGISTRY = "https://registry.npmjs.org";
+// npm accepts a publish immediately but only serves the version a few minutes
+// later. A release run that follows another package's release can therefore
+// get a 404 for the version that release just published.
+const REGISTRY_ATTEMPTS = 20;
+const REGISTRY_RETRY_DELAY_MS = 30_000;
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -35,25 +40,47 @@ const changedWorkspaceDeps = (pkg, published, versions) => {
   return changes;
 };
 
-const fetchPublished = async (name, version) => {
-  const response = await fetch(`${REGISTRY}/${name.replace("/", "%2f")}/${version}`);
-  if (!response.ok) {
+const fetchPublished = async (
+  name,
+  version,
+  {
+    request = fetch,
+    attempts = REGISTRY_ATTEMPTS,
+    retryDelayMs = REGISTRY_RETRY_DELAY_MS,
+    logger,
+  } = {}
+) => {
+  const url = `${REGISTRY}/${name.replace("/", "%2f")}/${version}`;
+  for (let attempt = 1; ; attempt += 1) {
+    const response = await request(url);
+    if (response.ok) {
+      return response.json();
+    }
+    if (response.status === 404 && attempt < attempts) {
+      logger?.log(
+        "%s@%s is not on the registry yet; retrying in %d seconds",
+        name,
+        version,
+        retryDelayMs / 1000
+      );
+      await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+      continue;
+    }
     throw new Error(`${name}@${version}: registry responded ${response.status}`);
   }
-  return response.json();
 };
 
 // Only the last release's manifest matters, and analyzeCommits and
 // generateNotes need the same answer.
 let cached;
-const dependencyChanges = async ({ cwd, lastRelease }) => {
+const dependencyChanges = async ({ cwd, lastRelease, logger }) => {
   if (!lastRelease?.version) {
     return [];
   }
   const key = `${cwd}@${lastRelease.version}`;
   if (cached?.key !== key) {
     const pkg = JSON.parse(readFileSync(join(cwd, "package.json"), "utf8"));
-    const published = await fetchPublished(pkg.name, lastRelease.version);
+    const published = await fetchPublished(pkg.name, lastRelease.version, { logger });
     cached = {
       key,
       changes: changedWorkspaceDeps(pkg, published, readWorkspaceVersions(rootDir)),
@@ -79,4 +106,4 @@ const generateNotes = async (_pluginConfig, context) => {
   return `### Dependencies\n\n${lines.join("\n")}`;
 };
 
-export { analyzeCommits, changedWorkspaceDeps, generateNotes };
+export { analyzeCommits, changedWorkspaceDeps, fetchPublished, generateNotes };

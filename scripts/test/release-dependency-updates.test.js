@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { changedWorkspaceDeps } from "../release-dependency-updates.mjs";
+import { changedWorkspaceDeps, fetchPublished } from "../release-dependency-updates.mjs";
 
 const versions = { "@chealt/a": "1.2.3", "@chealt/b": "0.4.0" };
 
@@ -39,5 +39,43 @@ describe("changedWorkspaceDeps", () => {
     const pkg = { devDependencies: { "@chealt/a": "workspace:*" } };
     const published = { devDependencies: { "@chealt/a": "0.0.1" } };
     expect(changedWorkspaceDeps(pkg, published, versions)).toEqual([]);
+  });
+});
+
+describe("fetchPublished", () => {
+  test("retries a version npm accepted but has not served yet", async () => {
+    let requests = 0;
+    const manifest = { name: "@chealt/a", version: "1.2.3" };
+    const published = await fetchPublished("@chealt/a", "1.2.3", {
+      attempts: 3,
+      retryDelayMs: 0,
+      request: async () => {
+        requests += 1;
+        return requests < 3
+          ? { ok: false, status: 404 }
+          : { ok: true, status: 200, json: async () => manifest };
+      },
+    });
+    expect(published).toEqual(manifest);
+    expect(requests).toBe(3);
+  });
+
+  test("fails on a response other than a missing version", async () => {
+    const request = async () => ({ ok: false, status: 500 });
+    await expect(
+      fetchPublished("@chealt/a", "1.2.3", { request, retryDelayMs: 0 })
+    ).rejects.toThrow(/registry responded 500/);
+  });
+
+  test("gives up when the version never appears", async () => {
+    let requests = 0;
+    const request = async () => {
+      requests += 1;
+      return { ok: false, status: 404 };
+    };
+    await expect(
+      fetchPublished("@chealt/a", "1.2.3", { request, attempts: 2, retryDelayMs: 0 })
+    ).rejects.toThrow(/registry responded 404/);
+    expect(requests).toBe(2);
   });
 });
