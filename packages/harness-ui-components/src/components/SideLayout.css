@@ -5,9 +5,9 @@
 .side-layout {
   container: side-layout / inline-size;
 
+  /* The gap --page-wide-width allows for. */
   .panes {
-    display: grid;
-    gap: var(--spacing-xl);
+    --stack-gap: var(--spacing-xl);
 
     /* Children of the grid shrink below their content's width. */
     > * {
@@ -22,7 +22,7 @@
 }
 
 /*
- * Room for both: var(--aside-content-inline-size) + var(--aside-inline-size)
+ * Room for both: harness-ui's var(--page-width) + var(--aside-inline-size)
  * + var(--spacing-xl) = 48rem + 20rem + 1.5rem, written out because
  * container conditions can't read var(). --page-wide-width in harness-ui's
  * Layout.css is the same sum.

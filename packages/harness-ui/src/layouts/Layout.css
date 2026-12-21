@@ -15,11 +15,9 @@
   --page-width: 48rem;
   /*
    * Room for content beside a side panel: the sum SideLayout.css's
-   * @container condition also writes out (global.css, --aside-*).
+   * @container condition also writes out (--aside-inline-size: global.css).
    */
-  --page-wide-width: calc(
-    var(--aside-content-inline-size) + var(--aside-inline-size) + var(--spacing-xl)
-  );
+  --page-wide-width: calc(var(--page-width) + var(--aside-inline-size) + var(--spacing-xl));
   --field-min-width: 12rem;
   /* The fixed toggle's footprint from the start edge, kept clear. */
   --toggle-clearance: calc(var(--spacing-md) + var(--control-size));
