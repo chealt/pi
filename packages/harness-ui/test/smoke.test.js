@@ -131,6 +131,14 @@ describe("harness-ui", () => {
     expect(missing.status).toBe(404);
   });
 
+  test("lists sessions on the sessions page, without device tabs off the Worker", async () => {
+    const created = await (await harnessFetch("/sessions", { method: "POST" })).json();
+    const html = await (await fetch(`${appUrl}/?device=all`)).text();
+    const main = html.slice(html.indexOf("<h2>Sessions</h2>"));
+    expect(main).toContain(`href="/sessions/${created.id}"`);
+    expect(html).not.toContain('aria-label="Devices"');
+  });
+
   test("links and serves a favicon", async () => {
     const html = await (await fetch(`${appUrl}/`)).text();
     const head = html.slice(0, html.indexOf("</head>"));
