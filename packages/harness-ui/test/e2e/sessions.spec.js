@@ -7,7 +7,7 @@ test.describe("sessions", () => {
   test("lists the sessions next to the new session form", { tag: "@ui" }, async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "New session" })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Say hello/ })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("link", { name: /Say hello/ })).toBeVisible();
   });
 
   test(
