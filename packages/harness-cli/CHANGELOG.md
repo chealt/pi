@@ -1,3 +1,10 @@
+# [@chealt/harness-cli-v1.20.0](https://github.com/chealt/pi/compare/harness-cli-v1.19.1...harness-cli-v1.20.0) (2026-12-21)
+
+
+### Features
+
+* **harness-cli:** re-push the metadata of already-synced sessions ([#406](https://github.com/chealt/pi/issues/406)) ([8ff5d4b](https://github.com/chealt/pi/commit/8ff5d4be4672fe7529be5a77ea487c3a1cafa3cf))
+
 # [@chealt/harness-cli-v1.19.1](https://github.com/chealt/pi/compare/harness-cli-v1.19.0...harness-cli-v1.19.1) (2026-12-21)
 
 
