@@ -121,7 +121,9 @@ the upgrade ([`src/backfill-artifacts.js`](src/backfill-artifacts.js),
 with a marker in `<agentDir>/harness/artifacts-backfill.json`): it records
 them in every local session before the session opens, then pushes the
 changed sessions the server already has, in the background. A session that
-was never synced stays local. `backfillArtifacts: false` skips it.
+was never synced stays local. Backfill version 2 also records their
+artifact events (what each tool call did to them, see harness-core).
+`backfillArtifacts: false` skips it.
 
 Switching it off:
 

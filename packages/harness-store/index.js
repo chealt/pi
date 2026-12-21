@@ -1,4 +1,11 @@
 export {
+  SESSION_ARTIFACT_EVENTS_ENTRY,
+  appendArtifactEvents,
+  artifactEventKey,
+  artifactEventsFromEntries,
+  newArtifactEvents,
+} from "./src/artifact-events.js";
+export {
   SESSION_ARTIFACTS_ENTRY,
   appendArtifacts,
   artifactsFromEntries,

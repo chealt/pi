@@ -15,4 +15,4 @@ export {
   needsResume,
   repairInterruptedToolCalls,
 } from "./src/repair.js";
-export { detectArtifacts } from "./src/artifacts.js";
+export { detectArtifactEvents, detectArtifacts } from "./src/artifacts.js";

@@ -66,6 +66,19 @@ one names the GitHub remote for that branch.
 it appends a `session_artifacts` entry with the artifacts the session doesn't
 have yet, so its stored metadata stays current while it runs.
 
+`detectArtifactEvents(messages)` returns what those tool calls did, one
+event per action, each with the `toolCallId` that did it and the
+`timestamp` of its result (when the entries or messages have one):
+
+| kind     | actions                                                | from                                          |
+| -------- | ------------------------------------------------------ | --------------------------------------------- |
+| `commit` | `created`                                              | `git commit`                                  |
+| `branch` | `pushed`, `force-pushed`, `rebased`                    | `git push`, `git rebase`                      |
+| `pr`     | `created`, `merged`, `closed`, `reopened`, `commented` | `gh pr create\|merge\|close\|reopen\|comment` |
+| `issue`  | `created`, `closed`, `reopened`, `commented`           | `gh issue create\|close\|reopen\|comment`     |
+
+The manager records the new ones as a `session_artifact_events` entry too.
+
 ## Contributing
 
 See [DEVELOPMENT.md](https://github.com/chealt/pi/blob/main/packages/harness-core/DEVELOPMENT.md).

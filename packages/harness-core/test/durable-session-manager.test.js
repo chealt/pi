@@ -3,6 +3,7 @@ import { DurableSessionManager } from "../src/durable-session-manager.js";
 import {
   MemorySessionStore,
   SESSION_ARTIFACTS_ENTRY,
+  artifactEventsFromEntries,
   readArtifacts,
 } from "@chealt/harness-store/interface";
 
@@ -140,6 +141,14 @@ describe("DurableSessionManager artifacts", () => {
       .filter((entry) => entry.customType === SESSION_ARTIFACTS_ENTRY);
     expect(recorded).toHaveLength(3);
     expect(recorded.flatMap((entry) => Object.values(entry.data).flat())).toHaveLength(3);
+    const events = artifactEventsFromEntries(store.read(sessionId));
+    expect(events.map(({ toolCallId, action, ref }) => [toolCallId, action, ref])).toEqual([
+      ["c1", "created", "abc1234"],
+      ["c2", "created", "chealt/pi#42"],
+      ["c3", "created", "chealt/pi#7"],
+      ["c4", "created", "chealt/pi#42"],
+    ]);
+    expect(events[0].timestamp).toMatch(/^\d{4}-/);
     const reopened = new DurableSessionManager({ cwd, store, sessionId });
     expect(reopened.getLeafId()).toBe(manager.getLeafId());
   });

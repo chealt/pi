@@ -1,6 +1,11 @@
-import { SESSION_ARTIFACTS_ENTRY, artifactsFromEntries } from "@chealt/harness-store/interface";
+import {
+  SESSION_ARTIFACTS_ENTRY,
+  SESSION_ARTIFACT_EVENTS_ENTRY,
+  artifactsFromEntries,
+  newArtifactEvents,
+} from "@chealt/harness-store/interface";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
-import { detectArtifacts } from "./artifacts.js";
+import { detectArtifactEvents, detectArtifacts } from "./artifacts.js";
 
 const KIND_OF_TYPE = { commit: "commits", issue: "issues", pr: "prs" };
 
@@ -70,7 +75,8 @@ class DurableSessionManager extends SessionManager {
 
   /**
    * Record the commits, issues and pull requests the session's tool calls
-   * produced and that aren't recorded yet, as one session-artifacts entry.
+   * produced and that aren't recorded yet, as one session-artifacts entry,
+   * and what the tool calls did to them, as one artifact-events entry.
    */
   recordArtifacts() {
     const entries = this.getEntries();
@@ -86,6 +92,10 @@ class DurableSessionManager extends SessionManager {
     }
     if (Object.values(added).some((list) => list.length > 0)) {
       this.appendCustomEntry(SESSION_ARTIFACTS_ENTRY, added);
+    }
+    const events = newArtifactEvents(entries, detectArtifactEvents(entries));
+    if (events.length > 0) {
+      this.appendCustomEntry(SESSION_ARTIFACT_EVENTS_ENTRY, { events });
     }
   }
 
