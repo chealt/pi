@@ -1,3 +1,18 @@
+# [@chealt/harness-cli-v1.19.0](https://github.com/chealt/pi/compare/harness-cli-v1.18.2...harness-cli-v1.19.0) (2026-12-21)
+
+
+### Features
+
+* **harness-core:** record artifact events tied to the tool call that made them ([#362](https://github.com/chealt/pi/issues/362)) ([441ccdc](https://github.com/chealt/pi/commit/441ccdc36936a947216ce1de6e687c83137709f6))
+
+
+### Dependencies
+
+* **@chealt/harness-core:** ^1.3.2 → ^1.4.0
+* **@chealt/harness-server:** 1.2.0 → 1.2.1
+* **@chealt/harness-store:** 1.1.1 → 1.2.0
+* **@chealt/harness-sync:** 1.12.2 → 1.12.3
+
 # [@chealt/harness-cli-v1.18.2](https://github.com/chealt/pi/compare/harness-cli-v1.18.1...harness-cli-v1.18.2) (2026-12-21)
 
 
