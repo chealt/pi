@@ -88,9 +88,9 @@ const repo = session?.metadata?.origin?.repo;
 // The page widens for the side panel, which always holds the tool picker.
 const hasPanel = session !== undefined;
 // What each tool call did to them, so the artifacts link to their tool
-// calls: the synced metadata's, else those in the entries (a local harness,
-// or a session synced before they were in its metadata).
-// TODO(#403): drop the fallback once synced sessions are re-pushed.
+// calls: the synced metadata's, else those in the entries. Keep the
+// fallback: a local harness (harness-server) sends no metadata, and synced
+// metadata leaves `artifactEvents` out when there are none.
 const events = Array.isArray(session?.metadata?.artifactEvents)
   ? session.metadata.artifactEvents
   : artifactEventsFromEntries(session?.entries ?? []);
