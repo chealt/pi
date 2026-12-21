@@ -1,9 +1,10 @@
 import { describe, expect, test } from "vitest";
 import "./dom.js";
 import PromptInput from "../src/components/PromptInput.astro";
+import SessionArtifacts from "../src/components/SessionArtifacts.astro";
 import SessionList from "../src/components/SessionList.astro";
 import Transcript from "../src/components/Transcript.astro";
-import { appendMessage, connectSession } from "../src/live.js";
+import { appendMessage, artifactsElement, connectSession } from "../src/live.js";
 import { messagesFromEntries } from "../src/session-view.js";
 import { render } from "./render.js";
 
@@ -233,5 +234,20 @@ describe("connectSession", () => {
     }
     const normalize = (html) => html.replace(/\s+(?=<)|(?<=>)\s+/g, "").replace(/ open=""/g, "");
     expect(normalize(document.querySelector(".messages").innerHTML)).toBe(normalize(server));
+  });
+
+  test("artifactsElement renders artifacts as SessionArtifacts does", async () => {
+    const artifacts = {
+      commits: ["0123456789abcdef"],
+      issues: [{ type: "issue", ref: "chealt/pi#7", url: "https://github.com/chealt/pi/issues/7" }],
+      prs: ["#9", "draft"],
+    };
+    const repo = "chealt/pi";
+    const server = await render(SessionArtifacts, { artifacts, repo });
+    const normalize = (html) => html.replace(/\s+(?=<)|(?<=>)\s+/g, "");
+    document.body.innerHTML = server;
+    const expected = normalize(document.body.querySelector(".session-artifacts").outerHTML);
+    expect(normalize(artifactsElement(document, artifacts, { repo }).outerHTML)).toBe(expected);
+    expect(artifactsElement(document, { commits: [] })).toBeNull();
   });
 });
