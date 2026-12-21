@@ -349,10 +349,4 @@ const connectSession = ({
   };
 };
 
-export {
-  appendMessage,
-  artifactsElement,
-  connectSession,
-  refreshToolsUsed,
-  toolsUsedElement,
-};
+export { appendMessage, artifactsElement, connectSession, refreshToolsUsed, toolsUsedElement };
