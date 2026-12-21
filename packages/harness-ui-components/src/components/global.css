@@ -286,7 +286,7 @@
   accent-color: var(--color-accent);
 }
 
-/* Checkboxes and radios leave the ring to their label (see .option in ToolPicker.css). */
+/* Checkboxes and radios leave the ring to their label, or (.switch) draw their own. */
 :where(
   button,
   input:not([type="checkbox"], [type="radio"]),
@@ -500,6 +500,13 @@
     &:disabled {
       opacity: 0.5;
       cursor: not-allowed;
+    }
+
+    /* The base focus rule leaves checkboxes out: the switch shows its own ring. */
+    &:focus-visible {
+      outline: none;
+      border-color: var(--color-accent);
+      box-shadow: var(--focus-ring);
     }
   }
 
