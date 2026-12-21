@@ -1,3 +1,10 @@
+# [@chealt/harness-sync-v1.12.1](https://github.com/chealt/pi/compare/harness-sync-v1.12.0...harness-sync-v1.12.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* require harness-store ^1.1.0 and stop silently skipped releases ([#340](https://github.com/chealt/pi/issues/340)) ([a98f299](https://github.com/chealt/pi/commit/a98f299fc8e5ba56811561022e55038cca4b7b1c))
+
 # [@chealt/harness-sync-v1.12.0](https://github.com/chealt/pi/compare/harness-sync-v1.11.1...harness-sync-v1.12.0) (2026-12-20)
 
 
