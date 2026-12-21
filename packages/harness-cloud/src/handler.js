@@ -541,6 +541,13 @@ const createCloudHandler = (env, options = {}) => {
     const body = new ReadableStream({
       start(controller) {
         const readers = upstreams.map((response) => response.body.getReader());
+        const close = () => {
+          try {
+            controller.close();
+          } catch {
+            // Already closed.
+          }
+        };
         const send = (text) => {
           try {
             controller.enqueue(encoder.encode(text));
@@ -559,15 +566,20 @@ const createCloudHandler = (env, options = {}) => {
         };
         aborter.signal.addEventListener("abort", () => {
           clearInterval(heartbeat);
-          try {
-            controller.close();
-          } catch {
-            // Already closed.
-          }
+          close();
         });
-        const decoder = new TextDecoder();
+        request.signal?.addEventListener("abort", () => cleanup());
+        // The client may have left before the owner streams opened.
+        if (aborter.signal.aborted) {
+          cleanup();
+          close();
+          return;
+        }
         for (const reader of readers) {
           (async () => {
+            // One decoder per stream: a stateful decoder can't interleave
+            // chunks of different streams.
+            const decoder = new TextDecoder();
             let buffer = "";
             for (;;) {
               const { value, done } = await reader.read();
