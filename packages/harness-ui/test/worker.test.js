@@ -136,6 +136,7 @@ beforeAll(async () => {
     httpMetadata: { contentType: "text/html" },
   });
   await reports.put("reports/123-1/data/shot.png", "png");
+  await reports.put("reports/123-1/ui/visual--list-diff.png", "diff");
   await reports.put("secret", "nope");
 }, 30_000);
 
@@ -305,6 +306,17 @@ describe("the harness-ui Worker", () => {
     expect(anonymous.headers.get("location")).toBe(
       `/login?return=${encodeURIComponent("/reports/123-1/")}`
     );
+  });
+
+  test("serves a report's ui/ images to everyone, for the visual review comment", async () => {
+    const image = await get("/reports/123-1/ui/visual--list-diff.png");
+    expect(image.status).toBe(200);
+    expect(image.headers.get("content-type")).toBe("image/png");
+    expect(image.headers.get("cache-control")).toBe("public, max-age=86400");
+    expect(await image.text()).toBe("diff");
+    expect((await get("/reports/123-1/ui/missing.png")).status).toBe(404);
+    // Only the ui/ folder's images: the rest of the report needs signing in.
+    expect((await get("/reports/123-1/data/shot.png")).status).toBe(302);
   });
 
   test("proxies the API as the signed-in user", async () => {

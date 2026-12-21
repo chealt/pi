@@ -102,10 +102,11 @@ jobs:
 
   # The Playwright suite (test/e2e). On main, its @ui screenshots become the
   # visual baselines (--update-snapshots=all) and are uploaded to R2 under
-  # the commit and main/latest (scripts/visual-baseline.js, #229). A pull
+  # reports/ui-baseline/{sha}/ (scripts/visual-baseline.js, #229). A pull
   # request from this repository compares its screenshots with main's and
   # reports the changes as the "Visual review" status and a comment
-  # (scripts/visual-review.js, #230). Forks get no secrets: no comparison.
+  # (scripts/visual-review.js, #230) in the report job. Forks get no
+  # secrets: no comparison.
   e2e:
     needs: changes
     if: ${{ !cancelled() }}
@@ -113,8 +114,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      statuses: write
-      pull-requests: write
     defaults:
       run:
         working-directory: packages/harness-ui
@@ -134,17 +133,6 @@ jobs:
         if: needs.changes.outputs.harness_ui != 'true'
         working-directory: .
         run: echo "No harness-ui changes; skipping." >> "$GITHUB_STEP_SUMMARY"
-
-      # A pull request always gets the "Visual review" status.
-      - name: No visual changes to review
-        if: needs.changes.result == 'success' && needs.changes.outputs.harness_ui != 'true' && env.SAME_REPO_PR == 'true'
-        working-directory: .
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api "repos/$GITHUB_REPOSITORY/statuses/${{ github.event.pull_request.head.sha }}" \
-            -f state=success -f context="Visual review" \
-            -f description="No harness-ui changes; nothing to compare" >/dev/null
 
       - uses: actions/checkout@v7
         if: needs.changes.outputs.harness_ui == 'true'
@@ -167,7 +155,7 @@ jobs:
         run: bunx playwright install --with-deps chromium
 
       # The main commit the pull request is tested on: the merge commit's
-      # first parent, not main/latest, which may be older or newer.
+      # first parent, not main's last run, which may be older or newer.
       - name: Find the main commit to compare with
         id: base
         if: needs.changes.outputs.harness_ui == 'true' && env.SAME_REPO_PR == 'true'
@@ -207,21 +195,82 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: bun scripts/visual-baseline.js upload "$GITHUB_SHA"
 
-      - name: Upload Playwright report
-        id: report
+      - name: Upload blob report
         uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && needs.changes.outputs.harness_ui == 'true' }}
+        with:
+          name: harness-ui-e2e-blob-report
+          path: packages/harness-ui/blob-report
+          retention-days: 7
+
+  # The run's Playwright report, after the e2e job (as chealt/ev-maps' app.yml
+  # `report` job): the HTML report from its blob report, as an artifact;
+  # published on the Worker (scripts/publish-test-report.js); and, on a pull
+  # request from this repository, its "Visual review" status and comment
+  # from that published report (scripts/visual-review.js, #230, #303).
+  report:
+    needs: [changes, e2e]
+    if: ${{ !cancelled() && needs.changes.result == 'success' }}
+    name: Test report harness-ui
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      statuses: write
+      pull-requests: write
+    defaults:
+      run:
+        working-directory: packages/harness-ui
+    env:
+      SAME_REPO_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+      # The e2e job ran and uploaded its blob report.
+      TESTED: ${{ needs.changes.outputs.harness_ui == 'true' && (needs.e2e.result == 'success' || needs.e2e.result == 'failure') }}
+    steps:
+      # A pull request always gets the "Visual review" status.
+      - name: No visual changes to review
+        if: needs.changes.outputs.harness_ui != 'true' && env.SAME_REPO_PR == 'true'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/statuses/${{ github.event.pull_request.head.sha }}" \
+            -f state=success -f context="Visual review" \
+            -f description="No harness-ui changes; nothing to compare" >/dev/null
+
+      - uses: actions/checkout@v7
+        if: env.TESTED == 'true'
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: env.TESTED == 'true'
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        if: env.TESTED == 'true'
+        run: bun install --frozen-lockfile
+
+      - uses: actions/download-artifact@v8
+        if: env.TESTED == 'true'
+        with:
+          name: harness-ui-e2e-blob-report
+          path: packages/harness-ui/blob-report
+
+      - name: Make the HTML report
+        if: env.TESTED == 'true'
+        run: bunx playwright merge-reports --reporter html blob-report
+
+      - name: Upload Playwright report
+        if: env.TESTED == 'true'
+        uses: actions/upload-artifact@v7
         with:
           name: harness-ui-playwright-report
           path: packages/harness-ui/playwright-report
           retention-days: 14
 
       # The report on the Worker, for signed-in users, linked from the
-      # "Playwright report" status (scripts/publish-test-report.js). Pull
-      # requests from forks don't get the secrets.
+      # "Playwright report" status. Pull requests from forks don't get the
+      # secrets.
       - name: Publish Playwright report
-        id: publish
-        if: ${{ !cancelled() && needs.changes.outputs.harness_ui == 'true' && (env.SAME_REPO_PR == 'true' || github.event_name != 'pull_request') }}
+        if: env.TESTED == 'true' && (env.SAME_REPO_PR == 'true' || github.event_name != 'pull_request')
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -233,9 +282,10 @@ jobs:
         run: bun scripts/publish-test-report.js
 
       # The "Visual review" status and comment: the screenshots that differ
-      # from main's, side by side with main's.
+      # from main's, side by side with main's, their images in the
+      # published report's public ui/ folder. Only once the tests passed.
       - name: Review the visual changes
-        if: success() && needs.changes.outputs.harness_ui == 'true' && env.SAME_REPO_PR == 'true'
+        if: env.TESTED == 'true' && needs.e2e.result == 'success' && env.SAME_REPO_PR == 'true'
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -246,16 +296,8 @@ jobs:
           PULL_REQUEST: ${{ github.event.pull_request.number }}
           # A maintainer approved the visual changes (#231).
           VISUAL_APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'visual-approved') && '1' || '' }}
-          REPORT_URL: ${{ steps.publish.outputs.report-url || steps.report.outputs.artifact-url || format('{0}/{1}/actions/runs/{2}', github.server_url, github.repository, github.run_id) }}
+          SITE_URL: https://chealt-harness-ui.chealt.workers.dev
         run: bun scripts/visual-review.js
-
-      - name: Upload blob report
-        uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() && needs.changes.outputs.harness_ui == 'true' }}
-        with:
-          name: harness-ui-e2e-blob-report
-          path: packages/harness-ui/blob-report
-          retention-days: 7
 
   # Deploys packages/harness-ui (the Worker chealt-harness-ui) from main once every check passed.
   # It builds for Cloudflare and deploys that build. The Worker binds to
