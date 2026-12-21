@@ -129,21 +129,23 @@ jobs:
       - name: Write pi credentials
         env:
           PI_AUTH_JSON: ${{ secrets.PI_AUTH_JSON }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           RADIUS_API_KEY: ${{ secrets.RADIUS_API_KEY }}
         run: |
           mkdir -p "$HOME/.pi/agent"
           if [ -n "$PI_AUTH_JSON" ]; then
             printf '%s' "$PI_AUTH_JSON" > "$HOME/.pi/agent/auth.json"
-          elif [ -n "$RADIUS_API_KEY" ]; then
+          elif [ -n "$ANTHROPIC_API_KEY" ] || [ -n "$RADIUS_API_KEY" ]; then
             node -e '
               const fs = require("node:fs");
               const path = process.env.HOME + "/.pi/agent/auth.json";
               fs.writeFileSync(path, JSON.stringify({
-                radius: { type: "api_key", key: process.env.RADIUS_API_KEY }
+                ...(process.env.ANTHROPIC_API_KEY ? { anthropic: { type: "api_key", key: process.env.ANTHROPIC_API_KEY } } : {}),
+                ...(process.env.RADIUS_API_KEY ? { radius: { type: "api_key", key: process.env.RADIUS_API_KEY } } : {})
               }));
             '
           else
-            echo "::error::Set the PI_AUTH_JSON or RADIUS_API_KEY repository secret."
+            echo "::error::Set the PI_AUTH_JSON, ANTHROPIC_API_KEY or RADIUS_API_KEY repository secret."
             exit 1
           fi
           chmod 600 "$HOME/.pi/agent/auth.json"
@@ -158,7 +160,7 @@ jobs:
           ISSUE_AGENT_BUDGET_SECONDS: "300"
           ISSUE_AGENT_WARNING_SECONDS: "30"
           ISSUE_AGENT_MAX_DEPTH: "3"
-          ISSUE_AGENT_MODEL: radius/claude-opus-5-5
+          ISSUE_AGENT_MODEL: anthropic/claude-opus-5-5
           ISSUE_AGENT_THINKING: low
           # The harness pushes the session to the cloud sync server
           # (harness-cloud) after every prompt, as the owner of the

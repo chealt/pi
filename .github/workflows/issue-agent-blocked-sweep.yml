@@ -32,7 +32,7 @@ jobs:
     timeout-minutes: 30
     env:
       LABEL: agent:blocked
-      MODEL: radius/claude-opus-5-5
+      MODEL: anthropic/claude-opus-5-5
       # A cap on model runs per push, so a pile of blocked issues stays cheap.
       MAX_ISSUES: "20"
     steps:
@@ -53,13 +53,15 @@ jobs:
 
       - name: Write pi credentials
         env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           RADIUS_API_KEY: ${{ secrets.RADIUS_API_KEY }}
         run: |
           mkdir -p "$HOME/.pi/agent"
           node -e '
             const fs = require("node:fs");
             fs.writeFileSync(process.env.HOME + "/.pi/agent/auth.json", JSON.stringify({
-              radius: { type: "api_key", key: process.env.RADIUS_API_KEY }
+              ...(process.env.ANTHROPIC_API_KEY ? { anthropic: { type: "api_key", key: process.env.ANTHROPIC_API_KEY } } : {}),
+              ...(process.env.RADIUS_API_KEY ? { radius: { type: "api_key", key: process.env.RADIUS_API_KEY } } : {})
             }));
           '
           chmod 600 "$HOME/.pi/agent/auth.json"
