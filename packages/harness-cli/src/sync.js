@@ -443,9 +443,47 @@ const createHarnessSync = ({
     },
   };
 
+  /**
+   * Push other sessions that changed locally, e.g. the ones the artifacts
+   * backfill recorded artifacts in (`backfill-artifacts.js`), but only those
+   * the server already has: a session that was never synced stays local.
+   * `skip` is the session this harness pushes itself, which a second push
+   * at the same time would race. In the background: failures are logged,
+   * never thrown. Resolves to the ids it pushed.
+   */
+  const pushExisting = async (ids, { skip } = {}) => {
+    const pushed = [];
+    const active = on ? currentClient() : undefined;
+    if (active === undefined) {
+      return pushed;
+    }
+    for (const id of ids) {
+      if (id === skip || id === sessionId) {
+        continue;
+      }
+      try {
+        if ((await active.status(id)) === undefined) {
+          continue;
+        }
+        const entries = store.read(id);
+        if (entries !== undefined && entries.length > 0) {
+          await active.push(id, entries);
+          pushed.push(id);
+        }
+      } catch (error) {
+        logger?.log?.(`sync of session ${id} failed: ${describeError(error)}`);
+      }
+    }
+    if (pushed.length > 0) {
+      logger?.log?.(`synced ${pushed.length} sessions with newly recorded artifacts`);
+    }
+    return pushed;
+  };
+
   return {
     extension,
     push,
+    pushExisting,
     setEnabled,
     state,
     describe,
