@@ -10,8 +10,8 @@ const json = (body, status = 200) =>
  * One Durable Object per owner (named by the owner, e.g. `user:alice` or
  * `github:chealt`) that fans session list changes out to that owner's open
  * streams. It stores nothing: the Worker notifies it after it indexes a push,
- * with the session's list item (as `GET /v1/sessions` returns it, so
- * end-to-end encrypted sessions carry only their plaintext metadata). The
+ * with the session's list item (as `GET /sessions` returns it, so
+ * end-to-end encrypted sessions carry the same metadata as the list). The
  * Worker has already authorized the request; this object only speaks an
  * internal protocol:
  *

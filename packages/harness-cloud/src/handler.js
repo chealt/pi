@@ -414,13 +414,16 @@ const createCloudHandler = (env, options = {}) => {
       if (row === null) {
         return;
       }
-      await env.ACCOUNTS.get(env.ACCOUNTS.idFromName(owner)).fetch(
+      const response = await env.ACCOUNTS.get(env.ACCOUNTS.idFromName(owner)).fetch(
         new Request("https://account/notify", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ session: rowSummary(row) }),
         })
       );
+      if (!response.ok) {
+        throw new Error(`The account object answered ${response.status} for ${owner}`);
+      }
     } catch (error) {
       options.onError?.(error);
     }

@@ -130,11 +130,10 @@ describe("session list fan-out", () => {
   test("a failing account object does not fail the push", async () => {
     const errors = [];
     const cloud = createTestCloud({ onError: (error) => errors.push(error) });
-    cloud.env.ACCOUNTS.get = () => ({
-      fetch: async () => {
-        throw new Error("account down");
-      },
-    });
+    let fail = () => {
+      throw new Error("account down");
+    };
+    cloud.env.ACCOUNTS.get = () => ({ fetch: async () => fail() });
     const fetch = (url, init) => cloud.fetch(new Request(url, init));
     const { token } = await deviceLogin({
       url: BASE,
@@ -156,6 +155,13 @@ describe("session list fan-out", () => {
     expect(await client.push("s1", [{ type: "session", id: "s1", version: 3 }])).toMatchObject({
       sequence: 1,
     });
-    expect(errors.map((error) => error.message)).toEqual(["account down"]);
+    fail = () => new Response(null, { status: 500 });
+    expect(await client.push("s2", [{ type: "session", id: "s2", version: 3 }])).toMatchObject({
+      sequence: 1,
+    });
+    expect(errors.map((error) => error.message)).toEqual([
+      "account down",
+      "The account object answered 500 for user:alice",
+    ]);
   });
 });
