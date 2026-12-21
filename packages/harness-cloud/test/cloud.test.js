@@ -458,7 +458,12 @@ describe("GitHub Actions", () => {
     const alice = await loginToken(cloud, "alice");
     const listed = await (await get(cloud, "/sessions", alice)).json();
     expect(listed).toMatchObject([
-      { id: "run1", owner: "github:chealt", metadata: { origin: { runtime: "github-actions" } } },
+      {
+        id: "run1",
+        owner: "github:chealt",
+        tokenId: expect.any(String),
+        metadata: { origin: { runtime: "github-actions" } },
+      },
     ]);
     const bob = await loginToken(cloud, "bob");
     expect(await (await get(cloud, "/sessions", bob)).json()).toEqual([]);
@@ -540,6 +545,24 @@ describe("read API", () => {
 
     now += 31 * 60 * 1000;
     expect(await running("s2")).toBe(false);
+  });
+
+  test("tells which device token pushed each session", async () => {
+    const cloud = createTestCloud();
+    const laptop = await loginToken(cloud, "alice");
+    const desktop = await loginToken(cloud, "alice");
+    await clientFor(cloud, laptop).push("s1", log(1));
+    await clientFor(cloud, desktop).push("s2", log(1, "s2"));
+
+    const tokens = await (await get(cloud, "/v1/tokens", laptop)).json();
+    const [laptopId, desktopId] = tokens
+      .toSorted((a, b) => a.device_id - b.device_id)
+      .map((token) => token.id);
+    const listed = await (await get(cloud, "/sessions", laptop)).json();
+    const tokenOf = (id) => listed.find((session) => session.id === id).tokenId;
+    expect(tokenOf("s1")).toBe(laptopId);
+    expect(tokenOf("s2")).toBe(desktopId);
+    expect(laptopId).not.toBe(desktopId);
   });
 
   test("lists, searches and isolates sessions per owner", async () => {
