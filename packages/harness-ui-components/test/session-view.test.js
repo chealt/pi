@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  artifactLinks,
   configUpdate,
   messagesFromEntries,
   pickerValues,
@@ -90,5 +91,62 @@ describe("session view", () => {
       thinking: "high",
       tools: { allow: [] },
     });
+  });
+
+  test("turns artifacts into groups of links", () => {
+    const groups = artifactLinks(
+      {
+        commits: ["0123456789abcdef", "https://github.com/a/b/commit/fedcba9876543210", "nope"],
+        issues: ["#3", { url: "https://github.com/a/b/issues/4", title: "Bug" }],
+        prs: ["https://github.com/a/b/pull/5", "javascript:alert(1)"],
+      },
+      { repo: "chealt/pi" }
+    );
+    expect(groups).toEqual([
+      {
+        kind: "commits",
+        label: "Commits",
+        links: [
+          { label: "0123456", href: "https://github.com/chealt/pi/commit/0123456789abcdef" },
+          { label: "fedcba9", href: "https://github.com/a/b/commit/fedcba9876543210" },
+          { label: "nope" },
+        ],
+      },
+      {
+        kind: "issues",
+        label: "Issues",
+        links: [
+          { label: "#3", href: "https://github.com/chealt/pi/issues/3" },
+          { label: "Bug", href: "https://github.com/a/b/issues/4" },
+        ],
+      },
+      {
+        kind: "prs",
+        label: "Pull requests",
+        links: [
+          { label: "#5", href: "https://github.com/a/b/pull/5" },
+          { label: "javascript:alert(1)" },
+        ],
+      },
+    ]);
+  });
+
+  test("leaves out empty kinds, and links nothing without a repo", () => {
+    expect(artifactLinks(undefined)).toEqual([]);
+    expect(artifactLinks({ commits: [], issues: "x" })).toEqual([]);
+    expect(artifactLinks({ commits: ["0123456789"] })).toEqual([
+      { kind: "commits", label: "Commits", links: [{ label: "0123456" }] },
+    ]);
+  });
+
+  test("reads a detected commit's ref as its SHA", () => {
+    const commits = [{ type: "commit", ref: "1a2b3c4", branch: "agent/x" }];
+    expect(artifactLinks({ commits }, { repo: "chealt/pi" })).toEqual([
+      {
+        kind: "commits",
+        label: "Commits",
+        links: [{ label: "1a2b3c4", href: "https://github.com/chealt/pi/commit/1a2b3c4" }],
+      },
+    ]);
   });
 });

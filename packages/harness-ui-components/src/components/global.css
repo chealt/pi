@@ -305,11 +305,24 @@
   }
 }
 
-/* Children in a line, centered across it. */
+/*
+ * Children in a line, centered across it; .wrap lets them wrap.
+ * --row-gap and --row-align adjust it. --row-align doesn't inherit, so it
+ * aligns only the row it's set on, not the rows inside it.
+ */
+@property --row-align {
+  syntax: "*";
+  inherits: false;
+}
+
 .row {
   display: flex;
-  align-items: center;
+  align-items: var(--row-align, center);
   gap: var(--row-gap, var(--spacing-sm));
+
+  &.wrap {
+    flex-wrap: wrap;
+  }
 }
 
 /* Monospaced text: code, tool names. */

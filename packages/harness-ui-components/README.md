@@ -37,6 +37,11 @@ block is `{ type: "text", text }`, `{ type: "thinking", text }` (collapsible)
 or `{ type: "tool", …ToolCall props }`. A tool call `status` is `pending`,
 `done` or `error`.
 
+`SessionArtifacts.astro` takes `artifacts` (`{ commits, issues, prs }` from
+a session's metadata) and `repo` (`owner/name`, so commit SHAs and `#n`
+references link to GitHub): it lists them as links, grouped by kind, and
+renders nothing when there are none. It has no custom element.
+
 ```astro
 ---
 import SessionList from "@chealt/harness-ui-components/SessionList.astro";
@@ -107,6 +112,9 @@ page and the live updates agree:
 - `messagesFromEntries(entries)`: `Transcript` messages from a session's
   entries, with tool results folded into their calls.
 - `sessionStatus({ running, needsResume })` and `sessionTitle(entries)`.
+- `artifactLinks(artifacts, { repo })`: the `SessionArtifacts` groups for a
+  session's `{ commits, issues, prs }`, linking commit SHAs and `#n`
+  references to GitHub when `repo` (`owner/name`) is known.
 - `pickerValues(config)`: picker values from a harness config, and
   `configUpdate(values)`: the `PATCH /sessions/:id/config` body for them
   (a tool list becomes `tools.allow`).

@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHarnessHandler } from "@chealt/harness-server";
-import { MemorySessionStore } from "@chealt/harness-store/interface";
+import { MemorySessionStore, appendArtifacts } from "@chealt/harness-store/interface";
 import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai/providers/faux";
 import { ModelRuntime, SettingsManager } from "@earendil-works/pi-coding-agent";
 
@@ -22,8 +22,9 @@ const modelRuntime = await ModelRuntime.create({
 });
 modelRuntime.registerNativeProvider(faux.provider);
 
+const store = new MemorySessionStore();
 const handler = createHarnessHandler({
-  store: new MemorySessionStore(),
+  store,
   cwd,
   token: TOKEN,
   configDefaults: { model: `${faux.getModel().provider}/plain` },
@@ -73,6 +74,12 @@ await harnessFetch(`/sessions/${session.id}/prompt`, {
   body: JSON.stringify({ text: "Say hello" }),
 });
 await handler.idle(session.id);
+// Artifacts, as a session that opened a pull request would record them.
+appendArtifacts(store, session.id, {
+  commits: ["https://github.com/chealt/pi/commit/0123456789abcdef0123456789abcdef01234567"],
+  issues: ["https://github.com/chealt/pi/issues/301"],
+  prs: ["https://github.com/chealt/pi/pull/325"],
+});
 globalThis.Date = RealDate;
 const server = Bun.serve({ hostname: "127.0.0.1", port, fetch: handler.fetch });
 console.warn(`End-to-end harness on ${server.url.href}`);

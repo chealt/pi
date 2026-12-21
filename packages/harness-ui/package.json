@@ -21,6 +21,7 @@
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.0",
     "@astrojs/node": "^11.2.0",
+    "@chealt/harness-store": "workspace:*",
     "@chealt/harness-ui-components": "workspace:*",
     "@simplewebauthn/browser": "^14.2.0",
     "astro": "^7.5.1"
@@ -30,7 +31,6 @@
     "@axe-core/playwright": "^4.14.1",
     "@chealt/dev-config": "workspace:*",
     "@chealt/harness-server": "workspace:*",
-    "@chealt/harness-store": "workspace:*",
     "@cloudflare/config": "^1.1.1",
     "@earendil-works/pi-ai": "1.10.0",
     "@earendil-works/pi-coding-agent": "1.10.0",
