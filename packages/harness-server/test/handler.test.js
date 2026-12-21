@@ -232,6 +232,32 @@ describe("createHarnessHandler", () => {
     ).toEqual([total - 2, total - 1]);
   });
 
+  test("streams session list changes", async () => {
+    const { handler } = await setup({ responses: [fauxAssistantMessage("hello")] });
+    const live = await handler.fetch(new Request("http://localhost/sessions/events"));
+    expect(live.status).toBe(200);
+    expect(live.headers.get("content-type")).toStartWith("text/event-stream");
+
+    const { body } = await request(handler, "POST", "/sessions", {});
+    const id = body.id;
+    await request(handler, "POST", `/sessions/${id}/prompt`, { text: "hi" });
+    const frames = await readEvents(live, (seen) =>
+      seen.some((frame) => frame.data.running === false && frame.data.prompt === "hi")
+    );
+    expect(frames.every((frame) => frame.event === "session" && frame.data.id === id)).toBe(true);
+    expect(frames[0].data).toMatchObject({ id, running: false });
+    expect(frames[0].data.prompt).toBeUndefined();
+    expect(frames.some((frame) => frame.data.running === true)).toBe(true);
+    // Unchanged items aren't sent twice.
+    const items = frames.map((frame) => JSON.stringify(frame.data));
+    expect(items.every((item, index) => index === 0 || item !== items[index - 1])).toBe(true);
+
+    await handler.idle(id);
+    const list = await request(handler, "GET", "/sessions");
+    expect(frames.at(-1).data).toEqual(list.body[0]);
+    expect((await request(handler, "POST", "/sessions/events")).status).toBe(405);
+  });
+
   test("keeps sessions across restarts and resumes an interrupted run", async () => {
     const store = new MemorySessionStore();
     const { handler, create, provider } = await setup({
