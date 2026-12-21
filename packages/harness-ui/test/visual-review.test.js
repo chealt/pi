@@ -118,15 +118,7 @@ describe("reviewStatus", () => {
     const changes = visualChanges(tests);
     expect(reviewStatus(changes)).toEqual({
       state: "pending",
-      description: "1 changed, 1 new: review the visual changes",
-    });
-  });
-
-  test("passes approved changes", () => {
-    const changes = visualChanges(tests);
-    expect(reviewStatus(changes, true)).toEqual({
-      state: "success",
-      description: "1 changed, 1 new: approved (visual-approved)",
+      description: "1 changed, 1 new: approve the visual changes (Visual approval job)",
     });
   });
 });
@@ -134,7 +126,12 @@ describe("reviewStatus", () => {
 describe("commentMarkdown", () => {
   test("shows main's and the pull request's screenshots", () => {
     const changes = visualChanges(tests);
-    const markdown = commentMarkdown(changes, "https://ui.test/reports/42-1/ui/", "https://run");
+    const markdown = commentMarkdown(
+      changes,
+      "https://ui.test/reports/42-1/ui/",
+      "https://run",
+      "https://actions/run"
+    );
     expect(markdown).toStartWith("<!-- visual-review -->");
     expect(markdown).toContain(
       '<img src="https://ui.test/reports/42-1/ui/visual--list-expected.png" alt="main" width="400">'
@@ -143,14 +140,12 @@ describe("commentMarkdown", () => {
     expect(markdown).toContain("[Playwright report](https://run)");
     // Each test links to itself in the report.
     expect(markdown).toContain("[sessions › lists the sessions](https://run#?testId=abc-list)");
-    expect(markdown).toContain("adds the `visual-approved` label");
-  });
-
-  test("records the approval", () => {
-    const changes = visualChanges(tests);
-    expect(commentMarkdown(changes, "", "https://run", true)).toContain(
-      "**Approved** with the `visual-approved` label"
+    // The approval link on top, which Link visual approval rewrites to the job.
+    expect(markdown).toContain(
+      "**[Review and approve the visual changes →](https://actions/run)**"
     );
+    expect(markdown).toContain("**harness-ui-visual-review**");
+    expect(markdown).not.toContain("visual-approved");
   });
 
   test("says when nothing changes anymore", () => {
@@ -161,6 +156,7 @@ describe("commentMarkdown", () => {
 describe("review", () => {
   const env = {
     SITE_URL: "https://ui.test",
+    RUN_URL: "https://github.com/chealt/pi/actions/runs/42",
     REPORT_ID: "42-1",
     COMMIT_SHA: "abc123",
     PULL_REQUEST: "7",
@@ -199,7 +195,7 @@ describe("review", () => {
     expect(status.body).toMatchObject({
       context: "Visual review",
       state: "pending",
-      target_url: "https://ui.test/reports/42-1/",
+      target_url: env.RUN_URL,
     });
     const posted = calls.find(
       ({ path, method }) => path === "/issues/7/comments" && method === "POST"
@@ -216,7 +212,10 @@ describe("review", () => {
     ]);
     await review({ tests: [], env, ...deps });
     expect(writes).toEqual([]);
-    expect(calls.find(({ path }) => path === "/statuses/abc123").body.state).toBe("success");
+    expect(calls.find(({ path }) => path === "/statuses/abc123").body).toMatchObject({
+      state: "success",
+      target_url: "https://ui.test/reports/42-1/",
+    });
     const patched = calls.find(({ method }) => method === "PATCH");
     expect(patched.path).toBe("/issues/comments/500");
     expect(patched.body.body).toContain("No visual changes");
@@ -233,11 +232,9 @@ describe("review", () => {
     ]);
   });
 
-  test("sets a success status when approved", async () => {
+  test("stays pending with changes: only the Visual approval job approves", async () => {
     const { calls, ...deps } = fakes();
     await review({ tests, env: { ...env, VISUAL_APPROVED: "1" }, ...deps });
-    const status = calls.find(({ path }) => path === "/statuses/abc123");
-    expect(status.body.state).toBe("success");
-    expect(status.body.description).toContain("approved");
+    expect(calls.find(({ path }) => path === "/statuses/abc123").body.state).toBe("pending");
   });
 });
