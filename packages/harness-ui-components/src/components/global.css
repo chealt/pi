@@ -479,3 +479,21 @@
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
 }
+
+/*
+ * A compact card of labelled link rows in the session side panel
+ * (SessionArtifacts, ToolsUsed): a `.group` row per label, its `.label`
+ * lined up as a column while there's room.
+ */
+.index-card {
+  --card-padding: var(--spacing-md);
+  --label-min-inline-size: 7rem;
+
+  .group {
+    --row-align: baseline;
+  }
+
+  .label {
+    min-inline-size: var(--label-min-inline-size);
+  }
+}

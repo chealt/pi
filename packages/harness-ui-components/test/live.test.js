@@ -2,9 +2,10 @@ import { describe, expect, test } from "vitest";
 import "./dom.js";
 import PromptInput from "../src/components/PromptInput.astro";
 import SessionArtifacts from "../src/components/SessionArtifacts.astro";
+import ToolsUsed from "../src/components/ToolsUsed.astro";
 import SessionList from "../src/components/SessionList.astro";
 import Transcript from "../src/components/Transcript.astro";
-import { appendMessage, artifactsElement, connectSession } from "../src/live.js";
+import { appendMessage, artifactsElement, connectSession, toolsUsedElement } from "../src/live.js";
 import { messagesFromEntries } from "../src/session-view.js";
 import { render } from "./render.js";
 
@@ -318,5 +319,27 @@ describe("connectSession", () => {
       expected
     );
     expect(artifactsElement(document, { commits: [] })).toBeNull();
+  });
+
+  test("toolsUsedElement renders tool calls as ToolsUsed does", async () => {
+    const entries = [
+      {
+        type: "message",
+        message: {
+          role: "assistant",
+          content: [
+            { type: "toolCall", name: "bash", id: "a" },
+            { type: "toolCall", name: "read", id: "b" },
+            { type: "toolCall", name: "bash", id: "c" },
+          ],
+        },
+      },
+    ];
+    const server = await render(ToolsUsed, { entries });
+    const normalize = (html) => html.replace(/\s+(?=<)|(?<=>)\s+/g, "");
+    document.body.innerHTML = server;
+    const expected = normalize(document.body.querySelector(".session-tools").outerHTML);
+    expect(normalize(toolsUsedElement(document, undefined, entries).outerHTML)).toBe(expected);
+    expect(toolsUsedElement(document, [], entries)).toBeNull();
   });
 });

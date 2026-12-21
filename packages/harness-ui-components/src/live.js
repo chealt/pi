@@ -10,6 +10,7 @@ import {
   configUpdate,
   contentText,
   messagesFromEntries,
+  toolCallLinks,
 } from "./session-view.js";
 
 /** Appends a message built by `messagesFromEntries` to a `<pi-transcript>`. */
@@ -47,14 +48,14 @@ const artifactsElement = (doc, artifacts, { repo, events } = {}) => {
     return null;
   }
   const section = doc.createElement("section");
-  section.className = "session-artifacts card stack tight";
+  section.className = "session-artifacts index-card card stack tight";
   section.setAttribute("aria-label", "Artifacts");
   for (const group of groups) {
     const row = doc.createElement("div");
     row.className = "group row wrap";
     row.dataset.kind = group.kind;
     const heading = doc.createElement("h2");
-    heading.className = "kind caption";
+    heading.className = "label caption";
     heading.textContent = group.label;
     const list = doc.createElement("ul");
     list.className = "unstyled-list row wrap";
@@ -79,6 +80,47 @@ const artifactsElement = (doc, artifacts, { repo, events } = {}) => {
       }
       list.append(item);
     }
+    row.append(heading, list);
+    section.append(row);
+  }
+  return section;
+};
+
+/**
+ * The tools a session used, as the element `ToolsUsed.astro` renders, made
+ * in `doc`, for tool calls only the browser can read (an end-to-end
+ * encrypted session's): from `toolCalls` (its metadata's), else `entries`.
+ * Null when there are none.
+ */
+const toolsUsedElement = (doc, toolCalls, entries) => {
+  const groups = toolCallLinks(toolCalls, entries);
+  if (groups.length === 0) {
+    return null;
+  }
+  const section = doc.createElement("section");
+  section.className = "session-tools index-card card stack tight";
+  section.setAttribute("aria-label", "Tools used");
+  for (const group of groups) {
+    const row = doc.createElement("div");
+    row.className = "group row wrap";
+    const heading = doc.createElement("h2");
+    heading.className = "label caption mono";
+    heading.textContent = group.name;
+    const list = doc.createElement("ul");
+    list.className = "unstyled-list row wrap";
+    group.links.forEach((link, index) => {
+      const item = doc.createElement("li");
+      item.className = "mono";
+      if (index > 0) {
+        item.append("· ");
+      }
+      const anchor = doc.createElement("a");
+      anchor.href = link.anchor;
+      anchor.textContent = link.label;
+      anchor.setAttribute("aria-label", `${group.name} call ${link.label}`);
+      item.append(anchor);
+      list.append(item);
+    });
     row.append(heading, list);
     section.append(row);
   }
@@ -269,4 +311,4 @@ const connectSession = ({
   };
 };
 
-export { appendMessage, artifactsElement, connectSession };
+export { appendMessage, artifactsElement, connectSession, toolsUsedElement };

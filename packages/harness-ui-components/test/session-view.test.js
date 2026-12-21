@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   artifactEventTag,
   artifactLinks,
+  toolCallLinks,
   configUpdate,
   messagesFromEntries,
   pickerValues,
@@ -265,5 +266,61 @@ describe("messagesFromEntries artifact events", () => {
       },
     ]);
     expect(assistant.blocks[0].events).toEqual([{ label: "PR #5 created" }]);
+  });
+
+  describe("toolCallLinks", () => {
+    const assistant = (...content) => ({
+      type: "message",
+      message: { role: "assistant", content },
+    });
+    const call = (name, id) => ({ type: "toolCall", name, id, arguments: {} });
+
+    test("groups the metadata's tool calls by tool, numbered per tool", () => {
+      expect(
+        toolCallLinks(
+          [
+            { name: "bash", toolCallId: "a" },
+            { name: "read", toolCallId: "b" },
+            { name: "bash", toolCallId: "c" },
+          ],
+          [assistant(call("edit", "x"))]
+        )
+      ).toEqual([
+        {
+          name: "bash",
+          links: [
+            { label: "1", anchor: "#tool-a" },
+            { label: "2", anchor: "#tool-c" },
+          ],
+        },
+        { name: "read", links: [{ label: "1", anchor: "#tool-b" }] },
+      ]);
+    });
+
+    test("falls back to the assistant tool calls in the entries", () => {
+      const entries = [
+        { type: "session" },
+        { type: "message", message: { role: "user", content: [call("bash", "u")] } },
+        assistant({ type: "text", text: "hi" }, call("bash", "a"), call("read", "b")),
+        assistant(call("bash", "c")),
+      ];
+      expect(toolCallLinks(undefined, entries)).toEqual([
+        {
+          name: "bash",
+          links: [
+            { label: "1", anchor: "#tool-a" },
+            { label: "2", anchor: "#tool-c" },
+          ],
+        },
+        { name: "read", links: [{ label: "1", anchor: "#tool-b" }] },
+      ]);
+    });
+
+    test("skips calls without a name or id, and is empty without any", () => {
+      expect(
+        toolCallLinks([{ name: "bash" }, { toolCallId: "a" }, null, { name: "", toolCallId: "b" }])
+      ).toEqual([]);
+      expect(toolCallLinks(undefined, undefined)).toEqual([]);
+    });
   });
 });
