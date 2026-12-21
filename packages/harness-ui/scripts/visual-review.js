@@ -24,7 +24,7 @@
 // visual-changes (their number) and visual-report-url for that job.
 
 import { appendFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve, sep } from "node:path";
 import { file as bunFile } from "bun";
 import { reportTests } from "./html-report.js";
 import { REPORT_DIR, reportId, reportUrl } from "./publish-test-report.js";
@@ -32,6 +32,16 @@ import { githubApi, postCommitStatus, reportBucket, required } from "./report-st
 
 const STATUS_CONTEXT = "Visual review";
 const MARKER = "<!-- visual-review -->";
+
+/** An attachment path inside the report (`dir`); rejects `..` and absolute paths. */
+const reportFile = (dir, path) => {
+  const root = resolve(dir);
+  const file = resolve(root, path);
+  if (file !== root && !file.startsWith(`${root}${sep}`)) {
+    throw new Error(`The visual review's attachment ${path} is outside ${dir}`);
+  }
+  return join(dir, path);
+};
 
 const annotationsOf = (test) => {
   // The last attempt's; older Playwright keeps them on the test.
@@ -194,7 +204,7 @@ const review = async ({
       for (const [kind, path] of Object.entries(change.images)) {
         await store.write(
           `reports/${id}/ui/${imageName(change, kind)}`,
-          readImage(join(dir, path))
+          readImage(reportFile(dir, path))
         );
       }
     }
@@ -227,4 +237,4 @@ if (import.meta.main) {
   }
 }
 
-export { commentMarkdown, imageName, review, reviewStatus, visualChanges };
+export { commentMarkdown, imageName, reportFile, review, reviewStatus, visualChanges };

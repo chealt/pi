@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { base64url, createOidcVerifier } from "../src/auth.js";
+import { base64url, createOidcVerifier, sign, verifySigned } from "../src/auth.js";
 
 const issuer = "https://token.actions.githubusercontent.com";
 const rsa = () =>
@@ -116,5 +116,15 @@ describe("createOidcVerifier", () => {
     clock.set(nowMs + 2 * 60 * 60 * 1000);
     await verify(await jwt(pair.privateKey, { exp: nowS + 3 * 3600 }));
     expect(calls.length).toBe(6);
+  });
+});
+
+describe("verifySigned", () => {
+  test("refuses a missing or empty secret, and accepts a signed value", async () => {
+    const signed = await sign("test-secret", { user: "alice" });
+    expect(await verifySigned("", signed)).toBeUndefined();
+    expect(await verifySigned("   ", signed)).toBeUndefined();
+    expect(await verifySigned(undefined, signed)).toBeUndefined();
+    expect(await verifySigned("test-secret", signed)).toMatchObject({ user: "alice" });
   });
 });
