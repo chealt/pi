@@ -70,10 +70,16 @@ analyzes commits that touch the package, but the published package pins
 its workspace dependencies (see below), so its latest version would keep
 the old ones. `scripts/release-dependency-updates.mjs`, a plugin in each
 `.releaserc.mjs`, compares the ranges the package would pin now with those
-of its last published version, asks for a patch release when they differ
-and lists the updates in the release notes. semantic-release-monorepo
-imports plugins from its own location in `node_modules`, so the configs
-pass the plugin's absolute path.
+of its last release, asks for a patch release when they differ and lists
+the updates in the release notes. It derives the last release's manifest
+from its tag: it reads `package.json` at the tag and pins its `workspace:`
+ranges with the workspace versions at that commit, the way
+`rewrite-workspace-deps.mjs` did before publishing. It does not fetch the
+manifest from the registry: npm serves a published version only after a
+few minutes, so asking the registry right after the dependency's release
+would answer 404 and fail the run. semantic-release-monorepo imports
+plugins from its own location in `node_modules`, so the configs pass the
+plugin's absolute path.
 
 `npm publish` does not rewrite `workspace:` dependency ranges. Each
 `.releaserc.mjs` runs `scripts/rewrite-workspace-deps.mjs` as its
