@@ -30,7 +30,54 @@ const listItems = (sessions) =>
       title: formatTimestamp(session.timestamp),
       subtitle: shorten(session.prompt),
       status: sessionStatus(session),
+      device: session.tokenId ?? null,
     }));
+
+const ALL_DEVICES = "all";
+const UNKNOWN_DEVICE = "unknown";
+
+/**
+ * `items` (from `listItems`) from device `deviceId`: a token id from
+ * `GET /v1/tokens`, "all" for every session, or "unknown" for those without
+ * a device or from one not in `devices`.
+ */
+const filterByDevice = (items, deviceId = ALL_DEVICES, devices = []) => {
+  if (deviceId === ALL_DEVICES) {
+    return items;
+  }
+  if (deviceId === UNKNOWN_DEVICE) {
+    const known = new Set(devices.map((device) => device.id));
+    return items.filter((item) => item.device === null || !known.has(item.device));
+  }
+  return items.filter((item) => item.device === deviceId);
+};
+
+/**
+ * Tabs for a session list filtered by device: "All", then one per device
+ * (`GET /v1/tokens`, in its order) that has sessions or isn't revoked, then
+ * "Unknown" when some sessions have no listed device. Each is
+ * `{ id, label, count, selected }`; `selected` falls back to "all" when it
+ * isn't one of them.
+ */
+const deviceTabs = (items, devices = [], selected = ALL_DEVICES) => {
+  const tabs = [{ id: ALL_DEVICES, label: "All", count: items.length }];
+  for (const device of devices) {
+    const count = filterByDevice(items, device.id).length;
+    if (count > 0 || device.revoked_at == null) {
+      tabs.push({
+        id: device.id,
+        label: device.label ?? `Device ${device.device_id}`,
+        count,
+      });
+    }
+  }
+  const unknown = filterByDevice(items, UNKNOWN_DEVICE, devices).length;
+  if (unknown > 0) {
+    tabs.push({ id: UNKNOWN_DEVICE, label: "Unknown", count: unknown });
+  }
+  const current = tabs.some((tab) => tab.id === selected) ? selected : ALL_DEVICES;
+  return tabs.map((tab) => ({ ...tab, selected: tab.id === current }));
+};
 
 /** A session page's title: the page name, then the session's subtitle. */
 const pageTitle = (item) =>
@@ -46,4 +93,4 @@ const configFromForm = (form) => ({
   tools: form.getAll("tools").map(String),
 });
 
-export { configFromForm, formatTimestamp, listItems, pageTitle };
+export { configFromForm, deviceTabs, filterByDevice, formatTimestamp, listItems, pageTitle };
