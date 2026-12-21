@@ -7,8 +7,15 @@
  * to asking for the sessions every `INTERVAL_MS` while the page is visible.
  * Either way it refreshes as soon as the page becomes visible again.
  */
+import { SESSION_STATUS } from "@chealt/harness-ui-components";
 import { createHarnessClient } from "@chealt/harness-ui-components/client";
-import { filterSessions, listItems } from "../lib/sessions.js";
+import {
+  deviceTabs,
+  filterByDevice,
+  filterSessions,
+  listItems,
+  sessionFacets,
+} from "../lib/sessions.js";
 
 const INTERVAL_MS = 10_000;
 
@@ -24,6 +31,64 @@ const itemsFor = (list, items) => {
     return filterSessions(items, filter, devices);
   }
   return items;
+};
+
+const option = (doc, value, text, selected) => {
+  const element = doc.createElement("option");
+  element.value = value;
+  element.textContent = text;
+  element.selected = selected;
+  return element;
+};
+
+const setOptions = (select, entries, selected) => {
+  const doc = select.ownerDocument;
+  const options = [option(doc, "", "Any", selected === undefined)];
+  for (const { value, label, count } of entries) {
+    options.push(option(doc, value, `${label} (${count})`, value === selected));
+  }
+  select.replaceChildren(...options);
+};
+
+const withSelection = (entries, selected, labelFor) =>
+  selected === undefined || entries.some((entry) => entry.value === selected)
+    ? entries
+    : [...entries, { value: selected, label: labelFor(selected), count: 0 }];
+
+const statusLabel = (value) => SESSION_STATUS[value] ?? value;
+
+/**
+ * Update the sessions page's filter dropdowns (status, source, repo and
+ * device) with the current sessions: their options and counts follow the
+ * sessions, keeping the selected filter even when its count drops to zero.
+ */
+const updateFacets = (doc, items) => {
+  const holder = doc.querySelector?.("[data-session-filter]");
+  if (holder === undefined || holder === null) {
+    return;
+  }
+  const { devices = [], ...filter } = JSON.parse(holder.dataset.sessionFilter || "{}");
+  const facets = sessionFacets(items);
+  for (const key of ["status", "source", "repo"]) {
+    const select = doc.querySelector?.(`[data-session-facet="${key}"]`);
+    if (select === undefined || select === null) {
+      continue;
+    }
+    const labelFor = key === "status" ? statusLabel : (value) => value;
+    const entries = facets[key].map(({ value, count }) => ({
+      value,
+      label: labelFor(value),
+      count,
+    }));
+    setOptions(select, withSelection(entries, filter[key], labelFor), filter[key]);
+  }
+  const deviceSelect = doc.querySelector?.('[data-session-facet="device"]');
+  if (deviceSelect !== undefined && deviceSelect !== null) {
+    const tabs = deviceTabs(items, devices, filter.device ?? "all").slice(1);
+    const entries = tabs.map(({ id, label, count }) => ({ value: id, label, count }));
+    const labelFor = (value) => devices.find((device) => device.id === value)?.label ?? value;
+    setOptions(deviceSelect, withSelection(entries, filter.device, labelFor), filter.device);
+  }
 };
 
 /** How many sessions to ask for: more on the sessions page (`data-session-limit`). */
@@ -56,6 +121,7 @@ const followSessions = ({ lists, client, doc = document, interval = INTERVAL_MS 
     try {
       const limit = limitFor(doc);
       const items = listItems(await client.listSessions(limit === undefined ? {} : { limit }));
+      updateFacets(doc, items);
       for (const list of lists) {
         list.sync(itemsFor(list, items));
       }

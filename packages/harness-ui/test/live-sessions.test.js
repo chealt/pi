@@ -80,6 +80,70 @@ describe("followSessions", () => {
     follow.stop();
   });
 
+  test("updates the sessions page's filter dropdowns as sessions change", async () => {
+    const fakeSelect = () => {
+      const select = {
+        options: [],
+        ownerDocument: {
+          createElement: () => ({ value: "", textContent: "", selected: false }),
+        },
+        replaceChildren: (...options) => {
+          select.options = options;
+        },
+      };
+      return select;
+    };
+    const status = fakeSelect();
+    const filter = { status: "finished", devices: [] };
+    const holder = { dataset: { sessionFilter: JSON.stringify(filter) } };
+    const doc = {
+      ...fakeDocument(),
+      querySelector: (selector) => {
+        if (selector === "[data-session-limit]") {
+          return { dataset: { sessionLimit: "500" } };
+        }
+        if (selector === "[data-session-filter]") {
+          return holder;
+        }
+        if (selector === '[data-session-facet="status"]') {
+          return status;
+        }
+        return null;
+      },
+    };
+    const list = {
+      closest: (selector) => (selector === "[data-session-filter]" ? holder : null),
+      sync: () => {},
+    };
+    let running = false;
+    const client = {
+      listSessions: async () => [
+        { id: "a", timestamp: "2026-01-01T00:00:00Z", running },
+        { id: "b", timestamp: "2026-01-02T00:00:00Z", running: true },
+      ],
+    };
+    const follow = followSessions({ lists: [list], client, doc, interval: 1000 });
+    await follow.refresh();
+    expect(
+      status.options.map((option) => [option.value, option.textContent, option.selected])
+    ).toEqual([
+      ["", "Any", false],
+      ["finished", "Finished (1)", true],
+      ["running", "Running (1)", false],
+    ]);
+
+    running = true;
+    await follow.refresh();
+    expect(
+      status.options.map((option) => [option.value, option.textContent, option.selected])
+    ).toEqual([
+      ["", "Any", false],
+      ["running", "Running (2)", false],
+      ["finished", "Finished (0)", true],
+    ]);
+    follow.stop();
+  });
+
   test("keeps going when the API fails", async () => {
     const client = {
       listSessions: async () => {
