@@ -1,0 +1,149 @@
+name: AI waste
+
+# Daily, the durable harness reads a digest of the effort AI agents wasted
+# since the last run (failed checks on pull requests, review findings that
+# asked for changes, the rework commits that followed;
+# scripts/ai-waste-digest.mjs), finds the patterns, and changes the
+# repository's checks, skills and guidelines so they happen less
+# (.github/ai-waste.md). When it changes something, this workflow pushes
+# `chore/ai-waste` and opens a pull request labelled `ai-waste`. One open
+# pull request at a time: while it's open, later runs are skipped.
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+    inputs:
+      hours:
+        description: How many hours back the digest looks
+        default: "24"
+
+permissions:
+  contents: read
+  # The digest reads the failed runs and their logs.
+  actions: read
+  # The sync server exchanges it when CHEALT_SYNC_TOKEN is unset.
+  id-token: write
+
+concurrency:
+  group: ai-waste
+  cancel-in-progress: false
+
+jobs:
+  improve:
+    name: Find and cut wasted AI effort
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: chore/ai-waste
+      LABEL: ai-waste
+    steps:
+      - name: Require the issue agent token
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Set the ISSUE_AGENT_TOKEN repository secret."
+            exit 1
+          fi
+
+      - name: Skip when a pull request is already open
+        id: open
+        run: |
+          pr=$(gh pr list --state open --head "$BRANCH" --json url --jq '.[0].url // empty')
+          if [ -n "$pr" ]; then
+            echo "An AI waste pull request is already open: $pr" >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.open.outputs.skip == 'false'
+        with:
+          # The fix is pushed with this token, so the pull request's checks
+          # run.
+          token: ${{ secrets.ISSUE_AGENT_TOKEN }}
+          ref: main
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: steps.open.outputs.skip == 'false'
+        with:
+          bun-version-file: package.json
+
+      - uses: actions/setup-node@v7
+        if: steps.open.outputs.skip == 'false'
+        with:
+          node-version-file: package.json
+
+      - name: Install dependencies
+        if: steps.open.outputs.skip == 'false'
+        run: bun install --frozen-lockfile
+
+      - name: Write pi credentials
+        if: steps.open.outputs.skip == 'false'
+        env:
+          PI_AUTH_JSON: ${{ secrets.PI_AUTH_JSON }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          RADIUS_API_KEY: ${{ secrets.RADIUS_API_KEY }}
+        run: |
+          mkdir -p "$HOME/.pi/agent"
+          if [ -n "$PI_AUTH_JSON" ]; then
+            printf '%s' "$PI_AUTH_JSON" > "$HOME/.pi/agent/auth.json"
+          elif [ -n "$DEEPSEEK_API_KEY" ] || [ -n "$RADIUS_API_KEY" ]; then
+            node -e '
+              const fs = require("node:fs");
+              fs.writeFileSync(process.env.HOME + "/.pi/agent/auth.json", JSON.stringify({
+                ...(process.env.DEEPSEEK_API_KEY ? { deepseek: { type: "api_key", key: process.env.DEEPSEEK_API_KEY } } : {}),
+                ...(process.env.RADIUS_API_KEY ? { radius: { type: "api_key", key: process.env.RADIUS_API_KEY } } : {})
+              }));
+            '
+          else
+            echo "::error::Set the PI_AUTH_JSON, DEEPSEEK_API_KEY or RADIUS_API_KEY repository secret."
+            exit 1
+          fi
+          chmod 600 "$HOME/.pi/agent/auth.json"
+
+      - name: Write the prompt
+        if: steps.open.outputs.skip == 'false'
+        env:
+          HOURS: ${{ inputs.hours || '24' }}
+        run: |
+          bun scripts/ai-waste-digest.mjs --hours "$HOURS" > "$RUNNER_TEMP/digest.md"
+          cat .github/ai-waste.md "$RUNNER_TEMP/digest.md" > "$RUNNER_TEMP/prompt.md"
+          cat "$RUNNER_TEMP/digest.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Cut wasted effort with the harness
+        if: steps.open.outputs.skip == 'false'
+        env:
+          GITHUB_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
+          CHEALT_SYNC_URL: ${{ vars.CHEALT_SYNC_URL }}
+          CHEALT_SYNC_TOKEN: ${{ secrets.CHEALT_SYNC_TOKEN }}
+        run: >-
+          bun packages/harness-cli/src/cli.js
+          --store "$RUNNER_TEMP/harness"
+          --model "deepseek/deepseek-flash"
+          --thinking low
+          --output "$RUNNER_TEMP/summary.md"
+          < "$RUNNER_TEMP/prompt.md"
+
+      - name: Open the pull request
+        if: steps.open.outputs.skip == 'false'
+        run: |
+          set -euo pipefail
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "No repeated waste to cut." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name "pi issue agent"
+          git config user.email "pi-issue-agent@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add -A
+          git commit -m "chore(ai): cut wasted AI effort found by the AI waste workflow"
+          git push --force origin "$BRANCH"
+          gh label create "$LABEL" --color 5319E7 \
+            --description "Cuts wasted AI effort" 2>/dev/null || true
+          url=$(gh pr create --base main --head "$BRANCH" --label "$LABEL" \
+            --title "chore(ai): cut wasted AI effort found by the AI waste workflow" \
+            --body-file "$RUNNER_TEMP/summary.md")
+          echo "Opened $url" >> "$GITHUB_STEP_SUMMARY"

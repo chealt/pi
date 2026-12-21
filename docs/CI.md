@@ -43,6 +43,14 @@ deploy workflows:
   never opens issues; when it changes something, the workflow pushes
   `fix/security` and opens a pull request labelled `security`. While that
   pull request is open, later runs are skipped
+- `.github/workflows/ai-waste.yml` — daily and on demand, the durable
+  harness reads a digest of the effort AI agents wasted in the last day
+  (failed pull request checks, review findings that asked for changes and
+  the rework commits that followed, from `scripts/ai-waste-digest.mjs`)
+  ([prompt](../.github/ai-waste.md)), and changes the checks, skills and
+  guidelines so the patterns stop. When it changes something, the workflow
+  pushes `chore/ai-waste` and opens a pull request labelled `ai-waste`.
+  While that pull request is open, later runs are skipped
 - `.github/workflows/pi-config.yml` — lint and formatting for
   `packages/pi-config`
 - `.github/workflows/dev-config.yml` — lint and formatting for
