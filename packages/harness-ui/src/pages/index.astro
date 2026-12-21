@@ -41,7 +41,7 @@ const requested = Astro.url.searchParams.get("device") ?? "all";
 const tabs = viaBinding() ? deviceTabs(items, devices, requested) : [];
 const device = tabs.find((tab) => tab.selected)?.id ?? "all";
 const shown = filterByDevice(items, device, devices);
-const deviceIds = devices.map((entry) => entry.id).join(",");
+const deviceIds = devices.map((entry: { id: string }) => entry.id).join(",");
 ---
 
 <Layout title="Sessions" sessions={items}>
