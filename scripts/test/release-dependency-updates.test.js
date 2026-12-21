@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { changedWorkspaceDeps } from "../release-dependency-updates.mjs";
+import { changedWorkspaceDeps, fetchPublished } from "../release-dependency-updates.mjs";
 
 const versions = { "@chealt/a": "1.2.3", "@chealt/b": "0.4.0" };
 
@@ -39,5 +39,44 @@ describe("changedWorkspaceDeps", () => {
     const pkg = { devDependencies: { "@chealt/a": "workspace:*" } };
     const published = { devDependencies: { "@chealt/a": "0.0.1" } };
     expect(changedWorkspaceDeps(pkg, published, versions)).toEqual([]);
+  });
+});
+
+describe("fetchPublished", () => {
+  const withFetch = async (responses, run) => {
+    const original = globalThis.fetch;
+    const calls = [];
+    globalThis.fetch = async (url) => {
+      calls.push(url);
+      const response = responses[Math.min(calls.length - 1, responses.length - 1)];
+      return {
+        ok: response.status === 200,
+        status: response.status,
+        json: async () => response.body,
+      };
+    };
+    try {
+      return await run(calls);
+    } finally {
+      globalThis.fetch = original;
+    }
+  };
+
+  test("waits for a version the registry has not served yet", async () => {
+    const published = { dependencies: { "@chealt/a": "1.2.3" } };
+    await withFetch([{ status: 404 }, { status: 200, body: published }], async (calls) => {
+      const result = await fetchPublished("@chealt/a", "1.2.3", { attempts: 2, delay: 0 });
+      expect(result).toEqual(published);
+      expect(calls).toHaveLength(2);
+    });
+  });
+
+  test("does not retry other registry errors", async () => {
+    await withFetch([{ status: 500 }], async (calls) => {
+      await expect(fetchPublished("@chealt/a", "1.2.3", { attempts: 2, delay: 0 })).rejects.toThrow(
+        "registry responded 500"
+      );
+      expect(calls).toHaveLength(1);
+    });
   });
 });

@@ -13,6 +13,14 @@ import { readWorkspaceVersions, rewriteWorkspaceDeps } from "./rewrite-workspace
 // Fields that affect what installs with the package.
 const DEP_FIELDS = ["dependencies", "peerDependencies", "optionalDependencies"];
 const REGISTRY = "https://registry.npmjs.org";
+// npm accepts a publish immediately but serves the new version only after a
+// short delay. The tag exists before its version is on the registry, so a run
+// that follows another release of the same package can see the tag while the
+// registry still responds 404. Poll for the version before giving up.
+const REGISTRY_ATTEMPTS = 60;
+const REGISTRY_RETRY_DELAY_MS = 5_000;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -35,12 +43,22 @@ const changedWorkspaceDeps = (pkg, published, versions) => {
   return changes;
 };
 
-const fetchPublished = async (name, version) => {
-  const response = await fetch(`${REGISTRY}/${name.replace("/", "%2f")}/${version}`);
-  if (!response.ok) {
-    throw new Error(`${name}@${version}: registry responded ${response.status}`);
+const fetchPublished = async (
+  name,
+  version,
+  { attempts = REGISTRY_ATTEMPTS, delay = REGISTRY_RETRY_DELAY_MS } = {}
+) => {
+  const url = `${REGISTRY}/${name.replace("/", "%2f")}/${version}`;
+  for (let attempt = 1; ; attempt += 1) {
+    const response = await fetch(url);
+    if (response.ok) {
+      return response.json();
+    }
+    if (response.status !== 404 || attempt >= attempts) {
+      throw new Error(`${name}@${version}: registry responded ${response.status}`);
+    }
+    await sleep(delay);
   }
-  return response.json();
 };
 
 // Only the last release's manifest matters, and analyzeCommits and
@@ -79,4 +97,4 @@ const generateNotes = async (_pluginConfig, context) => {
   return `### Dependencies\n\n${lines.join("\n")}`;
 };
 
-export { analyzeCommits, changedWorkspaceDeps, generateNotes };
+export { analyzeCommits, changedWorkspaceDeps, fetchPublished, generateNotes };
