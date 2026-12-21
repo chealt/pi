@@ -131,7 +131,11 @@ const createHarnessHandler = (options = {}) => {
   const listListeners = new Set();
   const sessionChanged = (id) => {
     for (const listener of listListeners) {
-      listener(id);
+      try {
+        listener(id);
+      } catch {
+        // A broken list stream must not stop the session from running.
+      }
     }
   };
   const unsubscribeList = store.subscribe((id) => sessionChanged(id));
@@ -215,6 +219,9 @@ const createHarnessHandler = (options = {}) => {
     const state = sessionState(id);
     broadcast(id, { event: "status", data: { running: true } });
     state.running = (async () => {
+      // Wait a microtask, so `state.running` is assigned before listeners
+      // read `isRunning` and a synchronous throw from `action` can't finish
+      // the run before that assignment.
       await undefined;
       sessionChanged(id);
       try {
