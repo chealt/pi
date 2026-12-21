@@ -45,7 +45,7 @@
   },
   "dependencies": {
     "@chealt/harness-core": "workspace:*",
-    "@chealt/harness-store": "workspace:*",
+    "@chealt/harness-store": "workspace:^",
     "@earendil-works/pi-coding-agent": "1.10.0"
   },
   "devDependencies": {

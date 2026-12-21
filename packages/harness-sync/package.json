@@ -46,7 +46,7 @@
     "release": "semantic-release"
   },
   "dependencies": {
-    "@chealt/harness-store": "workspace:*",
+    "@chealt/harness-store": "workspace:^",
     "@earendil-works/pi-coding-agent": "1.10.0",
     "@signalapp/libsignal-client": "^0.109.3"
   },
