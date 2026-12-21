@@ -48,27 +48,6 @@ describe("followSessions", () => {
     follow.stop();
   });
 
-  test("keeps a list's device filter when it refreshes", async () => {
-    const synced = [];
-    const list = {
-      closest: (selector) =>
-        selector === "[data-session-device]"
-          ? { dataset: { sessionDevice: "laptop", sessionDevices: "laptop,desktop" } }
-          : null,
-      sync: (items) => synced.push(items.map((item) => item.id)),
-    };
-    const client = {
-      listSessions: async () => [
-        { id: "on-laptop", timestamp: "2026-01-01T00:00:00Z", tokenId: "laptop" },
-        { id: "on-desktop", timestamp: "2026-01-02T00:00:00Z", tokenId: "desktop" },
-      ],
-    };
-    const follow = followSessions({ lists: [list], client, doc: fakeDocument(), interval: 1000 });
-    await follow.refresh();
-    expect(synced).toEqual([["on-laptop"]]);
-    follow.stop();
-  });
-
   test("keeps the sessions page's filter, and asks for its limit", async () => {
     const synced = [];
     const filter = { status: "running", devices: [] };

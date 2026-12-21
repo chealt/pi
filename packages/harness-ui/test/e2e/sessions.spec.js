@@ -4,23 +4,32 @@ import { captureUi, expect, test } from "./test.js";
 // fake model.
 
 test.describe("sessions", () => {
-  test("lists the sessions next to the new session form", { tag: "@ui" }, async ({ page }) => {
-    await page.goto("/");
-    await expect(page.getByRole("heading", { name: "New session" })).toBeVisible();
-    await expect(page.getByRole("main").getByRole("link", { name: /Say hello/ })).toBeVisible();
-  });
+  test(
+    "opens on the session list, with no way to start a session",
+    { tag: "@ui" },
+    async ({ page }) => {
+      await page.goto("/");
+      await expect(page).toHaveURL(/\/sessions$/);
+      await expect(page.getByRole("main").getByRole("link", { name: /Say hello/ })).toBeVisible();
+      await expect(page.getByText("New session")).toHaveCount(0);
+    }
+  );
 
   test(
     "styles the model and thinking pickers like the other controls",
     { tag: "@ui" },
     async ({ page }, testInfo) => {
+      // On the session page: changing them would change the fixture
+      // session's config for the other tests.
       await page.goto("/");
+      await page
+        .getByRole("main")
+        .getByRole("link", { name: /Say hello/ })
+        .click();
       const model = page.getByRole("combobox", { name: "Model" });
       const thinking = page.getByRole("combobox", { name: "Thinking" });
-      await expect(model).toHaveValue("");
-      await expect(thinking).toHaveValue("");
-      await thinking.selectOption("high");
-      await expect(thinking).toHaveValue("high");
+      await expect(model).toBeVisible();
+      await expect(thinking).toBeVisible();
       await model.scrollIntoViewIfNeeded();
       await captureUi(page, testInfo, "the model and thinking pickers");
     }
