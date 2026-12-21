@@ -158,15 +158,6 @@ const sessionStatus = (entries) => {
 };
 
 /**
- * Session metadata uploaded with every push: where it runs, its working
- * directory, the effective model, thinking level and tools config, its
- * status and, if it recorded any, its `artifacts` (`{ commits, issues, prs }`
- * from its `session_artifacts` entries). The field is left out when there
- * are none, so older clients and servers see the metadata they expect. A
- * session that `ended` is idle, even when its log stops mid-turn (it was
- * handed off or quit during a tool call).
- */
-/**
  * The tool calls in a session's log, in order: `{ name, toolCallId }` from
  * the `toolCall` parts of assistant messages. Not `tools`, the tools config.
  */
@@ -181,6 +172,16 @@ const toolCallsFromEntries = (entries) =>
       .map((part) => ({ name: part.name, toolCallId: part.id }));
   });
 
+/**
+ * Session metadata uploaded with every push: where it runs, its working
+ * directory, the effective model, thinking level and tools config, its
+ * status and, if it recorded any, its `artifacts` (`{ commits, issues, prs }`
+ * from its `session_artifacts` entries), `toolCalls` and `artifactEvents`
+ * (from its `session_artifact_events` entries). Those fields are left out
+ * when empty, so older clients and servers see the metadata they expect. A
+ * session that `ended` is idle, even when its log stops mid-turn (it was
+ * handed off or quit during a tool call).
+ */
 const sessionMetadata = (entries, origin, { ended = false } = {}) => {
   const header = entries[0] ?? {};
   const model = entries.findLast((entry) => entry?.type === "model_change");
