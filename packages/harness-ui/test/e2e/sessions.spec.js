@@ -16,8 +16,9 @@ test.describe("sessions", () => {
     async ({ page }, testInfo) => {
       await page.goto("/");
       const sessions = page.getByRole("navigation", { name: "Main" });
+      // The session's stream, not the session list's (`/sessions/events`).
       const stream = page.waitForRequest((request) =>
-        new URL(request.url()).pathname.endsWith("/events")
+        /\/sessions\/[^/]+\/events$/.test(new URL(request.url()).pathname)
       );
       await sessions.getByRole("link", { name: /Say hello/ }).click();
       // Resumes after the entries the server rendered, not from the start.
