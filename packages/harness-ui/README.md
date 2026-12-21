@@ -199,22 +199,26 @@ A pull request from this repository compares its screenshots with `main`'s
   the HTML report and publishes it (below). Then
   [`scripts/visual-review.js`](scripts/visual-review.js) reads the published
   report's tests ([`scripts/html-report.js`](scripts/html-report.js)) and
-  sets the **Visual review** commit status, linking to the report: green
-  when nothing changed, pending when something did. It also comments the
-  changes on the pull request, each linked to its test in the report,
-  `main`'s screenshot and the pull request's side by side with the diff.
-  It copies the images into the report's `ui/` folder,
+  sets the **Visual review** commit status: green when nothing changed,
+  pending (linking to the run where the changes are approved) when something
+  did. It also comments the changes on the pull request, each linked to its
+  test in the report, `main`'s screenshot and the pull request's side by
+  side with the diff. It copies the images into the report's `ui/` folder,
   `reports/{run}-{attempt}/ui/`, which the Worker serves to everyone, so
   the comment shows them as long as the report is kept (14 days). A later
   run without changes updates the comment to say so.
-- To approve intended changes, a maintainer (anyone who can label pull
-  requests) adds the `visual-approved` label. The workflow runs again on
-  `labeled` and `unlabeled`, and `visual-review.js` (`VISUAL_APPROVED=1`)
-  sets **Visual review** green ("approved") and records the approval in
-  the comment. The label stays on later pushes; remove it to ask for a new
-  review. After the merge, the `main` run takes the screenshots again and
-  uploads them as the new baselines, so the approved changes become the
-  reference for later pull requests.
+- To approve intended changes, a reviewer of the
+  `harness-ui-visual-review` environment approves the run's **Visual
+  approval** job (**Review deployments**). That job runs only when
+  screenshots changed, waits for the environment's required reviewer, then
+  sets **Visual review** green ("N visual changes approved by <reviewer>").
+  Until then, **Visual review** is pending and links to the run. The
+  comment's **Review and approve the visual changes** link starts at the
+  run; the **Link visual approval** job points it at the waiting job. A new
+  push runs the review again and needs a new approval. After the merge,
+  the `main` run takes the screenshots again and uploads them as the new
+  baselines, so the approved changes become the reference for later pull
+  requests.
 - When no harness-ui files changed, the job sets **Visual review** green
   ("nothing to compare"). Pull requests from forks get no secrets, so they
   aren't compared.

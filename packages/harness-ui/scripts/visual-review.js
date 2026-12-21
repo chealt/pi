@@ -5,8 +5,9 @@
 // doesn't have, with a "visual-change" annotation, and Playwright attaches
 // its expected, actual and diff images to the test. This
 // - sets the "Visual review" commit status: green when nothing changed,
-//   pending when something did, or green ("approved") when it did and a
-//   maintainer added the visual-approved label (#231): VISUAL_APPROVED=1;
+//   pending when something did, targeting the run, until a reviewer of the
+//   harness-ui-visual-review environment approves the workflow's Visual
+//   approval job (#302), which turns it green;
 // - comments the changes on the pull request: main's screenshot and the
 //   pull request's side by side, with the diff, each linked to its test in
 //   the report. The images are copied into the report's ui/ folder
@@ -18,7 +19,9 @@
 //
 // From the environment: report-storage.js's R2 and GitHub settings,
 // REPORT_ID (the run and its attempt), COMMIT_SHA (the pull request's
-// head), PULL_REQUEST, and SITE_URL (the Worker's origin).
+// head), PULL_REQUEST, SITE_URL (the Worker's origin) and RUN_URL (the
+// run, whose Visual approval job approves the changes). It outputs
+// visual-changes (their number) and visual-report-url for that job.
 
 import { appendFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -81,8 +84,8 @@ const visualChanges = (tests) => {
 };
 
 // The commit status: success when nothing changed, pending when something
-// did, success again once a maintainer approved the changes.
-const reviewStatus = (changes, approved = false) => {
+// did (the Visual approval job turns it green).
+const reviewStatus = (changes) => {
   if (!changes.length) {
     return { state: "success", description: "No visual changes" };
   }
@@ -91,10 +94,10 @@ const reviewStatus = (changes, approved = false) => {
     count("changed") && `${count("changed")} changed`,
     count("new") && `${count("new")} new`,
   ].filter(Boolean);
-  if (approved) {
-    return { state: "success", description: `${parts.join(", ")}: approved (visual-approved)` };
-  }
-  return { state: "pending", description: `${parts.join(", ")}: review the visual changes` };
+  return {
+    state: "pending",
+    description: `${parts.join(", ")}: approve the visual changes (Visual approval job)`,
+  };
 };
 
 // The published image's name (only [\w-] in the public ui/ folder).
@@ -104,7 +107,7 @@ const imageName = (change, kind) =>
 // The comment: each change with main's screenshot and the pull request's
 // side by side (the diff under them), each linked to its test in the
 // report. `imagesUrl` is the report's ui/ folder's URL.
-const commentMarkdown = (changes, imagesUrl, reportUrl, approved = false) => {
+const commentMarkdown = (changes, imagesUrl, reportUrl, runUrl) => {
   if (!changes.length) {
     return `${MARKER}\n## Visual review\n\nNo visual changes compared with \`main\` anymore.\n`;
   }
@@ -135,11 +138,10 @@ const commentMarkdown = (changes, imagesUrl, reportUrl, approved = false) => {
     MARKER,
     "## Visual review",
     "",
-    `${reviewStatus(changes).description.split(":")[0]} compared with \`main\`. The [Playwright report](${reportUrl}) has the details (sign in to view).`,
+    `**[Review and approve the visual changes →](${runUrl})**`,
     "",
-    approved
-      ? "**Approved** with the `visual-approved` label: after the merge, these screenshots become `main`'s baselines.\n"
-      : "Intended? A maintainer adds the `visual-approved` label to approve them.\n",
+    `${reviewStatus(changes).description.split(":")[0]} compared with \`main\`. If they're intended, approve them on the run: **Review deployments**, then **harness-ui-visual-review**. After the merge, they become \`main\`'s baselines. The [Playwright report](${reportUrl}) has the details (sign in to view).`,
+    "",
     ...sections,
   ].join("\n");
 };
@@ -185,7 +187,7 @@ const review = async ({
   const changes = visualChanges(tests);
   const id = reportId(env);
   const url = reportUrl(env);
-  const approved = env.VISUAL_APPROVED === "1";
+  const runUrl = required(env, "RUN_URL");
   if (changes.length) {
     const store = typeof bucket === "function" ? bucket(env) : bucket;
     for (const change of changes) {
@@ -199,13 +201,14 @@ const review = async ({
   }
   await postCommitStatus(github, required(env, "COMMIT_SHA"), {
     context: STATUS_CONTEXT,
-    url,
-    ...reviewStatus(changes, approved),
+    // Pending, it leads to the run, where the changes are approved.
+    url: changes.length ? runUrl : url,
+    ...reviewStatus(changes),
   });
   await comment(
     github,
     required(env, "PULL_REQUEST"),
-    commentMarkdown(changes, `${url}ui/`, url, approved),
+    commentMarkdown(changes, `${url}ui/`, url, runUrl),
     changes.length > 0
   );
   return changes;
@@ -217,7 +220,10 @@ if (import.meta.main) {
     console.log(`${change}: ${screenshot} (${test})`);
   }
   if (process.env.GITHUB_OUTPUT) {
-    await appendFile(process.env.GITHUB_OUTPUT, `visual-changes=${changes.length}\n`);
+    await appendFile(
+      process.env.GITHUB_OUTPUT,
+      `visual-changes=${changes.length}\nvisual-report-url=${reportUrl(process.env)}\n`
+    );
   }
 }
 

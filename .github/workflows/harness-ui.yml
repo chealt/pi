@@ -10,9 +10,6 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-    # labeled/unlabeled: adding or removing the visual-approved label re-runs
-    # the visual review (#231).
-    types: [opened, synchronize, reopened, labeled, unlabeled]
   workflow_dispatch:
 
 # A newer commit on a pull request makes older runs pointless, so cancel them.
@@ -207,7 +204,8 @@ jobs:
   # `report` job): the HTML report from its blob report, as an artifact;
   # published on the Worker (scripts/publish-test-report.js); and, on a pull
   # request from this repository, its "Visual review" status and comment
-  # from that published report (scripts/visual-review.js, #230, #303).
+  # from that published report (scripts/visual-review.js, #230, #303),
+  # which the Visual approval job approves (#302).
   report:
     needs: [changes, e2e]
     if: ${{ !cancelled() && needs.changes.result == 'success' }}
@@ -217,6 +215,10 @@ jobs:
       contents: read
       statuses: write
       pull-requests: write
+    # For the Visual approval job: how many screenshots changed, and the report.
+    outputs:
+      visual-changes: ${{ steps.visual.outputs.visual-changes }}
+      visual-report-url: ${{ steps.visual.outputs.visual-report-url }}
     defaults:
       run:
         working-directory: packages/harness-ui
@@ -283,8 +285,10 @@ jobs:
 
       # The "Visual review" status and comment: the screenshots that differ
       # from main's, side by side with main's, their images in the
-      # published report's public ui/ folder. Only once the tests passed.
+      # published report's public ui/ folder, and the status pending on the
+      # Visual approval job while any do. Only once the tests passed.
       - name: Review the visual changes
+        id: visual
         if: env.TESTED == 'true' && needs.e2e.result == 'success' && env.SAME_REPO_PR == 'true'
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -294,10 +298,76 @@ jobs:
           REPORT_ID: ${{ github.run_id }}-${{ github.run_attempt }}
           COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
           PULL_REQUEST: ${{ github.event.pull_request.number }}
-          # A maintainer approved the visual changes (#231).
-          VISUAL_APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'visual-approved') && '1' || '' }}
+          # The run, where its Visual approval job is approved.
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SITE_URL: https://chealt-harness-ui.chealt.workers.dev
         run: bun scripts/visual-review.js
+
+  # A pull request whose UI screenshots changed (the report job's visual
+  # review) waits here for a person to look at the changes and approve
+  # them: the harness-ui-visual-review environment requires a reviewer.
+  # Approved, the "Visual review" status turns green, which merging requires.
+  visual-approval:
+    name: Visual approval
+    needs: report
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.report.outputs.visual-changes != '' && needs.report.outputs.visual-changes != '0' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      statuses: write
+    environment:
+      name: harness-ui-visual-review
+      url: ${{ needs.report.outputs.visual-report-url }}
+    steps:
+      - name: Approve the visual changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHANGES: ${{ needs.report.outputs.visual-changes }}
+          REPORT_URL: ${{ needs.report.outputs.visual-report-url }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          approver=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" \
+            --jq '[.[] | select(.state == "approved")][-1].user.login // "a reviewer"')
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" \
+            -f state=success -f context="Visual review" -f target_url="$REPORT_URL" \
+            -f description="$CHANGES visual changes approved by $approver" >/dev/null
+
+  # GitHub gives the Visual approval job a URL only once the report job has finished.
+  # This rewrites the comment's approval link from the run to that job,
+  # next to the waiting job (inside it would be too late).
+  link-visual-approval:
+    name: Link visual approval
+    needs: report
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.report.outputs.visual-changes != '' && needs.report.outputs.visual-changes != '0' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pull-requests: write
+    steps:
+      - name: Link directly to the Visual approval job
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          repo="repos/$GITHUB_REPOSITORY"
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          for attempt in {1..15}; do
+            job_url=$(gh api --paginate "$repo/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+              --jq '.jobs[] | select(.name == "Visual approval") | .html_url')
+            if [ -n "$job_url" ]; then break; fi
+            sleep 2
+          done
+          test -n "$job_url"
+          link="[Review and approve the visual changes →]"
+          gh api --paginate "$repo/issues/$PR_NUMBER/comments" |
+            jq -c --arg run "$link($run_url)" --arg job "$link($job_url?pr=$PR_NUMBER)" '
+              .[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- visual-review -->")))
+              | select(.body | contains($run))
+              | {id, body: (.body | split($run) | join($job))}' |
+            while IFS= read -r comment; do
+              id=$(jq -r '.id' <<< "$comment")
+              jq '{body}' <<< "$comment" | gh api --method PATCH "$repo/issues/comments/$id" --input - >/dev/null
+            done
 
   # Deploys packages/harness-ui (the Worker chealt-harness-ui) from main once every check passed.
   # It builds for Cloudflare and deploys that build. The Worker binds to
