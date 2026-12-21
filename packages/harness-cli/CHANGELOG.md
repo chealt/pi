@@ -1,3 +1,11 @@
+# [@chealt/harness-cli-v1.18.0](https://github.com/chealt/pi/compare/harness-cli-v1.17.2...harness-cli-v1.18.0) (2026-12-21)
+
+
+### Features
+
+* **harness-cli:** record the artifacts of existing sessions after the upgrade ([#338](https://github.com/chealt/pi/issues/338)) ([120b75b](https://github.com/chealt/pi/commit/120b75b01aa1a391bd1026116da00b142cee72bd))
+* **harness-cli:** require harness-core ^1.3.0 ([#337](https://github.com/chealt/pi/issues/337)) ([#339](https://github.com/chealt/pi/issues/339)) ([d5dc647](https://github.com/chealt/pi/commit/d5dc6476b14caea0a0986eb7475e8c50aa4edf66))
+
 # [@chealt/harness-cli-v1.17.2](https://github.com/chealt/pi/compare/harness-cli-v1.17.1...harness-cli-v1.17.2) (2026-12-20)
 
 # [@chealt/harness-cli-v1.17.1](https://github.com/chealt/pi/compare/harness-cli-v1.17.0...harness-cli-v1.17.1) (2026-12-20)
