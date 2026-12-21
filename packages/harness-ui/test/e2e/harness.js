@@ -2,7 +2,11 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHarnessHandler } from "@chealt/harness-server";
-import { MemorySessionStore, appendArtifacts } from "@chealt/harness-store/interface";
+import {
+  MemorySessionStore,
+  appendArtifactEvents,
+  appendArtifacts,
+} from "@chealt/harness-store/interface";
 import {
   fauxAssistantMessage,
   fauxProvider,
@@ -84,12 +88,37 @@ await harnessFetch(`/sessions/${session.id}/prompt`, {
   body: JSON.stringify({ text: "Say hello" }),
 });
 await handler.idle(session.id);
-// Artifacts, as a session that opened a pull request would record them.
+// Artifacts, as a session that opened a pull request would record them,
+// and what its tool call did to each, so the side panel links every event
+// to the call.
+const commit = "0123456789abcdef0123456789abcdef01234567";
+const commitUrl = `https://github.com/chealt/pi/commit/${commit}`;
+const issueUrl = "https://github.com/chealt/pi/issues/301";
+const prUrl = "https://github.com/chealt/pi/pull/325";
 appendArtifacts(store, session.id, {
-  commits: ["https://github.com/chealt/pi/commit/0123456789abcdef0123456789abcdef01234567"],
-  issues: ["https://github.com/chealt/pi/issues/301"],
-  prs: ["https://github.com/chealt/pi/pull/325"],
+  commits: [commitUrl],
+  issues: [issueUrl],
+  prs: [prUrl],
 });
+const toolCallId = store
+  .read(session.id)
+  .flatMap((entry) =>
+    entry?.type === "message" && Array.isArray(entry.message?.content) ? entry.message.content : []
+  )
+  .find((part) => part?.type === "toolCall")?.id;
+appendArtifactEvents(store, session.id, [
+  { kind: "commit", action: "created", ref: commit, url: commitUrl, toolCallId },
+  { kind: "commit", action: "pushed", ref: commit, url: commitUrl, toolCallId },
+  { kind: "issue", action: "created", ref: "chealt/pi#301", url: issueUrl, toolCallId },
+  { kind: "pr", action: "created", ref: "chealt/pi#325", url: prUrl, toolCallId },
+  {
+    kind: "pr",
+    action: "commented",
+    ref: "chealt/pi#325",
+    url: `${prUrl}#issuecomment-1`,
+    toolCallId,
+  },
+]);
 globalThis.Date = RealDate;
 const server = Bun.serve({ hostname: "127.0.0.1", port, fetch: handler.fetch });
 console.warn(`End-to-end harness on ${server.url.href}`);

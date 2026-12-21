@@ -32,6 +32,15 @@ test.describe("sessions", () => {
       );
       await expect(artifacts.getByRole("link", { name: "#301" })).toBeVisible();
       await expect(artifacts.getByRole("link", { name: "#325" })).toBeVisible();
+      await expect(
+        artifacts.getByRole("link", { name: "created 0123456 (tool call)" })
+      ).toBeVisible();
+      await expect(
+        artifacts.getByRole("link", { name: "pushed 0123456 (tool call)" })
+      ).toBeVisible();
+      await expect(
+        artifacts.getByRole("link", { name: "commented #325 (tool call)" })
+      ).toHaveAttribute("href", /#tool-/);
       await captureUi(page, testInfo, "the transcript");
     }
   );
