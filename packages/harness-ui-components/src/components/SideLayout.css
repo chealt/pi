@@ -1,0 +1,31 @@
+/* Content with a side panel: stacked, then side by side once there's room. */
+.side-layout {
+  --aside-inline-size: 20rem;
+
+  display: grid;
+  gap: var(--spacing-xl);
+
+  /* Children of the grid shrink below their content's width. */
+  > * {
+    min-inline-size: 0;
+  }
+
+  /* An empty panel takes no room or gap. */
+  .aside:not(:has(> *)) {
+    display: none;
+  }
+}
+
+@media (width >= 80rem) {
+  .side-layout:has(> .aside > *) {
+    grid-template-columns: minmax(0, 1fr) var(--aside-inline-size);
+
+    .aside {
+      grid-column: 2;
+      grid-row: 1;
+      position: sticky;
+      inset-block-start: var(--spacing-xl);
+      align-self: start;
+    }
+  }
+}

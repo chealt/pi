@@ -10,6 +10,7 @@ import { configUpdate, messagesFromEntries, pickerValues } from "@chealt/harness
 import ModelPicker from "@chealt/harness-ui-components/ModelPicker.astro";
 import PromptInput from "@chealt/harness-ui-components/PromptInput.astro";
 import SessionArtifacts from "@chealt/harness-ui-components/SessionArtifacts.astro";
+import SideLayout from "@chealt/harness-ui-components/SideLayout.astro";
 import ThinkingPicker from "@chealt/harness-ui-components/ThinkingPicker.astro";
 import ToolPicker from "@chealt/harness-ui-components/ToolPicker.astro";
 import Transcript from "@chealt/harness-ui-components/Transcript.astro";
@@ -90,55 +91,58 @@ const items = listItems(sessions).map((item) =>
   title={session === undefined ? "Not found" : pageTitle(items.find((item) => item.id === id))}
   sessions={items}
   selected={id}
+  wide={session !== undefined}
 >
   {session === undefined ? (
     <p class="card raised">There is no session {id}.</p>
   ) : (
-    <div class="stack" data-session-id={id} data-last-event-id={String(session.entries.length - 1)}>
-      <p class="notice" role="alert" hidden={notice === undefined}>
-        {notice}
-      </p>
-      {encrypted && (
-        <>
-          <p class="notice" data-encrypted>
-            This session is end-to-end encrypted. Sign in with a passkey that supports encryption to
-            read it here.
-          </p>
-          <script
-            type="application/json"
-            data-encrypted-session
-            set:html={JSON.stringify({
-              userId,
-              entries: session.entries,
-              metadata: session.metadata,
-            }).replaceAll("<", "\\u003c")}
-          />
-        </>
-      )}
-      <SessionArtifacts artifacts={artifacts} repo={repo} />
-      <Transcript
-        messages={encrypted ? [] : messagesFromEntries(session.entries)}
-        streaming={running}
-      />
-      <form class="row" method="post" action={path} data-resume hidden={!session.needsResume}>
-        <span>The last run was interrupted.</span>
-        <button type="submit" name="intent" value="resume">
-          Resume
-        </button>
-      </form>
-      <PromptInput running={running} action={path} sticky />
-      <form class="stack" method="post" action={path}>
-        <div class="config row wrap">
-          <ModelPicker models={models} value={values.model} />
-          <ThinkingPicker value={values.thinking} />
-          <noscript class="apply">
-            <button type="submit" name="intent" value="config">
-              Apply
-            </button>
-          </noscript>
-        </div>
-        <ToolPicker tools={tools} value={values.tools} />
-      </form>
+    <div data-session-id={id} data-last-event-id={String(session.entries.length - 1)}>
+      <SideLayout label="Session information">
+        <SessionArtifacts slot="aside" artifacts={artifacts} repo={repo} />
+        <p class="notice" role="alert" hidden={notice === undefined}>
+          {notice}
+        </p>
+        {encrypted && (
+          <>
+            <p class="notice" data-encrypted>
+              This session is end-to-end encrypted. Sign in with a passkey that supports encryption
+              to read it here.
+            </p>
+            <script
+              type="application/json"
+              data-encrypted-session
+              set:html={JSON.stringify({
+                userId,
+                entries: session.entries,
+                metadata: session.metadata,
+              }).replaceAll("<", "\\u003c")}
+            />
+          </>
+        )}
+        <Transcript
+          messages={encrypted ? [] : messagesFromEntries(session.entries)}
+          streaming={running}
+        />
+        <form class="row" method="post" action={path} data-resume hidden={!session.needsResume}>
+          <span>The last run was interrupted.</span>
+          <button type="submit" name="intent" value="resume">
+            Resume
+          </button>
+        </form>
+        <PromptInput running={running} action={path} sticky />
+        <form class="stack" method="post" action={path}>
+          <div class="config row wrap">
+            <ModelPicker models={models} value={values.model} />
+            <ThinkingPicker value={values.thinking} />
+            <noscript class="apply">
+              <button type="submit" name="intent" value="config">
+                Apply
+              </button>
+            </noscript>
+          </div>
+          <ToolPicker tools={tools} value={values.tools} />
+        </form>
+      </SideLayout>
     </div>
   )}
 </Layout>
@@ -218,7 +222,7 @@ const items = listItems(sessions).map((item) =>
         );
         if (artifacts !== null) {
           page.querySelector(".session-artifacts")?.remove();
-          data.after(artifacts);
+          page.querySelector(".side-layout > .aside")?.append(artifacts);
         }
         placeholder.hidden = true;
       }

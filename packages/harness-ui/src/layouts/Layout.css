@@ -13,6 +13,8 @@
   --sidebar-overlay-max-width: 85vw;
   --sidebar-collapsed-width: 3.75rem;
   --page-width: 48rem;
+  /* Room for a 48rem log beside a side panel. */
+  --page-wide-width: 72rem;
   --field-min-width: 12rem;
   /* The fixed toggle's footprint from the start edge, kept clear. */
   --toggle-clearance: calc(var(--spacing-md) + var(--control-size));
@@ -226,6 +228,10 @@
   inline-size: 100%;
   max-inline-size: var(--page-width);
   margin-inline: auto;
+
+  &.wide {
+    max-inline-size: var(--page-wide-width);
+  }
 }
 
 /* Wider screens: the nav sits beside the page, collapsible to icons. */

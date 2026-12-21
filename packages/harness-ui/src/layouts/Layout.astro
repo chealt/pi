@@ -20,8 +20,10 @@ interface Props {
     status?: "running" | "finished" | "interrupted";
   }[];
   selected?: string;
+  /** A wider page, for content with a side panel. */
+  wide?: boolean;
 }
-const { title, sessions = [], selected } = Astro.props;
+const { title, sessions = [], selected, wide = false } = Astro.props;
 // Accounts exist only on the Worker, in front of harness-cloud.
 const accounts = viaBinding();
 const path = Astro.url.pathname;
@@ -299,7 +301,7 @@ const me =
       </div>
     </header>
     <main class="content">
-      <div class="page stack">
+      <div class:list={["page stack", { wide }]}>
         <slot />
       </div>
     </main>
