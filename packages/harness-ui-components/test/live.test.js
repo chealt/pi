@@ -245,19 +245,29 @@ describe("connectSession", () => {
           type: "issue",
           ref: "chealt/pi#7",
           url: "https://github.com/chealt/pi/issues/7",
-          toolCallId: "call_1",
         },
       ],
       prs: ["#9", "draft"],
     };
     const repo = "chealt/pi";
-    const server = await render(SessionArtifacts, { artifacts, repo });
+    const events = [
+      {
+        kind: "issue",
+        action: "created",
+        ref: "chealt/pi#7",
+        url: "https://github.com/chealt/pi/issues/7",
+        toolCallId: "call_1",
+      },
+    ];
+    const server = await render(SessionArtifacts, { artifacts, repo, events });
     const normalize = (html) => html.replace(/\s+(?=<)|(?<=>)\s+/g, "");
     document.body.innerHTML = server;
     const expected = normalize(document.body.querySelector(".session-artifacts").outerHTML);
     const tool = document.body.querySelector('.session-artifacts a[href="#tool-call_1"]');
     expect(tool.textContent).toBe("tool call");
-    expect(normalize(artifactsElement(document, artifacts, { repo }).outerHTML)).toBe(expected);
+    expect(normalize(artifactsElement(document, artifacts, { repo, events }).outerHTML)).toBe(
+      expected
+    );
     expect(artifactsElement(document, { commits: [] })).toBeNull();
   });
 });

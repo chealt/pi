@@ -151,9 +151,29 @@ describe("session view", () => {
     ]);
   });
 
-  test("links an artifact with a toolCallId to its tool call", () => {
-    const issues = [{ number: 7, toolCallId: "call_1" }, { number: 8 }];
-    expect(artifactLinks({ issues }, { repo: "chealt/pi" })).toEqual([
+  test("links an artifact to the tool call that produced it, from the artifact events", () => {
+    const issues = [{ number: 7 }, { number: 8 }];
+    const events = [
+      // Commented on first, created later (e.g. a session that reopened it):
+      // the creating call wins.
+      {
+        kind: "issue",
+        action: "commented",
+        ref: "chealt/pi#7",
+        url: "https://github.com/chealt/pi/issues/7#issuecomment-1",
+        toolCallId: "call_0",
+      },
+      {
+        kind: "issue",
+        action: "created",
+        ref: "chealt/pi#7",
+        url: "https://github.com/chealt/pi/issues/7",
+        toolCallId: "call_1",
+      },
+      // A PR with the same number is not this issue.
+      { kind: "pr", action: "created", ref: "chealt/pi#8", toolCallId: "call_2" },
+    ];
+    expect(artifactLinks({ issues }, { repo: "chealt/pi", events })).toEqual([
       {
         kind: "issues",
         label: "Issues",
@@ -173,5 +193,20 @@ describe("session view", () => {
 describe("toolCallAnchor", () => {
   test("is the element id of a tool call in the session log", () => {
     expect(toolCallAnchor("toolu_1")).toBe("tool-toolu_1");
+  });
+
+  test("matches commits by SHA prefix and ignores events without a match", () => {
+    const events = [
+      { kind: "commit", action: "created", ref: "0123456", toolCallId: "call_1" },
+      { kind: "branch", action: "pushed", ref: "main", toolCallId: "call_2" },
+    ];
+    const [commits] = artifactLinks(
+      { commits: ["0123456789abcdef", { ref: "abcdef0" }] },
+      { repo: "chealt/pi", events }
+    );
+    expect(commits.links.map((link) => link.anchor)).toEqual(["#tool-call_1", undefined]);
+    expect(artifactLinks({ commits: ["0123456"] }, { events: "bad" })[0].links[0].anchor).toBe(
+      undefined
+    );
   });
 });

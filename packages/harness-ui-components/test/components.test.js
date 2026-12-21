@@ -43,9 +43,10 @@ describe("Astro components", () => {
     const html = await parse(SessionArtifacts, {
       repo: "chealt/pi",
       artifacts: {
-        commits: [{ ref: "0123456789abcdef", toolCallId: "call_1" }],
+        commits: [{ type: "commit", ref: "0123456" }],
         prs: ["https://github.com/chealt/pi/pull/5"],
       },
+      events: [{ kind: "commit", action: "created", ref: "0123456", toolCallId: "call_1" }],
     });
     const section = html.querySelector(".session-artifacts");
     expect(section.getAttribute("aria-label")).toBe("Artifacts");

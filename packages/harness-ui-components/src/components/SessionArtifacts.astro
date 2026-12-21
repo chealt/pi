@@ -12,9 +12,14 @@ interface Props {
   artifacts?: { commits?: unknown[]; issues?: unknown[]; prs?: unknown[] };
   /** `owner/name`, so commit SHAs and `#n` references link to GitHub. */
   repo?: string;
+  /**
+   * The session's artifact events (`session_artifact_events` entries), so
+   * each artifact links to the tool call that produced it.
+   */
+  events?: { kind: string; action: string; ref: string; toolCallId: string; url?: string }[];
 }
-const { artifacts, repo } = Astro.props;
-const groups = artifactLinks(artifacts, { repo });
+const { artifacts, repo, events } = Astro.props;
+const groups = artifactLinks(artifacts, { repo, events });
 ---
 
 {groups.length > 0 && (

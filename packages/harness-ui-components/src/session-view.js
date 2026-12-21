@@ -183,15 +183,48 @@ const artifactLink = (kind, artifact, repo) => {
       };
 };
 
+const EVENT_KIND = { commits: "commit", issues: "issue", prs: "pr" };
+
+/** Whether artifact `event` (a `session_artifact_events` event) is about this artifact. */
+const isAbout = (event, kind, artifact, link) => {
+  if (event?.kind !== EVENT_KIND[kind] || typeof event.ref !== "string") {
+    return false;
+  }
+  const ref = typeof artifact === "string" ? artifact : artifact?.ref;
+  if (kind === "commits") {
+    const sha = typeof ref === "string" ? ref : link.href?.match(GITHUB_COMMIT)?.[1];
+    return (
+      typeof sha === "string" &&
+      SHA.test(sha) &&
+      SHA.test(event.ref) &&
+      (sha.startsWith(event.ref) || event.ref.startsWith(sha))
+    );
+  }
+  return (
+    (typeof ref === "string" && event.ref === ref) ||
+    (link.href !== undefined && event.url?.split("#")[0] === link.href)
+  );
+};
+
+/**
+ * The tool call that produced an artifact: the one that `created` it, else
+ * the first that did anything to it, from the session's artifact events.
+ */
+const producerOf = (events, kind, artifact, link) => {
+  const about = events.filter((event) => isAbout(event, kind, artifact, link));
+  return (about.find((event) => event.action === "created") ?? about[0])?.toolCallId;
+};
+
 /**
  * A session's artifacts (`{ commits, issues, prs }` from its metadata) as
  * groups of links for `SessionArtifacts.astro`, leaving out empty kinds.
  * Commit SHAs and `#n` references link to GitHub when `repo`
  * (`owner/name`, e.g. the session origin's) is known; only http(s) URLs
- * become links. An artifact with a `toolCallId` also gets an `anchor`
+ * become links. With the session's artifact `events` (from its
+ * `session_artifact_events` entries), an artifact also gets an `anchor`
  * (`#tool-<toolCallId>`) to the tool call that produced it.
  */
-const artifactLinks = (artifacts, { repo } = {}) =>
+const artifactLinks = (artifacts, { repo, events = [] } = {}) =>
   ["commits", "issues", "prs"]
     .map((kind) => ({
       kind,
@@ -202,12 +235,15 @@ const artifactLinks = (artifacts, { repo } = {}) =>
           if (link === undefined) {
             return undefined;
           }
-          const toolCallId = artifact?.toolCallId;
+          const href = link.href || undefined;
+          const toolCallId = Array.isArray(events)
+            ? producerOf(events, kind, artifact, { href })
+            : undefined;
           return {
             label: link.label,
-            ...(link.href ? { href: link.href } : {}),
+            ...(href ? { href } : {}),
             ...(typeof toolCallId === "string" && toolCallId !== ""
-              ? { anchor: `#tool-${toolCallId}` }
+              ? { anchor: `#${toolCallAnchor(toolCallId)}` }
               : {}),
           };
         })
