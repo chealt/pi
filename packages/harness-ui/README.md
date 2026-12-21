@@ -199,11 +199,11 @@ A pull request from this repository compares its screenshots with `main`'s
   the HTML report and publishes it (below). Then
   [`scripts/visual-review.js`](scripts/visual-review.js) reads the published
   report's tests ([`scripts/html-report.js`](scripts/html-report.js)) and
-  sets the **Visual review** commit status, linking to the report: green
-  when nothing changed, pending when something did. It also comments the
-  changes on the pull request, each linked to its test in the report,
-  `main`'s screenshot and the pull request's side by side with the diff.
-  It copies the images into the report's `ui/` folder,
+  sets the **Visual review** commit status: green when nothing changed,
+  pending (linking to the run where the changes are approved) when something
+  did. It also comments the changes on the pull request, each linked to its
+  test in the report, `main`'s screenshot and the pull request's side by
+  side with the diff. It copies the images into the report's `ui/` folder,
   `reports/{run}-{attempt}/ui/`, which the Worker serves to everyone, so
   the comment shows them as long as the report is kept (14 days). A later
   run without changes updates the comment to say so.
