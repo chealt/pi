@@ -72,7 +72,8 @@ const userId =
       )
     : undefined;
 // The synced metadata's artifacts, and those recorded in the entries (a
-// local harness has no metadata). Encrypted ones aren't shown yet.
+// local harness has no metadata). Encrypted ones are rendered by the page
+// script once decrypted (scripts/session-artifacts.js).
 const artifacts = mergeArtifacts(
   session?.metadata?.artifacts,
   artifactsFromEntries(session?.entries ?? [])
@@ -152,6 +153,7 @@ const items = listItems(sessions).map((item) =>
     decryptSession,
     sessionKey,
   } from "../../scripts/session-decrypt.js";
+  import { sessionArtifactsHtml } from "../../scripts/session-artifacts.js";
 
   /**
    * For an end-to-end encrypted session, `connectSession`'s `decrypt`: the
@@ -199,6 +201,10 @@ const items = listItems(sessions).map((item) =>
               metadata,
             });
       if (session !== null) {
+        // The decrypted metadata and entries hold its artifacts (#344).
+        if (page.querySelector(".session-artifacts") === null) {
+          transcript.insertAdjacentHTML("beforebegin", sessionArtifactsHtml(session));
+        }
         for (const message of messagesFromEntries(session.entries)) {
           appendMessage(transcript, message);
         }
