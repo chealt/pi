@@ -73,7 +73,9 @@ the old ones. `scripts/release-dependency-updates.mjs`, a plugin in each
 of its last published version, asks for a patch release when they differ
 and lists the updates in the release notes. semantic-release-monorepo
 imports plugins from its own location in `node_modules`, so the configs
-pass the plugin's absolute path.
+pass the plugin's absolute path. The registry can serve a version it
+accepted a few minutes late, so the plugin waits for the last release's
+version before comparing ranges, retrying a `404` for up to five minutes.
 
 `npm publish` does not rewrite `workspace:` dependency ranges. Each
 `.releaserc.mjs` runs `scripts/rewrite-workspace-deps.mjs` as its

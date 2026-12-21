@@ -71,6 +71,15 @@ describe("fetchPublished", () => {
     });
   });
 
+  test("fails after the last 404 attempt", async () => {
+    await withFetch([{ status: 404 }], async (calls) => {
+      await expect(fetchPublished("@chealt/a", "1.2.3", { attempts: 2, delay: 0 })).rejects.toThrow(
+        "registry responded 404"
+      );
+      expect(calls).toHaveLength(2);
+    });
+  });
+
   test("does not retry other registry errors", async () => {
     await withFetch([{ status: 500 }], async (calls) => {
       await expect(fetchPublished("@chealt/a", "1.2.3", { attempts: 2, delay: 0 })).rejects.toThrow(
