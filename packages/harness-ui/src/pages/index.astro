@@ -70,7 +70,7 @@ const deviceIds = devices.map((entry: { id: string }) => entry.id).join(",");
         {tabs.map((tab) => (
           <li>
             <a
-              class="link nav-row hoverable"
+              class="nav-row hoverable"
               href={`?device=${encodeURIComponent(tab.id)}`}
               aria-current={tab.selected ? "page" : undefined}
             >

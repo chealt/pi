@@ -86,7 +86,6 @@
     display: grid;
   }
 
-  /* Its icon lines up with the toggle's when collapsed. */
   /* A top-level row (a link or a group's <summary>), composed with .nav-row. */
   .section {
     --nav-row-padding-inline: var(--spacing-sm);
@@ -98,7 +97,7 @@
     letter-spacing: var(--letter-spacing-wide);
     text-transform: uppercase;
 
-    &:hover {
+    &:hover:not([aria-current="page"]) {
       --nav-row-color: var(--color-text);
     }
   }
