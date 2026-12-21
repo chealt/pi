@@ -1,3 +1,10 @@
+# [@chealt/harness-server-v1.1.3](https://github.com/chealt/pi/compare/harness-server-v1.1.2...harness-server-v1.1.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* require harness-store ^1.1.0 and stop silently skipped releases ([#340](https://github.com/chealt/pi/issues/340)) ([a98f299](https://github.com/chealt/pi/commit/a98f299fc8e5ba56811561022e55038cca4b7b1c))
+
 # [@chealt/harness-server-v1.1.2](https://github.com/chealt/pi/compare/harness-server-v1.1.1...harness-server-v1.1.2) (2026-12-20)
 
 # [@chealt/harness-server-v1.1.1](https://github.com/chealt/pi/compare/harness-server-v1.1.0...harness-server-v1.1.1) (2026-12-19)
