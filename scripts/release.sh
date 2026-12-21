@@ -33,9 +33,12 @@ for attempt in $(seq 1 "$attempts"); do
 
   git fetch origin main
   # Fail if main did not move, or if it moved because the release commit was
-  # pushed and a later step (publish) failed.
+  # pushed and a later step (publish) failed. When nothing was committed HEAD
+  # is still at $start, so an ancestor HEAD means another commit landed while
+  # this release ran; that case is handled below.
   if [ "$(git rev-parse origin/main)" = "$start" ] ||
-    git merge-base --is-ancestor HEAD origin/main; then
+    { [ "$(git rev-parse HEAD)" != "$start" ] &&
+      git merge-base --is-ancestor HEAD origin/main; }; then
     if [ "$(git rev-parse origin/main)" = "$start" ] &&
       [ "$attempt" -lt "$attempts" ] &&
       grep -Eqi "$rejected_push" "$log"; then

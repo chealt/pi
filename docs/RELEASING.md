@@ -49,7 +49,10 @@ semantic-release does not release from a checkout that is behind `main`:
 it logs that a new version won't be published and passes. `release.sh`
 fast-forwards to `main` before every attempt and treats that skip like a
 rejected push, so the first package in the order, which has no previous
-release to wait for, cannot skip a release silently.
+release to wait for, cannot skip a release silently. If `main` moved while
+the attempt ran, the skip is handled like any other commit that landed:
+the release retries on the new `main` when only `[skip ci]` release commits
+arrived and passes otherwise.
 
 It fails when `main` did not move for another reason or already contains
 the release commit.
