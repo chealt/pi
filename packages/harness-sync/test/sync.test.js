@@ -257,6 +257,49 @@ describe("metadata and origin", () => {
     expect(sessionMetadata(log(1), { runtime: "local" })).not.toHaveProperty("artifacts");
   });
 
+  test("records tool calls in log order and artifact events", () => {
+    const event = { kind: "pr", action: "created", ref: "o/r#1", toolCallId: "call-2" };
+    const entries = [
+      header(),
+      {
+        type: "message",
+        id: "a1",
+        message: {
+          role: "assistant",
+          content: [
+            { type: "text", text: "hi" },
+            { type: "toolCall", id: "call-1", name: "read", arguments: {} },
+            { type: "toolCall", id: "call-2", name: "bash", arguments: {} },
+          ],
+        },
+      },
+      {
+        type: "message",
+        id: "u",
+        message: { role: "user", content: [{ type: "toolCall", id: "x" }] },
+      },
+      {
+        type: "message",
+        id: "a2",
+        message: { role: "assistant", content: [{ type: "toolCall", id: "call-3", name: "edit" }] },
+      },
+      { type: "custom", id: "e", customType: "session_artifact_events", data: { events: [event] } },
+    ];
+    const metadata = sessionMetadata(entries, { runtime: "local" });
+    expect(metadata.toolCalls).toEqual([
+      { name: "read", toolCallId: "call-1" },
+      { name: "bash", toolCallId: "call-2" },
+      { name: "edit", toolCallId: "call-3" },
+    ]);
+    expect(metadata.artifactEvents).toEqual([event]);
+  });
+
+  test("leaves tool calls and artifact events out when there are none", () => {
+    const metadata = sessionMetadata(log(1), { runtime: "local" });
+    expect(metadata).not.toHaveProperty("toolCalls");
+    expect(metadata).not.toHaveProperty("artifactEvents");
+  });
+
   test("artifacts survive a push and a pull", async () => {
     const { server, client } = setup();
     const local = new MemorySessionStore();

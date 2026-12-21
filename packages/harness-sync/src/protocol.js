@@ -1,4 +1,4 @@
-import { artifactsFromEntries } from "@chealt/harness-store/interface";
+import { artifactEventsFromEntries, artifactsFromEntries } from "@chealt/harness-store/interface";
 
 /**
  * The sync protocol shared by `@chealt/harness-sync` (the client) and the
@@ -166,6 +166,21 @@ const sessionStatus = (entries) => {
  * session that `ended` is idle, even when its log stops mid-turn (it was
  * handed off or quit during a tool call).
  */
+/**
+ * The tool calls in a session's log, in order: `{ name, toolCallId }` from
+ * the `toolCall` parts of assistant messages. Not `tools`, the tools config.
+ */
+const toolCallsFromEntries = (entries) =>
+  entries.flatMap((entry) => {
+    const message = entry?.type === "message" ? entry.message : undefined;
+    if (message?.role !== "assistant" || !Array.isArray(message.content)) {
+      return [];
+    }
+    return message.content
+      .filter((part) => part?.type === "toolCall" && typeof part.id === "string")
+      .map((part) => ({ name: part.name, toolCallId: part.id }));
+  });
+
 const sessionMetadata = (entries, origin, { ended = false } = {}) => {
   const header = entries[0] ?? {};
   const model = entries.findLast((entry) => entry?.type === "model_change");
@@ -175,6 +190,8 @@ const sessionMetadata = (entries, origin, { ended = false } = {}) => {
   );
   const artifacts = artifactsFromEntries(entries);
   const hasArtifacts = Object.values(artifacts).some((list) => list.length > 0);
+  const toolCalls = toolCallsFromEntries(entries);
+  const artifactEvents = artifactEventsFromEntries(entries);
   return {
     cwd: header.cwd,
     origin,
@@ -183,6 +200,8 @@ const sessionMetadata = (entries, origin, { ended = false } = {}) => {
     tools: config?.data?.tools,
     status: ended ? "idle" : sessionStatus(entries),
     ...(hasArtifacts ? { artifacts } : {}),
+    ...(toolCalls.length > 0 ? { toolCalls } : {}),
+    ...(artifactEvents.length > 0 ? { artifactEvents } : {}),
   };
 };
 

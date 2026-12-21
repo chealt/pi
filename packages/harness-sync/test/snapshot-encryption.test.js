@@ -179,6 +179,50 @@ describe("encrypted sync", () => {
     }
   });
 
+  test("encrypts tool calls and artifact events with the rest of the metadata", async () => {
+    const { raw, deviceFor, cleanup } = setup();
+    try {
+      const laptop = deviceFor("alice", 1);
+      const desktop = deviceFor("alice", 2);
+      await laptop.publish();
+      await desktop.publish();
+
+      const event = {
+        kind: "pr",
+        action: "created",
+        ref: "me/secret-project#1",
+        toolCallId: "call-1",
+      };
+      const local = new MemorySessionStore();
+      local.write(SESSION, [
+        ...entries(),
+        {
+          type: "message",
+          id: "tc",
+          message: {
+            role: "assistant",
+            content: [{ type: "toolCall", id: "call-1", name: "secret-tool", arguments: {} }],
+          },
+        },
+        {
+          type: "custom",
+          id: "ev",
+          customType: "session_artifact_events",
+          data: { events: [event] },
+        },
+      ]);
+      await laptop.push(SESSION, local.read(SESSION));
+
+      const status = await raw.status(SESSION);
+      expect(JSON.stringify(status.metadata)).not.toContain("secret");
+      const metadata = await desktop.openMetadata(SESSION, status.metadata);
+      expect(metadata.toolCalls).toEqual([{ name: "secret-tool", toolCallId: "call-1" }]);
+      expect(metadata.artifactEvents).toEqual([event]);
+    } finally {
+      cleanup();
+    }
+  });
+
   test("both devices keep writing the session with the same key", async () => {
     const { deviceFor, cleanup } = setup();
     try {

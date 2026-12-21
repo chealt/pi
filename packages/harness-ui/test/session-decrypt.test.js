@@ -12,6 +12,13 @@ import {
   sessionKey,
 } from "../src/scripts/session-decrypt.js";
 
+// What sessionMetadata records, including the log index the side panel uses.
+const plainMetadata = {
+  cwd: "/work",
+  toolCalls: [{ name: "bash", toolCallId: "call-1" }],
+  artifactEvents: [{ kind: "pr", action: "created", ref: "o/r#1", toolCallId: "call-1" }],
+};
+
 // As snapshot-encryption.js seals metadata.
 const sealMetadata = (key, sessionId, metadata) => {
   const iv = randomBytes(12);
@@ -51,7 +58,7 @@ const fixture = async (sessionId = "s1") => {
       },
     ],
     encrypted: entries.map((entry, sequence) => encryptEntry(key, sessionId, sequence, entry)),
-    metadata: { origin: "laptop", ciphertext: sealMetadata(key, sessionId, { cwd: "/work" }) },
+    metadata: { origin: "laptop", ciphertext: sealMetadata(key, sessionId, plainMetadata) },
   };
 };
 
@@ -77,7 +84,7 @@ describe("session-decrypt", () => {
       loadKey: async (userId) => (userId === "alice" ? reader.privateKey : null),
     });
     expect(calls).toEqual(["/api/v1/sync/access/s1"]);
-    expect(session).toEqual({ entries, metadata: { cwd: "/work" } });
+    expect(session).toEqual({ entries, metadata: plainMetadata });
   });
 
   test("decrypts live agent events, bound to their session", async () => {
