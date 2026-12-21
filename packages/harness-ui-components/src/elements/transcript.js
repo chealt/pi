@@ -97,7 +97,9 @@ class PiTranscript extends PiElement {
 
   /** Appends text to the last message's last thinking block. */
   appendThinking(delta) {
-    this.#lastBlock("thinking", ".thinking").querySelector("p").append(delta);
+    const block = this.#lastBlock("thinking", ".thinking");
+    block.querySelector(".body").append(delta);
+    block.querySelector(".preview").append(delta);
   }
 
   /** Appends a pending tool call to the last message and returns it. */

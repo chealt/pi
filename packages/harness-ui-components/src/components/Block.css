@@ -1,13 +1,38 @@
-/* A thinking block: muted, behind a rule, collapsed to its summary. */
+/*
+ * A thinking block: a card collapsed to a header (icon, label, the
+ * first of its text), opening smoothly onto the full text.
+ */
 .thinking {
-  padding-inline-start: var(--spacing-md);
-  border-inline-start: var(--border-width-thick) solid var(--color-border);
+  interpolate-size: allow-keywords;
 
-  .summary {
+  &::details-content {
+    block-size: 0;
+    overflow: hidden;
+    transition:
+      block-size var(--duration),
+      content-visibility var(--duration) allow-discrete;
+  }
+
+  &[open]::details-content {
+    block-size: auto;
+  }
+
+  .label {
     font-weight: var(--font-weight-medium);
   }
 
-  .body {
+  /* The text, in full or as the header's preview. */
+  :is(.preview, .body) {
+    color: var(--color-text-muted);
     font-style: italic;
+  }
+
+  /* The header shows the text only while collapsed. */
+  .preview {
+    flex: 1;
+  }
+
+  &[open] .preview {
+    visibility: hidden;
   }
 }

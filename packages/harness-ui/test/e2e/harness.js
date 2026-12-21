@@ -10,6 +10,7 @@ import {
 import {
   fauxAssistantMessage,
   fauxProvider,
+  fauxThinking,
   fauxToolCall,
 } from "@earendil-works/pi-ai/providers/faux";
 import { ModelRuntime, SettingsManager } from "@earendil-works/pi-coding-agent";
@@ -79,7 +80,13 @@ globalThis.Date = class extends RealDate {
 };
 
 faux.setResponses([
-  fauxAssistantMessage(fauxToolCall("read", { path: "NOTES.md" }), { stopReason: "toolUse" }),
+  fauxAssistantMessage(
+    [
+      fauxThinking("The user wants a greeting. I'll read the notes first, then say hello."),
+      fauxToolCall("read", { path: "NOTES.md" }),
+    ],
+    { stopReason: "toolUse" }
+  ),
   fauxAssistantMessage("Hello! The fixture session is ready."),
 ]);
 const session = await (await harnessFetch("/sessions", { method: "POST" })).json();
