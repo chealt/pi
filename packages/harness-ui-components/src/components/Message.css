@@ -1,7 +1,5 @@
 /* A chat message: the user's as a bubble on the right, pi's in the open. */
 .message {
-  min-inline-size: 0;
-
   &.user {
     justify-self: end;
     max-inline-size: 85%;

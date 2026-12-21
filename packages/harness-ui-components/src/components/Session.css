@@ -7,7 +7,5 @@
 
   .titles {
     --stack-gap: 0;
-
-    min-inline-size: 0;
   }
 }

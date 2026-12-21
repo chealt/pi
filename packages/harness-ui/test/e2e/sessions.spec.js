@@ -34,4 +34,40 @@ test.describe("sessions", () => {
       await captureUi(page, testInfo, "the transcript");
     }
   );
+
+  test(
+    "shows the session information beside the log on wide screens, above it on narrow ones",
+    { tag: "@ui" },
+    async ({ page }, testInfo) => {
+      await page.setViewportSize({ width: 1600, height: 900 });
+      await page.goto("/");
+      await page
+        .getByRole("navigation", { name: "Main" })
+        .getByRole("link", { name: /Say hello/ })
+        .click();
+      const info = page.getByRole("complementary", { name: "Session information" });
+      await expect(info.getByRole("region", { name: "Artifacts" })).toBeVisible();
+      const reply = page.getByText("Hello! The fixture session is ready.");
+      const [panel, log] = [await info.boundingBox(), await reply.boundingBox()];
+      expect(panel.x).toBeGreaterThan(log.x + log.width - 1);
+      // Sticky: still in view after scrolling to the end of the log. A
+      // viewport shorter than the page forces it to scroll, so this checks
+      // the offset the panel sticks at, not a page that never moved.
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await expect(info).toBeInViewport();
+      await captureUi(page, testInfo, "the session information beside the log");
+
+      await page.setViewportSize({ width: 1600, height: 240 });
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+      const sticky = await info.boundingBox();
+      expect(sticky.y).toBeGreaterThanOrEqual(0);
+      expect(sticky.y + sticky.height).toBeLessThanOrEqual(240);
+
+      await page.setViewportSize({ width: 600, height: 900 });
+      await page.reload();
+      const [above, below] = [await info.boundingBox(), await reply.boundingBox()];
+      expect(above.y + above.height).toBeLessThan(below.y + 1);
+    }
+  );
 });

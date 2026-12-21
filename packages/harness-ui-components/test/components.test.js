@@ -3,6 +3,7 @@ import ModelPicker from "../src/components/ModelPicker.astro";
 import PromptInput from "../src/components/PromptInput.astro";
 import SessionArtifacts from "../src/components/SessionArtifacts.astro";
 import SessionList from "../src/components/SessionList.astro";
+import SideLayout from "../src/components/SideLayout.astro";
 import ThinkingPicker from "../src/components/ThinkingPicker.astro";
 import ToolCall from "../src/components/ToolCall.astro";
 import ToolPicker from "../src/components/ToolPicker.astro";
@@ -82,6 +83,21 @@ describe("Astro components", () => {
     expect(assistant.querySelector(".thinking").open).toBe(false);
     expect(assistant.querySelector("pi-tool-call").dataset.status).toBe("done");
     expect(html.querySelectorAll("pi-transcript > template").length).toBe(5);
+  });
+
+  test("side layout puts the aside slot in a labelled panel before the content", async () => {
+    const html = parseHtml(
+      await render(
+        SideLayout,
+        { label: "Session information" },
+        { default: "<p>log</p>", aside: "<p>info</p>" }
+      )
+    );
+    const aside = html.querySelector(".side-layout .panes > aside.aside");
+    expect(aside.getAttribute("aria-label")).toBe("Session information");
+    expect(aside.textContent.trim()).toBe("info");
+    expect(html.querySelector(".side-layout .panes > .main").textContent.trim()).toBe("log");
+    expect(aside.nextElementSibling.classList.contains("main")).toBe(true);
   });
 
   test("tool call shows pending, result and error", async () => {

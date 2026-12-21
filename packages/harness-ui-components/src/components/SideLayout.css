@@ -1,0 +1,37 @@
+/*
+ * Content with a side panel: stacked, then side by side once the layout
+ * itself (not the viewport, which includes the nav) has room for both.
+ */
+.side-layout {
+  container: side-layout / inline-size;
+
+  .panes {
+    --stack-gap: var(--side-layout-gap);
+  }
+
+  /* An empty panel takes no room or gap. */
+  .panes > .aside:not(:has(> *)) {
+    display: none;
+  }
+}
+
+/* var(--side-layout-min-inline-size), written out: conditions can't read var(). */
+@container side-layout (inline-size >= 69.5rem) {
+  .side-layout {
+    .panes:has(> .aside > *) {
+      grid-template-columns: minmax(0, 1fr) var(--aside-inline-size);
+    }
+
+    .panes > .aside {
+      grid-column: 2;
+      /* It comes first in the markup; without this the content would wrap to row 2. */
+      grid-row: 1;
+      position: sticky;
+      inset-block-start: var(--side-layout-gap);
+      align-self: start;
+      /* A long panel scrolls on its own, as the nav does. */
+      max-block-size: calc(100dvh - 2 * var(--side-layout-gap));
+      overflow-y: auto;
+    }
+  }
+}

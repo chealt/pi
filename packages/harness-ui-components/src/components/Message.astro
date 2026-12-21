@@ -12,7 +12,7 @@ interface Props {
 const { message, streaming = false } = Astro.props;
 ---
 
-<li class={`message stack tight ${message.role}`} aria-busy={streaming ? "true" : undefined}>
+<li class={`message stack tight shrink ${message.role}`} aria-busy={streaming ? "true" : undefined}>
   <span class="role caption row">
     {message.role === "assistant" && (
       <span class="icon-box brand-mark" aria-hidden="true">

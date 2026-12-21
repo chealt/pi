@@ -1,0 +1,27 @@
+---
+/**
+ * Content with a side panel: the panel (the `aside` slot) sits above the
+ * content on narrow screens and beside it, sticky, on wide ones, so what it
+ * shows stays in view while the content scrolls. Without panel content the
+ * content takes the full width.
+ */
+import "./global.css";
+import "./SideLayout.css";
+
+interface Props {
+  /** The panel's accessible name. */
+  label: string;
+}
+const { label } = Astro.props;
+---
+
+<div class="side-layout">
+  <div class="panes stack">
+    <aside class="aside stack shrink" aria-label={label}>
+      <slot name="aside" />
+    </aside>
+    <div class="main stack shrink">
+      <slot />
+    </div>
+  </div>
+</div>

@@ -13,6 +13,8 @@
   --sidebar-overlay-max-width: 85vw;
   --sidebar-collapsed-width: 3.75rem;
   --page-width: 48rem;
+  /* Room for content beside a side panel (SideLayout, global.css). */
+  --page-wide-width: var(--side-layout-min-inline-size);
   --field-min-width: 12rem;
   /* The fixed toggle's footprint from the start edge, kept clear. */
   --toggle-clearance: calc(var(--spacing-md) + var(--control-size));
@@ -216,7 +218,6 @@
 }
 
 .content {
-  min-inline-size: 0;
   padding: var(--spacing-xl) var(--spacing-lg) var(--spacing-2xl);
 }
 
@@ -226,6 +227,10 @@
   inline-size: 100%;
   max-inline-size: var(--page-width);
   margin-inline: auto;
+
+  &.wide {
+    max-inline-size: var(--page-wide-width);
+  }
 }
 
 /* Wider screens: the nav sits beside the page, collapsible to icons. */

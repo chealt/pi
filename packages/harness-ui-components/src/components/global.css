@@ -55,6 +55,15 @@
   --spacing-2xl: 2.5rem;
 
   --control-size: 2.25rem;
+  /*
+   * SideLayout: its panel, the gap beside it, and the width from which the
+   * panel sits beside the content: 48rem of content + 20rem + 1.5rem. The
+   * @container condition in SideLayout.css repeats that number (conditions
+   * can't read var()); change both together.
+   */
+  --aside-inline-size: 20rem;
+  --side-layout-gap: var(--spacing-xl);
+  --side-layout-min-inline-size: 69.5rem;
   --icon-size: 1.5rem;
   --dot-size: 0.5rem;
   /* The tallest a scrolling box (code, a growing textarea) gets. */
@@ -323,6 +332,11 @@
   &.wrap {
     flex-wrap: wrap;
   }
+}
+
+/* A grid or flex child that may shrink below its content's width. */
+.shrink {
+  min-inline-size: 0;
 }
 
 /* Monospaced text: code, tool names. */
