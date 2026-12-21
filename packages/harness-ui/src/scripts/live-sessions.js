@@ -87,10 +87,13 @@ const updateFacets = (doc, items) => {
   if (deviceSelect !== undefined && deviceSelect !== null) {
     const tabs = deviceTabs(items, devices, filter.device ?? "all").slice(1);
     const entries = tabs.map(({ id, label, count }) => ({ value: id, label, count }));
-    const labelFor = (value) =>
-      value === UNKNOWN_DEVICE
-        ? "Unknown"
-        : (devices.find((device) => device.id === value)?.label ?? value);
+    const labelFor = (value) => {
+      if (value === UNKNOWN_DEVICE) {
+        return "Unknown";
+      }
+      const device = devices.find((device) => device.id === value);
+      return device === undefined ? value : (device.label ?? `Device ${device.device_id}`);
+    };
     setOptions(deviceSelect, withSelection(entries, filter.device, labelFor), filter.device);
   }
 };
