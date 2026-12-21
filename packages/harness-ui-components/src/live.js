@@ -9,6 +9,7 @@ import {
   artifactLinks,
   configUpdate,
   contentText,
+  entryTime,
   messagesFromEntries,
   toolCallLinks,
 } from "./session-view.js";
@@ -168,12 +169,19 @@ const refreshToolsUsed = (root) => {
   }
 };
 
-const finishToolCall = (transcript, id, isError, value) => {
+const finishToolCall = (transcript, id, isError, value, endedAt) => {
   const call = transcript.toolCall(id);
+  if (call === undefined) {
+    return;
+  }
+  // A replayed result carries its time; a streamed one already ended as it happened.
+  if (endedAt !== undefined && call.dataset.startedAt !== undefined) {
+    call.dataset.endedAt ??= String(endedAt);
+  }
   if (isError) {
-    call?.setError(value);
+    call.setError(value);
   } else {
-    call?.setResult(value);
+    call.setResult(value);
   }
 };
 
@@ -253,7 +261,13 @@ const connectSession = ({
       return;
     }
     if (message.role === "toolResult") {
-      finishToolCall(transcript, message.toolCallId, message.isError, contentText(message.content));
+      finishToolCall(
+        transcript,
+        message.toolCallId,
+        message.isError,
+        contentText(message.content),
+        entryTime(entry)
+      );
     } else if (message.role === "assistant" && streamed > 0) {
       streamed -= 1;
     } else {

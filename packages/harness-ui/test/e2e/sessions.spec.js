@@ -108,22 +108,13 @@ test.describe("sessions", () => {
       await expect(info.getByRole("region", { name: "Artifacts" })).toBeVisible();
       const toolsUsed = info.getByRole("region", { name: "Tools used" });
       await expect(toolsUsed.getByRole("heading", { name: "read" })).toBeVisible();
-      // A bar per call, as wide as it ran (harness.js plans 2 s, 6 s and 1 s).
-      const [read, bash, again] = [
-        toolsUsed.getByRole("link", { name: "read call 1, 2.0 s" }),
-        toolsUsed.getByRole("link", { name: "bash call 1, 6.0 s" }),
-        toolsUsed.getByRole("link", { name: "read call 2, 1.0 s" }),
-      ];
-      await expect(read).toHaveAttribute("href", /#tool-/);
-      const [first, second, third] = [
-        await read.boundingBox(),
-        await bash.boundingBox(),
-        await again.boundingBox(),
-      ];
-      expect(second.width / first.width).toBeCloseTo(3, 0);
-      // In time order: bash after the first read, the second read after bash.
-      expect(second.x).toBeGreaterThanOrEqual(first.x + first.width - 1);
-      expect(third.x).toBeGreaterThanOrEqual(second.x + second.width - 1);
+      // Each call is named with how long it ran (harness.js plans 2 s, 6 s
+      // and 1 s); the unit tests cover where the bars sit on tool time.
+      await expect(
+        toolsUsed.getByRole("link", { name: "read call 1, 2.0 s" })
+      ).toHaveAttribute("href", /#tool-/);
+      await expect(toolsUsed.getByRole("link", { name: "bash call 1, 6.0 s" })).toBeVisible();
+      await expect(toolsUsed.getByRole("link", { name: "read call 2, 1.0 s" })).toBeVisible();
       await expect(info.getByRole("group", { name: "Tools" })).toBeVisible();
       await expect(page.getByRole("group", { name: "Tools" })).toHaveCount(1);
       const reply = page.getByText("Hello! The fixture session is ready.");

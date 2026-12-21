@@ -484,6 +484,7 @@ export {
   artifactLinks,
   configUpdate,
   contentText,
+  entryTime,
   messagesFromEntries,
   pickerValues,
   sessionStatus,
