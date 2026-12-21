@@ -66,3 +66,10 @@ export {
   readArtifacts,
   sessionArtifacts,
 } from "./artifacts.js";
+export {
+  SESSION_ARTIFACT_EVENTS_ENTRY,
+  appendArtifactEvents,
+  artifactEventKey,
+  artifactEventsFromEntries,
+  newArtifactEvents,
+} from "./artifact-events.js";

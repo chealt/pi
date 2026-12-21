@@ -30,13 +30,26 @@ const textOf = (content) => {
     .join("\n");
 };
 
+/** Session messages or entries as `{ message, timestamp }`. */
 const toMessages = (items) =>
-  items.map((item) => (item.type === "message" && item.message ? item.message : item));
+  items.map((item) =>
+    item.type === "message" && item.message
+      ? { message: item.message, timestamp: item.timestamp ?? item.message.timestamp }
+      : { message: item, timestamp: item.timestamp }
+  );
+
+const isoTime = (timestamp) => {
+  if (timestamp === undefined || timestamp === null) {
+    return undefined;
+  }
+  const date = new Date(timestamp);
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+};
 
 const commandRuns = (messages) => {
   const commands = new Map();
   const runs = [];
-  for (const message of messages) {
+  for (const { message, timestamp } of messages) {
     if (message.role === "assistant" && Array.isArray(message.content)) {
       for (const part of message.content) {
         if (part.type === "toolCall" && part.name === "bash") {
@@ -44,7 +57,12 @@ const commandRuns = (messages) => {
         }
       }
     } else if (message.role === "toolResult" && commands.has(message.toolCallId)) {
-      runs.push({ command: commands.get(message.toolCallId), output: textOf(message.content) });
+      runs.push({
+        command: commands.get(message.toolCallId),
+        output: textOf(message.content),
+        toolCallId: message.toolCallId,
+        timestamp: isoTime(timestamp),
+      });
     }
   }
   return runs;
@@ -55,7 +73,15 @@ const commitsIn = (output) =>
 
 const pushesIn = (output) => {
   const repo = output.match(PUSH_REMOTE)?.[1];
-  return [...output.matchAll(PUSH_REF)].map(([, branch]) => ({ branch, repo }));
+  return [...output.matchAll(PUSH_REF)].map((match) => {
+    const line = output.slice(match.index).split("\n")[0];
+    // A forced update starts with "+" and ends with "(forced update)".
+    return {
+      branch: match[1],
+      repo,
+      forced: /^\s*\+/.test(line) || line.endsWith("(forced update)"),
+    };
+  });
 };
 
 const linksIn = (output) =>
@@ -119,4 +145,141 @@ const detectArtifacts = (items) => {
   return artifacts;
 };
 
-export { detectArtifacts };
+// `gh pr merge` / `gh pr close` / `gh issue close` print e.g.
+// "✓ Squashed and merged pull request chealt/pi#42 (title)" or
+// "✓ Closed issue #7 (title)".
+const GH_DONE =
+  /\b(merged|Merged|Closed|closed|Reopened|reopened) (pull request|issue) (?:([\w.-]+\/[\w.-]+?))?#(\d+)/g;
+const GH_STATE_COMMAND = /\bgh\s+(pr|issue)\s+(merge|close|reopen)\b/;
+const GH_COMMENT_COMMAND = /\bgh\s+(pr|issue)\s+comment\b/;
+// `git rebase` prints "Successfully rebased and updated refs/heads/<branch>."
+const REBASED = /Successfully rebased and updated refs\/heads\/(\S+?)\.?$/gm;
+
+const repoOfUrl = (url) => url?.match(/^https:\/\/github\.com\/([\w.-]+\/[\w.-]+?)\//)?.[1];
+
+/** The `owner/repo#n` a `gh pr|issue <verb> <n|url>` command names, if any. */
+const commandTarget = (command) => {
+  const url = command.match(GITHUB_URL_ONE);
+  if (url) {
+    return { repo: url[1], number: url[3] };
+  }
+  const repo = command.match(/(?:-R|--repo)[\s=]+([\w.-]+\/[\w.-]+)/)?.[1];
+  const number = command.match(/\bgh\s+(?:pr|issue)\s+\w+\s+#?(\d+)\b/)?.[1];
+  return number === undefined ? undefined : { repo, number };
+};
+const GITHUB_URL_ONE = /https:\/\/github\.com\/([\w.-]+\/[\w.-]+?)\/(pull|issues)\/(\d+)\b/;
+
+const ACTION = {
+  merged: "merged",
+  closed: "closed",
+  reopened: "reopened",
+  merge: "merged",
+  close: "closed",
+  reopen: "reopened",
+};
+
+const refOf = (repo, number) => (repo ? `${repo}#${number}` : `#${number}`);
+const urlOf = (kind, repo, number) =>
+  repo ? `https://github.com/${repo}/${kind === "pr" ? "pull" : "issues"}/${number}` : undefined;
+
+/** The events one `{ command, output }` run produced, without its tool call. */
+const runEvents = ({ command, output }) => {
+  const events = [];
+  if (/\bgit\b[\s\S]*\bcommit\b/.test(command)) {
+    for (const { sha, branch } of commitsIn(output)) {
+      events.push({ kind: "commit", action: "created", ref: sha, ...(branch && { branch }) });
+    }
+  }
+  if (/\bgit\b[\s\S]*\brebase\b/.test(command)) {
+    for (const [, branch] of output.matchAll(REBASED)) {
+      events.push({ kind: "branch", action: "rebased", ref: branch });
+    }
+  }
+  if (/\bgit\b[\s\S]*\bpush\b/.test(command)) {
+    for (const { branch, repo, forced } of pushesIn(output)) {
+      events.push({
+        kind: "branch",
+        action: forced ? "force-pushed" : "pushed",
+        ref: branch,
+        ...(repo && { repo, url: `https://github.com/${repo}/tree/${branch}` }),
+      });
+    }
+  }
+  if (/\bgh\s+(?:pr|issue)\s+create\b/.test(command)) {
+    for (const link of linksIn(output)) {
+      events.push({
+        kind: link.type,
+        action: "created",
+        ref: link.ref,
+        url: link.url,
+        repo: repoOfUrl(link.url),
+      });
+    }
+  }
+  const state = command.match(GH_STATE_COMMAND);
+  if (state) {
+    const kind = state[1];
+    const done = [...output.matchAll(GH_DONE)].filter(
+      ([, , noun]) => (noun === "issue") === (kind === "issue")
+    );
+    const target = commandTarget(command);
+    for (const [, verb, , repo, number] of done) {
+      const resolved = repo ?? target?.repo;
+      events.push({
+        kind,
+        action: ACTION[verb.toLowerCase()],
+        ref: refOf(resolved, number),
+        ...(urlOf(kind, resolved, number) && { url: urlOf(kind, resolved, number) }),
+        ...(resolved && { repo: resolved }),
+      });
+    }
+  }
+  const comment = command.match(GH_COMMENT_COMMAND);
+  if (comment) {
+    for (const [url, repo, , number] of output.matchAll(GITHUB_URL)) {
+      events.push({
+        kind: comment[1],
+        action: "commented",
+        ref: `${repo}#${number}`,
+        // With its `#issuecomment-…` anchor, when gh printed one.
+        url: output.slice(output.indexOf(url)).match(/^[^\s)]+/)[0],
+        repo,
+      });
+    }
+  }
+  return events;
+};
+
+/**
+ * What the bash tool calls in `items` (session messages or entries) did to
+ * commits, branches, issues and pull requests, in order: one event per
+ * action, tied to its tool call and the time of its result.
+ *
+ * - commits: `created` (`git commit`)
+ * - branches: `pushed`, `force-pushed` (`git push`), `rebased` (`git rebase`)
+ * - issues and PRs: `created`, `merged`, `closed`, `reopened`, `commented`
+ *   (`gh pr|issue create|merge|close|reopen|comment`)
+ *
+ * @returns {import("@chealt/harness-store").ArtifactEvent[]}
+ */
+const detectArtifactEvents = (items) => {
+  const events = [];
+  const seen = new Set();
+  for (const run of commandRuns(toMessages(items))) {
+    for (const event of runEvents(run)) {
+      const full = {
+        ...event,
+        toolCallId: run.toolCallId,
+        ...(run.timestamp && { timestamp: run.timestamp }),
+      };
+      const key = `${full.toolCallId}:${full.kind}:${full.action}:${full.ref}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        events.push(full);
+      }
+    }
+  }
+  return events;
+};
+
+export { detectArtifactEvents, detectArtifacts };

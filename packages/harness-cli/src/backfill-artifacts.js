@@ -1,13 +1,13 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { detectArtifacts } from "@chealt/harness-core";
-import { appendArtifacts, artifactsFromEntries } from "@chealt/harness-store";
+import { detectArtifactEvents, detectArtifacts } from "@chealt/harness-core";
+import { appendArtifactEvents, appendArtifacts, artifactsFromEntries } from "@chealt/harness-store";
 
 /**
  * Bump to run the backfill again on every machine, e.g. once detection
- * finds more.
+ * finds more. 2: artifact events (#350).
  */
-const BACKFILL_VERSION = 1;
+const BACKFILL_VERSION = 2;
 const MARKER_PATH = "harness/artifacts-backfill.json";
 
 const KIND_OF_TYPE = { commit: "commits", issue: "issues", pr: "prs" };
@@ -37,7 +37,8 @@ const grouped = (detected) => {
  * Record the commits, issues and pull requests of sessions from before
  * harness-core recorded them as a session runs (#334): once per
  * `BACKFILL_VERSION`, detect them in every session in `store` and append
- * the ones it doesn't have yet as a session-artifacts entry. Synchronous,
+ * the ones it doesn't have yet as a session-artifacts entry, and their
+ * events (`detectArtifactEvents`) as an artifact-events entry. Synchronous,
  * so it runs before a session opens and that session's manager loads the
  * new entry. Returns the ids of the sessions that got new artifacts; a
  * session that fails to read or write is skipped and reported to `logger`.
@@ -59,7 +60,8 @@ const backfillArtifacts = ({ store, agentDir, logger }) => {
         }
         const before = countOf(artifactsFromEntries(entries));
         const after = countOf(appendArtifacts(store, id, grouped(detectArtifacts(entries))));
-        if (after > before) {
+        const events = appendArtifactEvents(store, id, detectArtifactEvents(entries));
+        if (after > before || events.length > 0) {
           changed.push(id);
         }
       } catch (error) {

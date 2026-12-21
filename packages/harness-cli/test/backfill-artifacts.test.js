@@ -1,4 +1,8 @@
-import { JsonlSessionStore, artifactsFromEntries } from "@chealt/harness-store";
+import {
+  JsonlSessionStore,
+  artifactEventsFromEntries,
+  artifactsFromEntries,
+} from "@chealt/harness-store";
 import { describe, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -90,6 +94,18 @@ describe("backfillArtifacts", () => {
       expect(artifacts.commits.map(({ ref }) => ref)).toEqual(["abc1234"]);
       expect(artifacts.commits[0].repo).toBe("chealt/pi");
       expect(artifacts.prs.map(({ ref }) => ref)).toEqual(["chealt/pi#42"]);
+      expect(
+        artifactEventsFromEntries(store.read("old")).map((event) => [
+          event.toolCallId,
+          event.kind,
+          event.action,
+          event.ref,
+        ])
+      ).toEqual([
+        ["c1", "commit", "created", "abc1234"],
+        ["c1", "branch", "pushed", "main"],
+        ["c2", "pr", "created", "chealt/pi#42"],
+      ]);
       expect(store.read("plain")).toHaveLength(1);
       expect(JSON.parse(readFileSync(join(agentDir, MARKER_PATH), "utf8")).version).toBe(
         BACKFILL_VERSION
@@ -113,6 +129,23 @@ describe("backfillArtifacts", () => {
       writeFileSync(join(agentDir, MARKER_PATH), JSON.stringify({ version: 0 }));
       expect(backfillArtifacts({ store, agentDir })).toEqual([]);
       expect(store.read("old")).toHaveLength(length);
+    } finally {
+      cleanup();
+    }
+  });
+
+  test("adds the events of sessions a version 1 backfill recorded artifacts for", () => {
+    const { agentDir, store, cleanup } = setup();
+    try {
+      store.write("old", oldSession("old"));
+      backfillArtifacts({ store, agentDir });
+      const events = store
+        .read("old")
+        .filter((entry) => entry.customType !== "session_artifact_events");
+      store.write("old", events);
+      writeFileSync(join(agentDir, MARKER_PATH), JSON.stringify({ version: 1 }));
+      expect(backfillArtifacts({ store, agentDir })).toEqual(["old"]);
+      expect(artifactEventsFromEntries(store.read("old"))).toHaveLength(3);
     } finally {
       cleanup();
     }

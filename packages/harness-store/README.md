@@ -48,6 +48,19 @@ field is missing, the session has no artifacts.
 - `sessionArtifacts(metadata)` reads the field from metadata, falling back
   to empty lists.
 
+### Artifact events
+
+What a session did to its artifacts, and when: one event per action
+(`{ kind, action, ref, toolCallId, timestamp?, url?, repo?, branch? }`,
+e.g. a PR `created`, a branch `force-pushed`), tied to the tool call that
+did it, so a session log can show it next to that call.
+
+- `appendArtifactEvents(store, id, events)` records the events the session
+  doesn't have yet (one action on one artifact by one tool call) as a
+  custom `session_artifact_events` entry, and returns them.
+- `artifactEventsFromEntries(entries)` returns the recorded events in order.
+- `newArtifactEvents(entries, events)` filters `events` to the unrecorded ones.
+
 They're also exported from `@chealt/harness-store/interface`, for Workers.
 
 ## Contributing

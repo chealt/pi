@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { detectArtifacts } from "../src/artifacts.js";
+import { detectArtifactEvents, detectArtifacts } from "../src/artifacts.js";
 
 let nextId = 0;
 const bash = (command, output) => {
@@ -158,5 +158,129 @@ To https://github.com/o/r.git
     expect(detectArtifacts(entries)).toEqual([
       { type: "issue", ref: "o/r#9", url: "https://github.com/o/r/issues/9" },
     ]);
+  });
+});
+
+describe("detectArtifactEvents", () => {
+  const strip = (events) =>
+    events.map(({ toolCallId, timestamp: _timestamp, ...event }) => ({
+      ...event,
+      call: toolCallId,
+    }));
+
+  test("ties commits, pushes and PR creation to their tool calls", () => {
+    nextId = 0;
+    const messages = [
+      ...bash('git commit -m "feat: x"', COMMIT_OUTPUT),
+      ...bash("git push -u origin HEAD", PUSH_OUTPUT),
+      ...bash("gh pr create --fill", "https://github.com/chealt/pi/pull/42\n"),
+    ];
+    expect(strip(detectArtifactEvents(messages))).toEqual([
+      {
+        kind: "commit",
+        action: "created",
+        ref: "1a2b3c4",
+        branch: "agent/issue-299",
+        call: "call-0",
+      },
+      {
+        kind: "branch",
+        action: "pushed",
+        ref: "agent/issue-299",
+        repo: "chealt/pi",
+        url: "https://github.com/chealt/pi/tree/agent/issue-299",
+        call: "call-1",
+      },
+      {
+        kind: "pr",
+        action: "created",
+        ref: "chealt/pi#42",
+        url: "https://github.com/chealt/pi/pull/42",
+        repo: "chealt/pi",
+        call: "call-2",
+      },
+    ]);
+  });
+
+  test("detects rebases and force pushes", () => {
+    nextId = 0;
+    const messages = [
+      ...bash(
+        "git rebase origin/main",
+        "Successfully rebased and updated refs/heads/agent/issue-350."
+      ),
+      ...bash(
+        "git push --force-with-lease",
+        "To github.com:chealt/pi.git\n + 1111111...2222222 agent/issue-350 -> agent/issue-350 (forced update)"
+      ),
+    ];
+    expect(
+      strip(detectArtifactEvents(messages)).map((event) => [
+        event.kind,
+        event.action,
+        event.ref,
+        event.call,
+      ])
+    ).toEqual([
+      ["branch", "rebased", "agent/issue-350", "call-0"],
+      ["branch", "force-pushed", "agent/issue-350", "call-1"],
+    ]);
+  });
+
+  test("detects merging, closing and commenting on PRs and issues", () => {
+    nextId = 0;
+    const messages = [
+      ...bash(
+        "gh pr merge 42 --squash",
+        "✓ Squashed and merged pull request chealt/pi#42 (feat: x)"
+      ),
+      ...bash("gh issue close 7 -R chealt/pi", "✓ Closed issue #7 (bug)"),
+      ...bash("gh pr comment 42 -b done", "https://github.com/chealt/pi/pull/42#issuecomment-123"),
+      ...bash("gh pr view 42", "✓ Merged pull request chealt/pi#42"),
+    ];
+    expect(strip(detectArtifactEvents(messages))).toEqual([
+      {
+        kind: "pr",
+        action: "merged",
+        ref: "chealt/pi#42",
+        url: "https://github.com/chealt/pi/pull/42",
+        repo: "chealt/pi",
+        call: "call-0",
+      },
+      {
+        kind: "issue",
+        action: "closed",
+        ref: "chealt/pi#7",
+        url: "https://github.com/chealt/pi/issues/7",
+        repo: "chealt/pi",
+        call: "call-1",
+      },
+      {
+        kind: "pr",
+        action: "commented",
+        ref: "chealt/pi#42",
+        url: "https://github.com/chealt/pi/pull/42#issuecomment-123",
+        repo: "chealt/pi",
+        call: "call-2",
+      },
+    ]);
+  });
+
+  test("takes the time from the tool result entry", () => {
+    const entries = bash("gh issue create", "https://github.com/o/r/issues/9").map(
+      (message, index) => ({
+        type: "message",
+        id: String(index),
+        timestamp: "2026-12-21T10:00:00.000Z",
+        message,
+      })
+    );
+    const [event] = detectArtifactEvents(entries);
+    expect(event).toMatchObject({
+      kind: "issue",
+      action: "created",
+      timestamp: "2026-12-21T10:00:00.000Z",
+    });
+    expect(event.toolCallId).toStartWith("call-");
   });
 });
