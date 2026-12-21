@@ -9,6 +9,7 @@ interface Props {
     id: string;
     title?: string;
     subtitle?: string;
+    detail?: string;
     status?: "running" | "finished" | "interrupted";
   }[];
   selected?: string;
@@ -19,20 +20,41 @@ interface Props {
   basePath?: string;
   /** At most this many sessions, also when the list updates live (`sync`). */
   limit?: number;
+  /** What it says when it has no sessions. */
+  empty?: string;
+  /** Whether each session shows its `detail` line. */
+  details?: boolean;
 }
-const { sessions: all = [], selected, basePath, limit } = Astro.props;
+const {
+  sessions: all = [],
+  selected,
+  basePath,
+  limit,
+  empty = "No sessions yet.",
+  details = false,
+} = Astro.props;
 const sessions = limit === undefined ? all : all.slice(0, limit);
 const href = (id: string) =>
   basePath === undefined ? undefined : `${basePath}${encodeURIComponent(id)}`;
 ---
 
-<pi-session-list class="session-list" data-base-path={basePath} data-limit={limit}>
+<pi-session-list
+  class="session-list"
+  data-base-path={basePath}
+  data-limit={limit}
+  data-details={details ? "true" : undefined}
+>
   <p class="empty caption" hidden={sessions.length > 0}>
-    No sessions yet.
+    {empty}
   </p>
   <ul class="list unstyled-list stack">
     {sessions.map((session) => (
-      <Session session={session} selected={session.id === selected} href={href(session.id)} />
+      <Session
+        session={session}
+        selected={session.id === selected}
+        href={href(session.id)}
+        details={details}
+      />
     ))}
   </ul>
   <template data-template="session">

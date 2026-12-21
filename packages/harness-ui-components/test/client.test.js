@@ -38,6 +38,20 @@ describe("harness client", () => {
     expect(JSON.parse(init.body)).toEqual({ text: "hi" });
   });
 
+  test("lists sessions, asking for a limit when given one", async () => {
+    const urls = [];
+    const client = createHarnessClient({
+      baseUrl: "http://h",
+      fetch: async (url) => {
+        urls.push(url);
+        return new Response("[]");
+      },
+    });
+    await client.listSessions();
+    await client.listSessions({ limit: 500 });
+    expect(urls).toEqual(["http://h/sessions", "http://h/sessions?limit=500"]);
+  });
+
   test("throws API errors", async () => {
     const client = createHarnessClient({
       baseUrl: "http://h",

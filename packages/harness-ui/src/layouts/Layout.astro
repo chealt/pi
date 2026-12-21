@@ -104,6 +104,15 @@ const me =
                 New session
               </a>
             </li>
+            <li>
+              <a
+                class="link menu-link nav-row hoverable"
+                href="/sessions"
+                aria-current={current("/sessions")}
+              >
+                All sessions
+              </a>
+            </li>
           </ul>
           <SessionList sessions={sessions} limit={10} selected={selected} basePath="/sessions/" />
         </div>

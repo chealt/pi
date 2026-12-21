@@ -1,5 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { deviceTabs, filterByDevice, listItems, pageTitle } from "../src/lib/sessions.js";
+import {
+  deviceTabs,
+  filterByDevice,
+  filterSessions,
+  listItems,
+  pageTitle,
+  sessionFacets,
+  sessionFilter,
+} from "../src/lib/sessions.js";
 
 describe("listItems", () => {
   test("titles sessions by date and time with the first prompt as subtitle", () => {
@@ -12,15 +20,25 @@ describe("listItems", () => {
         id: "b",
         title: "2 Feb 2026, 10:30",
         subtitle: undefined,
+        detail: "local",
         status: "finished",
         device: null,
+        prompt: undefined,
+        cwd: undefined,
+        source: "local",
+        repo: undefined,
       },
       {
         id: "a",
         title: "2 Jan 2026, 03:04",
         subtitle: "Fix the bug",
+        detail: "local",
         status: "finished",
         device: null,
+        prompt: "Fix the bug",
+        cwd: undefined,
+        source: "local",
+        repo: undefined,
       },
     ]);
   });
@@ -81,5 +99,82 @@ describe("pageTitle", () => {
   test("is the page name alone without a subtitle", () => {
     expect(pageTitle({ id: "a" })).toBe("Session");
     expect(pageTitle(undefined)).toBe("Session");
+  });
+});
+
+describe("the sessions page filter", () => {
+  const items = listItems([
+    {
+      id: "ci-review",
+      timestamp: "2026-01-03T00:00:00Z",
+      prompt: "Review the pull request",
+      cwd: "/home/runner/work/pi/pi",
+      metadata: { origin: { runtime: "github-actions", repo: "chealt/pi" } },
+    },
+    {
+      id: "ci-other",
+      timestamp: "2026-01-02T00:00:00Z",
+      prompt: "Check the CSS",
+      running: true,
+      metadata: { origin: { runtime: "github-actions", repo: "chealt/ev-maps" } },
+    },
+    {
+      id: "laptop",
+      timestamp: "2026-01-01T00:00:00Z",
+      prompt: "Fix THE bug",
+      cwd: "/Users/me/pi",
+      tokenId: "t1",
+    },
+  ]);
+  const ids = (list) => list.map((item) => item.id);
+
+  test("listItems says where each session ran", () => {
+    expect(items.map((item) => item.detail)).toEqual([
+      "github-actions · chealt/pi · /home/runner/work/pi/pi",
+      "github-actions · chealt/ev-maps",
+      "local · /Users/me/pi",
+    ]);
+  });
+
+  test("sessionFilter reads the query, leaving out empty values and all", () => {
+    expect(
+      sessionFilter(new URLSearchParams("q=+bug+&status=&source=local&device=all&repo=chealt/pi"))
+    ).toEqual({
+      q: "bug",
+      status: undefined,
+      source: "local",
+      repo: "chealt/pi",
+      device: undefined,
+    });
+  });
+
+  test("filterSessions matches text in any case, and exact status, source, repo and device", () => {
+    expect(ids(filterSessions(items, {}))).toEqual(["ci-review", "ci-other", "laptop"]);
+    expect(ids(filterSessions(items, { q: "the bug" }))).toEqual(["laptop"]);
+    expect(ids(filterSessions(items, { q: "RUNNER" }))).toEqual(["ci-review"]);
+    expect(ids(filterSessions(items, { q: "ev-maps" }))).toEqual(["ci-other"]);
+    expect(ids(filterSessions(items, { status: "running" }))).toEqual(["ci-other"]);
+    expect(ids(filterSessions(items, { source: "github-actions", repo: "chealt/pi" }))).toEqual([
+      "ci-review",
+    ]);
+    expect(ids(filterSessions(items, { device: "t1" }, [{ id: "t1" }]))).toEqual(["laptop"]);
+    expect(ids(filterSessions(items, { q: "nothing" }))).toEqual([]);
+  });
+
+  test("sessionFacets counts each value, most sessions first", () => {
+    expect(sessionFacets(items)).toEqual({
+      status: [
+        { value: "finished", count: 2 },
+        { value: "running", count: 1 },
+      ],
+      source: [
+        { value: "github-actions", count: 2 },
+        { value: "local", count: 1 },
+      ],
+      repo: [
+        { value: "chealt/ev-maps", count: 1 },
+        { value: "chealt/pi", count: 1 },
+      ],
+    });
   });
 });

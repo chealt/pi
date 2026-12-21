@@ -174,7 +174,9 @@ const createHarnessClient = (options) => {
   };
 
   return {
-    listSessions: () => request("GET", "/sessions"),
+    /** The sessions; `limit` asks harness-cloud for more than its default 100. */
+    listSessions: ({ limit } = {}) =>
+      request("GET", limit === undefined ? "/sessions" : `/sessions?limit=${Number(limit)}`),
     createSession: (body = {}) => request("POST", "/sessions", body),
     getSession: (id) => request("GET", session(id)),
     updateConfig: (id, config) => request("PATCH", `${session(id)}/config`, config),

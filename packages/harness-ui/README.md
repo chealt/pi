@@ -52,6 +52,12 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
 - `/` lists the sessions and starts a new one, with a model, thinking
   level, tools and an optional first prompt. On the Worker, tabs filter
   the list by the device whose terminal ran each session.
+- `/sessions` lists every session (up to harness-cloud's 500) and filters
+  them by text (first prompt, id, directory, repository), status, source
+  (`metadata.origin.runtime`: local, github-actions, …), repository and, on
+  the Worker, device. The filters are query parameters of a GET form, so
+  they work without JavaScript and links keep them; the list follows new
+  sessions with the same filter.
 - `/sessions/:id` renders the whole session on the server: the transcript
   (tool calls tagged with the artifacts they produced) and, beside it, the
   session's artifacts (above it on narrow screens), plus config and whether

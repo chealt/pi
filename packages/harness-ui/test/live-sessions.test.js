@@ -69,6 +69,38 @@ describe("followSessions", () => {
     follow.stop();
   });
 
+  test("keeps the sessions page's filter, and asks for its limit", async () => {
+    const synced = [];
+    const filter = { status: "running", devices: [] };
+    const list = {
+      closest: (selector) =>
+        selector === "[data-session-filter]"
+          ? { dataset: { sessionFilter: JSON.stringify(filter) } }
+          : null,
+      sync: (items) => synced.push(items.map((item) => item.id)),
+    };
+    const asked = [];
+    const client = {
+      listSessions: async (options) => {
+        asked.push(options);
+        return [
+          { id: "done", timestamp: "2026-01-01T00:00:00Z" },
+          { id: "busy", timestamp: "2026-01-02T00:00:00Z", running: true },
+        ];
+      },
+    };
+    const doc = {
+      ...fakeDocument(),
+      querySelector: (selector) =>
+        selector === "[data-session-limit]" ? { dataset: { sessionLimit: "500" } } : null,
+    };
+    const follow = followSessions({ lists: [list], client, doc, interval: 1000 });
+    await follow.refresh();
+    expect(synced).toEqual([["busy"]]);
+    expect(asked).toEqual([{ limit: 500 }]);
+    follow.stop();
+  });
+
   test("keeps going when the API fails", async () => {
     const client = {
       listSessions: async () => {

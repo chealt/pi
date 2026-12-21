@@ -1,0 +1,118 @@
+---
+/**
+ * Every session, filtered by the query: text (`q`), status, source,
+ * repository and, on the Worker, device. The filters are a GET form, so
+ * they work without JavaScript and a link keeps them; the list follows
+ * new sessions live, with the same filter (live-sessions.js).
+ */
+import { SESSION_STATUS } from "@chealt/harness-ui-components";
+import SessionList from "@chealt/harness-ui-components/SessionList.astro";
+import Layout from "../../layouts/Layout.astro";
+import { cloud } from "../../lib/account.js";
+import { harnessClient, viaBinding } from "../../lib/harness.js";
+import {
+  deviceTabs,
+  filterSessions,
+  listItems,
+  sessionFacets,
+  sessionFilter,
+} from "../../lib/sessions.js";
+
+/** harness-cloud's most per request. */
+const LIMIT = 500;
+
+const client = harnessClient(Astro.request);
+const optional = <T,>(promise: Promise<T>, fallback: T) => promise.catch(() => fallback);
+const [sessions, devices] = await Promise.all([
+  client.listSessions({ limit: LIMIT }),
+  viaBinding() ? optional(cloud(Astro.request, "/v1/tokens"), []) : Promise.resolve([]),
+]);
+const items = listItems(sessions);
+const filter = sessionFilter(Astro.url.searchParams);
+const shown = filterSessions(items, filter, devices);
+const facets = sessionFacets(items);
+const deviceOptions = viaBinding() ? deviceTabs(items, devices).slice(1) : [];
+const statusLabel = (status: string) =>
+  (SESSION_STATUS as Record<string, string>)[status] ?? status;
+const filtered = Object.values(filter).some((value) => value !== undefined);
+const liveFilter = JSON.stringify({
+  ...filter,
+  devices: devices.map((device: { id: string }) => ({ id: device.id })),
+});
+---
+
+<Layout title="All sessions" sessions={items}>
+  <h1>All sessions</h1>
+  <form class="config row wrap" method="get" role="search" aria-label="Filter sessions">
+    <label class="stack tight">
+      <span class="caption">Search</span>
+      <input
+        type="search"
+        name="q"
+        value={filter.q ?? ""}
+        placeholder="Prompt, id, directory or repository"
+      />
+    </label>
+    <label class="stack tight">
+      <span class="caption">Status</span>
+      <select name="status">
+        <option value="">Any</option>
+        {facets.status.map(({ value, count }) => (
+          <option value={value} selected={filter.status === value}>
+            {statusLabel(value)} ({count})
+          </option>
+        ))}
+      </select>
+    </label>
+    <label class="stack tight">
+      <span class="caption">Source</span>
+      <select name="source">
+        <option value="">Any</option>
+        {facets.source.map(({ value, count }) => (
+          <option value={value} selected={filter.source === value}>
+            {value} ({count})
+          </option>
+        ))}
+      </select>
+    </label>
+    <label class="stack tight">
+      <span class="caption">Repository</span>
+      <select name="repo">
+        <option value="">Any</option>
+        {facets.repo.map(({ value, count }) => (
+          <option value={value} selected={filter.repo === value}>
+            {value} ({count})
+          </option>
+        ))}
+      </select>
+    </label>
+    {deviceOptions.length > 0 && (
+      <label class="stack tight">
+        <span class="caption">Device</span>
+        <select name="device">
+          <option value="">Any</option>
+          {deviceOptions.map((tab) => (
+            <option value={tab.id} selected={filter.device === tab.id}>
+              {tab.label} ({tab.count})
+            </option>
+          ))}
+        </select>
+      </label>
+    )}
+    <div class="apply row">
+      <button type="submit">Filter</button>
+      {filtered && <a href="/sessions">Clear</a>}
+    </div>
+  </form>
+  <p class="caption" role="status">
+    {shown.length} of {items.length} sessions
+  </p>
+  <div class="stack" data-session-filter={liveFilter} data-session-limit={LIMIT}>
+    <SessionList
+      sessions={shown}
+      basePath="/sessions/"
+      details
+      empty={filtered ? "No sessions match these filters." : "No sessions yet."}
+    />
+  </div>
+</Layout>

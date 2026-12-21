@@ -70,4 +70,27 @@ test.describe("sessions", () => {
       expect(above.y + above.height).toBeLessThan(below.y + 1);
     }
   );
+
+  test("lists and filters all sessions", async ({ page }) => {
+    await page.goto("/");
+    await page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "All sessions" })
+      .click();
+    await expect(page.getByRole("heading", { name: "All sessions" })).toBeVisible();
+    const results = page.getByRole("main").locator("pi-session-list");
+    await expect(results.getByRole("link", { name: /Say hello/ })).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText("1 of 1 sessions");
+
+    const search = page.getByRole("searchbox", { name: "Search" });
+    await search.fill("nothing like this");
+    await page.getByRole("button", { name: "Filter" }).click();
+    await expect(page).toHaveURL(/q=nothing/);
+    await expect(results.getByText("No sessions match these filters.")).toBeVisible();
+
+    await page.getByRole("link", { name: "Clear" }).click();
+    await page.getByRole("combobox", { name: "Status" }).selectOption("finished");
+    await page.getByRole("button", { name: "Filter" }).click();
+    await expect(results.getByRole("link", { name: /Say hello/ })).toBeVisible();
+  });
 });

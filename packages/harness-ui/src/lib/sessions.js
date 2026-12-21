@@ -21,17 +21,37 @@ const shorten = (text, length = 80) =>
       ? `${text.slice(0, length - 1)}…`
       : text;
 
-/** The `SessionList.astro` items for `GET /sessions`, newest first. */
+/** Where a session ran: its origin's runtime (e.g. `github-actions`), else `local`. */
+const sessionSource = (session) => {
+  const runtime = session.metadata?.origin?.runtime;
+  return typeof runtime === "string" && runtime !== "" ? runtime : "local";
+};
+
+/**
+ * The `SessionList.astro` items for `GET /sessions`, newest first. Besides
+ * what the list shows, each keeps what the sessions page filters on: the
+ * whole `prompt`, `cwd`, `source` (`sessionSource`), `repo` and `device`.
+ */
 const listItems = (sessions) =>
   [...sessions]
     .sort((a, b) => String(b.timestamp ?? "").localeCompare(String(a.timestamp ?? "")))
-    .map((session) => ({
-      id: session.id,
-      title: formatTimestamp(session.timestamp),
-      subtitle: shorten(session.prompt),
-      status: sessionStatus(session),
-      device: session.tokenId ?? null,
-    }));
+    .map((session) => {
+      const source = sessionSource(session);
+      const repo = session.metadata?.origin?.repo ?? undefined;
+      const cwd = session.cwd ?? session.metadata?.cwd ?? undefined;
+      return {
+        id: session.id,
+        title: formatTimestamp(session.timestamp),
+        subtitle: shorten(session.prompt),
+        detail: [source, repo, cwd].filter(Boolean).join(" · "),
+        status: sessionStatus(session),
+        device: session.tokenId ?? null,
+        prompt: session.prompt ?? undefined,
+        cwd,
+        source,
+        repo,
+      };
+    });
 
 const ALL_DEVICES = "all";
 const UNKNOWN_DEVICE = "unknown";
@@ -79,6 +99,64 @@ const deviceTabs = (items, devices = [], selected = ALL_DEVICES) => {
   return tabs.map((tab) => ({ ...tab, selected: tab.id === current }));
 };
 
+const FILTER_KEYS = ["q", "status", "source", "repo", "device"];
+
+/**
+ * The sessions page's filter from its query: `{ q, status, source, repo,
+ * device }`, each a string, or undefined when it's missing, empty or "all".
+ */
+const sessionFilter = (params) =>
+  Object.fromEntries(
+    FILTER_KEYS.map((key) => {
+      const value = params.get(key)?.trim();
+      return [
+        key,
+        value === undefined || value === "" || value === ALL_DEVICES ? undefined : value,
+      ];
+    })
+  );
+
+/**
+ * `items` (from `listItems`) that match `filter` (`sessionFilter`): `q` in
+ * the prompt, id, working directory or repository (any case), and the exact
+ * `status`, `source`, `repo` and `device` (as `filterByDevice`, against
+ * `devices`).
+ */
+const filterSessions = (items, filter = {}, devices = []) => {
+  const query = filter.q?.toLowerCase();
+  const matches = (item) =>
+    (query === undefined ||
+      [item.prompt, item.id, item.cwd, item.repo].some((field) =>
+        String(field ?? "")
+          .toLowerCase()
+          .includes(query)
+      )) &&
+    (filter.status === undefined || item.status === filter.status) &&
+    (filter.source === undefined || item.source === filter.source) &&
+    (filter.repo === undefined || item.repo === filter.repo);
+  return filterByDevice(items.filter(matches), filter.device ?? ALL_DEVICES, devices);
+};
+
+/**
+ * The values to filter `items` by, with how many sessions have each:
+ * `{ status, source, repo }`, each a list of `{ value, count }`, most
+ * sessions first.
+ */
+const sessionFacets = (items) => {
+  const facet = (key) => {
+    const counts = new Map();
+    for (const item of items) {
+      if (item[key] !== undefined) {
+        counts.set(item[key], (counts.get(item[key]) ?? 0) + 1);
+      }
+    }
+    return [...counts]
+      .map(([value, count]) => ({ value, count }))
+      .sort((a, b) => b.count - a.count || String(a.value).localeCompare(String(b.value)));
+  };
+  return { status: facet("status"), source: facet("source"), repo: facet("repo") };
+};
+
 /** A session page's title: the page name, then the session's subtitle. */
 const pageTitle = (item) =>
   item?.subtitle === undefined ? "Session" : `Session - ${item.subtitle}`;
@@ -93,4 +171,15 @@ const configFromForm = (form) => ({
   tools: form.getAll("tools").map(String),
 });
 
-export { configFromForm, deviceTabs, filterByDevice, formatTimestamp, listItems, pageTitle };
+export {
+  configFromForm,
+  deviceTabs,
+  filterByDevice,
+  filterSessions,
+  formatTimestamp,
+  listItems,
+  pageTitle,
+  sessionFacets,
+  sessionFilter,
+  sessionSource,
+};
