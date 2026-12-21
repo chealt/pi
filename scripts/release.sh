@@ -9,11 +9,19 @@
 #   every commit since the last tag, these included.
 # - If only `[skip ci]` release commits of other packages landed, no run will
 #   follow, so reset to the new main and release again.
-# A failure while main did not move is a real failure.
+# GitHub can also reject the release commit on its own with a protected branch
+# error while main did not move (the deploy key's ruleset bypass can lag a
+# ruleset change, or another process can briefly hold the branch). Nothing is
+# tagged or published before the release commit is pushed, so that attempt left
+# no trace on main and can be retried from the same commit.
+# A failure while main did not move is otherwise a real failure.
 # Usage: release.sh [semantic-release args...]
 set -euo pipefail
 
-attempts=3
+attempts=4
+# Give a rejected protected branch update time to clear between retries.
+retry_delay="${RELEASE_RETRY_DELAY:-60}"
+rejected_push='protected branch hook declined|GH006: Protected branch update failed'
 for attempt in $(seq 1 "$attempts"); do
   git pull --ff-only origin main
   start="$(git rev-parse HEAD)"
@@ -28,6 +36,19 @@ for attempt in $(seq 1 "$attempts"); do
   # pushed and a later step (publish) failed.
   if [ "$(git rev-parse origin/main)" = "$start" ] ||
     git merge-base --is-ancestor HEAD origin/main; then
+    if [ "$(git rev-parse origin/main)" = "$start" ] &&
+      [ "$attempt" -lt "$attempts" ] &&
+      grep -Eqi "$rejected_push" "$log"; then
+      echo "::warning::GitHub rejected the release push on $(git rev-parse --short "$start") while main did not move; retrying in $retry_delay seconds."
+      # The attempt committed the changelog and version locally but did not
+      # push or tag them, so start the next attempt from the same main.
+      git reset --hard "$start"
+      sleep "$retry_delay"
+      continue
+    fi
+    if grep -Eqi "$rejected_push" "$log"; then
+      echo "::error::GitHub rejected the release push on $(git rev-parse --short "$start"). The release deploy key must be a bypass actor of the main ruleset (docs/RELEASING.md)."
+    fi
     exit 1
   fi
 
@@ -43,5 +64,5 @@ for attempt in $(seq 1 "$attempts"); do
   fi
 done
 
-echo "::error::main kept moving; gave up after $attempts attempts."
+echo "::error::No release after $attempts attempts; main kept moving or GitHub kept rejecting the push."
 exit 1

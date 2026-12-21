@@ -34,7 +34,16 @@ release step runs `scripts/release.sh`, which handles it:
   is skipped.
 - If only `[skip ci]` release commits of other packages landed, no run
   follows them, so it resets to the new `main` and releases again, up to
-  three times.
+  four times.
+
+GitHub can also reject the push while `main` did not move, for example
+while the release deploy key's rule set bypass catches up or another
+process briefly holds the branch. Nothing is tagged or published before
+the release commit is pushed, so that attempt left nothing behind on
+`main`; `release.sh` resets the local release commit and retries after 60
+seconds (set `RELEASE_RETRY_DELAY` to change the delay). If the push is
+still rejected after the retries, it fails and names the deploy key and
+the rule set bypass (see [One-time setup](#one-time-setup)).
 
 semantic-release does not release from a checkout that is behind `main`:
 it logs that a new version won't be published and passes. `release.sh`
@@ -42,7 +51,8 @@ fast-forwards to `main` before every attempt and treats that skip like a
 rejected push, so the first package in the order, which has no previous
 release to wait for, cannot skip a release silently.
 
-It fails when `main` did not move or already contains the release commit.
+It fails when `main` did not move for another reason or already contains
+the release commit.
 
 Every push to `main` is a release candidate. Once the package's lint,
 formatting and tests pass, its release job runs
