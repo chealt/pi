@@ -44,7 +44,11 @@ down mid-turn), and `active` otherwise. `artifacts` is optional:
 `session_artifacts` entries (see `appendArtifacts` in
 `@chealt/harness-store`). It's left out when the session has none, and a
 missing field means no artifacts, so older clients and servers keep
-working.
+working. `toolCalls` (`[{ name, toolCallId }]`, the `toolCall` parts of the
+session's assistant messages in log order; not `tools`, the tools config)
+and `artifactEvents` (the session's `session_artifact_events` entries, see
+`artifactEventsFromEntries` in `@chealt/harness-store`) are optional too,
+each left out when empty.
 
 `agent-events` sends `{ events: [{ type, … }] }`: live agent events (the
 reply as it's written, tool calls and their results), which the server
