@@ -4,8 +4,8 @@
  * (fractions, set on each .call).
  */
 .session-tools {
-  --track-block-size: 0.75rem;
-  --bar-min-inline-size: 0.25rem;
+  --track-block-size: var(--spacing-md);
+  --bar-min-inline-size: var(--spacing-xs);
 
   .group {
     --row-align: center;
