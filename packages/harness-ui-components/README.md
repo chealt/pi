@@ -46,6 +46,11 @@ events, from its `session_artifact_events` entries), each artifact also
 links to the tool call that created it in the transcript, or else the first
 that acted on it. It has no custom element.
 
+`SideLayout.astro` puts its content beside a side panel: whatever goes in
+the `aside` slot (named by `label` for assistive technology) sits above
+the content on narrow screens and, from `80rem`, in a sticky `20rem` column
+beside it. An empty panel takes no room. It has no custom element either.
+
 ```astro
 ---
 import SessionList from "@chealt/harness-ui-components/SessionList.astro";
