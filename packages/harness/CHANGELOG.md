@@ -1,3 +1,10 @@
+# [@chealt/harness-v0.5.0](https://github.com/chealt/pi/compare/v0.4.2...v0.5.0) (2026-12-21)
+
+
+### Features
+
+* **harness-core:** record detected artifacts as the session runs ([#306](https://github.com/chealt/pi/issues/306)) ([#329](https://github.com/chealt/pi/issues/329)) ([0fb8fd0](https://github.com/chealt/pi/commit/0fb8fd0c3ab44d61c284434c6d1f6baf26004ea8))
+
 # [@chealt/harness-v0.4.2](https://github.com/chealt/pi/compare/v0.4.1...v0.4.2) (2026-12-20)
 
 # [@chealt/harness-v0.4.1](https://github.com/chealt/pi/compare/v0.4.0...v0.4.1) (2026-12-20)
