@@ -116,6 +116,63 @@ const createHarnessClient = (options) => {
     };
   };
 
+  /**
+   * Subscribes to session list changes (`GET /sessions/events`).
+   * `handlers` has `onSession(item)`, called with a session's list item
+   * (the shape `listSessions` returns) when it's created or changes,
+   * `onConnectionChange(connected)`, and `onUnavailable()`, called once when
+   * the server refuses the stream before it ever opened (e.g. 404 from a
+   * server without it), after which it stops so callers can fall back to
+   * polling. Otherwise it reconnects with backoff. Returns `close()`.
+   */
+  const subscribeSessions = (handlers = {}) => {
+    let source;
+    let timer;
+    let attempt = 0;
+    let opened = false;
+    let closed = false;
+
+    const connect = () => {
+      const query =
+        options.token === undefined ? "" : `?${new URLSearchParams({ token: options.token })}`;
+      source = new EventSourceImpl(`${baseUrl}/sessions/events${query}`);
+      source.onopen = () => {
+        opened = true;
+        attempt = 0;
+        handlers.onConnectionChange?.(true);
+      };
+      source.addEventListener("session", (event) => {
+        handlers.onSession?.(JSON.parse(event.data));
+      });
+      source.onerror = () => {
+        // A refused response (non-200 status or type) closes the source;
+        // network errors leave it reconnecting.
+        const refused = source.readyState === 2;
+        source.close();
+        if (closed) {
+          return;
+        }
+        if (refused && !opened) {
+          closed = true;
+          handlers.onUnavailable?.();
+          return;
+        }
+        handlers.onConnectionChange?.(false);
+        timer = setTimeout(connect, retryDelay(attempt));
+        attempt += 1;
+      };
+    };
+
+    connect();
+    return {
+      close: () => {
+        closed = true;
+        clearTimeout(timer);
+        source.close();
+      },
+    };
+  };
+
   return {
     listSessions: () => request("GET", "/sessions"),
     createSession: (body = {}) => request("POST", "/sessions", body),
@@ -127,6 +184,7 @@ const createHarnessClient = (options) => {
     listModels: () => request("GET", "/models"),
     listTools: () => request("GET", "/tools"),
     subscribe,
+    subscribeSessions,
   };
 };
 

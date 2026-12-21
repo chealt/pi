@@ -100,9 +100,25 @@ subscription.close();
 ```
 
 It has `listSessions`, `createSession`, `getSession`, `updateConfig`,
-`prompt`, `resume`, `abort`, `listModels`, `listTools` and `subscribe`.
-Failed requests throw a `HarnessApiError` with the `status`. The event
-stream reconnects with backoff and resumes after the last entry it saw.
+`prompt`, `resume`, `abort`, `listModels`, `listTools`, `subscribe` and
+`subscribeSessions`. Failed requests throw a `HarnessApiError` with the
+`status`. The event stream reconnects with backoff and resumes after the
+last entry it saw.
+
+`subscribeSessions` streams session list changes (`GET /sessions/events`):
+
+```js
+const sessions = client.subscribeSessions({
+  onSession: (item) => {}, // a list item, as listSessions returns
+  onConnectionChange: (connected) => {},
+  onUnavailable: () => {}, // the server refused the stream: poll instead
+});
+sessions.close();
+```
+
+It reconnects with backoff, except when the server refuses the first
+connection (e.g. a 404 from a server without the endpoint): then it calls
+`onUnavailable` once and stops.
 
 ## Session pages
 
