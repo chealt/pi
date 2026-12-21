@@ -149,6 +149,11 @@ stream's entries and agent events are handled in the order it sent them, so
 a page decrypts an encrypted session's live tail with the same key as its
 entries.
 
+`artifactsElement(document, artifacts, { repo })` builds the element
+`SessionArtifacts.astro` renders (or `null` when there are none), for
+artifacts only the browser can read, such as an end-to-end encrypted
+session's once it's decrypted.
+
 ## Contributing
 
 See [DEVELOPMENT.md](https://github.com/chealt/pi/blob/main/packages/harness-ui-components/DEVELOPMENT.md).

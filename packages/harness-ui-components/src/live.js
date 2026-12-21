@@ -3,7 +3,7 @@
  * events call the API, and the session's event stream updates the
  * elements in place.
  */
-import { configUpdate, contentText, messagesFromEntries } from "./session-view.js";
+import { artifactLinks, configUpdate, contentText, messagesFromEntries } from "./session-view.js";
 
 /** Appends a message built by `messagesFromEntries` to a `<pi-transcript>`. */
 const appendMessage = (transcript, message) => {
@@ -22,6 +22,49 @@ const appendMessage = (transcript, message) => {
       }
     }
   }
+};
+
+/**
+ * A session's artifacts (`{ commits, issues, prs }`) as the element
+ * `SessionArtifacts.astro` renders, made in `doc`, for artifacts only the
+ * browser can read (an end-to-end encrypted session's). `repo` links commit
+ * SHAs and `#n` references to GitHub. Null when there are none.
+ */
+const artifactsElement = (doc, artifacts, { repo } = {}) => {
+  const groups = artifactLinks(artifacts, { repo });
+  if (groups.length === 0) {
+    return null;
+  }
+  const section = doc.createElement("section");
+  section.className = "session-artifacts card stack tight";
+  section.setAttribute("aria-label", "Artifacts");
+  for (const group of groups) {
+    const row = doc.createElement("div");
+    row.className = "group row wrap";
+    row.dataset.kind = group.kind;
+    const heading = doc.createElement("h2");
+    heading.className = "kind caption";
+    heading.textContent = group.label;
+    const list = doc.createElement("ul");
+    list.className = "unstyled-list row wrap";
+    for (const link of group.links) {
+      const item = doc.createElement("li");
+      item.className = "mono";
+      if (link.href === undefined) {
+        item.textContent = link.label;
+      } else {
+        const anchor = doc.createElement("a");
+        anchor.href = link.href;
+        anchor.rel = "noreferrer";
+        anchor.textContent = link.label;
+        item.append(anchor);
+      }
+      list.append(item);
+    }
+    row.append(heading, list);
+    section.append(row);
+  }
+  return section;
 };
 
 const finishToolCall = (transcript, id, isError, value) => {
@@ -202,4 +245,4 @@ const connectSession = ({
   };
 };
 
-export { appendMessage, connectSession };
+export { appendMessage, artifactsElement, connectSession };

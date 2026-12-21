@@ -72,7 +72,8 @@ const userId =
       )
     : undefined;
 // The synced metadata's artifacts, and those recorded in the entries (a
-// local harness has no metadata). Encrypted ones aren't shown yet.
+// local harness has no metadata). An encrypted session's are rendered in
+// the browser once it's decrypted (decryptInto).
 const artifacts = mergeArtifacts(
   session?.metadata?.artifacts,
   artifactsFromEntries(session?.entries ?? [])
@@ -145,7 +146,12 @@ const items = listItems(sessions).map((item) =>
 <script>
   import { createHarnessClient } from "@chealt/harness-ui-components/client";
   import { messagesFromEntries } from "@chealt/harness-ui-components";
-  import { appendMessage, connectSession } from "@chealt/harness-ui-components/live";
+  import { artifactsFromEntries, mergeArtifacts } from "@chealt/harness-store/interface";
+  import {
+    appendMessage,
+    artifactsElement,
+    connectSession,
+  } from "@chealt/harness-ui-components/live";
   import {
     decryptAgentEvent,
     decryptEntry,
@@ -179,7 +185,10 @@ const items = listItems(sessions).map((item) =>
     };
   };
 
-  /** Decrypts an end-to-end encrypted session into the transcript, if it can. */
+  /**
+   * Decrypts an end-to-end encrypted session into the transcript, and shows
+   * its artifacts (from its metadata and entries), if it can.
+   */
   const decryptInto = async (page: HTMLElement) => {
     const data = page.querySelector<HTMLScriptElement>("[data-encrypted-session]");
     const placeholder = page.querySelector<HTMLElement>("[data-encrypted]");
@@ -201,6 +210,15 @@ const items = listItems(sessions).map((item) =>
       if (session !== null) {
         for (const message of messagesFromEntries(session.entries)) {
           appendMessage(transcript, message);
+        }
+        const artifacts = artifactsElement(
+          document,
+          mergeArtifacts(session.metadata?.artifacts, artifactsFromEntries(session.entries)),
+          { repo: session.metadata?.origin?.repo }
+        );
+        if (artifacts !== null) {
+          page.querySelector(".session-artifacts")?.remove();
+          data.after(artifacts);
         }
         placeholder.hidden = true;
       }
