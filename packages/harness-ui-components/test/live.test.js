@@ -137,6 +137,39 @@ describe("connectSession", () => {
     expect(root.querySelector("[aria-busy]")).toBeNull();
   });
 
+  test("times calls replayed from entries by the entries' timestamps", async () => {
+    const root = await mountPage();
+    const client = fakeClient();
+    connectSession({ root, client, sessionId: "s" });
+    const { stream } = client;
+    stream.onEntry(
+      {
+        type: "message",
+        timestamp: "1970-01-01T00:00:01.000Z",
+        message: {
+          role: "assistant",
+          content: [{ type: "toolCall", id: "t1", name: "read", arguments: { path: "a" } }],
+        },
+      },
+      2
+    );
+    stream.onEntry(
+      {
+        type: "message",
+        timestamp: "1970-01-01T00:00:04.000Z",
+        message: {
+          role: "toolResult",
+          toolCallId: "t1",
+          content: [{ type: "text", text: "file a" }],
+        },
+      },
+      3
+    );
+    const call = root.querySelector("pi-tool-call");
+    expect(call.dataset.startedAt).toBe("1000");
+    expect(call.dataset.endedAt).toBe("4000");
+  });
+
   test("skips a streamed message's entry when the next one already streams", async () => {
     const root = await mountPage();
     const client = fakeClient();

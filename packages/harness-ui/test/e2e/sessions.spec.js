@@ -108,10 +108,14 @@ test.describe("sessions", () => {
       await expect(info.getByRole("region", { name: "Artifacts" })).toBeVisible();
       const toolsUsed = info.getByRole("region", { name: "Tools used" });
       await expect(toolsUsed.getByRole("heading", { name: "read" })).toBeVisible();
-      await expect(toolsUsed.getByRole("link", { name: "read call 1" })).toHaveAttribute(
+      // Each call is named with how long it ran (harness.js plans 2 s, 6 s
+      // and 1 s); the unit tests cover where the bars sit on tool time.
+      await expect(toolsUsed.getByRole("link", { name: "read call 1, 2.0 s" })).toHaveAttribute(
         "href",
         /#tool-/
       );
+      await expect(toolsUsed.getByRole("link", { name: "bash call 1, 6.0 s" })).toBeVisible();
+      await expect(toolsUsed.getByRole("link", { name: "read call 2, 1.0 s" })).toBeVisible();
       await expect(info.getByRole("group", { name: "Tools" })).toBeVisible();
       await expect(page.getByRole("group", { name: "Tools" })).toHaveCount(1);
       await expect(

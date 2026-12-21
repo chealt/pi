@@ -1,15 +1,17 @@
 ---
 /**
- * The tools a session used: a row per tool with a link per call to where it
- * happened in the log (`#tool-<toolCallId>`), e.g. `bash 1 · 2 · 3`.
- * Renders nothing when there are none.
+ * The tools a session used: a row per tool, each call a bar on the session's
+ * tool time (`toolCallLinks`), as wide as it ran and linked to where it
+ * happened in the log (`#tool-<toolCallId>`); the other tools' calls leave
+ * gaps. Renders nothing when there are none.
  */
 import { toolCallLinks } from "../session-view.js";
 import "./global.css";
+import "./ToolsUsed.css";
 
 interface Props {
-  /** `[{ name, toolCallId }]` from the synced session metadata, in log order. */
-  toolCalls?: { name: string; toolCallId: string }[];
+  /** `[{ name, toolCallId, startedAt?, endedAt? }]` from the synced session metadata, in log order. */
+  toolCalls?: { name: string; toolCallId: string; startedAt?: number; endedAt?: number }[];
   /** The session's entries, for its tool calls when `toolCalls` is missing. */
   entries?: unknown[];
 }
@@ -20,18 +22,20 @@ const groups = toolCallLinks(toolCalls, entries);
 {groups.length > 0 && (
   <section class="session-tools index-card card stack tight" aria-label="Tools used">
     {groups.map((group) => (
-      <div class="group row wrap">
+      <div class="group row">
         <h2 class="label caption mono">{group.name}</h2>
-        <ul class="unstyled-list row wrap">
-          {group.links.map((link, index) => (
-            <li class="mono">
-              {index > 0 && "· "}
-              <a href={link.anchor} aria-label={`${group.name} call ${link.label}`}>
-                {link.label}
-              </a>
+        <ol class="track unstyled-list shrink">
+          {group.links.map((link) => (
+            <li class="call" style={`--start: ${link.start}; --length: ${link.length};`}>
+              <a
+                class="bar"
+                href={link.anchor}
+                aria-label={link.description}
+                title={link.description}
+              />
             </li>
           ))}
-        </ul>
+        </ol>
       </div>
     ))}
   </section>

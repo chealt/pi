@@ -87,6 +87,8 @@ faux.setResponses([
     ],
     { stopReason: "toolUse" }
   ),
+  fauxAssistantMessage(fauxToolCall("bash", { command: "echo ready" }), { stopReason: "toolUse" }),
+  fauxAssistantMessage(fauxToolCall("read", { path: "NOTES.md" }), { stopReason: "toolUse" }),
   fauxAssistantMessage("Hello! The fixture session is ready."),
 ]);
 const session = await (await harnessFetch("/sessions", { method: "POST" })).json();
@@ -95,6 +97,28 @@ await harnessFetch(`/sessions/${session.id}/prompt`, {
   body: JSON.stringify({ text: "Say hello" }),
 });
 await handler.idle(session.id);
+// The messages re-timed: each reply a few seconds after the last message,
+// each tool call taking a planned time (ms), so the side panel's bars have
+// the same widths in every screenshot.
+const DURATIONS = [2000, 6000, 1000];
+const REPLY_AFTER = 5000;
+{
+  let time = SEEDED_AT;
+  let calls = 0;
+  const retimed = store.read(session.id).map((entry) => {
+    const role = entry?.type === "message" ? entry.message?.role : undefined;
+    if (role === "assistant") {
+      time += REPLY_AFTER;
+    } else if (role === "toolResult") {
+      time += DURATIONS[calls] ?? 0;
+      calls += 1;
+    } else if (role !== "user") {
+      return entry;
+    }
+    return { ...entry, timestamp: new RealDate(time).toISOString() };
+  });
+  store.write(session.id, retimed);
+}
 // Artifacts, as a session that opened a pull request would record them,
 // and what its tool call did to each, so the side panel links every event
 // to the call.

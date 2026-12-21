@@ -625,7 +625,8 @@
   --card-padding: var(--spacing-md);
   --label-min-inline-size: 7rem;
 
-  .group {
+  /* Lowered with :where(), so a component's own .group alignment wins. */
+  :where(.group) {
     --row-align: baseline;
   }
 

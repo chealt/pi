@@ -122,6 +122,23 @@ describe("custom elements", () => {
     expect(message.hasAttribute("aria-busy")).toBe(false);
   });
 
+  test("a tool call keeps its times, and ends a timed call when it finishes", async () => {
+    const element = await mount(Transcript, { messages: [] }, "pi-transcript");
+    element.addMessage("assistant");
+    const timed = element.addToolCall({ id: "t1", name: "read", startedAt: 1000 });
+    const untimed = element.addToolCall({ id: "t2", name: "read" });
+    const given = element.addToolCall({ id: "t3", name: "read", startedAt: 1000, endedAt: 2000 });
+    for (const call of [timed, untimed, given]) {
+      call.setResult("ok");
+    }
+    expect(timed.dataset.startedAt).toBe("1000");
+    expect(Number(timed.dataset.endedAt)).toBeGreaterThan(1000);
+    // A call without times (e.g. replayed from an untimed entry) gets none.
+    expect(untimed.dataset.startedAt).toBeUndefined();
+    expect(untimed.dataset.endedAt).toBeUndefined();
+    expect(given.dataset.endedAt).toBe("2000");
+  });
+
   test("prompt input sends, toggles running and aborts", async () => {
     const element = await mount(PromptInput, {}, "pi-prompt-input");
     const events = [];

@@ -17,10 +17,13 @@ interface Props {
   status?: "pending" | "done" | "error";
   result?: unknown;
   error?: unknown;
+  /** When it started and ended (ms). */
+  startedAt?: number;
+  endedAt?: number;
   /** Artifact event tags (`artifactEventTag`), e.g. "PR #42 created". */
   events?: { label: string; href?: string }[];
 }
-const { id, name, result, error, events = [] } = Astro.props;
+const { id, name, result, error, startedAt, endedAt, events = [] } = Astro.props;
 const args = Astro.props.arguments ?? {};
 const status =
   Astro.props.status && TOOL_STATUS[Astro.props.status] ? Astro.props.status : "pending";
@@ -32,6 +35,8 @@ const output = status === "pending" ? undefined : failed ? (error ?? result) : r
   class="tool-call card collapsible"
   data-status={status}
   data-tool-call-id={id}
+  data-started-at={startedAt}
+  data-ended-at={endedAt}
   id={id === undefined ? undefined : toolCallAnchor(id)}
 >
   <details class="details" open={failed}>

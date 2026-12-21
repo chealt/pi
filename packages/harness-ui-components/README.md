@@ -21,7 +21,7 @@ that registers the element.
 | ---------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------- | ---------------------------------- |
 | `SessionList.astro`    | `sessions: [{ id, title, subtitle, detail, status }]`, `selected`, `basePath`, `limit`, `empty`, `details` | `<pi-session-list>`    | `pi-select-session` `{ id }`       |
 | `Transcript.astro`     | `messages: [{ role, blocks }]`, `streaming`                                                                | `<pi-transcript>`      |                                    |
-| `ToolCall.astro`       | `id`, `name`, `arguments`, `status`, `result`, `error`, `events`                                           | `<pi-tool-call>`       |                                    |
+| `ToolCall.astro`       | `id`, `name`, `arguments`, `status`, `result`, `error`, `startedAt`, `endedAt`, `events`                   | `<pi-tool-call>`       |                                    |
 | `PromptInput.astro`    | `running`, `disabled`, `placeholder`, `action`                                                             | `<pi-prompt-input>`    | `pi-prompt` `{ text }`, `pi-abort` |
 | `ModelPicker.astro`    | `models` (`GET /models`), `value`, `disabled`                                                              | `<pi-model-picker>`    | `pi-config-change` `{ model }`     |
 | `ThinkingPicker.astro` | `levels`, `value`, `disabled`                                                                              | `<pi-thinking-picker>` | `pi-config-change` `{ thinking }`  |
@@ -35,7 +35,8 @@ until the element takes over.
 A session `status` is `running`, `finished` or `interrupted`. A transcript
 block is `{ type: "text", text }`, `{ type: "thinking", text }` (collapsible)
 or `{ type: "tool", …ToolCall props }`. A tool call `status` is `pending`,
-`done` or `error`. A tool call with an id renders with `id="tool-<toolCallId>"`
+`done` or `error`, and `startedAt`/`endedAt` (ms) are when it ran, when
+known. A tool call with an id renders with `id="tool-<toolCallId>"`
 (see `toolCallAnchor`), so `#tool-<toolCallId>` links to it. A tool call's
 `events` are the artifact event tags it produced, e.g. "PR #42 created"
 (see `artifactEventTag`), shown as chips under the call.
@@ -49,11 +50,13 @@ events, from its synced metadata or, when they're missing, its
 call that touched it in the transcript, labelled with what it did (e.g.
 "created", "commented"), in log order. It has no custom element.
 
-`ToolsUsed.astro` takes `toolCalls` (`[{ name, toolCallId }]` from a
-session's metadata, in log order) and, when they're missing, `entries` (the
-session's entries): it lists one row per tool with a link per call to its
-`#tool-<toolCallId>` anchor, e.g. `bash 1 · 2 · 3`, and renders nothing when
-there are none. It has no custom element.
+`ToolsUsed.astro` takes `toolCalls` (`[{ name, toolCallId, startedAt?,
+endedAt? }]` from a session's metadata, in log order) and, when they're
+missing or untimed, `entries` (the session's entries): it shows one row per
+tool, each call a bar on the session's tool time (the time a tool was
+running), as wide as the call ran and linked to its `#tool-<toolCallId>`
+anchor; the other tools' calls leave gaps. It renders nothing when there
+are none, and has no custom element.
 
 `SideLayout.astro` puts its content beside a side panel: whatever goes in
 the `aside` slot (named by `label` for assistive technology) sits above
@@ -150,17 +153,23 @@ page and the live updates agree:
 
 - `messagesFromEntries(entries)`: `Transcript` messages from a session's
   entries, with tool results and artifact events (`session_artifact_events`
-  entries) folded into their tool calls as `events` tags.
+  entries) folded into their tool calls as `events` tags, and each tool call
+  timed (`startedAt`, `endedAt`, ms) by its message and `toolResult` entry.
 - `artifactEventTag(event)`: an artifact event as a `{ label, href? }` tag
   for a tool call, e.g. "commit 1a2b3c4", "pushed main", "PR #42 created";
   only http(s) event URLs become links. Undefined when it isn't an event.
 - `sessionStatus({ running, needsResume })` and `sessionTitle(entries)`.
 - `toolCallAnchor(toolCallId)`: the element id of a tool call in a session
   log (`tool-<toolCallId>`), so other UI can link to it.
-- `toolCallLinks(toolCalls, entries)`: the `ToolsUsed` groups, one per tool
-  in the order first used, with each call numbered and linked to its
-  `#tool-<toolCallId>` anchor. `toolCalls` is the metadata's index; when it's
-  missing, the assistant `toolCall` parts in `entries` are used instead.
+- `toolCallLinks(toolCalls, entries, now)`: the `ToolsUsed` groups, one per
+  tool in the order first used, with each call numbered, described ("bash
+  call 2, 3.2 s") and linked to its `#tool-<toolCallId>` anchor. Each link's
+  `start` and `length` place it on the session's tool time (the gaps between
+  calls left out, parallel calls overlapping, a running one lasting until
+  `now`), as fractions; without times every call gets an equal slot.
+  `toolCalls` is the metadata's index; when it's missing, or untimed and
+  `entries` has calls, the assistant `toolCall` parts in `entries` (timed by
+  their message and `toolResult`) are used instead.
 - `artifactLinks(artifacts, { repo, events })`: the `SessionArtifacts` groups
   for a session's `{ commits, issues, prs }`, linking commit SHAs and `#n`
   references to GitHub when `repo` (`owner/name`) is known. With `events`,
@@ -211,12 +220,12 @@ call links.
 `toolsUsedElement(document, toolCalls, entries)` builds the element
 `ToolsUsed.astro` renders (or `null` when there are none), for tool calls
 only the browser can read, such as an end-to-end encrypted session's once
-it's decrypted. As there, it uses the metadata's `toolCalls` when present,
-else the assistant `toolCall` parts in `entries`.
+it's decrypted. It picks the calls as `toolCallLinks` does.
 
 `refreshToolsUsed(root)` re-renders the page's `ToolsUsed` card from the tool
-calls in its `<pi-transcript>`, adding it or removing it as needed, as
-`connectSession` does when calls stream in.
+calls in its `<pi-transcript>` (timed by their `data-started-at` and
+`data-ended-at`), adding it or removing it as needed, as `connectSession`
+does when calls stream in and finish.
 
 ## Contributing
 

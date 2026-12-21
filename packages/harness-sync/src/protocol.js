@@ -157,20 +157,46 @@ const sessionStatus = (entries) => {
   return message?.role === "assistant" && message.stopReason !== "toolUse" ? "idle" : "active";
 };
 
+/** An entry's time in ms (its ISO `timestamp`, else its message's), or undefined. */
+const entryTime = (entry) => {
+  const value = entry?.timestamp ?? entry?.message?.timestamp;
+  const ms = typeof value === "number" ? value : Date.parse(value);
+  return Number.isFinite(ms) ? ms : undefined;
+};
+
 /**
- * The tool calls in a session's log, in order: `{ name, toolCallId }` from
- * the `toolCall` parts of assistant messages. Not `tools`, the tools config.
+ * The tool calls in a session's log, in order: `{ name, toolCallId,
+ * startedAt?, endedAt? }` from the `toolCall` parts of assistant messages,
+ * timed (ms) by that message and by the call's `toolResult` entry. Not
+ * `tools`, the tools config.
  */
-const toolCallsFromEntries = (entries) =>
-  entries.flatMap((entry) => {
+const toolCallsFromEntries = (entries) => {
+  const ended = new Map();
+  for (const entry of entries) {
+    const message = entry?.type === "message" ? entry.message : undefined;
+    if (message?.role === "toolResult" && typeof message.toolCallId === "string") {
+      ended.set(message.toolCallId, entryTime(entry));
+    }
+  }
+  return entries.flatMap((entry) => {
     const message = entry?.type === "message" ? entry.message : undefined;
     if (message?.role !== "assistant" || !Array.isArray(message.content)) {
       return [];
     }
+    const startedAt = entryTime(entry);
     return message.content
       .filter((part) => part?.type === "toolCall" && typeof part.id === "string")
-      .map((part) => ({ name: part.name, toolCallId: part.id }));
+      .map((part) => {
+        const endedAt = ended.get(part.id);
+        return {
+          name: part.name,
+          toolCallId: part.id,
+          ...(startedAt === undefined ? {} : { startedAt }),
+          ...(endedAt === undefined ? {} : { endedAt }),
+        };
+      });
   });
+};
 
 /**
  * Session metadata uploaded with every push: where it runs, its working

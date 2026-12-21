@@ -6,9 +6,10 @@ import { appendArtifactEvents, appendArtifacts, artifactsFromEntries } from "@ch
 /**
  * Bump to run the backfill again on every machine, e.g. once detection
  * finds more. 2: artifact events (#350). 3: every session, so the sync
- * server gets their `toolCalls` and `artifactEvents` metadata (#403).
+ * server gets their `toolCalls` and `artifactEvents` metadata (#403). 4:
+ * every session again, for their tool calls' times (#412).
  */
-const BACKFILL_VERSION = 3;
+const BACKFILL_VERSION = 4;
 const MARKER_PATH = "harness/artifacts-backfill.json";
 
 const KIND_OF_TYPE = { commit: "commits", issue: "issues", pr: "prs" };

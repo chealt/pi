@@ -1,0 +1,41 @@
+/*
+ * The tools a session used: per tool, a track of the session's tool time
+ * with a bar per call, placed and sized by its --start and --length
+ * (fractions, set on each .call).
+ */
+.session-tools {
+  --track-block-size: var(--spacing-md);
+  --bar-min-inline-size: var(--spacing-xs);
+
+  .group {
+    --row-align: center;
+  }
+
+  .track {
+    position: relative;
+    flex: 1;
+    block-size: var(--track-block-size);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+  }
+
+  /* Kept inside the track, however short or late. */
+  .call {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: min(calc(var(--start) * 100%), calc(100% - var(--bar-min-inline-size)));
+    inline-size: max(calc(var(--length) * 100%), var(--bar-min-inline-size));
+  }
+
+  .bar {
+    display: block;
+    block-size: 100%;
+    border-radius: var(--radius-sm);
+    background: var(--color-accent);
+    transition: background-color var(--duration);
+
+    &:hover {
+      background: var(--color-accent-hover);
+    }
+  }
+}
