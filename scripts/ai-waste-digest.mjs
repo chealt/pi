@@ -216,6 +216,7 @@ const collect = ({ hours = 24, repo, root = process.cwd() } = {}) => {
   const sinceDate = new Date(Date.now() - hours * 3600 * 1000);
   const since = sinceDate.toISOString();
   const repoArgs = repo ? ["--repo", repo] : [];
+  // `gh run list`'s `name` is the run title (`run-name:`), not the workflow.
   const runs = (
     ghJson([
       "run",
@@ -228,9 +229,11 @@ const collect = ({ hours = 24, repo, root = process.cwd() } = {}) => {
       "--limit",
       "200",
       "--json",
-      "databaseId,name,headBranch,event,url,createdAt",
+      "databaseId,workflowName,headBranch,event,url,createdAt",
     ]) ?? []
-  ).filter((run) => run.event === "pull_request" || run.event === "push");
+  )
+    .filter((run) => run.event === "pull_request" || run.event === "push")
+    .map((run) => ({ ...run, name: run.workflowName }));
   runs.forEach((run, index) => {
     const view = ghJson(["run", "view", String(run.databaseId), ...repoArgs, "--json", "jobs"]);
     run.jobs = (view?.jobs ?? [])
