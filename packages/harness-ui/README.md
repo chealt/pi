@@ -49,9 +49,8 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
 
 ## How it works
 
-- `/` lists the sessions and starts a new one, with a model, thinking
-  level, tools and an optional first prompt. On the Worker, tabs filter
-  the list by the device whose terminal ran each session.
+- `/` redirects to `/sessions`. Sessions are started from the TUI or CI;
+  the UI doesn't start them.
 - `/sessions` lists every session (up to harness-cloud's 500) and filters
   them by text (first prompt, id, directory, repository), status, source
   (`metadata.origin.runtime`: local, github-actions, …), repository and, on
@@ -113,7 +112,7 @@ On the Worker:
   each user reads their own sessions. A page harness-cloud answers `401`
   sends the user to `/login` and back. `POST /auth/logout` signs out.
 - harness-cloud's read API is read-only: the UI shows sessions and follows
-  them live, and starting or prompting a session answers `405`.
+  them live, and prompting a session answers `405`.
 
 Without the binding (the Node build against `harness-server`) there are no
 accounts: those pages answer `404`.
