@@ -71,7 +71,10 @@ test.describe("sessions", () => {
     }
   );
 
-  test("lists and filters all sessions", async ({ page }) => {
+  test("lists and filters all sessions", { tag: "@ui" }, async ({ page }, testInfo) => {
+    // The fixture's working directory is a new temporary one every run.
+    const shot = (caption) =>
+      captureUi(page, testInfo, caption, { mask: [page.locator(".session .detail")] });
     await page.goto("/");
     await page
       .getByRole("navigation", { name: "Main" })
@@ -81,16 +84,19 @@ test.describe("sessions", () => {
     const results = page.getByRole("main").locator("pi-session-list");
     await expect(results.getByRole("link", { name: /Say hello/ })).toBeVisible();
     await expect(page.getByRole("status")).toHaveText("1 of 1 sessions");
+    await shot("all sessions");
 
     const search = page.getByRole("searchbox", { name: "Search" });
     await search.fill("nothing like this");
     await page.getByRole("button", { name: "Filter" }).click();
     await expect(page).toHaveURL(/q=nothing/);
     await expect(results.getByText("No sessions match these filters.")).toBeVisible();
+    await shot("no sessions match");
 
     await page.getByRole("link", { name: "Clear" }).click();
     await page.getByRole("combobox", { name: "Status" }).selectOption("finished");
     await page.getByRole("button", { name: "Filter" }).click();
     await expect(results.getByRole("link", { name: /Say hello/ })).toBeVisible();
+    await shot("sessions filtered by status");
   });
 });
