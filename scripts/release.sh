@@ -25,8 +25,12 @@ for attempt in $(seq 1 "$attempts"); do
 
   git fetch origin main
   # Fail if main did not move, or if it moved because the release commit was
-  # pushed and a later step (publish) failed.
-  if [ "$(git rev-parse origin/main)" = "$start" ] ||
+  # pushed and a later step (publish) failed. A skip did not create a release
+  # commit, so HEAD is still start: let the landed commits decide below.
+  if [ "$(git rev-parse origin/main)" = "$start" ]; then
+    exit 1
+  fi
+  if [ "$(git rev-parse HEAD)" != "$start" ] &&
     git merge-base --is-ancestor HEAD origin/main; then
     exit 1
   fi
