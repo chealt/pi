@@ -151,22 +151,20 @@ The `E2E harness-ui` job in
 every pull request and push. On `main`, it runs with `VISUAL_COMPARE=1` and
 `--update-snapshots=all`, so the `@ui` screenshots become the baselines, and
 [`scripts/visual-baseline.js upload`](scripts/visual-baseline.js) puts them in
-R2:
-
-- `{sha}/*.png`: the commit's screenshots, then `{sha}/complete` (their
-  count) once all are there.
-- `main/latest`: the last uploaded commit's SHA.
+R2 with CI's reports (after ev-maps' `report-storage.js`,
+[`scripts/report-storage.js`](scripts/report-storage.js)):
+`reports/ui-baseline/{sha}/*.png`, the commit's screenshots, then
+`reports/ui-baseline/{sha}/complete` (their count) once all are there. The
+`expire-reports` rule below deletes them after 14 days; a pull request on an
+older `main` commit then takes them itself.
 
 It needs:
 
 - The R2 bucket `chealt-harness-ui-visual-baseline`
   (`bunx wrangler r2 bucket create chealt-harness-ui-visual-baseline`),
-  with a lifecycle rule that deletes the visual review images under
-  `reviews/` after 7 days, when their presigned links expire:
-  `bunx wrangler r2 bucket lifecycle add chealt-harness-ui-visual-baseline
-  expire-reviews reviews/ --expire-days 7`, and one that deletes the
-  Playwright reports under `reports/` after 14 days, as GitHub does their
-  artifacts: `bunx wrangler r2 bucket lifecycle add
+  with a lifecycle rule that deletes everything under `reports/` (the
+  Playwright reports and the baselines) after 14 days, as GitHub does the
+  report artifacts: `bunx wrangler r2 bucket lifecycle add
   chealt-harness-ui-visual-baseline expire-reports reports/
   --expire-days 14`.
 - An R2 API token with Object Read & Write on that bucket: its access key
@@ -180,8 +178,8 @@ A pull request from this repository compares its screenshots with `main`'s
 (after ev-maps' `docs/CI.md`, "Visual review"):
 
 - The `main` commit it's compared with is the one it's tested on: the first
-  parent of the merge commit CI checks out, never `main/latest`, which may
-  be older or newer, and would then show `main`'s own changes as the pull
+  parent of the merge commit CI checks out, never `main`'s last run, which
+  may be older or newer, and would then show `main`'s own changes as the pull
   request's.
 - [`scripts/visual-baseline.js download {sha}`](scripts/visual-baseline.js)
   downloads that commit's screenshots into `visual-baseline/` (the config's
@@ -197,15 +195,18 @@ A pull request from this repository compares its screenshots with `main`'s
   screenshot that differs, or that `main` doesn't have, doesn't fail its
   test: `captureUi` marks it with a `visual-change` annotation, with the
   expected, actual and diff images attached.
-- [`scripts/visual-review.js`](scripts/visual-review.js) reads the JSON
-  results and sets the **Visual review** commit status, linking to the
-  published HTML report (below): green when nothing changed, pending when something
-  did. It also comments the changes on the pull request, each linked to
-  its test in the report, `main`'s
-  screenshot and the pull request's side by side with the diff. The bucket
-  isn't public, so the images go to it under `reviews/{run}-{attempt}/`
-  with presigned links, which expire after 7 days, as do the images. A
-  later run without changes updates the comment to say so.
+- After the e2e job, the workflow's `report` job turns its blob report into
+  the HTML report and publishes it (below). Then
+  [`scripts/visual-review.js`](scripts/visual-review.js) reads the published
+  report's tests ([`scripts/html-report.js`](scripts/html-report.js)) and
+  sets the **Visual review** commit status, linking to the report: green
+  when nothing changed, pending when something did. It also comments the
+  changes on the pull request, each linked to its test in the report,
+  `main`'s screenshot and the pull request's side by side with the diff.
+  It copies the images into the report's `ui/` folder,
+  `reports/{run}-{attempt}/ui/`, which the Worker serves to everyone, so
+  the comment shows them as long as the report is kept (14 days). A later
+  run without changes updates the comment to say so.
 - To approve intended changes, a maintainer (anyone who can label pull
   requests) adds the `visual-approved` label. The workflow runs again on
   `labeled` and `unlabeled`, and `visual-review.js` (`VISUAL_APPROVED=1`)
@@ -220,15 +221,17 @@ A pull request from this repository compares its screenshots with `main`'s
 
 ### Playwright report in CI
 
-Every run that tests harness-ui uploads the HTML report as the
-`harness-ui-playwright-report` artifact (a zip, kept 14 days). On `main`,
-on a dispatched run and on a pull request from this repository,
-[`scripts/publish-test-report.js`](scripts/publish-test-report.js) also
+Every run that tests harness-ui makes the HTML report from the e2e job's
+blob report in a separate `report` job, next to the deploy (as ev-maps'
+`report` job), and uploads it as the `harness-ui-playwright-report`
+artifact (a zip, kept 14 days). On `main`, on a dispatched run and on a
+pull request from this repository, [`scripts/publish-test-report.js`](scripts/publish-test-report.js) also
 uploads it to the same bucket under `reports/{run}-{attempt}/` and sets the
 **Playwright report** commit status, linking to
 `https://chealt-harness-ui.chealt.workers.dev/reports/{run}-{attempt}/`
 (after ev-maps' `publish-test-report.js`). The Worker serves it there from
-its `REPORTS` R2 binding, to signed-in users only
+its `REPORTS` R2 binding, to signed-in users only, except the visual
+review's images in `ui/`
 ([`src/pages/reports/[...path].js`](src/pages/reports/[...path].js)); the
 Node build has no bucket and answers 404.
 

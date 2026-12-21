@@ -1,81 +1,68 @@
 // Publishes CI's Playwright report (after chealt/ev-maps'
 // packages/app/scripts/publish-test-report.js): uploads the HTML report to
-// R2 under reports/{REPORT_ID}/, where the harness-ui Worker serves it to
-// signed-in users at {SITE_URL}/reports/{REPORT_ID}/
+// R2 under reports/{REPORT_ID}/ (report-storage.js), where the harness-ui
+// Worker serves it to signed-in users at {SITE_URL}/reports/{REPORT_ID}/
 // (src/pages/reports/[...path].js), and links to it in the "Playwright
 // report" commit status. The bucket's expire-reports rule deletes it after
 // 14 days, as long as GitHub keeps the artifact.
 //
 //   bun scripts/publish-test-report.js
 //
-// From the environment: visual-baseline.js's R2 settings, GITHUB_TOKEN,
-// GITHUB_REPOSITORY, REPORT_ID (the run and its attempt), COMMIT_SHA, and
-// SITE_URL (the Worker's origin). It reads playwright-report/, and writes
-// report-url to $GITHUB_OUTPUT for visual-review.js.
+// From the environment: report-storage.js's R2 and GitHub settings,
+// REPORT_ID (the run and its attempt), COMMIT_SHA, and SITE_URL (the
+// Worker's origin). It reads playwright-report/, and writes report-url to
+// $GITHUB_OUTPUT.
 
-import { appendFile, readdir } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { appendFile } from "node:fs/promises";
 import { file as bunFile } from "bun";
-import { baselineBucket } from "./visual-baseline.js";
-import { githubApi } from "./visual-review.js";
+import {
+  filesIn,
+  githubApi,
+  postCommitStatus,
+  reportBucket,
+  required,
+  uploadFolder,
+} from "./report-storage.js";
 
 const REPORT_DIR = "playwright-report";
 const STATUS_CONTEXT = "Playwright report";
 const REPORT_ID = /^\d+-\d+$/;
-// Each upload mostly waits on R2, so several at a time.
-const CONCURRENCY = 16;
 
-const required = (env, name) => {
-  const value = env[name];
-  if (!value) {
-    throw new Error(`${name} isn't set`);
-  }
-  return value;
-};
-
-// The folder's files, relative to it with "/" separators.
-const filesIn = async (dir) =>
-  (await readdir(dir, { recursive: true, withFileTypes: true }))
-    .filter((entry) => entry.isFile())
-    .map((entry) => relative(dir, join(entry.parentPath, entry.name)).split("\\").join("/"));
-
-// Uploads `dir` under reports/{REPORT_ID}/ and sets the commit status.
-// `bucket` has write(key, data) (or is a function returning one); `github`
-// is visual-review.js's githubApi. Returns the report's URL.
-const publish = async ({
-  dir = REPORT_DIR,
-  env = process.env,
-  bucket = baselineBucket,
-  github = githubApi(env),
-  readFile = bunFile,
-}) => {
+// The report's ID, checked: it becomes a key prefix and a URL path.
+const reportId = (env) => {
   const id = required(env, "REPORT_ID");
   if (!REPORT_ID.test(id)) {
     throw new Error(`Not a report ID: ${id}`);
   }
-  const files = await filesIn(dir);
-  if (!files.includes("index.html")) {
+  return id;
+};
+
+// The report's URL on the Worker.
+const reportUrl = (env) =>
+  `${required(env, "SITE_URL").replace(/\/+$/, "")}/reports/${reportId(env)}/`;
+
+// Uploads `dir` under reports/{REPORT_ID}/ and sets the commit status.
+// `bucket` has write(key, data) (or is a function returning one); `github`
+// is report-storage.js's githubApi. Returns the report's URL.
+const publish = async ({
+  dir = REPORT_DIR,
+  env = process.env,
+  bucket = reportBucket,
+  github = githubApi(env),
+  readFile = bunFile,
+}) => {
+  const id = reportId(env);
+  if (!(await filesIn(dir)).includes("index.html")) {
     throw new Error(`${dir} has no index.html`);
   }
-  const store = typeof bucket === "function" ? bucket() : bucket;
-  let next = 0;
-  const worker = async () => {
-    while (next < files.length) {
-      const file = files[next++];
-      // Bun.file gives each its content type, e.g. text/html.
-      await store.write(`reports/${id}/${file}`, readFile(join(dir, file)));
-    }
-  };
-  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
-  const url = `${required(env, "SITE_URL").replace(/\/+$/, "")}/reports/${id}/`;
-  await github(`/statuses/${required(env, "COMMIT_SHA")}`, {
-    method: "POST",
-    body: JSON.stringify({
-      context: STATUS_CONTEXT,
-      state: "success",
-      target_url: url,
-      description: `${files.length} files; sign in to view`,
-    }),
+  const store = typeof bucket === "function" ? bucket(env) : bucket;
+  const count = await uploadFolder(dir, `reports/${id}/`, { bucket: store, readFile });
+  const url = reportUrl(env);
+  await postCommitStatus(github, required(env, "COMMIT_SHA"), {
+    context: STATUS_CONTEXT,
+    state: "success",
+    description: `${count} files; sign in to view`,
+    url,
   });
   return url;
 };
@@ -88,4 +75,4 @@ if (import.meta.main) {
   }
 }
 
-export { publish };
+export { REPORT_DIR, publish, reportId, reportUrl };

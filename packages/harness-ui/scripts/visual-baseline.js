@@ -1,11 +1,14 @@
 // The baselines of the @ui tests' visual comparison (#227, #229): the
 // screenshots captureUi matches with Playwright's toHaveScreenshot, taken on
 // each main commit with `--update-snapshots=all` into visual-baseline/, and
-// kept in R2 (after chealt/ev-maps' packages/app/scripts/visual-baseline.js).
+// kept with CI's reports in R2 under reports/ui-baseline/{sha}/
+// (report-storage.js; after chealt/ev-maps' packages/app/scripts/
+// visual-baseline.js). The bucket's expire-reports rule deletes them after
+// 14 days; a pull request on an older main commit then takes them itself.
 //
 //   bun scripts/visual-baseline.js upload {sha}
-//     (on main, after the e2e tests: uploads visual-baseline/ under
-//     {sha}/, then marks it complete and points main/latest at it)
+//     (on main, after the e2e tests: uploads visual-baseline/ under the
+//     commit, then marks it complete)
 //   bun scripts/visual-baseline.js download {sha}
 //     (on a pull request, before the e2e tests: downloads main's {sha}
 //     baselines into visual-baseline/, or those of its nearest first-parent
@@ -15,16 +18,15 @@
 //
 // download needs the repository's history (git rev-list, git diff).
 //
-// From the environment: CLOUDFLARE_ACCOUNT_ID, R2_ACCESS_KEY_ID and
-// R2_SECRET_ACCESS_KEY (an R2 API token with Object Read & Write on the
-// bucket, for its S3 API).
+// From the environment: report-storage.js's R2 settings.
 
 import { spawnSync } from "node:child_process";
 import { appendFile, mkdir, readdir, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { S3Client, file as bunFile } from "bun";
+import { file as bunFile } from "bun";
+import { CONCURRENCY, reportBucket } from "./report-storage.js";
 
-const BUCKET = "chealt-harness-ui-visual-baseline";
+const PREFIX = "reports/ui-baseline/";
 const DIR = join(import.meta.dirname, "..", "visual-baseline");
 const SHA = /^[0-9a-f]{40}$/;
 const WORKFLOW = join(
@@ -38,32 +40,12 @@ const WORKFLOW = join(
 );
 // How far back to look for an ancestor with the same harness-ui files.
 const MAX_ANCESTORS = 30;
-// Each upload mostly waits on R2, so several at a time.
-const CONCURRENCY = 16;
-
-const env = (name) => {
-  const value = process.env[name];
-  if (!value) {
-    throw new Error(`${name} isn't set`);
-  }
-  return value;
-};
-
-// Through R2's S3 API: a bucket-scoped R2 token can't use Cloudflare's REST
-// API.
-const baselineBucket = () =>
-  new S3Client({
-    accessKeyId: env("R2_ACCESS_KEY_ID"),
-    secretAccessKey: env("R2_SECRET_ACCESS_KEY"),
-    bucket: BUCKET,
-    endpoint: `https://${env("CLOUDFLARE_ACCOUNT_ID")}.r2.cloudflarestorage.com`,
-  });
 
 const commitPrefix = (sha) => {
   if (!SHA.test(sha ?? "")) {
     throw new Error(`Not a commit: ${sha}`);
   }
-  return `${sha}/`;
+  return `${PREFIX}${sha}/`;
 };
 
 const screenshots = async () =>
@@ -127,7 +109,7 @@ const completeKeys = async (bucket, sha) => {
 
 const download = async (base) => {
   commitPrefix(base);
-  const bucket = baselineBucket();
+  const bucket = reportBucket();
   let sha;
   let keys;
   for (const candidate of await sameUiCommits(base)) {
@@ -162,14 +144,14 @@ const download = async (base) => {
 };
 
 // The screenshots, then a `complete` marker with their count, so a reader
-// never takes a half-uploaded commit; then main/latest names the commit.
+// never takes a half-uploaded commit.
 const upload = async (sha) => {
   const prefix = commitPrefix(sha);
   const files = await screenshots();
   if (!files.length) {
     throw new Error(`No screenshots in ${DIR}: did the @ui tests run?`);
   }
-  const bucket = baselineBucket();
+  const bucket = reportBucket();
   let next = 0;
   const worker = async () => {
     while (next < files.length) {
@@ -179,7 +161,6 @@ const upload = async (sha) => {
   };
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
   await bucket.write(`${prefix}complete`, String(files.length));
-  await bucket.write("main/latest", sha);
   console.log(`Uploaded ${files.length} baseline screenshots of ${sha}.`);
 };
 
@@ -192,5 +173,3 @@ if (import.meta.main) {
   }
   await command(...process.argv.slice(3));
 }
-
-export { BUCKET, baselineBucket };

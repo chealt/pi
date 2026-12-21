@@ -1,73 +1,51 @@
 import { describe, expect, test } from "bun:test";
-import {
-  commentMarkdown,
-  imageName,
-  reportTests,
-  review,
-  reviewStatus,
-  visualChanges,
-} from "../scripts/visual-review.js";
+import { commentMarkdown, review, reviewStatus, visualChanges } from "../scripts/visual-review.js";
 
-const attachment = (name) => ({ name, path: `/results/${name}`, contentType: "image/png" });
+const attachment = (name) => ({ name, path: `data/${name}`, contentType: "image/png" });
 
-// Playwright's JSON report: a file's suite, a describe, and its tests.
-const report = {
-  suites: [
-    {
-      title: "sessions.spec.js",
-      specs: [],
-      suites: [
-        {
-          title: "sessions",
-          specs: [
-            {
-              title: "lists the sessions",
-              id: "abc-list",
-              tests: [
-                {
-                  annotations: [],
-                  results: [
-                    { annotations: [], attachments: [] },
-                    {
-                      annotations: [
-                        { type: "visual-change", description: "changed: list.png" },
-                        { type: "visual-change", description: "new: list-dark.png" },
-                      ],
-                      attachments: [
-                        { name: "ui", contentType: "image/png" },
-                        attachment("list-expected.png"),
-                        attachment("list-actual.png"),
-                        attachment("list-diff.png"),
-                        attachment("list-dark-actual.png"),
-                      ],
-                    },
-                  ],
-                },
-              ],
-            },
-            {
-              title: "shows a transcript",
-              tests: [{ annotations: [], results: [{ annotations: [], attachments: [] }] }],
-            },
-          ],
-        },
-      ],
-    },
-  ],
-};
+// The tests of Playwright's HTML report (html-report.js's reportTests).
+const tests = [
+  {
+    testId: "abc-list",
+    title: "sessions › lists the sessions",
+    annotations: [],
+    results: [
+      { annotations: [], attachments: [] },
+      {
+        annotations: [
+          { type: "visual-change", description: "changed: list.png" },
+          { type: "visual-change", description: "new: list-dark.png" },
+        ],
+        attachments: [
+          { name: "ui", contentType: "image/png" },
+          attachment("list-expected.png"),
+          attachment("list-actual.png"),
+          attachment("list-diff.png"),
+          attachment("list-dark-actual.png"),
+        ],
+      },
+    ],
+  },
+  {
+    testId: "abc-transcript",
+    title: "sessions › shows a transcript",
+    annotations: [],
+    results: [{ annotations: [], attachments: [] }],
+  },
+];
 
 describe("visualChanges", () => {
   test("lists the last attempt's changes with their images", () => {
-    expect(visualChanges(reportTests(report))).toEqual([
+    expect(visualChanges(tests)).toEqual([
       {
         test: "sessions › lists the sessions",
         testId: "abc-list",
         change: "changed",
         screenshot: "list.png",
         images: {
-          expected: "/results/list-expected.png",
-          actual: "/results/list-actual.png",
-          diff: "/results/list-diff.png",
+          expected: "data/list-expected.png",
+          actual: "data/list-actual.png",
+          diff: "data/list-diff.png",
         },
       },
       {
@@ -75,7 +53,7 @@ describe("visualChanges", () => {
         testId: "abc-list",
         change: "new",
         screenshot: "list-dark.png",
-        images: { actual: "/results/list-dark-actual.png" },
+        images: { actual: "data/list-dark-actual.png" },
       },
     ]);
   });
@@ -87,53 +65,45 @@ describe("visualChanges", () => {
       "shows-a-session-s-transcript-once-with-the-live-stream-connected-the-transcript.png";
     const trimmed = "shows-a-session-s-transcri-7ae91-onnected-the-transcript";
     const dark = screenshot.replace(/\.png$/, "-dark.png");
-    const longReport = {
-      suites: [
-        {
-          title: "sessions.spec.js",
-          specs: [
-            {
-              title: "shows a transcript",
-              tests: [
-                {
-                  annotations: [],
-                  results: [
-                    {
-                      annotations: [
-                        { type: "visual-change", description: `changed: ${screenshot}` },
-                        { type: "visual-change", description: `new: ${dark}` },
-                      ],
-                      attachments: [
-                        attachment(`${trimmed}-expected.png`),
-                        attachment(`${trimmed}-actual.png`),
-                        attachment(`${trimmed}-diff.png`),
-                        attachment(`${dark.replace(/\.png$/, "")}-actual.png`),
-                      ],
-                    },
-                  ],
-                },
-              ],
-            },
-          ],
-        },
-      ],
-    };
-    expect(visualChanges(reportTests(longReport))).toEqual([
+    const longTests = [
+      {
+        testId: "abc-long",
+        title: "shows a transcript",
+        annotations: [],
+        results: [
+          {
+            annotations: [
+              { type: "visual-change", description: `changed: ${screenshot}` },
+              { type: "visual-change", description: `new: ${dark}` },
+            ],
+            attachments: [
+              attachment(`${trimmed}-expected.png`),
+              attachment(`${trimmed}-actual.png`),
+              attachment(`${trimmed}-diff.png`),
+              attachment(`${dark.replace(/\.png$/, "")}-actual.png`),
+            ],
+          },
+        ],
+      },
+    ];
+    expect(visualChanges(longTests)).toEqual([
       {
         test: "shows a transcript",
+        testId: "abc-long",
         change: "changed",
         screenshot,
         images: {
-          expected: `/results/${trimmed}-expected.png`,
-          actual: `/results/${trimmed}-actual.png`,
-          diff: `/results/${trimmed}-diff.png`,
+          expected: `data/${trimmed}-expected.png`,
+          actual: `data/${trimmed}-actual.png`,
+          diff: `data/${trimmed}-diff.png`,
         },
       },
       {
         test: "shows a transcript",
+        testId: "abc-long",
         change: "new",
         screenshot: dark,
-        images: { actual: `/results/${dark.replace(/\.png$/, "")}-actual.png` },
+        images: { actual: `data/${dark.replace(/\.png$/, "")}-actual.png` },
       },
     ]);
   });
@@ -145,7 +115,7 @@ describe("reviewStatus", () => {
   });
 
   test("waits with changes, counting them", () => {
-    const changes = visualChanges(reportTests(report));
+    const changes = visualChanges(tests);
     expect(reviewStatus(changes)).toEqual({
       state: "pending",
       description: "1 changed, 1 new: review the visual changes",
@@ -153,7 +123,7 @@ describe("reviewStatus", () => {
   });
 
   test("passes approved changes", () => {
-    const changes = visualChanges(reportTests(report));
+    const changes = visualChanges(tests);
     expect(reviewStatus(changes, true)).toEqual({
       state: "success",
       description: "1 changed, 1 new: approved (visual-approved)",
@@ -163,14 +133,12 @@ describe("reviewStatus", () => {
 
 describe("commentMarkdown", () => {
   test("shows main's and the pull request's screenshots", () => {
-    const changes = visualChanges(reportTests(report));
-    const markdown = commentMarkdown(
-      changes,
-      (change, kind) => `https://r2/${imageName(change, kind)}`,
-      "https://run"
-    );
+    const changes = visualChanges(tests);
+    const markdown = commentMarkdown(changes, "https://ui.test/reports/42-1/ui/", "https://run");
     expect(markdown).toStartWith("<!-- visual-review -->");
-    expect(markdown).toContain('<img src="https://r2/list-expected.png" alt="main" width="400">');
+    expect(markdown).toContain(
+      '<img src="https://ui.test/reports/42-1/ui/visual--list-expected.png" alt="main" width="400">'
+    );
     expect(markdown).toContain("### New: `list-dark.png`");
     expect(markdown).toContain("[Playwright report](https://run)");
     // Each test links to itself in the report.
@@ -179,32 +147,30 @@ describe("commentMarkdown", () => {
   });
 
   test("records the approval", () => {
-    const changes = visualChanges(reportTests(report));
-    expect(commentMarkdown(changes, () => "", "https://run", true)).toContain(
+    const changes = visualChanges(tests);
+    expect(commentMarkdown(changes, "", "https://run", true)).toContain(
       "**Approved** with the `visual-approved` label"
     );
   });
 
   test("says when nothing changes anymore", () => {
-    expect(commentMarkdown([], () => "", "https://run")).toContain("No visual changes");
+    expect(commentMarkdown([], "", "https://run")).toContain("No visual changes");
   });
 });
 
 describe("review", () => {
   const env = {
-    REPORT_URL: "https://example.com/report",
+    SITE_URL: "https://ui.test",
     REPORT_ID: "42-1",
     COMMIT_SHA: "abc123",
     PULL_REQUEST: "7",
   };
-  const noChanges = { suites: [] };
 
   const fakes = (existing = []) => {
     const writes = [];
     const calls = [];
     const bucket = {
       write: async (key, data) => writes.push({ key, data }),
-      presign: (key) => `https://bucket/${key}?signed`,
     };
     const github = async (path, init = {}) => {
       calls.push({ path, method: init.method ?? "GET", body: init.body && JSON.parse(init.body) });
@@ -217,29 +183,29 @@ describe("review", () => {
     return { writes, calls, bucket, github, readImage: (path) => `file:${path}` };
   };
 
-  test("uploads the images, sets a pending status and comments", async () => {
+  test("publishes the images in the report's ui/ folder, sets a pending status and comments", async () => {
     const { writes, calls, ...deps } = fakes();
-    const changes = await review({ report, env, ...deps });
+    const changes = await review({ tests, env, ...deps });
     expect(changes).toHaveLength(2);
     expect(writes.map(({ key }) => key)).toEqual([
-      "reviews/42-1/list-expected.png",
-      "reviews/42-1/list-actual.png",
-      "reviews/42-1/list-diff.png",
-      "reviews/42-1/list-dark-actual.png",
+      "reports/42-1/ui/visual--list-expected.png",
+      "reports/42-1/ui/visual--list-actual.png",
+      "reports/42-1/ui/visual--list-diff.png",
+      "reports/42-1/ui/visual--list-dark-actual.png",
     ]);
-    expect(writes[0].data).toBe("file:/results/list-expected.png");
+    expect(writes[0].data).toBe("file:playwright-report/data/list-expected.png");
     const status = calls.find(({ path }) => path === "/statuses/abc123");
     expect(status.method).toBe("POST");
     expect(status.body).toMatchObject({
       context: "Visual review",
       state: "pending",
-      target_url: env.REPORT_URL,
+      target_url: "https://ui.test/reports/42-1/",
     });
     const posted = calls.find(
       ({ path, method }) => path === "/issues/7/comments" && method === "POST"
     );
     expect(posted.body.body).toContain("<!-- visual-review -->");
-    expect(posted.body.body).toContain("https://bucket/reviews/42-1/list-diff.png?signed");
+    expect(posted.body.body).toContain("https://ui.test/reports/42-1/ui/visual--list-diff.png");
   });
 
   test("updates the existing comment when the changes are gone", async () => {
@@ -248,7 +214,7 @@ describe("review", () => {
       ...others,
       { id: 500, body: "<!-- visual-review -->\nold" },
     ]);
-    await review({ report: noChanges, env, ...deps });
+    await review({ tests: [], env, ...deps });
     expect(writes).toEqual([]);
     expect(calls.find(({ path }) => path === "/statuses/abc123").body.state).toBe("success");
     const patched = calls.find(({ method }) => method === "PATCH");
@@ -261,7 +227,7 @@ describe("review", () => {
 
   test("doesn't comment without changes or an existing comment", async () => {
     const { calls, ...deps } = fakes([{ id: 1, body: "other" }]);
-    await review({ report: noChanges, env, ...deps });
+    await review({ tests: [], env, ...deps });
     expect(calls.filter(({ method }) => method !== "GET").map(({ path }) => path)).toEqual([
       "/statuses/abc123",
     ]);
@@ -269,7 +235,7 @@ describe("review", () => {
 
   test("sets a success status when approved", async () => {
     const { calls, ...deps } = fakes();
-    await review({ report, env: { ...env, VISUAL_APPROVED: "1" }, ...deps });
+    await review({ tests, env: { ...env, VISUAL_APPROVED: "1" }, ...deps });
     const status = calls.find(({ path }) => path === "/statuses/abc123");
     expect(status.body.state).toBe("success");
     expect(status.body.description).toContain("approved");

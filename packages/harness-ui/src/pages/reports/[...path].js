@@ -5,9 +5,14 @@ import { cloud } from "../../lib/account.js";
  * CI's Playwright reports (scripts/publish-test-report.js), from the
  * REPORTS R2 bucket's reports/{run}-{attempt}/, for signed-in users only:
  * harness-cloud's 401 sends anyone else to sign in (see `middleware.js`).
+ * Except a report's ui/ folder: the visual review's images
+ * (scripts/visual-review.js), which its pull request comment shows to
+ * everyone, as in chealt/ev-maps.
  * The Node build has no bucket, so it answers 404.
  */
 const REPORT_ID = /^\d+-\d+$/;
+/** A report's public ui/ folder's images and videos. */
+const PUBLIC_FILE = /^reports\/\d+-\d+\/ui\/[\w-]+\.(png|webm)$/;
 
 /** By extension, for objects uploaded without a content type. */
 const TYPES = {
@@ -62,7 +67,10 @@ const GET = async ({ request, url, redirect }) => {
   if (key === null) {
     return notFound();
   }
-  await cloud(request, "/v1/accounts/me");
+  const open = PUBLIC_FILE.test(key);
+  if (!open) {
+    await cloud(request, "/v1/accounts/me");
+  }
   const object = await bucket.get(key);
   if (object === null) {
     return notFound();
@@ -72,7 +80,7 @@ const GET = async ({ request, url, redirect }) => {
   if (!headers.has("content-type")) {
     headers.set("content-type", TYPES[key.split(".").at(-1)] ?? "application/octet-stream");
   }
-  headers.set("cache-control", "private, max-age=3600");
+  headers.set("cache-control", open ? "public, max-age=86400" : "private, max-age=3600");
   headers.set("etag", object.httpEtag);
   return new Response(object.body, { headers });
 };
