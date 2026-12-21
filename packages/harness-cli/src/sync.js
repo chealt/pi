@@ -444,10 +444,10 @@ const createHarnessSync = ({
   };
 
   /**
-   * Push other sessions that changed locally, e.g. the ones the artifacts
-   * backfill read (`backfill-artifacts.js`), so their metadata gets what
-   * this version records, such as `toolCalls` (#403), but only those
-   * the server already has: a session that was never synced stays local.
+   * Push other sessions, e.g. the ones the artifacts backfill read
+   * (`backfill-artifacts.js`), so their metadata gets what this version
+   * records, such as `toolCalls` (#403), but only those the server already
+   * has: a session that was never synced stays local.
    * `skip` is the session this harness pushes itself, which a second push
    * at the same time would race. `ended` marks them idle, as for a session
    * this harness no longer runs. In the background: failures are logged,
