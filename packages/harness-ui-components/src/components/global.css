@@ -277,7 +277,7 @@
 }
 
 /* After the controls' own cursors, so it wins. */
-:where(button, select):disabled {
+:where(button, select, input[type="checkbox"]):disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -494,15 +494,18 @@
     margin: 0;
     border: var(--border);
     background: var(--button-background);
-    cursor: pointer;
     transition: background-color var(--duration);
 
-    &:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
+    /* Only while enabled, so the base disabled rule's cursor shows. */
+    &:enabled {
+      cursor: pointer;
     }
 
-    /* The base focus rule leaves checkboxes out: the switch shows its own ring. */
+    /*
+     * The base focus rule leaves checkboxes out: the switch shows its own
+     * ring. Its border-color restates the base one because this rule's
+     * border outranks that :where().
+     */
     &:focus-visible {
       outline: none;
       border-color: var(--color-accent);
