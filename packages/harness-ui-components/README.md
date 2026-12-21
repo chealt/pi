@@ -76,7 +76,7 @@ element, so even streamed content comes from Astro markup:
 - `<pi-tool-call>`: `setCall({ id, name, arguments })`, `setResult(result)`,
   `setError(error)` and `addEvents(tags)`, which adds artifact event tags
   (`{ label, href? }`, see `artifactEventTag`) without repeating any.
-- `<pi-session-list>`: `addSession({ id, title, status })`,
+- `<pi-session-list>`: `addSession({ id, title, subtitle, detail, status })`,
   `setStatus(id, status)` and `select(id)`.
 - `<pi-prompt-input>`: `running` and `disabled`.
 - Pickers: `value`.
@@ -114,11 +114,12 @@ const subscription = client.subscribe(sessionId, {
 subscription.close();
 ```
 
-It has `listSessions`, `createSession`, `getSession`, `updateConfig`,
-`prompt`, `resume`, `abort`, `listModels`, `listTools`, `subscribe` and
-`subscribeSessions`. Failed requests throw a `HarnessApiError` with the
-`status`. The event stream reconnects with backoff and resumes after the
-last entry it saw.
+`listSessions({ limit })` asks the server for at most `limit` sessions;
+without it the server's default applies. It has `listSessions`,
+`createSession`, `getSession`, `updateConfig`, `prompt`, `resume`, `abort`,
+`listModels`, `listTools`, `subscribe` and `subscribeSessions`. Failed
+requests throw a `HarnessApiError` with the `status`. The event stream
+reconnects with backoff and resumes after the last entry it saw.
 
 `subscribeSessions` streams session list changes (`GET /sessions/events`):
 

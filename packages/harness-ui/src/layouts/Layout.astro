@@ -79,7 +79,9 @@ const me =
       </svg>
     </button>
     <nav id="sidebar" class="sidebar" aria-label="Main">
-      <details open={path === "/" || path.startsWith("/sessions/") || undefined}>
+      <details
+        open={path === "/" || path === "/sessions" || path.startsWith("/sessions/") || undefined}
+      >
         <summary class="section unstyled-summary nav-row hoverable row">
           <span class="icon-box">
             <svg

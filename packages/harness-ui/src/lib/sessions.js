@@ -103,16 +103,15 @@ const FILTER_KEYS = ["q", "status", "source", "repo", "device"];
 
 /**
  * The sessions page's filter from its query: `{ q, status, source, repo,
- * device }`, each a string, or undefined when it's missing, empty or "all".
+ * device }`, each a string, or undefined when it's missing or empty (and
+ * `device` is "all" too).
  */
 const sessionFilter = (params) =>
   Object.fromEntries(
     FILTER_KEYS.map((key) => {
       const value = params.get(key)?.trim();
-      return [
-        key,
-        value === undefined || value === "" || value === ALL_DEVICES ? undefined : value,
-      ];
+      const empty = value === undefined || value === "";
+      return [key, empty || (key === "device" && value === ALL_DEVICES) ? undefined : value];
     })
   );
 

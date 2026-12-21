@@ -136,7 +136,7 @@ describe("the sessions page filter", () => {
     ]);
   });
 
-  test("sessionFilter reads the query, leaving out empty values and all", () => {
+  test("sessionFilter reads the query, leaving out empty values and all devices", () => {
     expect(
       sessionFilter(new URLSearchParams("q=+bug+&status=&source=local&device=all&repo=chealt/pi"))
     ).toEqual({
@@ -146,6 +146,7 @@ describe("the sessions page filter", () => {
       repo: "chealt/pi",
       device: undefined,
     });
+    expect(sessionFilter(new URLSearchParams("q=all")).q).toBe("all");
   });
 
   test("filterSessions matches text in any case, and exact status, source, repo and device", () => {
