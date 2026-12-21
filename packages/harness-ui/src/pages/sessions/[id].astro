@@ -194,6 +194,7 @@ const items = listItems(sessions).map((item) =>
     appendMessage,
     artifactsElement,
     connectSession,
+    refreshToolsUsed,
     toolsUsedElement,
   } from "@chealt/harness-ui-components/live";
   import {
@@ -273,6 +274,8 @@ const items = listItems(sessions).map((item) =>
           page.querySelector(".session-tools")?.remove();
           page.querySelector(".side-layout .aside")?.append(tools);
         }
+        // Also picks up calls the stream added while it decrypted.
+        refreshToolsUsed(page);
         placeholder.hidden = true;
       }
     } catch (error) {

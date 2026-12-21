@@ -322,5 +322,14 @@ describe("messagesFromEntries artifact events", () => {
       ).toEqual([]);
       expect(toolCallLinks(undefined, undefined)).toEqual([]);
     });
+
+    test("counts a tool call once, by its id", () => {
+      expect(
+        toolCallLinks([
+          { name: "bash", toolCallId: "a" },
+          { name: "read", toolCallId: "a" },
+        ])
+      ).toEqual([{ name: "bash", links: [{ label: "1", anchor: "#tool-a" }] }]);
+    });
   });
 });

@@ -338,16 +338,19 @@ const toolCallsFromEntries = (entries) =>
 const toolCallLinks = (toolCalls, entries) => {
   const calls = Array.isArray(toolCalls) ? toolCalls : toolCallsFromEntries(entries);
   const groups = new Map();
+  const seen = new Set();
   for (const call of calls) {
     const { name, toolCallId } = call ?? {};
     if (
       typeof name !== "string" ||
       name === "" ||
       typeof toolCallId !== "string" ||
-      toolCallId === ""
+      toolCallId === "" ||
+      seen.has(toolCallId)
     ) {
       continue;
     }
+    seen.add(toolCallId);
     if (!groups.has(name)) {
       groups.set(name, []);
     }

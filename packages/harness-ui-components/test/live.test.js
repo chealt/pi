@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import "./dom.js";
 import PromptInput from "../src/components/PromptInput.astro";
 import SessionArtifacts from "../src/components/SessionArtifacts.astro";
+import SideLayout from "../src/components/SideLayout.astro";
 import ToolsUsed from "../src/components/ToolsUsed.astro";
 import SessionList from "../src/components/SessionList.astro";
 import Transcript from "../src/components/Transcript.astro";
@@ -341,5 +342,61 @@ describe("connectSession", () => {
     const expected = normalize(document.body.querySelector(".session-tools").outerHTML);
     expect(normalize(toolsUsedElement(document, undefined, entries).outerHTML)).toBe(expected);
     expect(toolsUsedElement(document, [], entries)).toBeNull();
+  });
+
+  test("keeps the tools used card in step as tool calls stream in", async () => {
+    const initial = [
+      entry({
+        role: "assistant",
+        content: [{ type: "toolCall", id: "t0", name: "bash", arguments: { command: "ls" } }],
+      }),
+    ];
+    document.body.innerHTML = await render(
+      SideLayout,
+      { label: "Session information" },
+      {
+        default: await render(Transcript, { messages: messagesFromEntries(initial) }),
+        aside: await render(ToolsUsed, { toolCalls: [{ name: "bash", toolCallId: "t0" }] }),
+      }
+    );
+    const root = document.body;
+    const client = fakeClient();
+    connectSession({ root, client, sessionId: "s" });
+    const { stream } = client;
+    const labels = () =>
+      [...root.querySelectorAll(".session-tools .group .label")].map((label) => label.textContent);
+    const links = () =>
+      [...root.querySelectorAll(".session-tools a")].map((link) => link.getAttribute("href"));
+
+    expect(labels()).toEqual(["bash"]);
+    stream.onAgent({ type: "message_start", message: { role: "assistant" } });
+    stream.onAgent({
+      type: "message_update",
+      assistantMessageEvent: {
+        type: "toolcall_end",
+        toolCall: { id: "t1", name: "read", arguments: { path: "a" } },
+      },
+    });
+    expect(labels()).toEqual(["bash", "read"]);
+    expect(links()).toEqual(["#tool-t0", "#tool-t1"]);
+
+    // The streamed message's entry doesn't add its call twice.
+    stream.onEntry(
+      entry({
+        role: "assistant",
+        content: [{ type: "toolCall", id: "t1", name: "read", arguments: { path: "a" } }],
+      }),
+      2
+    );
+    // A missed reply replayed from the store adds its call.
+    stream.onEntry(
+      entry({
+        role: "assistant",
+        content: [{ type: "toolCall", id: "t2", name: "bash", arguments: { command: "pwd" } }],
+      }),
+      3
+    );
+    expect(labels()).toEqual(["bash", "read"]);
+    expect(links()).toEqual(["#tool-t0", "#tool-t2", "#tool-t1"]);
   });
 });

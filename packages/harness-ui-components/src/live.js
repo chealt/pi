@@ -127,6 +127,42 @@ const toolsUsedElement = (doc, toolCalls, entries) => {
   return section;
 };
 
+/** The tool calls in `transcript`, in log order, as `toolCallLinks` takes them. */
+const transcriptToolCalls = (transcript) =>
+  [...transcript.querySelectorAll("pi-tool-call[data-tool-call-id]")].map((call) => ({
+    name: call.querySelector(".name")?.textContent ?? "",
+    toolCallId: call.dataset.toolCallId,
+  }));
+
+/**
+ * Re-renders the page's "Tools used" card from the tool calls in its
+ * transcript, so a streamed call shows up as soon as it arrives, or removes
+ * it when there are none. Does nothing on a page without a side panel.
+ */
+const refreshToolsUsed = (root) => {
+  const transcript = root.querySelector("pi-transcript");
+  const aside = root.querySelector(".side-layout .aside");
+  if (transcript === null || aside === null) {
+    return;
+  }
+  const card = aside.querySelector(".session-tools");
+  const element = toolsUsedElement(transcript.ownerDocument, transcriptToolCalls(transcript));
+  if (element === null) {
+    card?.remove();
+    return;
+  }
+  if (card !== null) {
+    card.replaceWith(element);
+    return;
+  }
+  const notice = aside.querySelector(".notice");
+  if (notice === null) {
+    aside.append(element);
+  } else {
+    aside.insertBefore(element, notice);
+  }
+};
+
 const finishToolCall = (transcript, id, isError, value) => {
   const call = transcript.toolCall(id);
   if (isError) {
@@ -220,6 +256,7 @@ const connectSession = ({
         appendMessage(transcript, view);
       }
     }
+    refreshToolsUsed(root);
   };
 
   const onAgent = (event) => {
@@ -239,6 +276,7 @@ const connectSession = ({
         transcript.appendThinking(update.delta);
       } else if (update.type === "toolcall_end") {
         transcript.addToolCall(update.toolCall);
+        refreshToolsUsed(root);
       }
     } else if (event.type === "tool_execution_end") {
       const result =
@@ -311,4 +349,10 @@ const connectSession = ({
   };
 };
 
-export { appendMessage, artifactsElement, connectSession, toolsUsedElement };
+export {
+  appendMessage,
+  artifactsElement,
+  connectSession,
+  refreshToolsUsed,
+  toolsUsedElement,
+};

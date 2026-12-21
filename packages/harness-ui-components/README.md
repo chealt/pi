@@ -188,10 +188,11 @@ const connection = connectSession({
 
 The elements' `pi-prompt`, `pi-abort` and `pi-config-change` events call the
 client, and the event stream adds entries to `<pi-transcript>`, streams the
-running reply into it, and keeps `<pi-prompt-input>` and the session's
-`<pi-session-list>` item up to date. When the harness CLI replaces the
-session with a new, resumed or forked one, it appends a
-`harness-next-session` entry, and `onNextSession` gets the new session's id.
+running reply into it, and keeps `<pi-prompt-input>`, the session's
+`<pi-session-list>` item and the side panel's `ToolsUsed` card up to date.
+When the harness CLI replaces the session with a new, resumed or forked one,
+it appends a `harness-next-session` entry, and `onNextSession` gets the new
+session's id.
 
 `decrypt` is `{ entry(entry, sequence), agent(event) }`: each may be async,
 and resolves to the plaintext frame, or to `undefined` to skip it. The
@@ -210,6 +211,10 @@ call link.
 only the browser can read, such as an end-to-end encrypted session's once
 it's decrypted. As there, it uses the metadata's `toolCalls` when present,
 else the assistant `toolCall` parts in `entries`.
+
+`refreshToolsUsed(root)` re-renders the page's `ToolsUsed` card from the tool
+calls in its `<pi-transcript>`, adding it or removing it as needed, as
+`connectSession` does when calls stream in.
 
 ## Contributing
 
