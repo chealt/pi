@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
-# Run semantic-release for the package in the current directory. If a commit
-# landed on main while it ran, the release commit is rejected on push (before
-# anything is tagged):
+# Run semantic-release for the package in the current directory, from the
+# latest main. semantic-release does not release from a checkout that is
+# behind main: it only logs that and exits 0. The first package in the release
+# order has no wait-for-release.sh to fast-forward it, so fast-forward here,
+# and treat that skip like a rejected push. If a commit landed on main while it
+# ran, the release commit is rejected on push (before anything is tagged):
 # - If a commit that triggers CI landed, skip: its own release run releases
 #   every commit since the last tag, these included.
 # - If only `[skip ci]` release commits of other packages landed, no run will
@@ -12,8 +15,11 @@ set -euo pipefail
 
 attempts=3
 for attempt in $(seq 1 "$attempts"); do
+  git pull --ff-only origin main
   start="$(git rev-parse HEAD)"
-  if bun run release "$@"; then
+  log="$(mktemp)"
+  if bun run release "$@" 2>&1 | tee "$log" &&
+    ! grep -q "is behind the remote one" "$log"; then
     exit 0
   fi
 

@@ -36,6 +36,12 @@ release step runs `scripts/release.sh`, which handles it:
   follows them, so it resets to the new `main` and releases again, up to
   three times.
 
+semantic-release does not release from a checkout that is behind `main`:
+it logs that a new version won't be published and passes. `release.sh`
+fast-forwards to `main` before every attempt and treats that skip like a
+rejected push, so the first package in the order, which has no previous
+release to wait for, cannot skip a release silently.
+
 It fails when `main` did not move or already contains the release commit.
 
 Every push to `main` is a release candidate. Once the package's lint,
