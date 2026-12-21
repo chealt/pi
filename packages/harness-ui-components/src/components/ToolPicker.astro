@@ -15,12 +15,22 @@ const active = new Set(value ?? tools.filter((tool) => tool.default).map((tool) 
 <pi-tool-picker class="tool-picker">
   <fieldset class="field stack tight" disabled={disabled}>
     <legend class="caption">Tools</legend>
-    <ul class="unstyled-list row wrap">
+    <ul class="unstyled-list stack tight">
       {tools.map((tool) => (
         <li>
-          <label class="option chip row mono" title={tool.description}>
-            <input type="checkbox" name="tools" value={tool.name} checked={active.has(tool.name)} />{" "}
-            {tool.name}
+          <label class="option row">
+            <span class="text stack">
+              <span class="mono">{tool.name}</span>
+              {tool.description && <span class="caption">{tool.description}</span>}
+            </span>
+            <input
+              type="checkbox"
+              role="switch"
+              class="switch"
+              name="tools"
+              value={tool.name}
+              checked={active.has(tool.name)}
+            />
           </label>
         </li>
       ))}

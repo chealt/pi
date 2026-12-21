@@ -464,9 +464,10 @@
 }
 
 /*
- * An on/off switch: a <button aria-pressed> drawn as a track whose .thumb
- * (composed with .icon-box) slides to the end when pressed. Shared by the
- * header theme switch and the session panel's tool toggles (#377).
+ * An on/off switch: a track whose thumb slides to the end when on. Either a
+ * <button aria-pressed> with a .thumb (composed with .icon-box), as the
+ * header theme switch, or an <input type="checkbox" role="switch">, whose
+ * ::before is the thumb, as the tool toggles.
  */
 .switch {
   --switch-inline-size: 3.25rem;
@@ -478,7 +479,7 @@
   inline-size: var(--switch-inline-size);
   border-radius: var(--radius-full);
 
-  &[aria-pressed="true"] {
+  &:is([aria-pressed="true"], :checked) {
     --button-background: var(--color-accent-soft);
     --button-background-hover: color-mix(
       in oklch,
@@ -487,7 +488,23 @@
     );
   }
 
-  .thumb {
+  &[type="checkbox"] {
+    appearance: none;
+    block-size: var(--control-size);
+    margin: 0;
+    border: var(--border);
+    background: var(--button-background);
+    cursor: pointer;
+    transition: background-color var(--duration);
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  .thumb,
+  &[type="checkbox"]::before {
     position: absolute;
     inset-block-start: var(--thumb-inset);
     inset-inline-start: var(--thumb-inset);
@@ -498,7 +515,13 @@
     transition: inset-inline-start var(--duration);
   }
 
-  &[aria-pressed="true"] .thumb {
+  &[type="checkbox"]::before {
+    content: "";
+    inline-size: var(--icon-size);
+  }
+
+  &[aria-pressed="true"] .thumb,
+  &:checked::before {
     inset-inline-start: calc(100% - var(--icon-size) - var(--thumb-inset));
   }
 }
