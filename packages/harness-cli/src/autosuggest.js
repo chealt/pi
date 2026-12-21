@@ -155,6 +155,7 @@ const createPromptHistory = (store, { interval = REFRESH_MS, max = MAX_HISTORY }
 class AutosuggestEditor extends CustomEditor {
   #history;
   #dim;
+  #localHistory = [];
   #syncedHistory;
 
   constructor(tui, theme, keybindings, { history, dim = (text) => `\x1b[2m${text}\x1b[22m` }) {
@@ -173,7 +174,7 @@ class AutosuggestEditor extends CustomEditor {
     this.#syncedHistory = stored;
     const history = [];
     const seen = new Set();
-    for (const text of [...(this.history ?? []), ...stored.slice(0, EDITOR_HISTORY)]) {
+    for (const text of [...this.#localHistory, ...stored.slice(0, EDITOR_HISTORY)]) {
       const trimmed = text.trim();
       if (trimmed === "" || seen.has(trimmed)) {
         continue;
@@ -187,8 +188,20 @@ class AutosuggestEditor extends CustomEditor {
     this.history = history;
   }
 
+  addToHistory(text) {
+    const trimmed = text.trim();
+    if (trimmed !== "") {
+      this.#localHistory = [
+        trimmed,
+        ...this.#localHistory.filter((entry) => entry !== trimmed),
+      ].slice(0, EDITOR_HISTORY);
+    }
+    super.addToHistory(text);
+  }
+
   /** The suggestion for the text, or "" when there is none to show. */
   suggestion() {
+    this.#syncHistory();
     if (this.isShowingAutocomplete() || (this.historyIndex ?? -1) !== -1) {
       return "";
     }
@@ -197,7 +210,7 @@ class AutosuggestEditor extends CustomEditor {
     if (line !== lines.length - 1 || col !== lines[line].length) {
       return "";
     }
-    return suggestion([...(this.history ?? []), ...this.#history()], this.getText());
+    return suggestion(this.history ?? [], this.getText());
   }
 
   handleInput(data) {

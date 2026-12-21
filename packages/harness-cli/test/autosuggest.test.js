@@ -190,4 +190,15 @@ describe("AutosuggestEditor", () => {
     target.handleInput("\u001B[A");
     expect(target.getText()).toBe("newest");
   });
+
+  test("keeps the newest store prompts first after they change", () => {
+    let prompts = ["older"];
+    const target = editor(() => prompts);
+    target.addToHistory("sent here");
+    prompts = ["newest", "older"];
+    target.render(60);
+    expect(target.history.slice(0, 3)).toEqual(["sent here", "newest", "older"]);
+    type(target, "n");
+    expect(target.suggestion()).toBe("ewest");
+  });
 });

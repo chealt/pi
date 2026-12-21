@@ -104,6 +104,7 @@ resumed turn is thrown to the caller instead of being retried.
 | `noTools`                     | Start with no tools                                        |
 | `customTools`                 | Extra tool definitions                                     |
 | `extensionFactories`          | Inline extensions, added after the built-ins               |
+| `storeExtensionFactories`     | `(store) => ({ name, factory })` extensions from the store |
 | `extensionFlagValues`         | Values for extension `--flag` options                      |
 | `builtinExtensions`           | `false` to skip codemode, tool search and MCP              |
 | `resourceLoaderOptions`       | Passed to `DefaultResourceLoader`                          |
