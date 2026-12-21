@@ -79,7 +79,12 @@ const prepare = (options) => {
         ...DEFAULT_SKILL_PATHS,
       ],
     },
-    extensionFactories: [...(options.extensionFactories ?? []), sync.extension],
+    extensionFactories: [
+      ...(options.extensionFactories ?? []),
+      // Extensions that read the store, such as the editor's prompt history.
+      ...(options.storeExtensionFactories ?? []).map((create) => create(store)),
+      sync.extension,
+    ],
   };
   const closeStore = () => {
     if (options.store === undefined) {
