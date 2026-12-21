@@ -1,3 +1,10 @@
+# [@chealt/harness-ui-components-v1.15.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.14.0...harness-ui-components-v1.15.0) (2026-12-21)
+
+
+### Features
+
+* **harness-ui:** a Sessions page that lists and filters all sessions ([#387](https://github.com/chealt/pi/issues/387)) ([4f21670](https://github.com/chealt/pi/commit/4f21670d7d5ad969bacdec932d1080619c80ca18))
+
 # [@chealt/harness-ui-components-v1.14.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.13.0...harness-ui-components-v1.14.0) (2026-12-21)
 
 
