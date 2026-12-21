@@ -93,11 +93,27 @@ describe("ai-waste-digest", () => {
       join(root, "packages/pi-config/skills/css/SKILL.md"),
       "---\nname: css\ndescription: Write CSS.\n---\n"
     );
+    mkdirSync(join(root, "packages/harness-cli/skills/rebase"), { recursive: true });
+    writeFileSync(
+      join(root, "packages/harness-cli/skills/rebase/SKILL.md"),
+      "---\nname: rebase\ndescription: Rebase a branch.\n---\n"
+    );
     mkdirSync(join(root, "docs"));
     writeFileSync(join(root, "docs/CI.md"), "# CI");
     writeFileSync(join(root, "docs/notes.txt"), "");
     expect(guidance(root)).toEqual({
-      skills: [{ name: "css", description: "Write CSS." }],
+      skills: [
+        {
+          path: "packages/pi-config/skills/css",
+          name: "css",
+          description: "Write CSS.",
+        },
+        {
+          path: "packages/harness-cli/skills/rebase",
+          name: "rebase",
+          description: "Rebase a branch.",
+        },
+      ],
       docs: ["docs/CI.md"],
     });
   });
@@ -110,13 +126,16 @@ describe("ai-waste-digest", () => {
       ]),
       findings: [{ kind: "PR review", url: "c1", body: "## Fixed\n\nVERDICT: CHANGES NEEDED" }],
       rework: [],
-      guide: { skills: [{ name: "css", description: "Write CSS." }], docs: ["docs/CI.md"] },
+      guide: {
+        skills: [{ path: "packages/pi-config/skills/css", name: "css", description: "Write CSS." }],
+        docs: ["docs/CI.md"],
+      },
     });
     expect(digest).toContain("### UI / Lint: 1 failed run on 1 branch\n\n- a: u1");
     expect(digest).toContain("````text\nerror ```x```\n````");
     expect(digest).toContain("### PR review: c1\n\n> ## Fixed\n>\n> VERDICT: CHANGES NEEDED");
     expect(digest).toContain("## Rework commits\n\nNone.");
-    expect(digest).toContain("- css: Write CSS.");
+    expect(digest).toContain("- packages/pi-config/skills/css: Write CSS.");
     expect(digest).toContain("Docs: AGENTS.md, docs/CI.md");
   });
 });

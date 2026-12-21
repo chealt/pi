@@ -20,10 +20,10 @@ costs an agent another run.
    - A check that catches it before a push, so no review is needed: a lint
      rule, a formatting step, a test, or a hook in `.githooks`.
    - Guidance where agents read it at the right moment: a skill in
-     `packages/pi-config/skills` (extend the matching one before adding a
-     new one; a new skill needs a `name` and a `description` that says
-     when to use it), `AGENTS.md`, or the guideline in `docs/` that the
-     check reviews against.
+     `packages/pi-config/skills` or `packages/harness-cli/skills` (extend
+     the matching one before adding a new one; a new skill needs a `name`
+     and a `description` that says when to use it), `AGENTS.md`, or the
+     guideline in `docs/` that the check reviews against.
    - A clearer prompt for the workflow that produced the finding
      (`.github/*.md`), when its findings were wrong or vague.
 3. Change nothing for patterns the repository already prevents, and change

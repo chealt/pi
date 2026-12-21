@@ -119,15 +119,19 @@ const skillDescription = (text) =>
 
 /** The repository's guidance for agents: skills, AGENTS.md and docs. */
 const guidance = (root) => {
-  const skillsDir = join(root, "packages/pi-config/skills");
-  const skills = existsSync(skillsDir)
-    ? readdirSync(skillsDir)
-        .filter((name) => existsSync(join(skillsDir, name, "SKILL.md")))
-        .map((name) => ({
-          name,
-          description: skillDescription(readFileSync(join(skillsDir, name, "SKILL.md"), "utf8")),
-        }))
-    : [];
+  const skills = ["packages/pi-config/skills", "packages/harness-cli/skills"].flatMap((dir) => {
+    const skillsDir = join(root, dir);
+    if (!existsSync(skillsDir)) {
+      return [];
+    }
+    return readdirSync(skillsDir)
+      .filter((name) => existsSync(join(skillsDir, name, "SKILL.md")))
+      .map((name) => ({
+        path: `${dir}/${name}`,
+        name,
+        description: skillDescription(readFileSync(join(skillsDir, name, "SKILL.md"), "utf8")),
+      }));
+  });
   const docsDir = join(root, "docs");
   const docs = existsSync(docsDir)
     ? readdirSync(docsDir)
@@ -189,9 +193,9 @@ const renderDigest = ({ since, failures, findings, rework, guide }) => {
   if (rework.length > 0) {
     out.push("");
   }
-  out.push("## Guidance that exists already", "", "Skills (packages/pi-config/skills):", "");
+  out.push("## Guidance that exists already", "", "Skills:", "");
   for (const skill of guide.skills) {
-    out.push(`- ${skill.name}: ${skill.description}`);
+    out.push(`- ${skill.path}: ${skill.description}`);
   }
   out.push("", "Docs: AGENTS.md, " + guide.docs.join(", "), "");
   return out.join("\n");
