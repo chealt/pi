@@ -4,8 +4,8 @@
   // chealt-harness-ui Worker at app.harness.chealt.com.
   "name": "chealt-harness-site",
   "compatibility_date": "2026-05-01",
-  // Only static assets for now; no Worker script.
-  "assets": { "directory": "./public" },
+  // Only static assets, built by `astro build`; no Worker script.
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" },
   // A Custom Domain, which Cloudflare creates with its DNS record on deploy.
   "routes": [{ "pattern": "harness.chealt.com", "custom_domain": true }],
   "workers_dev": false,

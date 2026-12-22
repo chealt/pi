@@ -1,0 +1,68 @@
+---
+import "./Features.css";
+
+const features = [
+  {
+    title: "Durable sessions",
+    body: "The default pi coding agent, with the same tools, extensions, skills, prompt templates, themes, AGENTS.md discovery and settings, on a SQLite database. Every entry is on disk before the next step. After a crash, the harness reopens the transcript, closes the tool calls it interrupted and keeps going.",
+    packages: ["@chealt/harness", "harness-core", "harness-store"],
+    lead: true,
+  },
+  {
+    title: "A CLI that feels like pi",
+    body: "chealt-harness runs pi's own interactive TUI on a durable session, or a single prompt from a script. Resume any session by its id.",
+    packages: ["@chealt/harness-cli"],
+  },
+  {
+    title: "Sync across machines",
+    body: "Sessions push to the cloud from macOS, GitHub Actions and Cloudflare, after each entry is committed, so sync never blocks the agent loop. Optional end-to-end encryption.",
+    packages: ["@chealt/harness-sync"],
+  },
+  {
+    title: "A web app, live",
+    body: "Watch sessions as they run at app.harness.chealt.com, filtered by device. Sign in with a passkey; the CLI logs in with a device code.",
+    packages: ["harness-ui"],
+  },
+  {
+    title: "Runs on Cloudflare",
+    body: "A Durable Object per session runs the agent loop. If it's evicted mid-run, an alarm wakes a new instance, which repairs the transcript and resumes.",
+    packages: ["harness-store-do"],
+  },
+  {
+    title: "GitHub workflows",
+    body: "The issue agent turns an issue into a pull request, or into smaller sub-issues when it can't finish in time. CI runs sync their sessions with the workflow's OIDC token.",
+    packages: ["issue-agent"],
+  },
+  {
+    title: "Open source",
+    body: "Apache-2.0, developed in the open on GitHub. The packages are on npm, to use the durable harness in your own tools.",
+    packages: ["@chealt/harness"],
+  },
+];
+---
+
+<section class="features section page-width stack" id="features" aria-labelledby="features-title">
+  <div class="section-head stack">
+    <p class="kicker">What it does</p>
+    <h2 class="heading" id="features-title">
+      An agent that doesn't lose its place
+    </h2>
+    <p class="intro">
+      Long runs fail: a laptop sleeps, a CI job times out, a Worker is evicted. The harness treats
+      the transcript as the source of truth, so every run can be resumed.
+    </p>
+  </div>
+  <ul class="grid unstyled-list">
+    {features.map(({ title, body, packages, lead }) => (
+      <li class:list={["feature card stack", { lead }]}>
+        <h3 class="item-title">{title}</h3>
+        <p class="body">{body}</p>
+        <ul class="packages unstyled-list row wrap" aria-label="Packages">
+          {packages.map((name) => (
+            <li class="chip mono">{name}</li>
+          ))}
+        </ul>
+      </li>
+    ))}
+  </ul>
+</section>

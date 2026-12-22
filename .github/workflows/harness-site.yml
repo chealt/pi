@@ -1,7 +1,8 @@
 name: Harness site
 
-# Everything packages/harness-site (the placeholder marketing site at
-# harness.chealt.com) needs from CI: its formatting check, and its deploy to
+# Everything packages/harness-site (the static Astro marketing site at
+# harness.chealt.com) needs from CI: its formatting, lint, type check and
+# build, and its deploy to
 # Cloudflare from main once that passes. It runs for every push and pull
 # request so the required check always reports. When nothing it depends on
 # changed, the check skips its steps, and nothing is deployed.
@@ -37,6 +38,8 @@ jobs:
             harness_site:
               - "packages/harness-site/**"
               - "packages/dev-config/**"
+              - "packages/biome-plugin-css-units/**"
+              - "packages/harness-ui-components/src/components/global.css"
               - "package.json"
               - "bun.lock"
               - ".gitignore"
@@ -77,6 +80,21 @@ jobs:
         working-directory: packages/harness-site
         run: bun run format:check
 
+      - name: Lint harness-site
+        if: needs.changes.outputs.harness_site == 'true'
+        working-directory: packages/harness-site
+        run: bun run lint
+
+      - name: Type check harness-site
+        if: needs.changes.outputs.harness_site == 'true'
+        working-directory: packages/harness-site
+        run: bun run check
+
+      - name: Build harness-site
+        if: needs.changes.outputs.harness_site == 'true'
+        working-directory: packages/harness-site
+        run: bun run build
+
   # Deploys packages/harness-site (the Worker chealt-harness-site) from main
   # once the check passed. CLOUDFLARE_API_TOKEN needs Workers Scripts: Edit,
   # and Workers Routes: Edit and DNS: Edit on the chealt.com zone for the
@@ -111,6 +129,9 @@ jobs:
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
+
+      - name: Build
+        run: bun run build
 
       - name: Deploy
         run: bunx wrangler deploy

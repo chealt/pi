@@ -165,13 +165,17 @@
   margin: 0;
 }
 
+:where(pre) {
+  margin: 0;
+}
+
 :where(a) {
   color: var(--color-accent);
   text-decoration: none;
+  text-underline-offset: 0.2em;
 
   &:hover {
     text-decoration: underline;
-    text-underline-offset: 0.2em;
   }
 }
 

@@ -2,17 +2,25 @@
   "name": "@chealt/harness-site",
   "version": "0.0.1",
   "private": true,
-  "description": "The marketing site for the pi durable harness at harness.chealt.com: a placeholder static-assets Worker",
+  "description": "The marketing site for the pi durable harness at harness.chealt.com: a static Astro site served by a static-assets Worker",
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "wrangler dev",
+    "check": "astro check",
+    "lint": "oxlint -c ../dev-config/oxlint.json . && biome lint --config-path=../dev-config src",
     "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --ignore-path ../../.prettierignore .",
     "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --ignore-path ../../.prettierignore --check .",
-    "deploy": "wrangler deploy"
+    "deploy": "astro build && wrangler deploy"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
     "@chealt/dev-config": "workspace:*",
+    "@chealt/harness-ui-components": "workspace:*",
+    "astro": "^7.5.1",
+    "typescript": "^6.0.0",
     "wrangler": "^4.173.1"
   }
 }

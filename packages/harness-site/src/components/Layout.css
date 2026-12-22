@@ -1,0 +1,100 @@
+/*
+ * The site's shared layer on top of harness-ui-components' global.css:
+ * marketing-sized type and page tokens, the page column and section heads.
+ */
+:root {
+  --site-font-size-2xl: clamp(var(--font-size-xl), 1.3rem + 2vw, 2.5rem);
+  --site-font-size-display: clamp(2.5rem, 1.6rem + 4.5vw, 4.75rem);
+  --site-font-size-lede: clamp(var(--font-size-lg), var(--font-size-md) + 0.6vw, 1.375rem);
+  --site-page-max-inline-size: 72rem;
+  --site-text-max-inline-size: 40rem;
+  --site-section-gap: clamp(4rem, 2rem + 8vw, 8rem);
+  --site-card-min-inline-size: 18rem;
+  /* A terminal is dark in both themes, so all its colors below are fixed, not themed. */
+  --site-terminal-background: light-dark(oklch(22% 0.02 270), oklch(13% 0.012 270));
+  --site-terminal-bar: light-dark(oklch(28% 0.02 270), oklch(20% 0.014 270));
+  --site-terminal-text: oklch(94% 0.008 270);
+  --site-terminal-muted: oklch(76% 0.015 270);
+  --site-terminal-success: oklch(80% 0.15 155);
+  --site-terminal-error: oklch(74% 0.17 25);
+  --site-terminal-prompt: oklch(78% 0.14 278);
+  --site-glow: color-mix(in oklch, var(--color-accent) 18%, transparent);
+}
+
+/* Links in running text are underlined, so they don't rely on color alone. */
+:where(p > a) {
+  text-decoration: underline;
+}
+
+/* The page column every section sits in. */
+.page-width {
+  inline-size: min(100% - 2 * var(--spacing-xl), var(--site-page-max-inline-size));
+  margin-inline: auto;
+}
+
+/* The gap below each page section. */
+.section {
+  padding-block-end: var(--site-section-gap);
+}
+
+/* A section's two columns from 60rem. */
+.two-column {
+  @media (min-width: 60rem) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/*
+ * Filled with the brand gradient. The text uses --color-on-accent, not
+ * --color-on-brand: in dark mode the gradient is light enough that white
+ * text fails WCAG contrast, while --color-on-accent is dark text there.
+ */
+.brand-fill {
+  background: var(--gradient-brand);
+  color: var(--color-on-accent);
+}
+
+/* The title of a card or step, smaller than a section heading. */
+.item-title {
+  font-size: var(--font-size-lg);
+}
+
+/* A section's kicker, heading and intro. */
+.section-head {
+  --stack-gap: var(--spacing-md);
+
+  max-inline-size: var(--site-text-max-inline-size);
+
+  .kicker {
+    color: var(--color-accent);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: var(--letter-spacing-wide);
+    text-transform: uppercase;
+  }
+
+  .heading {
+    font-size: var(--site-font-size-2xl);
+  }
+
+  .intro {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-lg);
+  }
+}
+
+/* Shown only while focused, for keyboard users. */
+.skip-link {
+  position: absolute;
+  inset-block-start: var(--spacing-sm);
+  inset-inline-start: var(--spacing-sm);
+  z-index: var(--z-above-overlay);
+  padding: var(--spacing-sm) var(--spacing-lg);
+  border-radius: var(--radius);
+  background: var(--color-raised);
+  translate: 0 -200%;
+
+  &:focus-visible {
+    translate: none;
+  }
+}

@@ -1,0 +1,52 @@
+---
+import "./GetStarted.css";
+
+const steps = [
+  {
+    title: "Install the CLI",
+    command: "npm install --global @chealt/harness-cli",
+    note: "Or run it once with npx chealt-harness.",
+  },
+  {
+    title: "Run a prompt, or open the TUI",
+    command: 'chealt-harness "Explain the rate limiting in src/worker.js"',
+    note: "With no prompt in a terminal, it opens pi's interactive mode on a durable session.",
+  },
+  {
+    title: "Sign in to sync",
+    command: "chealt-harness login",
+    note: "Approve the code in any browser with your passkey. Sessions sync from then on.",
+  },
+];
+---
+
+<section
+  class="get-started section page-width stack two-column"
+  id="get-started"
+  aria-labelledby="get-started-title"
+>
+  <div class="section-head stack">
+    <p class="kicker">Get started</p>
+    <h2 class="heading" id="get-started-title">
+      From install to a synced run in a minute
+    </h2>
+    <p class="intro">
+      Your pi settings, models and skills carry over. Then follow the run in the
+      <a href="https://app.harness.chealt.com">web app</a>.
+    </p>
+  </div>
+  <ol class="steps unstyled-list stack">
+    {steps.map(({ title, command, note }, index) => (
+      <li class="step">
+        <span class="number brand-fill" aria-hidden="true">
+          {index + 1}
+        </span>
+        <div class="stack">
+          <h3 class="item-title">{title}</h3>
+          <pre class="command surface mono pre-wrap"><code>{command}</code></pre>
+          <p class="caption">{note}</p>
+        </div>
+      </li>
+    ))}
+  </ol>
+</section>

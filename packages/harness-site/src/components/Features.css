@@ -1,0 +1,34 @@
+.features {
+  --stack-gap: var(--spacing-2xl);
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(100%, var(--site-card-min-inline-size)), 1fr)
+    );
+    gap: var(--spacing-lg);
+  }
+
+  .feature {
+    --stack-gap: var(--spacing-md);
+
+    align-content: start;
+
+    &.lead {
+      --card-background: var(--color-accent-soft);
+
+      grid-column: 1 / -1;
+    }
+  }
+
+  .body {
+    color: var(--color-text-muted);
+  }
+
+  .packages {
+    --row-gap: var(--spacing-xs);
+
+    align-self: end;
+  }
+}

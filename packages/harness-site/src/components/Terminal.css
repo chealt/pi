@@ -1,0 +1,72 @@
+/* A terminal window, dark in both themes (the --site-terminal-* colors). */
+.terminal {
+  min-inline-size: 0;
+  margin: 0;
+
+  .window {
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--site-terminal-background);
+    box-shadow: 0 var(--spacing-xl) var(--spacing-2xl) var(--site-glow);
+  }
+
+  .bar {
+    --row-gap: var(--spacing-xs);
+
+    padding: var(--spacing-md) var(--spacing-lg);
+    background: var(--site-terminal-bar);
+  }
+
+  .dot {
+    inline-size: var(--dot-size);
+    aspect-ratio: 1;
+    border-radius: var(--radius-full);
+    background: var(--site-terminal-muted);
+  }
+
+  .name {
+    margin-inline-start: auto;
+    color: var(--site-terminal-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  .screen {
+    padding: var(--spacing-lg);
+    color: var(--site-terminal-text);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-code);
+  }
+
+  .prompt {
+    color: var(--site-terminal-prompt);
+  }
+
+  .muted {
+    color: var(--site-terminal-muted);
+  }
+
+  .error {
+    color: var(--site-terminal-error);
+  }
+
+  .success {
+    color: var(--site-terminal-success);
+  }
+
+  /* Blinks; global.css pauses it for reduced motion. */
+  .cursor {
+    display: inline-block;
+    inline-size: 1ch;
+    block-size: 1lh;
+    vertical-align: bottom;
+    background: var(--site-terminal-text);
+    animation: terminal-blink var(--duration-blink) steps(1) infinite;
+    animation-play-state: var(--animation-play-state);
+  }
+}
+
+@keyframes terminal-blink {
+  50% {
+    opacity: 0;
+  }
+}
