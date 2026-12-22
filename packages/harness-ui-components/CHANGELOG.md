@@ -1,3 +1,10 @@
+# [@chealt/harness-ui-components-v1.16.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.15.0...harness-ui-components-v1.16.0) (2026-12-22)
+
+
+### Features
+
+* **harness-ui-components:** Form, Button, TextField and Select components ([#430](https://github.com/chealt/pi/issues/430)) ([200c220](https://github.com/chealt/pi/commit/200c220b815849cde18859e03ded2b5af39555a9))
+
 # [@chealt/harness-ui-components-v1.15.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.14.0...harness-ui-components-v1.15.0) (2026-12-21)
 
 
