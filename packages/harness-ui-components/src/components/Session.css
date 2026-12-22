@@ -15,6 +15,10 @@
     --stack-gap: var(--spacing-xs);
   }
 
+  .title {
+    font-weight: var(--font-weight-bold);
+  }
+
   /* Where it ran, one tag per part; the last ones shrink first. */
   .detail {
     --row-gap: var(--spacing-sm);
