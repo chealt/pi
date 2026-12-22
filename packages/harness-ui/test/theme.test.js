@@ -1,9 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import {
+  chooseTheme,
   currentTheme,
   savedTheme,
   setTheme,
   THEME_KEY,
+  themeChoice,
   toggleTheme,
 } from "../src/scripts/theme.js";
 
@@ -12,6 +14,7 @@ const memoryStorage = (initial = {}) => {
   return {
     getItem: (key) => items.get(key) ?? null,
     setItem: (key, value) => items.set(key, String(value)),
+    removeItem: (key) => items.delete(key),
   };
 };
 const fakeRoot = (theme) => ({ dataset: theme ? { theme } : {} });
@@ -55,5 +58,16 @@ describe("theme", () => {
     };
     expect(setTheme("dark", root, broken)).toBe("dark");
     expect(root.dataset.theme).toBe("dark");
+  });
+
+  test("choosing system drops the forced and saved theme", () => {
+    const root = fakeRoot();
+    const storage = memoryStorage();
+    chooseTheme("dark", root, storage);
+    expect(root.dataset.theme).toBe("dark");
+    expect(themeChoice(storage)).toBe("dark");
+    chooseTheme("system", root, storage);
+    expect(root.dataset.theme).toBeUndefined();
+    expect(themeChoice(storage)).toBe("system");
   });
 });

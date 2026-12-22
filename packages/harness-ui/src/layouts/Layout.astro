@@ -1,6 +1,6 @@
 ---
 /**
- * The page shell: a header (logo and title; theme toggle, settings and the
+ * The page shell: a header (logo and title; theme toggle, a settings link and the
  * signed-in user's avatar menu) over the page's content, beside a
  * collapsible side nav (Sessions; Devices and Account, each with its own pages).
  */
@@ -8,6 +8,7 @@ import "@chealt/harness-ui-components/global.css";
 import { cloud } from "../lib/account.js";
 import { SESSION_COOKIE, viaBinding } from "../lib/harness.js";
 import { initials } from "../lib/initials.js";
+import { LANGUAGE_COOKIE, languageOf } from "../lib/language.js";
 import "./Layout.css";
 
 interface Props {
@@ -28,7 +29,7 @@ const me =
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={languageOf(Astro.cookies.get(LANGUAGE_COOKIE)?.value)}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -175,6 +176,9 @@ const me =
                 >
                   Account
                 </a>
+                <a class="menu-link nav-row hoverable" href="/settings">
+                  Settings
+                </a>
               </li>
             </ul>
           </div>
@@ -233,28 +237,26 @@ const me =
             </svg>
           </span>
         </button>
-        {accounts && (
-          <a
-            class="icon-control plain hoverable"
-            href="/account"
-            aria-label="Settings"
-            aria-current={current("/account")}
+        <a
+          class="icon-control plain hoverable"
+          href="/settings"
+          aria-label="Settings"
+          aria-current={current("/settings")}
+        >
+          <svg
+            class="glyph"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
           >
-            <svg
-              class="glyph"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
-              <circle cx="12" cy="12" r="3" />
-            </svg>
-          </a>
-        )}
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </a>
         {accounts &&
           (me ? (
             <details class="account-menu">
@@ -267,6 +269,9 @@ const me =
               <div class="menu card raised stack tight">
                 <a class="menu-link nav-row hoverable" href="/account">
                   Account
+                </a>
+                <a class="menu-link nav-row hoverable" href="/settings">
+                  Settings
                 </a>
                 <form method="post" action="/auth/logout">
                   <button type="submit" class="menu-link nav-row plain hoverable">
