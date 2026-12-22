@@ -11,7 +11,6 @@ import { SESSION_STATUS } from "@chealt/harness-ui-components";
 import { createHarnessClient } from "@chealt/harness-ui-components/client";
 import {
   deviceTabs,
-  filterByDevice,
   filterSessions,
   listItems,
   sessionFacets,
