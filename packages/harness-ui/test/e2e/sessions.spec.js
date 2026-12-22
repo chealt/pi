@@ -191,4 +191,26 @@ test.describe("sessions", () => {
     await expect(sessions).toHaveCount(3);
     await shot("sessions filtered by status");
   });
+
+  test("lists the running sessions from the nav", { tag: "@ui" }, async ({ page }, testInfo) => {
+    await page.goto("/");
+    const nav = page.getByRole("navigation", { name: "Main" });
+    await nav.getByRole("link", { name: "Running", exact: true }).click();
+    await expect(page).toHaveURL(/\/sessions\/running$/);
+    await expect(page.getByRole("heading", { name: "Running sessions" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Running", exact: true })).toHaveAttribute(
+      "aria-current",
+      "page"
+    );
+    await expect(nav.getByRole("link", { name: "All sessions", exact: true })).not.toHaveAttribute(
+      "aria-current"
+    );
+    // The fixture's sessions have all finished.
+    await expect(page.getByText("No sessions are running.")).toBeVisible();
+    await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(0);
+    await captureUi(page, testInfo, "no running sessions");
+
+    await page.getByRole("main").getByRole("link", { name: "All sessions" }).click();
+    await expect(page).toHaveURL(/\/sessions$/);
+  });
 });
