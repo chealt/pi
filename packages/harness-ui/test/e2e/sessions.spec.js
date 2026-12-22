@@ -163,16 +163,12 @@ test.describe("sessions", () => {
       .getByRole("link", { name: "Sessions", exact: true })
       .click();
     await expect(page.getByRole("heading", { name: "All sessions" })).toBeVisible();
-    const results = page.getByRole("main").locator("pi-session-list");
+    const sessions = page.getByRole("main").getByRole("listitem");
     // Newest first, each with its prompt and where it ran.
-    await expect(results.locator(".session .subtitle")).toHaveText([
-      "Say hello",
-      "Proofread the README",
-      "Add a test for the date parser",
-    ]);
-    await expect(results.locator(".session").nth(1).locator(".tag")).toHaveText([
-      "local",
-      "/tmp/harness-ui-e2e/docs",
+    await expect(sessions).toHaveText([
+      /Say hello.*local.*\/tmp\/harness-ui-e2e.*Finished/,
+      /Proofread the README.*local.*\/tmp\/harness-ui-e2e\/docs.*Finished/,
+      /Add a test for the date parser.*local.*\/tmp\/harness-ui-e2e\/tests.*Finished/,
     ]);
     await expect(page.getByRole("status")).toHaveText("3 of 3 sessions");
     await shot("all sessions");
@@ -180,19 +176,19 @@ test.describe("sessions", () => {
     const search = page.getByRole("searchbox", { name: "Search" });
     await search.fill("README");
     await page.getByRole("button", { name: "Filter" }).click();
-    await expect(results.locator(".session .subtitle")).toHaveText(["Proofread the README"]);
+    await expect(sessions).toHaveText([/Proofread the README/]);
     await expect(page.getByRole("status")).toHaveText("1 of 3 sessions");
 
     await search.fill("nothing like this");
     await page.getByRole("button", { name: "Filter" }).click();
     await expect(page).toHaveURL(/q=nothing/);
-    await expect(results.getByText("No sessions match these filters.")).toBeVisible();
+    await expect(page.getByText("No sessions match these filters.")).toBeVisible();
     await shot("no sessions match");
 
     await page.getByRole("link", { name: "Clear" }).click();
     await page.getByRole("combobox", { name: "Status" }).selectOption("finished");
     await page.getByRole("button", { name: "Filter" }).click();
-    await expect(results.locator(".session")).toHaveCount(3);
+    await expect(sessions).toHaveCount(3);
     await shot("sessions filtered by status");
   });
 });
