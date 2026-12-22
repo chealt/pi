@@ -178,7 +178,7 @@ describe("the harness-ui Worker", () => {
     const page = await get("/sessions?device=t1", { cookie: SESSION });
     expect(page.status).toBe(200);
     const text = await page.text();
-    expect(text).toMatch(/<select name="device"[ >]/);
+    expect(text).toMatch(/<select [^>]*name="device"[ >]/);
     expect(text).toMatch(/<option value="t1" selected/);
     // The fake session has no device: the laptop filter doesn't show it.
     expect(text).toContain("No sessions match these filters.");

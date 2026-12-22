@@ -1,6 +1,7 @@
 ---
 /** Model choice from `GET /models`; models without credentials are disabled. */
 import "./global.css";
+import Select from "./Select.astro";
 
 interface Props {
   models?: { id: string; name: string; provider: string; available?: boolean }[];
@@ -11,19 +12,16 @@ const { models = [], value, disabled = false } = Astro.props;
 ---
 
 <pi-model-picker class="model-picker">
-  <label class="field stack tight">
-    <span class="caption">Model</span>
-    <select name="model" disabled={disabled}>
-      <option value="" selected={!value}>
-        Default
+  <Select label="Model" name="model" disabled={disabled}>
+    <option value="" selected={!value}>
+      Default
+    </option>
+    {models.map((model) => (
+      <option value={model.id} selected={model.id === value} disabled={model.available === false}>
+        {model.name} ({model.provider}){model.available === false ? " – no credentials" : ""}
       </option>
-      {models.map((model) => (
-        <option value={model.id} selected={model.id === value} disabled={model.available === false}>
-          {model.name} ({model.provider}){model.available === false ? " – no credentials" : ""}
-        </option>
-      ))}
-    </select>
-  </label>
+    ))}
+  </Select>
 </pi-model-picker>
 
 <script>

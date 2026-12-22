@@ -1,0 +1,16 @@
+---
+/**
+ * A button, submitting its form unless `type` says otherwise. A submit
+ * button is filled with the accent, any other outlined (see global.css).
+ * Attributes pass through to the `<button>`; its label is the content.
+ */
+import type { HTMLAttributes } from "astro/types";
+import "./global.css";
+
+type Props = HTMLAttributes<"button">;
+const { type = "submit", ...props } = Astro.props;
+---
+
+<button type={type} {...props}>
+  <slot />
+</button>

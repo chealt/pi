@@ -5,6 +5,9 @@
  * and revoke it. A sync token only pushes sessions; it cannot read their
  * entries or list them in the UI.
  */
+import Button from "@chealt/harness-ui-components/Button.astro";
+import Form from "@chealt/harness-ui-components/Form.astro";
+import TextField from "@chealt/harness-ui-components/TextField.astro";
 import Layout from "../layouts/Layout.astro";
 import { cloud } from "../lib/account.js";
 import { viaBinding } from "../lib/harness.js";
@@ -51,24 +54,22 @@ const when = (ms: number | null) => (ms === null ? "never" : new Date(ms).toLoca
       <code class="mono">{created.token}</code>
     </section>
   )}
-  <form class="stack card raised" method="post">
+  <Form class="stack card raised" method="post">
     <p class="notice" role="alert" hidden={notice === undefined}>
       {notice}
     </p>
-    <label class="stack tight">
-      <span class="caption">Name</span>
-      <input
-        name="label"
-        required
-        maxlength="100"
-        autocomplete="off"
-        placeholder="GitHub Actions"
-      />
-    </label>
+    <TextField
+      label="Name"
+      name="label"
+      required
+      maxlength="100"
+      autocomplete="off"
+      placeholder="GitHub Actions"
+    />
     <div class="row">
-      <button type="submit">Create a token</button>
+      <Button>Create a token</Button>
     </div>
-  </form>
+  </Form>
   {tokens.length > 0 && (
     <ul class="unstyled-list stack tight">
       {tokens.map(
@@ -86,11 +87,11 @@ const when = (ms: number | null) => (ms === null ? "never" : new Date(ms).toLoca
               {token.revoked_at !== null && <> Revoked {when(token.revoked_at)}.</>}
             </p>
             {token.revoked_at === null && (
-              <form class="row" method="post">
+              <Form class="row" method="post">
                 <input type="hidden" name="intent" value="revoke" />
                 <input type="hidden" name="id" value={token.id} />
-                <button type="submit">Revoke</button>
-              </form>
+                <Button>Revoke</Button>
+              </Form>
             )}
           </li>
         )

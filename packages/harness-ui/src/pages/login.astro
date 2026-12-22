@@ -1,5 +1,7 @@
 ---
 /** Sign in with a passkey. Only on the Worker, in front of harness-cloud. */
+import Button from "@chealt/harness-ui-components/Button.astro";
+import Form from "@chealt/harness-ui-components/Form.astro";
 import Layout from "../layouts/Layout.astro";
 import { safeReturn } from "../lib/account.js";
 import { viaBinding } from "../lib/harness.js";
@@ -12,12 +14,12 @@ const back = safeReturn(Astro.url.searchParams.get("return"));
 
 <Layout title="Sign in">
   <h1>Sign in</h1>
-  <form class="stack card raised" data-passkey="login" data-return={back}>
+  <Form class="stack card raised" data-passkey="login" data-return={back}>
     <p class="notice" role="alert" hidden></p>
     <div class="row">
-      <button type="submit">Sign in with a passkey</button>
+      <Button>Sign in with a passkey</Button>
     </div>
-  </form>
+  </Form>
   <p>
     No account yet? <a href="/register">Register</a> with your email.
   </p>

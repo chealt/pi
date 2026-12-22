@@ -5,6 +5,8 @@
  * config without JavaScript; with it, `connectSession` takes over and
  * follows the event stream from the last rendered entry.
  */
+import Button from "@chealt/harness-ui-components/Button.astro";
+import Form from "@chealt/harness-ui-components/Form.astro";
 import {
   artifactEventsFromEntries,
   artifactsFromEntries,
@@ -117,16 +119,16 @@ const items = listItems(sessions).map((item) =>
   ) : (
     <div data-session-id={id} data-last-event-id={String(session.entries.length - 1)}>
       <SideLayout label="Session information">
-        <form slot="aside" class="stack" method="post" action={path}>
+        <Form slot="aside" class="stack" method="post" action={path}>
           <ToolPicker tools={tools} value={values.tools} />
           {values.model && <input type="hidden" name="model" value={values.model} />}
           {values.thinking && <input type="hidden" name="thinking" value={values.thinking} />}
           <noscript class="apply">
-            <button type="submit" name="intent" value="config">
+            <Button name="intent" value="config">
               Apply
-            </button>
+            </Button>
           </noscript>
-        </form>
+        </Form>
         <SessionArtifacts slot="aside" artifacts={artifacts} repo={repo} events={events} />
         {!encrypted && (
           <ToolsUsed
@@ -159,27 +161,27 @@ const items = listItems(sessions).map((item) =>
           messages={encrypted ? [] : messagesFromEntries(session.entries)}
           streaming={running}
         />
-        <form class="row" method="post" action={path} data-resume hidden={!session.needsResume}>
+        <Form class="row" method="post" action={path} data-resume hidden={!session.needsResume}>
           <span>The last run was interrupted.</span>
-          <button type="submit" name="intent" value="resume">
+          <Button name="intent" value="resume">
             Resume
-          </button>
-        </form>
+          </Button>
+        </Form>
         <PromptInput running={running} action={path} sticky />
-        <form class="stack" method="post" action={path}>
+        <Form class="stack" method="post" action={path}>
           <div class="config row wrap">
             <ModelPicker models={models} value={values.model} />
             <ThinkingPicker value={values.thinking} />
             <noscript class="apply">
-              <button type="submit" name="intent" value="config">
+              <Button name="intent" value="config">
                 Apply
-              </button>
+              </Button>
             </noscript>
           </div>
           {currentTools.map((tool) => (
             <input type="hidden" name="tools" value={tool} />
           ))}
-        </form>
+        </Form>
       </SideLayout>
     </div>
   )}

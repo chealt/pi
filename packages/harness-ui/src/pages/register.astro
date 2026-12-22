@@ -4,6 +4,9 @@
  * sends a single-use link to confirm it. The link (`?verify=`) comes back
  * here, to choose a username and create a passkey.
  */
+import Button from "@chealt/harness-ui-components/Button.astro";
+import Form from "@chealt/harness-ui-components/Form.astro";
+import TextField from "@chealt/harness-ui-components/TextField.astro";
 import Layout from "../layouts/Layout.astro";
 import { cloud, safeReturn } from "../lib/account.js";
 import { viaBinding } from "../lib/harness.js";
@@ -31,45 +34,40 @@ if (Astro.request.method === "POST") {
 <Layout title="Register">
   <h1>Register</h1>
   {verify !== "" ? (
-    <form class="stack card raised" data-passkey="register" data-return={back}>
+    <Form class="stack card raised" data-passkey="register" data-return={back}>
       <p>Your email is confirmed. Choose a username and create a passkey.</p>
       <p class="notice" role="alert" hidden></p>
-      <label class="stack tight">
-        <span class="caption">Username</span>
-        <input
-          name="username"
-          required
-          autocomplete="username webauthn"
-          pattern="[a-z0-9][a-z0-9_\-]{1,38}"
-          title="2 to 39 lowercase letters, digits, - or _"
-        />
-      </label>
+      <TextField
+        label="Username"
+        name="username"
+        required
+        autocomplete="username webauthn"
+        pattern="[a-z0-9][a-z0-9_\-]{1,38}"
+        title="2 to 39 lowercase letters, digits, - or _"
+      />
       <input type="hidden" name="verify" value={verify} />
       <div class="row">
-        <button type="submit">Create a passkey</button>
+        <Button>Create a passkey</Button>
       </div>
-    </form>
+    </Form>
   ) : sentTo !== undefined ? (
     <p class="card raised" role="status">
       If <strong>{sentTo}</strong> can register, a confirmation link is on its way. Open it to
       finish; it works once and expires in 24 hours.
     </p>
   ) : (
-    <form class="stack card raised" method="post">
+    <Form class="stack card raised" method="post">
       <p>Enter your email address. We send a link to confirm it.</p>
       {error !== undefined && (
         <p class="notice" role="alert">
           {error}
         </p>
       )}
-      <label class="stack tight">
-        <span class="caption">Email</span>
-        <input name="email" type="email" required autocomplete="email" />
-      </label>
+      <TextField label="Email" name="email" type="email" required autocomplete="email" />
       <div class="row">
-        <button type="submit">Send a confirmation link</button>
+        <Button>Send a confirmation link</Button>
       </div>
-    </form>
+    </Form>
   )}
   <p>
     Have an account? <a href="/login">Sign in</a>.

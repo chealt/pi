@@ -41,6 +41,20 @@ known. A tool call with an id renders with `id="tool-<toolCallId>"`
 `events` are the artifact event tags it produced, e.g. "PR #42 created"
 (see `artifactEventTag`), shown as chips under the call.
 
+The form controls have no custom element; attributes pass through to the
+element they render:
+
+- `Form.astro`: a `<form>`, its fields the content.
+- `Button.astro`: a `<button>`, `type="submit"` unless given another type
+  (submit buttons are filled with the accent, others outlined).
+- `TextField.astro`: `label` above an `<input>`; `class` goes on the
+  `<label>`, every other attribute on the `<input>`.
+- `Select.astro`: `label` above a `<select>` whose `<option>`s are the
+  content; `class` goes on the `<label>`, every other attribute on the
+  `<select>`.
+- `Radio.astro`: an `<input type="radio">` labelled by its content; `class`
+  goes on the `<label>`, every other attribute on the `<input>`.
+
 `SessionArtifacts.astro` takes `artifacts` (`{ commits, issues, prs }` from
 a session's metadata) and `repo` (`owner/name`, so commit SHAs and `#n`
 references link to GitHub): it lists them as links, grouped by kind, and

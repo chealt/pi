@@ -5,6 +5,10 @@
  * they work without JavaScript and a link keeps them; the list follows
  * new sessions live, with the same filter (live-sessions.js).
  */
+import Button from "@chealt/harness-ui-components/Button.astro";
+import Form from "@chealt/harness-ui-components/Form.astro";
+import Select from "@chealt/harness-ui-components/Select.astro";
+import TextField from "@chealt/harness-ui-components/TextField.astro";
 import { SESSION_STATUS } from "@chealt/harness-ui-components";
 import SessionList from "@chealt/harness-ui-components/SessionList.astro";
 import Layout from "../../layouts/Layout.astro";
@@ -48,67 +52,53 @@ const liveFilter = JSON.stringify({
 
 <Layout title="All sessions">
   <h1>All sessions</h1>
-  <form class="config row wrap" method="get" role="search" aria-label="Filter sessions">
-    <label class="stack tight">
-      <span class="caption">Search</span>
-      <input
-        type="search"
-        name="q"
-        value={filter.q ?? ""}
-        placeholder="Prompt, id, directory or repository"
-      />
-    </label>
-    <label class="stack tight">
-      <span class="caption">Status</span>
-      <select name="status" data-session-facet="status">
-        <option value="">Any</option>
-        {facets.status.map(({ value, count }) => (
-          <option value={value} selected={filter.status === value}>
-            {statusLabel(value)} ({count})
-          </option>
-        ))}
-      </select>
-    </label>
-    <label class="stack tight">
-      <span class="caption">Source</span>
-      <select name="source" data-session-facet="source">
-        <option value="">Any</option>
-        {facets.source.map(({ value, count }) => (
-          <option value={value} selected={filter.source === value}>
-            {value} ({count})
-          </option>
-        ))}
-      </select>
-    </label>
-    <label class="stack tight">
-      <span class="caption">Repository</span>
-      <select name="repo" data-session-facet="repo">
-        <option value="">Any</option>
-        {facets.repo.map(({ value, count }) => (
-          <option value={value} selected={filter.repo === value}>
-            {value} ({count})
-          </option>
-        ))}
-      </select>
-    </label>
+  <Form class="config row wrap" method="get" role="search" aria-label="Filter sessions">
+    <TextField
+      label="Search"
+      type="search"
+      name="q"
+      value={filter.q ?? ""}
+      placeholder="Prompt, id, directory or repository"
+    />
+    <Select label="Status" name="status" data-session-facet="status">
+      <option value="">Any</option>
+      {facets.status.map(({ value, count }) => (
+        <option value={value} selected={filter.status === value}>
+          {statusLabel(value)} ({count})
+        </option>
+      ))}
+    </Select>
+    <Select label="Source" name="source" data-session-facet="source">
+      <option value="">Any</option>
+      {facets.source.map(({ value, count }) => (
+        <option value={value} selected={filter.source === value}>
+          {value} ({count})
+        </option>
+      ))}
+    </Select>
+    <Select label="Repository" name="repo" data-session-facet="repo">
+      <option value="">Any</option>
+      {facets.repo.map(({ value, count }) => (
+        <option value={value} selected={filter.repo === value}>
+          {value} ({count})
+        </option>
+      ))}
+    </Select>
     {deviceOptions.length > 0 && (
-      <label class="stack tight">
-        <span class="caption">Device</span>
-        <select name="device" data-session-facet="device">
-          <option value="">Any</option>
-          {deviceOptions.map((tab) => (
-            <option value={tab.id} selected={filter.device === tab.id}>
-              {tab.label} ({tab.count})
-            </option>
-          ))}
-        </select>
-      </label>
+      <Select label="Device" name="device" data-session-facet="device">
+        <option value="">Any</option>
+        {deviceOptions.map((tab) => (
+          <option value={tab.id} selected={filter.device === tab.id}>
+            {tab.label} ({tab.count})
+          </option>
+        ))}
+      </Select>
     )}
     <div class="apply row">
-      <button type="submit">Filter</button>
+      <Button>Filter</Button>
       {filtered && <a href="/sessions">Clear</a>}
     </div>
-  </form>
+  </Form>
   <p class="caption" role="status">
     {shown.length} of {items.length} sessions
   </p>

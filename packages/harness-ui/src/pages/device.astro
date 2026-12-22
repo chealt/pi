@@ -3,6 +3,9 @@
  * Approve a terminal login: `chealt-harness-sync login` prints this page's
  * URL with its code. Signing in comes first (see `middleware.js`).
  */
+import Button from "@chealt/harness-ui-components/Button.astro";
+import Form from "@chealt/harness-ui-components/Form.astro";
+import TextField from "@chealt/harness-ui-components/TextField.astro";
 import Layout from "../layouts/Layout.astro";
 import { cloud } from "../lib/account.js";
 import { viaBinding } from "../lib/harness.js";
@@ -39,18 +42,15 @@ if (Astro.request.method === "POST") {
       Approved. Return to your terminal.
     </p>
   ) : (
-    <form class="stack card raised" method="post">
+    <Form class="stack card raised" method="post">
       <p class="notice" role="alert" hidden={notice === undefined}>
         {notice}
       </p>
       <p>Signed in as {me.username}. Approve only a code your own terminal shows.</p>
-      <label class="stack tight">
-        <span class="caption">Code</span>
-        <input name="code" value={code} required autocomplete="off" />
-      </label>
+      <TextField label="Code" name="code" value={code} required autocomplete="off" />
       <div class="row">
-        <button type="submit">Approve</button>
+        <Button>Approve</Button>
       </div>
-    </form>
+    </Form>
   )}
 </Layout>

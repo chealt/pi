@@ -1,0 +1,20 @@
+---
+/**
+ * A labelled select: `label` above the `<select>`, its `<option>`s the
+ * content. `class` goes on the `<label>`; every other attribute (`name`,
+ * `disabled`, `data-*`, …) on the `<select>`.
+ */
+import type { HTMLAttributes } from "astro/types";
+import "./global.css";
+import "./Select.css";
+
+type Props = Omit<HTMLAttributes<"select">, "class"> & { label: string; class?: string };
+const { label, class: className, ...props } = Astro.props;
+---
+
+<label class:list={["stack tight", className]}>
+  <span class="caption">{label}</span>
+  <select class="select" {...props}>
+    <slot />
+  </select>
+</label>

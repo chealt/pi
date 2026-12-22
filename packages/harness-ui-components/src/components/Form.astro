@@ -1,0 +1,15 @@
+---
+/**
+ * A form. Attributes (`method`, `action`, `class`, `data-*`, …) pass through
+ * to the `<form>`; the fields are its content.
+ */
+import type { HTMLAttributes } from "astro/types";
+import "./global.css";
+
+type Props = HTMLAttributes<"form">;
+const props = Astro.props;
+---
+
+<form {...props}>
+  <slot />
+</form>

@@ -4,6 +4,8 @@
  * signed-in user's avatar menu) over the page's content, beside a
  * collapsible side nav (Sessions; Devices and Account, each with its own pages).
  */
+import Button from "@chealt/harness-ui-components/Button.astro";
+import Form from "@chealt/harness-ui-components/Form.astro";
 import "@chealt/harness-ui-components/global.css";
 import { cloud } from "../lib/account.js";
 import { SESSION_COOKIE, viaBinding } from "../lib/harness.js";
@@ -51,7 +53,7 @@ const me =
     </script>
   </head>
   <body class="app">
-    <button
+    <Button
       class="sidebar-toggle icon-control surface"
       type="button"
       aria-controls="sidebar"
@@ -70,7 +72,7 @@ const me =
       >
         <path d="M4 6h16M4 12h16M4 18h16" />
       </svg>
-    </button>
+    </Button>
     <nav id="sidebar" class="sidebar" aria-label="Main">
       <a
         class="section nav-row hoverable row"
@@ -206,7 +208,7 @@ const me =
         <span>Harness</span>
       </a>
       <div class="actions row">
-        <button
+        <Button
           type="button"
           class="switch theme-switch"
           data-theme-toggle
@@ -240,7 +242,7 @@ const me =
               <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z" />
             </svg>
           </span>
-        </button>
+        </Button>
         <a
           class="icon-control plain hoverable"
           href="/settings"
@@ -277,11 +279,9 @@ const me =
                 <a class="menu-link nav-row hoverable" href="/settings">
                   Settings
                 </a>
-                <form method="post" action="/auth/logout">
-                  <button type="submit" class="menu-link nav-row plain hoverable">
-                    Log out
-                  </button>
-                </form>
+                <Form method="post" action="/auth/logout">
+                  <Button class="menu-link nav-row plain hoverable">Log out</Button>
+                </Form>
               </div>
             </details>
           ) : (

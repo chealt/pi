@@ -1,0 +1,17 @@
+---
+/**
+ * A labelled text input: `label` above the `<input>`. `class` goes on the
+ * `<label>`; every other attribute (`name`, `value`, `type`, `required`, …)
+ * on the `<input>`. For a hidden input, use a plain `<input type="hidden">`.
+ */
+import type { HTMLAttributes } from "astro/types";
+import "./global.css";
+
+type Props = Omit<HTMLAttributes<"input">, "class"> & { label: string; class?: string };
+const { label, class: className, ...props } = Astro.props;
+---
+
+<label class:list={["stack tight", className]}>
+  <span class="caption">{label}</span>
+  <input {...props} />
+</label>
