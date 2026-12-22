@@ -26,6 +26,10 @@
     &[aria-current] {
       border-color: var(--color-accent);
     }
+
+    &:focus-visible {
+      box-shadow: var(--shadow-sm), var(--focus-ring);
+    }
   }
 
   .titles {

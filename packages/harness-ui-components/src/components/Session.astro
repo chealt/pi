@@ -33,7 +33,7 @@ const status = session.status && SESSION_STATUS[session.status] ? session.status
   {href === undefined ? (
     <button
       type="button"
-      class="item card row plain nav-row hoverable"
+      class="item card row nav-row hoverable"
       aria-current={selected ? "true" : undefined}
     >
       <span class="titles stack shrink">
@@ -53,7 +53,7 @@ const status = session.status && SESSION_STATUS[session.status] ? session.status
     </button>
   ) : (
     <a
-      class="item card row plain nav-row hoverable"
+      class="item card row nav-row hoverable"
       href={href}
       aria-current={selected ? "page" : undefined}
     >
