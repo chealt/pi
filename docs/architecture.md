@@ -62,8 +62,8 @@ Authentication:
   exchanged at `POST /v1/auth/bitbucket-pipelines` for a short-lived sync
   token. The server verifies issuer, JWKS and audience, allowlists the
   workspace/repository (`BITBUCKET_ALLOWED_REPOSITORIES`; the token carries
-  the repository UUID and workspace slug) and maps it to an owner
-  (`BITBUCKET_REPOSITORY_OWNERS`, default `bitbucket:<workspace>`).
+  the repository UUID and the issuer carries the workspace slug) and maps it
+  to an owner (`BITBUCKET_REPOSITORY_OWNERS`, default `bitbucket:<workspace>`).
 - Machines without a browser: a signed-in user creates a sync token at the
   UI's `/tokens`; it pushes sessions as that user but cannot pull their
   entries or use the read API.

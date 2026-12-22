@@ -114,7 +114,7 @@ Every session belongs to an owner, and the Durable Object is named
   and the workspace slug comes from the issuer; so match the repository as
   `workspace/<repository_uuid>` (or `workspace/*`). Their sessions belong to
   `bitbucket:<workspace>` unless `BITBUCKET_REPOSITORY_OWNERS` maps them
-  (`workspace/repo[@workspace_uuid]=owner`, falling back to
+  (`workspace/<repository_uuid>[@workspace_uuid]=owner`, falling back to
   `REPOSITORY_OWNERS`; the pin is the `workspaceUuid` claim). Origin metadata
   records `runtime: "bitbucket-pipelines"`, `repo`, `runId`, and `host`. A
   `CHEALT_SYNC_TOKEN` variable or secret takes precedence and signs in as

@@ -108,9 +108,10 @@ const parseMembers = (value) => {
  *   (`workspace/repo` or `workspace/<repository_uuid>`, `workspace/*`) whose
  *   Pipelines may sync; falls back to `ALLOWED_REPOSITORIES`.
  * - `env.BITBUCKET_REPOSITORY_OWNERS`:
- *   `workspace/repo[@workspace_uuid]=owner` pairs mapping a Bitbucket
- *   repository's Pipelines to the harness-cloud owner they act as; falls back
- *   to `REPOSITORY_OWNERS`. When empty, they act as `bitbucket:<workspace>`.
+ *   `workspace/<repository_uuid>[@workspace_uuid]=owner` pairs mapping a
+ *   Bitbucket repository's Pipelines to the harness-cloud owner they act as;
+ *   falls back to `REPOSITORY_OWNERS`. When empty, they act as
+ *   `bitbucket:<workspace>`.
  * - `env.BITBUCKET_OIDC_AUDIENCE`: the audience of Bitbucket OIDC tokens;
  *   falls back to `OIDC_AUDIENCE`.
  * - `env.BITBUCKET_OIDC_ISSUER`: Bitbucket OIDC issuer template override
