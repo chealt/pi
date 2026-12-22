@@ -11,6 +11,8 @@ const GITHUB_URL = /https:\/\/github\.com\/([\w.-]+\/[\w.-]+?)\/(pull|issues)\/(
 // `git commit` prints "[branch sha] subject", "[branch (root-commit) sha]" or,
 // on a detached HEAD, "[detached HEAD sha] subject".
 const COMMIT_LINE = /^\[(?:([^\]\s]+)(?: \([^)]*\))?|detached HEAD) ([0-9a-f]{7,40})\]/gm;
+// `git rebase` prints "Successfully rebased and updated refs/heads/<branch>."
+const REBASED = /Successfully rebased and updated refs\/heads\/(\S+?)\.?$/gm;
 // `git push` prints "To <remote>" then a line per updated ref.
 const PUSH_REMOTE =
   /^To (?:https:\/\/github\.com\/|(?:git@)?github\.com:|ssh:\/\/git@github\.com\/)([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/m;
@@ -91,30 +93,50 @@ const linksIn = (output) =>
     url,
   }));
 
-const commitArtifact = ({ sha, branch, repo }) => ({
-  type: "commit",
-  ref: sha,
-  ...(branch && { branch }),
-  ...(repo && { repo, url: `https://github.com/${repo}/commit/${sha}` }),
-});
+// GitHub only serves commit pages by full SHA, and `git commit` prints an
+// abbreviated one, so a link needs the SHA resolved first.
+const FULL_SHA = /^[0-9a-f]{40}$/;
+
+const commitArtifact = ({ sha, branch, repo }, resolveCommit) => {
+  const full = repo ? (resolveCommit?.(sha) ?? sha) : undefined;
+  return {
+    type: "commit",
+    ref: sha,
+    ...(branch && { branch }),
+    ...(repo &&
+      FULL_SHA.test(full ?? "") &&
+      full.startsWith(sha) && { repo, url: `https://github.com/${repo}/commit/${full}` }),
+  };
+};
 
 /**
  * Artifacts produced by the bash tool calls in `items`: session messages or
- * session entries. Returns a deduplicated list, in the order they were
+ * session entries. `resolveCommit(sha)` turns the abbreviated SHA `git
+ * commit` printed into the full one (e.g. with `git rev-parse`), since
+ * GitHub's commit pages need it; without it, or when it can't, a commit gets
+ * no `url`. Returns a deduplicated list, in the order they were
  * produced, of `{ type: "commit" | "issue" | "pr", ref, url }`. Commits have
  * a `branch`, and a `repo` and `url` once a `git push` in the same command
  * or a later one names the GitHub remote for that branch.
  */
-const detectArtifacts = (items) => {
+const detectArtifacts = (items, { resolveCommit } = {}) => {
   const produced = [];
   const pushes = [];
+  const rewrites = [];
   const runs = commandRuns(toMessages(items));
   for (const [run, { command, output }] of runs.entries()) {
     if (/\bgit\b[\s\S]*\bpush\b/.test(command)) {
       pushes.push(...pushesIn(output).map((push) => ({ ...push, run })));
     }
     if (/\bgit\b[\s\S]*\bcommit\b/.test(command)) {
-      produced.push(...commitsIn(output).map((commit) => ({ commit, run })));
+      const commits = commitsIn(output);
+      produced.push(...commits.map((commit) => ({ commit, run })));
+      if (/\s--amend\b/.test(command)) {
+        rewrites.push(...commits.map(({ branch }) => ({ branch, run })));
+      }
+    }
+    if (/\bgit\b[\s\S]*\brebase\b/.test(command)) {
+      rewrites.push(...[...output.matchAll(REBASED)].map(([, branch]) => ({ branch, run })));
     }
     if (/\bgh\s+(?:pr|issue)\s+create\b/.test(command)) {
       produced.push(...linksIn(output).map((link) => ({ link })));
@@ -122,9 +144,21 @@ const detectArtifacts = (items) => {
   }
 
   // A push tells which repository a branch's commits went to, as long as the
-  // push is in the same command as the commit or a later one.
-  const repoOf = (commit, run) =>
-    pushes.find((push) => push.run >= run && push.repo && push.branch === commit.branch)?.repo;
+  // push is in the same command as the commit or a later one, and the branch
+  // wasn't rewritten (amended or rebased) in between: a commit replaced
+  // before it was pushed never reaches GitHub, so its link would 404.
+  const repoOf = (commit, run) => {
+    const push = pushes.find(
+      (candidate) => candidate.run >= run && candidate.repo && candidate.branch === commit.branch
+    );
+    const rewritten = rewrites.some(
+      (rewrite) =>
+        rewrite.branch === commit.branch &&
+        rewrite.run > run &&
+        (push === undefined || rewrite.run <= push.run)
+    );
+    return rewritten ? undefined : push?.repo;
+  };
 
   const artifacts = [];
   const seen = new Set();
@@ -137,7 +171,7 @@ const detectArtifacts = (items) => {
   };
   for (const { commit, link, run } of produced) {
     if (commit) {
-      add(commitArtifact({ ...commit, repo: repoOf(commit, run) }));
+      add(commitArtifact({ ...commit, repo: repoOf(commit, run) }, resolveCommit));
     } else {
       add(link);
     }
@@ -152,8 +186,6 @@ const GH_DONE =
   /\b(merged|Merged|Closed|closed|Reopened|reopened) (pull request|issue) (?:([\w.-]+\/[\w.-]+?))?#(\d+)/g;
 const GH_STATE_COMMAND = /\bgh\s+(pr|issue)\s+(merge|close|reopen)\b/;
 const GH_COMMENT_COMMAND = /\bgh\s+(pr|issue)\s+comment\b/;
-// `git rebase` prints "Successfully rebased and updated refs/heads/<branch>."
-const REBASED = /Successfully rebased and updated refs\/heads\/(\S+?)\.?$/gm;
 
 const repoOfUrl = (url) => url?.match(/^https:\/\/github\.com\/([\w.-]+\/[\w.-]+?)\//)?.[1];
 

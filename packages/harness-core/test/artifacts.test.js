@@ -29,19 +29,23 @@ remote:
 To github.com:chealt/pi.git
  * [new branch]      agent/issue-299 -> agent/issue-299`;
 
+// What `git rev-parse` would print for the abbreviated SHAs below.
+const full = (sha) => sha.padEnd(40, "0");
+const resolveCommit = full;
+
 describe("detectArtifacts", () => {
   test("detects a commit and takes its repository from a later push", () => {
     const messages = [
       ...bash('git add -A && git commit -m "feat: x"', COMMIT_OUTPUT),
       ...bash("git push -u origin HEAD", PUSH_OUTPUT),
     ];
-    expect(detectArtifacts(messages)).toEqual([
+    expect(detectArtifacts(messages, { resolveCommit })).toEqual([
       {
         type: "commit",
         ref: "1a2b3c4",
         branch: "agent/issue-299",
         repo: "chealt/pi",
-        url: "https://github.com/chealt/pi/commit/1a2b3c4",
+        url: `https://github.com/chealt/pi/commit/${full("1a2b3c4")}`,
       },
     ]);
   });
@@ -50,15 +54,111 @@ describe("detectArtifacts", () => {
     const output = `[main (root-commit) abcdef0] init
 To https://github.com/o/r.git
    1111111..abcdef0  main -> main`;
-    expect(detectArtifacts(bash("git commit -m init && git push", output))).toEqual([
+    expect(
+      detectArtifacts(bash("git commit -m init && git push", output), { resolveCommit })
+    ).toEqual([
       {
         type: "commit",
         ref: "abcdef0",
         branch: "main",
         repo: "o/r",
-        url: "https://github.com/o/r/commit/abcdef0",
+        url: `https://github.com/o/r/commit/${full("abcdef0")}`,
       },
     ]);
+  });
+
+  test("leaves the repository out of a commit amended before the push", () => {
+    const amended = `[agent/issue-299 9f8e7d6] feat(harness-core): detect session artifacts`;
+    const messages = [
+      ...bash('git commit -m "feat: x"', COMMIT_OUTPUT),
+      ...bash("git commit --amend --no-edit", amended),
+      ...bash("git push -u origin HEAD", PUSH_OUTPUT),
+    ];
+    expect(detectArtifacts(messages, { resolveCommit })).toEqual([
+      { type: "commit", ref: "1a2b3c4", branch: "agent/issue-299" },
+      {
+        type: "commit",
+        ref: "9f8e7d6",
+        branch: "agent/issue-299",
+        repo: "chealt/pi",
+        url: `https://github.com/chealt/pi/commit/${full("9f8e7d6")}`,
+      },
+    ]);
+  });
+
+  test("leaves the repository out of a commit amended in the push command", () => {
+    const amended = `[agent/issue-299 9f8e7d6] feat(harness-core): detect session artifacts`;
+    const messages = [
+      ...bash('git commit -m "feat: x"', COMMIT_OUTPUT),
+      ...bash(
+        "git commit --amend --no-edit && git push -u origin HEAD",
+        `${amended}\n${PUSH_OUTPUT}`
+      ),
+    ];
+    expect(detectArtifacts(messages, { resolveCommit })).toEqual([
+      { type: "commit", ref: "1a2b3c4", branch: "agent/issue-299" },
+      {
+        type: "commit",
+        ref: "9f8e7d6",
+        branch: "agent/issue-299",
+        repo: "chealt/pi",
+        url: `https://github.com/chealt/pi/commit/${full("9f8e7d6")}`,
+      },
+    ]);
+  });
+
+  test("leaves the repository out of a commit rebased before the push", () => {
+    const messages = [
+      ...bash('git commit -m "feat: x"', COMMIT_OUTPUT),
+      ...bash(
+        "git rebase origin/main",
+        "Successfully rebased and updated refs/heads/agent/issue-299."
+      ),
+      ...bash("git push -u origin HEAD", PUSH_OUTPUT),
+    ];
+    expect(detectArtifacts(messages, { resolveCommit })).toEqual([
+      { type: "commit", ref: "1a2b3c4", branch: "agent/issue-299" },
+    ]);
+  });
+
+  test("leaves the repository out of a commit rebased in the push command", () => {
+    const messages = [
+      ...bash('git commit -m "feat: x"', COMMIT_OUTPUT),
+      ...bash(
+        "git rebase origin/main && git push -u origin HEAD",
+        `Successfully rebased and updated refs/heads/agent/issue-299.\n${PUSH_OUTPUT}`
+      ),
+    ];
+    expect(detectArtifacts(messages, { resolveCommit })).toEqual([
+      { type: "commit", ref: "1a2b3c4", branch: "agent/issue-299" },
+    ]);
+  });
+
+  test("keeps the repository of a commit pushed before a rebase", () => {
+    const messages = [
+      ...bash('git commit -m "feat: x"', COMMIT_OUTPUT),
+      ...bash("git push -u origin HEAD", PUSH_OUTPUT),
+      ...bash(
+        "git rebase origin/main",
+        "Successfully rebased and updated refs/heads/agent/issue-299."
+      ),
+    ];
+    expect(detectArtifacts(messages, { resolveCommit })[0].url).toBe(
+      `https://github.com/chealt/pi/commit/${full("1a2b3c4")}`
+    );
+  });
+
+  test("links a pushed commit only by its full SHA", () => {
+    const messages = [
+      ...bash('git commit -m "feat: x"', COMMIT_OUTPUT),
+      ...bash("git push -u origin HEAD", PUSH_OUTPUT),
+    ];
+    expect(detectArtifacts(messages)[0]).toEqual({
+      type: "commit",
+      ref: "1a2b3c4",
+      branch: "agent/issue-299",
+    });
+    expect(detectArtifacts(messages, { resolveCommit: () => undefined })[0].url).toBeUndefined();
   });
 
   test("leaves the repository out of unpushed commits", () => {

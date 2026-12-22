@@ -7,6 +7,7 @@ import { syncDisabled } from "@chealt/harness-sync";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { backfillArtifacts } from "./backfill-artifacts.js";
 import { loadHarnessConfig } from "./config.js";
+import { commitResolver } from "./resolve-commit.js";
 import { takeSyncEnv } from "./sync-env.js";
 import { createHarnessSync } from "./sync.js";
 import { startLocalUi } from "./ui.js";
@@ -49,7 +50,14 @@ const prepare = (options) => {
   const backfilled =
     options.backfillArtifacts === false
       ? []
-      : backfillArtifacts({ store, agentDir, logger: options.logger });
+      : backfillArtifacts({
+          store,
+          agentDir,
+          logger: options.logger,
+          ...(options.resolveCommit === undefined
+            ? {}
+            : { resolverFor: () => options.resolveCommit }),
+        });
   const fixed = options.sync !== false && options.sync !== true ? options.sync : undefined;
   const sync = createHarnessSync({
     agentDir,
@@ -73,6 +81,7 @@ const prepare = (options) => {
     agentDir,
     store,
     configDefaults,
+    resolveCommit: inheritedOptions.resolveCommit ?? commitResolver(cwd),
     resourceLoaderOptions: {
       ...inheritedOptions.resourceLoaderOptions,
       additionalSkillPaths: [
