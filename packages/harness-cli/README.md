@@ -76,8 +76,8 @@ harness adds pi extensions:
   the cursor is at the end of the prompt, the rest of the newest earlier
   prompt that starts with what you typed shows dimmed after it; the
   editor's cursor right and line end keys (→, End, Ctrl+F, Ctrl+E) accept
-  it, its word right keys (Alt+→, Ctrl+→, Alt+F, so macOS Option+→ too)
-  its next word. The prompts come from every
+  it, and its word right keys (Alt+→, Ctrl+→, Alt+F, so macOS Option+→ too)
+  accept its next word. The prompts come from every
   session in the store, newest first, and fill ↑/↓ history too. They are
   re-read in the background every 30 seconds and after each run, one
   session per event loop tick and only the entries added since, so

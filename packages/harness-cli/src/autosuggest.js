@@ -150,9 +150,9 @@ const createPromptHistory = (store, { interval = REFRESH_MS, max = MAX_HISTORY }
  * pi's editor with suggestions as you type, like zsh-autosuggestions: while
  * the cursor is at the end, the rest of the newest prompt that starts with
  * the text shows dimmed after it. The editor's cursor right and line end
- * keys (Right arrow, End, Ctrl+F, Ctrl+E) accept it, its word right keys
- * (Alt/Ctrl + Right arrow, Alt+F) its next word. `history()` gives the store's prompts,
- * newest first; the prompts sent here come first.
+ * keys (Right arrow, End, Ctrl+F, Ctrl+E) accept it, and its word right keys
+ * (Alt/Ctrl + Right arrow, Alt+F) accept its next word. `history()` gives
+ * the store's prompts, newest first; the prompts sent here come first.
  */
 class AutosuggestEditor extends CustomEditor {
   #history;
