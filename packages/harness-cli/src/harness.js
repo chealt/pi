@@ -7,6 +7,7 @@ import { syncDisabled } from "@chealt/harness-sync";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { backfillArtifacts } from "./backfill-artifacts.js";
 import { loadHarnessConfig } from "./config.js";
+import { commitResolver } from "./resolve-commit.js";
 import { takeSyncEnv } from "./sync-env.js";
 import { createHarnessSync } from "./sync.js";
 import { startLocalUi } from "./ui.js";
@@ -73,6 +74,7 @@ const prepare = (options) => {
     agentDir,
     store,
     configDefaults,
+    resolveCommit: inheritedOptions.resolveCommit ?? commitResolver(cwd),
     resourceLoaderOptions: {
       ...inheritedOptions.resourceLoaderOptions,
       additionalSkillPaths: [

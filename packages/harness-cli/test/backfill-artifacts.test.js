@@ -90,10 +90,22 @@ describe("backfillArtifacts", () => {
       store.write("old", oldSession("old"));
       store.write("plain", [header("plain")]);
       // Every session, so their metadata is pushed again (#403).
-      expect(backfillArtifacts({ store, agentDir }).toSorted()).toEqual(["old", "plain"]);
+      const cwds = [];
+      const resolverFor = (cwd) => {
+        cwds.push(cwd);
+        return (sha) => sha.padEnd(40, "0");
+      };
+      expect(backfillArtifacts({ store, agentDir, resolverFor }).toSorted()).toEqual([
+        "old",
+        "plain",
+      ]);
+      expect(cwds).toContain("/project");
       const artifacts = artifactsFromEntries(store.read("old"));
       expect(artifacts.commits.map(({ ref }) => ref)).toEqual(["abc1234"]);
       expect(artifacts.commits[0].repo).toBe("chealt/pi");
+      expect(artifacts.commits[0].url).toBe(
+        `https://github.com/chealt/pi/commit/${"abc1234".padEnd(40, "0")}`
+      );
       expect(artifacts.prs.map(({ ref }) => ref)).toEqual(["chealt/pi#42"]);
       expect(
         artifactEventsFromEntries(store.read("old")).map((event) => [

@@ -115,7 +115,13 @@ describe("session view", () => {
   test("turns artifacts into groups of links", () => {
     const groups = artifactLinks(
       {
-        commits: ["0123456789abcdef", "https://github.com/a/b/commit/fedcba9876543210", "nope"],
+        commits: [
+          "0123456789abcdef0123456789abcdef01234567",
+          "0123456789abcdef",
+          "https://github.com/a/b/commit/fedcba9876543210fedcba9876543210fedcba98",
+          "https://github.com/a/b/commit/fedcba9",
+          "nope",
+        ],
         issues: ["#3", { url: "https://github.com/a/b/issues/4", title: "Bug" }],
         prs: ["https://github.com/a/b/pull/5", "javascript:alert(1)"],
       },
@@ -126,8 +132,17 @@ describe("session view", () => {
         kind: "commits",
         label: "Commits",
         links: [
-          { label: "0123456", href: "https://github.com/chealt/pi/commit/0123456789abcdef" },
-          { label: "fedcba9", href: "https://github.com/a/b/commit/fedcba9876543210" },
+          {
+            label: "0123456",
+            href: "https://github.com/chealt/pi/commit/0123456789abcdef0123456789abcdef01234567",
+          },
+          // GitHub serves commit pages by full SHA only.
+          { label: "0123456" },
+          {
+            label: "fedcba9",
+            href: "https://github.com/a/b/commit/fedcba9876543210fedcba9876543210fedcba98",
+          },
+          { label: "fedcba9" },
           { label: "nope" },
         ],
       },
@@ -159,20 +174,16 @@ describe("session view", () => {
   });
 
   test("reads a detected commit's ref as its SHA and links it once pushed", () => {
-    const pushed = {
-      type: "commit",
-      ref: "1a2b3c4",
-      branch: "agent/x",
-      repo: "chealt/pi",
-      url: "https://github.com/chealt/pi/commit/1a2b3c4",
-    };
-    const commits = [{ type: "commit", ref: "1a2b3c4", branch: "agent/x" }, pushed];
+    const url = "https://github.com/chealt/pi/commit/1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b";
+    const detected = { type: "commit", ref: "1a2b3c4", branch: "agent/x" };
+    const commits = [
+      detected,
+      // Recorded by older versions, with the abbreviated SHA GitHub doesn't serve.
+      { ...detected, repo: "chealt/pi", url: "https://github.com/chealt/pi/commit/1a2b3c4" },
+      { ...detected, repo: "chealt/pi", url },
+    ];
     expect(artifactLinks({ commits }, { repo: "chealt/pi" })).toEqual([
-      {
-        kind: "commits",
-        label: "Commits",
-        links: [{ label: "1a2b3c4", href: "https://github.com/chealt/pi/commit/1a2b3c4" }],
-      },
+      { kind: "commits", label: "Commits", links: [{ label: "1a2b3c4", href: url }] },
     ]);
   });
 

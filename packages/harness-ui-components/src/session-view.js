@@ -211,6 +211,7 @@ const configUpdate = ({ model, thinking, tools } = {}) => {
 const toolCallAnchor = (toolCallId) => `tool-${toolCallId}`;
 
 const SHORT_SHA = 7;
+const FULL_SHA_LENGTH = 40;
 const GITHUB_NUMBER = /\/(?:issues|pull)\/(\d+)(?:[/?#]|$)/;
 const GITHUB_COMMIT = /\/commit\/([0-9a-f]{7,40})(?:[/?#]|$)/i;
 const SHA = /^[0-9a-f]{7,40}$/i;
@@ -241,15 +242,15 @@ const artifactLink = (kind, artifact, repo) => {
     const fromUrl = href?.match(GITHUB_COMMIT)?.[1];
     const commit = fromUrl ?? (SHA.test(sha ?? "") ? sha : undefined);
     const label = artifact?.title ?? commit?.slice(0, SHORT_SHA) ?? href ?? value;
-    // A detected commit without a URL was never seen pushed (or was amended
-    // or rebased first), so GitHub may not have it: don't guess a link.
+    // GitHub serves commit pages by full SHA only. A detected commit without
+    // a URL was never seen pushed (or was amended or rebased first), so
+    // GitHub may not have it: don't guess a link.
+    const full = commit?.length === FULL_SHA_LENGTH ? commit : undefined;
     const unpushed = artifact?.type === "commit" && href === undefined;
+    const guessed = !unpushed && full && github && `${github}/commit/${full}`;
     return label === undefined
       ? undefined
-      : {
-          label,
-          href: href ?? (!unpushed && commit && github && `${github}/commit/${commit}`),
-        };
+      : { label, href: fromUrl === undefined || full ? (href ?? guessed) : undefined };
   }
   const number =
     artifact?.number ?? href?.match(GITHUB_NUMBER)?.[1] ?? value?.match(REFERENCE)?.[1];
@@ -277,7 +278,11 @@ const isAbout = (event, kind, artifact, link) => {
     const ref =
       typeof artifact === "string" ? artifact : (artifact?.sha ?? artifact?.id ?? artifact?.ref);
     const sha =
-      typeof ref === "string" && SHA.test(ref) ? ref : link.href?.match(GITHUB_COMMIT)?.[1];
+      typeof ref === "string" && SHA.test(ref)
+        ? ref
+        : (safeUrl(typeof artifact === "string" ? artifact : artifact?.url) ?? link.href)?.match(
+            GITHUB_COMMIT
+          )?.[1];
     return (
       typeof sha === "string" &&
       SHA.test(event.ref) &&
@@ -317,20 +322,26 @@ const toolCallsFor = (events, kind, artifact, link) => {
   return calls;
 };
 
+/** How good a detected commit's link is: none 0, abbreviated SHA 1, full SHA 2. */
+const commitLinkRank = (artifact) => {
+  const sha = safeUrl(artifact?.url)?.match(GITHUB_COMMIT)?.[1];
+  return sha === undefined ? 0 : sha.length === FULL_SHA_LENGTH ? 2 : 1;
+};
+
 /**
- * Whether `artifact` is a detected commit recorded before it was pushed,
- * when `list` also has it recorded with its URL after the push.
+ * Whether `artifact` is a detected commit that `list` also has recorded with
+ * a better link: after its push, or with its full SHA (older sessions
+ * recorded abbreviated ones, which GitHub doesn't serve).
  */
 const isSupersededCommit = (artifact, list) =>
   artifact?.type === "commit" &&
   typeof artifact.ref === "string" &&
-  typeof artifact.url !== "string" &&
   list.some(
     (other) =>
       other !== artifact &&
       other?.type === "commit" &&
       other.ref === artifact.ref &&
-      typeof other.url === "string"
+      commitLinkRank(other) > commitLinkRank(artifact)
   );
 
 /**

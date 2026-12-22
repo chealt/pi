@@ -29,19 +29,23 @@ remote:
 To github.com:chealt/pi.git
  * [new branch]      agent/issue-299 -> agent/issue-299`;
 
+// What `git rev-parse` would print for the abbreviated SHAs below.
+const full = (sha) => sha.padEnd(40, "0");
+const resolveCommit = full;
+
 describe("detectArtifacts", () => {
   test("detects a commit and takes its repository from a later push", () => {
     const messages = [
       ...bash('git add -A && git commit -m "feat: x"', COMMIT_OUTPUT),
       ...bash("git push -u origin HEAD", PUSH_OUTPUT),
     ];
-    expect(detectArtifacts(messages)).toEqual([
+    expect(detectArtifacts(messages, { resolveCommit })).toEqual([
       {
         type: "commit",
         ref: "1a2b3c4",
         branch: "agent/issue-299",
         repo: "chealt/pi",
-        url: "https://github.com/chealt/pi/commit/1a2b3c4",
+        url: `https://github.com/chealt/pi/commit/${full("1a2b3c4")}`,
       },
     ]);
   });
@@ -50,13 +54,15 @@ describe("detectArtifacts", () => {
     const output = `[main (root-commit) abcdef0] init
 To https://github.com/o/r.git
    1111111..abcdef0  main -> main`;
-    expect(detectArtifacts(bash("git commit -m init && git push", output))).toEqual([
+    expect(
+      detectArtifacts(bash("git commit -m init && git push", output), { resolveCommit })
+    ).toEqual([
       {
         type: "commit",
         ref: "abcdef0",
         branch: "main",
         repo: "o/r",
-        url: "https://github.com/o/r/commit/abcdef0",
+        url: `https://github.com/o/r/commit/${full("abcdef0")}`,
       },
     ]);
   });
@@ -68,14 +74,14 @@ To https://github.com/o/r.git
       ...bash("git commit --amend --no-edit", amended),
       ...bash("git push -u origin HEAD", PUSH_OUTPUT),
     ];
-    expect(detectArtifacts(messages)).toEqual([
+    expect(detectArtifacts(messages, { resolveCommit })).toEqual([
       { type: "commit", ref: "1a2b3c4", branch: "agent/issue-299" },
       {
         type: "commit",
         ref: "9f8e7d6",
         branch: "agent/issue-299",
         repo: "chealt/pi",
-        url: "https://github.com/chealt/pi/commit/9f8e7d6",
+        url: `https://github.com/chealt/pi/commit/${full("9f8e7d6")}`,
       },
     ]);
   });
@@ -89,7 +95,7 @@ To https://github.com/o/r.git
       ),
       ...bash("git push -u origin HEAD", PUSH_OUTPUT),
     ];
-    expect(detectArtifacts(messages)).toEqual([
+    expect(detectArtifacts(messages, { resolveCommit })).toEqual([
       { type: "commit", ref: "1a2b3c4", branch: "agent/issue-299" },
     ]);
   });
@@ -103,7 +109,22 @@ To https://github.com/o/r.git
         "Successfully rebased and updated refs/heads/agent/issue-299."
       ),
     ];
-    expect(detectArtifacts(messages)[0].url).toBe("https://github.com/chealt/pi/commit/1a2b3c4");
+    expect(detectArtifacts(messages, { resolveCommit })[0].url).toBe(
+      `https://github.com/chealt/pi/commit/${full("1a2b3c4")}`
+    );
+  });
+
+  test("links a pushed commit only by its full SHA", () => {
+    const messages = [
+      ...bash('git commit -m "feat: x"', COMMIT_OUTPUT),
+      ...bash("git push -u origin HEAD", PUSH_OUTPUT),
+    ];
+    expect(detectArtifacts(messages)[0]).toEqual({
+      type: "commit",
+      ref: "1a2b3c4",
+      branch: "agent/issue-299",
+    });
+    expect(detectArtifacts(messages, { resolveCommit: () => undefined })[0].url).toBeUndefined();
   });
 
   test("leaves the repository out of unpushed commits", () => {

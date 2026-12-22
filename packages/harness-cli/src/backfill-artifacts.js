@@ -1,15 +1,17 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { detectArtifactEvents, detectArtifacts } from "@chealt/harness-core";
+import { commitResolver } from "./resolve-commit.js";
 import { appendArtifactEvents, appendArtifacts, artifactsFromEntries } from "@chealt/harness-store";
 
 /**
  * Bump to run the backfill again on every machine, e.g. once detection
  * finds more. 2: artifact events (#350). 3: every session, so the sync
  * server gets their `toolCalls` and `artifactEvents` metadata (#403). 4:
- * every session again, for their tool calls' times (#412).
+ * every session again, for their tool calls' times (#412). 5: commit links
+ * with full SHAs, the only ones GitHub serves (#435).
  */
-const BACKFILL_VERSION = 4;
+const BACKFILL_VERSION = 5;
 const MARKER_PATH = "harness/artifacts-backfill.json";
 
 const KIND_OF_TYPE = { commit: "commits", issue: "issues", pr: "prs" };
@@ -45,11 +47,12 @@ const grouped = (detected) => {
  * new entry. Returns the ids of every session it read, changed or not, so
  * the caller re-pushes their metadata to the sync server (#403), or `[]`
  * when it already ran; a session that fails to read or write is skipped
- * and reported to `logger`.
+ * and reported to `logger`. `resolverFor(cwd)` makes the `resolveCommit` for
+ * a session's working directory (`commitResolver`, by default).
  * A failure to list the sessions or write the marker is reported too, never
  * thrown: the harness still starts.
  */
-const backfillArtifacts = ({ store, agentDir, logger }) => {
+const backfillArtifacts = ({ store, agentDir, logger, resolverFor = commitResolver }) => {
   const marker = join(agentDir, MARKER_PATH);
   try {
     if (doneVersion(marker) >= BACKFILL_VERSION) {
@@ -64,7 +67,18 @@ const backfillArtifacts = ({ store, agentDir, logger }) => {
           continue;
         }
         const before = countOf(artifactsFromEntries(entries));
-        const after = countOf(appendArtifacts(store, id, grouped(detectArtifacts(entries))));
+        const after = countOf(
+          appendArtifacts(
+            store,
+            id,
+            grouped(
+              detectArtifacts(entries, {
+                resolveCommit:
+                  typeof entries[0]?.cwd === "string" ? resolverFor(entries[0].cwd) : undefined,
+              })
+            )
+          )
+        );
         const events = appendArtifactEvents(store, id, detectArtifactEvents(entries));
         read.push(id);
         if (after > before || events.length > 0) {

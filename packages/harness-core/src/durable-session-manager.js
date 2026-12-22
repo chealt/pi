@@ -9,8 +9,10 @@ import { detectArtifactEvents, detectArtifacts } from "./artifacts.js";
 
 const KIND_OF_TYPE = { commit: "commits", issue: "issues", pr: "prs" };
 
+// URL first, so a commit recorded before its push is recorded again with
+// its link afterwards.
 const artifactKey = (artifact) =>
-  typeof artifact === "string" ? artifact : (artifact?.ref ?? artifact?.url);
+  typeof artifact === "string" ? artifact : (artifact?.url ?? artifact?.ref);
 
 /**
  * A `SessionManager` that commits every entry to a `SessionStore`.
@@ -26,7 +28,7 @@ const artifactKey = (artifact) =>
  * are not supported; open a new manager for a new session.
  */
 class DurableSessionManager extends SessionManager {
-  constructor({ cwd, store, sessionId, entries }) {
+  constructor({ cwd, store, sessionId, entries, resolveCommit }) {
     const loaded = entries ?? (sessionId === undefined ? undefined : store.read(sessionId));
     if (sessionId !== undefined && loaded?.[0]?.type === "session" && loaded[0].id !== sessionId) {
       throw new Error(
@@ -42,6 +44,7 @@ class DurableSessionManager extends SessionManager {
       loaded
     );
     this.store = store;
+    this.resolveCommit = resolveCommit;
     this.sessionKey = this.getSessionId();
     const header = this.getHeader();
     if (loaded === undefined || loaded.length === 0) {
@@ -82,7 +85,7 @@ class DurableSessionManager extends SessionManager {
     const entries = this.getEntries();
     const recorded = artifactsFromEntries(entries);
     const added = { commits: [], issues: [], prs: [] };
-    for (const artifact of detectArtifacts(entries)) {
+    for (const artifact of detectArtifacts(entries, { resolveCommit: this.resolveCommit })) {
       const kind = KIND_OF_TYPE[artifact.type];
       const key = artifactKey(artifact);
       if (kind && !recorded[kind].some((known) => artifactKey(known) === key)) {

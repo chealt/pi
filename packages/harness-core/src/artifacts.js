@@ -93,21 +93,33 @@ const linksIn = (output) =>
     url,
   }));
 
-const commitArtifact = ({ sha, branch, repo }) => ({
-  type: "commit",
-  ref: sha,
-  ...(branch && { branch }),
-  ...(repo && { repo, url: `https://github.com/${repo}/commit/${sha}` }),
-});
+// GitHub only serves commit pages by full SHA, and `git commit` prints an
+// abbreviated one, so a link needs the SHA resolved first.
+const FULL_SHA = /^[0-9a-f]{40}$/;
+
+const commitArtifact = ({ sha, branch, repo }, resolveCommit) => {
+  const full = repo ? (resolveCommit?.(sha) ?? sha) : undefined;
+  return {
+    type: "commit",
+    ref: sha,
+    ...(branch && { branch }),
+    ...(repo &&
+      FULL_SHA.test(full ?? "") &&
+      full.startsWith(sha) && { repo, url: `https://github.com/${repo}/commit/${full}` }),
+  };
+};
 
 /**
  * Artifacts produced by the bash tool calls in `items`: session messages or
- * session entries. Returns a deduplicated list, in the order they were
+ * session entries. `resolveCommit(sha)` turns the abbreviated SHA `git
+ * commit` printed into the full one (e.g. with `git rev-parse`), since
+ * GitHub's commit pages need it; without it, or when it can't, a commit gets
+ * no `url`. Returns a deduplicated list, in the order they were
  * produced, of `{ type: "commit" | "issue" | "pr", ref, url }`. Commits have
  * a `branch`, and a `repo` and `url` once a `git push` in the same command
  * or a later one names the GitHub remote for that branch.
  */
-const detectArtifacts = (items) => {
+const detectArtifacts = (items, { resolveCommit } = {}) => {
   const produced = [];
   const pushes = [];
   const rewrites = [];
@@ -159,7 +171,7 @@ const detectArtifacts = (items) => {
   };
   for (const { commit, link, run } of produced) {
     if (commit) {
-      add(commitArtifact({ ...commit, repo: repoOf(commit, run) }));
+      add(commitArtifact({ ...commit, repo: repoOf(commit, run) }, resolveCommit));
     } else {
       add(link);
     }

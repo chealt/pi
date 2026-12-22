@@ -103,6 +103,7 @@ const openDurableHarness = async (options = {}) => {
     store,
     sessionId: options.sessionId,
     entries: options.entries,
+    resolveCommit: options.resolveCommit,
   });
   logger?.log?.(`opening session ${sessionManager.getSessionId()}`);
   // Repair before the agent builds its context from the manager, so the
