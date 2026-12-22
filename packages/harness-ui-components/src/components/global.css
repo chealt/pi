@@ -249,6 +249,12 @@
   line-height: var(--line-height-code);
 }
 
+/* Single-line fields exactly a button's height, so a row of controls lines up. */
+:where(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select) {
+  block-size: var(--control-size);
+  padding-block: 0;
+}
+
 /*
  * Selects: the browser's arrow replaced by a line chevron in the text color,
  * drawn as two gradient strokes at the end, with room kept for it. Sized like
@@ -422,15 +428,26 @@
 }
 
 /*
- * A small label filled with a soft tint of its color (`--label-color`):
+ * A small label (a row of an icon and text) filled with a soft tint of its color (`--label-color`):
  * a status, a session's tags.
  */
 .soft-label {
-  padding-block: var(--spacing-xs);
+  padding-block: var(--spacing-2xs);
   background: color-mix(in oklch, var(--label-color, var(--color-text-muted)) 12%, transparent);
   color: var(--label-color, var(--color-text-muted));
   font-size: var(--font-size-xs);
   line-height: var(--line-height-none);
+
+  /*
+   * Its text trimmed to the cap height and baseline, so an icon or dot
+   * centered beside it lines up with the letters whatever the font. Even
+   * padding keeps that center and leaves room for descenders when the
+   * text is clipped (.truncate).
+   */
+  & > * {
+    padding-block: var(--spacing-xs);
+    text-box: trim-both cap alphabetic;
+  }
 }
 
 /* Monospaced text: code, tool names. */
