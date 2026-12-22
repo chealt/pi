@@ -1,3 +1,10 @@
+# [@chealt/harness-cli-v1.21.1](https://github.com/chealt/pi/compare/harness-cli-v1.21.0...harness-cli-v1.21.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **harness-cli:** accept a suggestion's word with Option+Right in herdr ([#432](https://github.com/chealt/pi/issues/432)) ([c628a10](https://github.com/chealt/pi/commit/c628a10d7436b3c0c98bee551d94719872ab4ee4))
+
 # [@chealt/harness-cli-v1.21.0](https://github.com/chealt/pi/compare/harness-cli-v1.20.0...harness-cli-v1.21.0) (2026-12-21)
 
 
