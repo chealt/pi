@@ -80,6 +80,11 @@ export default defineConfig({
         access: "secret",
         default: "https://api.linear.app/graphql",
       }),
+      JIRA_BASE_URL: envField.string({ context: "server", access: "secret", optional: true }),
+      JIRA_EMAIL: envField.string({ context: "server", access: "secret", optional: true }),
+      JIRA_API_TOKEN: envField.string({ context: "server", access: "secret", optional: true }),
+      JIRA_JQL: envField.string({ context: "server", access: "secret", optional: true }),
+      JIRA_PROJECT: envField.string({ context: "server", access: "secret", optional: true }),
     },
   },
 });

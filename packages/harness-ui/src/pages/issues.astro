@@ -1,6 +1,6 @@
 ---
 /**
- * Read-only issues from the configured sources (GitHub and Linear), normalized
+ * Read-only issues from the configured sources (GitHub, Linear and Jira), normalized
  * into one view model and linked back to their tracker. Source secrets are read
  * on the server only; one failing source shows its error while the others
  * still render.
@@ -19,9 +19,10 @@ const issues = sortIssues(results.flatMap((result) => result.issues));
   <h1>Issues</h1>
   {sources.length === 0 ? (
     <p class="card">
-      No issue sources are configured. Set <span class="mono">LINEAR_API_KEY</span> or
-      <span class="mono">GITHUB_TOKEN</span> and <span class="mono">GITHUB_REPOSITORY</span> on the
-      server.
+      No issue sources are configured. Set <span class="mono">LINEAR_API_KEY</span>,
+      <span class="mono">JIRA_BASE_URL</span> with <span class="mono">JIRA_EMAIL</span> and
+      <span class="mono">JIRA_API_TOKEN</span>, or <span class="mono">GITHUB_TOKEN</span> and
+      <span class="mono">GITHUB_REPOSITORY</span> on the server.
     </p>
   ) : (
     <p class="caption" role="status">

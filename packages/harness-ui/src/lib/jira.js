@@ -1,0 +1,91 @@
+/**
+ * Read-only Jira issues through Jira's REST API. Server only: the API token
+ * never reaches the browser.
+ */
+const JIRA_API_PATH = "/rest/api/3/search/jql";
+
+/** The JQL query for the optional JQL snippet and project filter. */
+const buildJql = ({ jql, project } = {}) => {
+  const clauses = [];
+  if (jql && jql.trim()) {
+    clauses.push(jql.trim());
+  }
+  if (project && project.trim()) {
+    const escaped = project.trim().replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+    clauses.push(`project = "${escaped}"`);
+  }
+  return clauses.join(" AND ");
+};
+
+const stateType = (status) => {
+  const category = String(status?.statusCategory?.key ?? "").toLowerCase();
+  if (category === "new") {
+    return "unstarted";
+  }
+  if (category === "indeterminate") {
+    return "started";
+  }
+  if (category === "done") {
+    return "done";
+  }
+  return category || "unstarted";
+};
+
+/** A Jira REST issue in the shared issue view model. */
+const normalizeJiraIssue = (issue, baseUrl) => {
+  const fields = issue.fields ?? {};
+  const base = String(baseUrl ?? "").replace(/\/$/, "");
+  return {
+    id: `jira:${issue.id}`,
+    source: "jira",
+    sourceLabel: "Jira",
+    identifier: issue.key,
+    title: fields.summary,
+    url: `${base}/browse/${issue.key}`,
+    state: fields.status?.name ?? "Unknown",
+    stateType: stateType(fields.status),
+    assignee: fields.assignee?.displayName ?? undefined,
+    labels: (fields.labels ?? []).filter(Boolean),
+    detail: fields.project?.name ?? undefined,
+    updatedAt: fields.updated,
+  };
+};
+
+/**
+ * Fetch issues from Jira as normalized issue view models. Rejects on an
+ * HTTP error so the page can show that source's error state.
+ */
+const fetchJiraIssues = async ({
+  baseUrl,
+  email,
+  apiToken,
+  jql,
+  project,
+  fetch: fetchImpl = fetch,
+  limit = 100,
+}) => {
+  if (!baseUrl || !email || !apiToken) {
+    throw new Error("Jira base URL, email and API token are not configured");
+  }
+  const url = new URL(`${String(baseUrl).replace(/\/$/, "")}${JIRA_API_PATH}`);
+  url.searchParams.set("jql", buildJql({ jql, project }));
+  url.searchParams.set("maxResults", String(limit));
+  url.searchParams.set("fields", "summary,status,assignee,labels,updated,project");
+  const response = await fetchImpl(url, {
+    headers: {
+      accept: "application/json",
+      authorization: `Basic ${btoa(`${email}:${apiToken}`)}`,
+    },
+  });
+  if (!response.ok) {
+    const body = await response.text().catch(() => "");
+    throw new Error(`Jira answered ${response.status}${body ? `: ${body.slice(0, 200)}` : ""}`);
+  }
+  const data = await response.json();
+  if (!Array.isArray(data.issues)) {
+    throw new Error("Jira returned no issues list");
+  }
+  return data.issues.map((issue) => normalizeJiraIssue(issue, baseUrl));
+};
+
+export { buildJql, fetchJiraIssues, JIRA_API_PATH, normalizeJiraIssue };

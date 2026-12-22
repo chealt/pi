@@ -10,8 +10,14 @@ import {
   LINEAR_API_URL,
   LINEAR_PROJECT,
   LINEAR_TEAM,
+  JIRA_API_TOKEN,
+  JIRA_BASE_URL,
+  JIRA_EMAIL,
+  JIRA_JQL,
+  JIRA_PROJECT,
 } from "astro:env/server";
 import { fetchGithubIssues } from "./github.js";
+import { fetchJiraIssues } from "./jira.js";
 import { fetchLinearIssues } from "./linear.js";
 
 const list = (value) =>
@@ -45,6 +51,19 @@ const issueSources = () => {
           team: LINEAR_TEAM || undefined,
           project: LINEAR_PROJECT || undefined,
           apiUrl: LINEAR_API_URL,
+        }),
+    },
+    {
+      id: "jira",
+      label: "Jira",
+      configured: Boolean(JIRA_BASE_URL && JIRA_EMAIL && JIRA_API_TOKEN),
+      load: () =>
+        fetchJiraIssues({
+          baseUrl: JIRA_BASE_URL,
+          email: JIRA_EMAIL,
+          apiToken: JIRA_API_TOKEN,
+          jql: JIRA_JQL || undefined,
+          project: JIRA_PROJECT || undefined,
         }),
     },
   ];

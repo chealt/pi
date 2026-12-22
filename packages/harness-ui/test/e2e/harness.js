@@ -175,8 +175,8 @@ for (const [index, { id, cwd: directory, prompt }] of [
   ]);
 }
 globalThis.Date = RealDate;
-// Mock issue trackers for /issues: a Linear GraphQL endpoint and a GitHub
-// REST endpoint, so the page renders deterministic issues without calling out.
+// Mock issue trackers for /issues: Linear GraphQL, GitHub REST and Jira REST
+// endpoints, so the page renders deterministic issues without calling out.
 const linearIssues = [
   {
     id: "lin-1",
@@ -203,6 +203,21 @@ const linearIssues = [
     team: { key: "ENG", name: "Engineering" },
     project: null,
     labels: { nodes: [] },
+  },
+];
+
+const jiraIssues = [
+  {
+    id: "10001",
+    key: "OPS-7",
+    fields: {
+      summary: "Rotate the API keys",
+      status: { name: "In Progress", statusCategory: { key: "indeterminate" } },
+      assignee: { displayName: "Grace" },
+      labels: ["security"],
+      project: { name: "Operations" },
+      updated: "2026-01-02T12:00:00Z",
+    },
   },
 ];
 
@@ -237,6 +252,16 @@ const fetchIssues = async (request) => {
       return Response.json({ errors: [{ message: "Unexpected query" }] });
     }
     return Response.json({ data: { issues: { nodes: linearIssues } } });
+  }
+  if (url.pathname === "/mock/jira/rest/api/3/search/jql") {
+    const expected = `Basic ${btoa("ada@example.com:jira-e2e")}`;
+    if (request.headers.get("authorization") !== expected) {
+      return Response.json({ errorMessages: ["Unauthorized"] }, { status: 401 });
+    }
+    if (url.searchParams.get("jql") !== 'project = "OPS"') {
+      return Response.json({ errorMessages: ["Unexpected JQL"] }, { status: 400 });
+    }
+    return Response.json({ issues: jiraIssues });
   }
   if (url.pathname === "/mock/github/repos/chealt/pi/issues") {
     if (request.headers.get("authorization") !== "Bearer github-e2e") {
