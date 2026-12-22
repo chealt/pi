@@ -1,0 +1,17 @@
+---
+/**
+ * A labelled radio button: the `<input type="radio">` with its label, the
+ * content, after it. `class` goes on the `<label>`; every other attribute
+ * (`name`, `value`, `checked`, `data-*`, …) on the `<input>`.
+ */
+import type { HTMLAttributes } from "astro/types";
+import "./global.css";
+
+type Props = Omit<HTMLAttributes<"input">, "class" | "type"> & { class?: string };
+const { class: className, ...props } = Astro.props;
+---
+
+<label class:list={["row", className]}>
+  <input type="radio" {...props} />
+  <slot />
+</label>

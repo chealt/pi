@@ -4,6 +4,10 @@
  * renders with it) and the color theme (see ../scripts/theme.js; the header
  * toggle stays as a shortcut).
  */
+import Button from "@chealt/harness-ui-components/Button.astro";
+import Form from "@chealt/harness-ui-components/Form.astro";
+import Select from "@chealt/harness-ui-components/Select.astro";
+import Radio from "@chealt/harness-ui-components/Radio.astro";
 import Layout from "../layouts/Layout.astro";
 import { LANGUAGE_COOKIE, LANGUAGES, languageOf } from "../lib/language.js";
 
@@ -26,36 +30,26 @@ const themes = [
 
 <Layout title="Settings">
   <h1>Settings</h1>
-  <form class="stack card raised" method="post" action="/settings">
+  <Form class="stack card raised" method="post" action="/settings">
     <h2>Language</h2>
-    <label class="stack tight">
-      <span>Interface language</span>
-      <select name="language">
-        {LANGUAGES.map(({ code, name }) => (
-          <option value={code} selected={code === language}>
-            {name}
-          </option>
-        ))}
-      </select>
-    </label>
+    <Select label="Interface language" name="language">
+      {LANGUAGES.map(({ code, name }) => (
+        <option value={code} selected={code === language}>
+          {name}
+        </option>
+      ))}
+    </Select>
     <div class="row">
-      <button type="submit">Save language</button>
+      <Button>Save language</Button>
     </div>
-  </form>
+  </Form>
   <section class="stack card raised">
     <h2 id="theme-heading">Color theme</h2>
     <div class="stack tight" role="radiogroup" aria-labelledby="theme-heading">
       {themes.map(({ value, label }) => (
-        <label class="row">
-          <input
-            type="radio"
-            name="theme"
-            value={value}
-            data-theme-choice
-            checked={value === "system"}
-          />
+        <Radio name="theme" value={value} data-theme-choice checked={value === "system"}>
           {label}
-        </label>
+        </Radio>
       ))}
     </div>
   </section>

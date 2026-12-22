@@ -3,6 +3,8 @@
  * The signed-in user's account: their email, their passkeys (and adding
  * another), and signing out.
  */
+import Button from "@chealt/harness-ui-components/Button.astro";
+import Form from "@chealt/harness-ui-components/Form.astro";
 import Layout from "../layouts/Layout.astro";
 import { cloud } from "../lib/account.js";
 import { viaBinding } from "../lib/harness.js";
@@ -26,15 +28,15 @@ const when = (iso?: string) => (iso === undefined ? "never" : new Date(iso).toLo
         </li>
       ))}
     </ul>
-    <form class="stack" data-passkey="register">
+    <Form class="stack" data-passkey="register">
       <p class="notice" role="alert" hidden></p>
       <div class="row">
-        <button type="submit">Add a passkey</button>
+        <Button>Add a passkey</Button>
       </div>
-    </form>
+    </Form>
   </section>
-  <form class="card raised" method="post" action="/auth/logout">
-    <button type="submit">Sign out</button>
-  </form>
+  <Form class="card raised" method="post" action="/auth/logout">
+    <Button>Sign out</Button>
+  </Form>
   <script src="../scripts/passkey.js"></script>
 </Layout>

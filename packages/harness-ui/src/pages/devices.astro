@@ -3,6 +3,9 @@
  * The signed-in user's devices: each logged-in terminal, highlighting the
  * ones running sessions and the ones syncing, and naming each one.
  */
+import Button from "@chealt/harness-ui-components/Button.astro";
+import Form from "@chealt/harness-ui-components/Form.astro";
+import TextField from "@chealt/harness-ui-components/TextField.astro";
 import Status from "@chealt/harness-ui-components/Status.astro";
 import Layout from "../layouts/Layout.astro";
 import { cloud } from "../lib/account.js";
@@ -71,24 +74,22 @@ const labels = { running: "Running", done: "Syncing", finished: "Idle", interrup
                 </>
               )}
             </p>
-            <form class="stack tight" method="post">
+            <Form class="stack tight" method="post">
               <input type="hidden" name="id" value={device.id} />
-              <label class="stack tight">
-                <span class="caption">Name</span>
-                <input
-                  name="label"
-                  value={device.label ?? ""}
-                  required
-                  maxlength="99"
-                  pattern=".*\S.*"
-                  title="A name with at most 99 characters"
-                  autocomplete="off"
-                />
-              </label>
+              <TextField
+                label="Name"
+                name="label"
+                value={device.label ?? ""}
+                required
+                maxlength="99"
+                pattern=".*\S.*"
+                title="A name with at most 99 characters"
+                autocomplete="off"
+              />
               <div class="row">
-                <button type="submit">Rename</button>
+                <Button>Rename</Button>
               </div>
-            </form>
+            </Form>
           </li>
         )
       )}
