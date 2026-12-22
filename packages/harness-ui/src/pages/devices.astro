@@ -1,7 +1,7 @@
 ---
 /**
  * The signed-in user's devices: each logged-in terminal, highlighting the
- * ones running sessions and the ones syncing.
+ * ones running sessions and the ones syncing, and naming each one.
  */
 import Status from "@chealt/harness-ui-components/Status.astro";
 import Layout from "../layouts/Layout.astro";
@@ -12,6 +12,22 @@ import { viaBinding } from "../lib/harness.js";
 if (!viaBinding()) {
   return new Response("Not found", { status: 404 });
 }
+let notice: string | undefined;
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  try {
+    await cloud(Astro.request, `/v1/tokens/${encodeURIComponent(String(form.get("id")))}`, {
+      method: "PATCH",
+      body: { label: String(form.get("label") ?? "") },
+    });
+  } catch (error: any) {
+    if (error.status === 401) {
+      throw error;
+    }
+    notice = error.message;
+    Astro.response.status = error.status ?? 500;
+  }
+}
 const devices = await cloud(Astro.request, "/v1/tokens");
 const when = (ms: number | null) => (ms === null ? "never" : new Date(ms).toLocaleString("en"));
 const labels = { running: "Running", done: "Syncing", finished: "Idle", interrupted: "Revoked" };
@@ -19,6 +35,9 @@ const labels = { running: "Running", done: "Syncing", finished: "Idle", interrup
 
 <Layout title="Devices">
   <h1>Devices</h1>
+  <p class="notice" role="alert" hidden={notice === undefined}>
+    {notice}
+  </p>
   {devices.length === 0 ? (
     <p class="caption">
       No devices yet. Run <code>chealt-harness-sync login</code> in a terminal.
@@ -52,6 +71,24 @@ const labels = { running: "Running", done: "Syncing", finished: "Idle", interrup
                 </>
               )}
             </p>
+            <form class="stack tight" method="post">
+              <input type="hidden" name="id" value={device.id} />
+              <label class="stack tight">
+                <span class="caption">Name</span>
+                <input
+                  name="label"
+                  value={device.label ?? ""}
+                  required
+                  maxlength="99"
+                  pattern=".*\S.*"
+                  title="A name with at most 99 characters"
+                  autocomplete="off"
+                />
+              </label>
+              <div class="row">
+                <button type="submit">Rename</button>
+              </div>
+            </form>
           </li>
         )
       )}

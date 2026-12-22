@@ -105,7 +105,8 @@ On the Worker:
 - `/device` approves a terminal login: `chealt-harness login` prints
   its URL and code, and the signed-in user approves it.
 - `/devices` lists the signed-in user's terminal logins, highlighting the
-  ones running sessions and the ones that synced in the last five minutes.
+  ones running sessions and the ones that synced in the last five minutes,
+  and lets the user rename them.
 - `/tokens` lists the signed-in user's sync tokens, creates one for CI or
   another machine without a browser (shown once, for `CHEALT_SYNC_TOKEN`),
   and revokes them.

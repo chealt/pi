@@ -217,6 +217,32 @@ describe("auth", () => {
     expect(quiet).toMatchObject({ device_id: 2, running_sessions: 0, syncing: false });
   });
 
+  test("a signed-in user renames a device, trimmed and under 100 characters", async () => {
+    const cloud = createTestCloud();
+    const token = await loginToken(cloud, "alice");
+    const [{ id }] = await (await get(cloud, "/v1/tokens", token)).json();
+    const cookie = await userCookie("alice");
+    const rename = async (tokenId, label, headers = { cookie }) =>
+      cloud.fetch(
+        new Request(`${BASE}/v1/tokens/${tokenId}`, {
+          method: "PATCH",
+          headers: { "content-type": "application/json", ...headers },
+          body: JSON.stringify({ label }),
+        })
+      );
+    expect((await rename(id, "x", { authorization: `Bearer ${token}` })).status).toBe(403);
+    expect((await rename(id, "  ")).status).toBe(400);
+    expect((await rename(id, "x".repeat(100))).status).toBe(400);
+    expect((await rename("nope", "Laptop")).status).toBe(404);
+    expect((await rename(id, "x", { cookie: await userCookie("bob") })).status).toBe(404);
+    const renamed = await rename(id, `  ${"x".repeat(99)}  `);
+    expect(renamed.status).toBe(200);
+    expect((await renamed.json()).label).toBe("x".repeat(99));
+    expect((await rename(id, " Laptop ")).status).toBe(200);
+    const [device] = await (await get(cloud, "/v1/tokens", token)).json();
+    expect(device.label).toBe("Laptop");
+  });
+
   test("a signed-in user creates a sync token for its own sessions, and revokes it", async () => {
     const cloud = createTestCloud();
     const create = async (headers, body = { label: "CI" }) =>

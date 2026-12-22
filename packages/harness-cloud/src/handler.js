@@ -771,7 +771,9 @@ const createCloudHandler = (env, options = {}) => {
     return who;
   };
 
-  // API tokens.
+  // API tokens. A device's name stays under 100 characters.
+
+  const MAX_LABEL_LENGTH = 99;
 
   const tokensApi = async (request, url) => {
     const who = await requirePrincipal(request, url);
@@ -823,6 +825,27 @@ const createCloudHandler = (env, options = {}) => {
             at - row.last_seen_at < SYNCING_WINDOW_MS,
         }))
       );
+    }
+    if (id !== undefined && extra === undefined && request.method === "PATCH") {
+      if (who.kind !== "user") {
+        throw new HttpError(403, "Sign in to rename a device");
+      }
+      const { label } = await readJson(request);
+      const name = typeof label === "string" ? label.trim() : "";
+      if (name === "") {
+        throw new HttpError(400, "Name the device");
+      }
+      if (name.length > MAX_LABEL_LENGTH) {
+        throw new HttpError(400, `Keep the name under ${MAX_LABEL_LENGTH + 1} characters`);
+      }
+      const { meta } = await db
+        .prepare("UPDATE tokens SET label = ? WHERE id = ? AND owner = ?")
+        .bind(name, id, who.owner)
+        .run();
+      if (meta?.changes === 0) {
+        throw new HttpError(404, "No such token");
+      }
+      return json({ id, label: name });
     }
     if (id !== undefined && extra === undefined && request.method === "DELETE") {
       const { meta } = await db

@@ -80,6 +80,13 @@ const harnessCloud = async (request) => {
   if (url.pathname === "/v1/tokens/t9" && request.method === "DELETE") {
     return Response.json({ id: "t9", revoked: true });
   }
+  if (url.pathname === "/v1/tokens/t1" && request.method === "PATCH") {
+    const { label } = await request.json();
+    seen.at(-1).body = { label };
+    return label.trim()
+      ? Response.json({ id: "t1", label: label.trim() })
+      : Response.json({ error: "Name the device" }, { status: 400 });
+  }
   if (url.pathname === "/v1/tokens") {
     return Response.json([
       {
@@ -273,6 +280,24 @@ describe("the harness-ui Worker", () => {
     expect(text).toContain("Device 1");
     expect(text).toContain("Running 1 session");
     expect(text).toContain("last synced");
+  });
+
+  test("renames a device with its form", async () => {
+    seen.length = 0;
+    const post = (fields) =>
+      fetch(`${UI}/devices`, {
+        method: "POST",
+        headers: { cookie: SESSION, origin: UI },
+        body: new URLSearchParams(fields),
+      });
+    const renamed = await post({ id: "t1", label: " Workstation " });
+    expect(renamed.status).toBe(200);
+    const patch = seen.find((call) => call.method === "PATCH");
+    expect(patch.url).toEndWith("/v1/tokens/t1");
+    expect(patch.body).toEqual({ label: " Workstation " });
+    const empty = await post({ id: "t1", label: " " });
+    expect(empty.status).toBe(400);
+    expect(await empty.text()).toContain("Name the device");
   });
 
   test("creates, lists and revokes sync tokens", async () => {
