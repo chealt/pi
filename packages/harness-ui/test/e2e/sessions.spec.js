@@ -155,12 +155,7 @@ test.describe("sessions", () => {
   );
 
   test("lists and filters all sessions", { tag: "@ui" }, async ({ page }, testInfo) => {
-    // The fixture's working directory, the last detail tag, is a new
-    // temporary one every run; mask only it so the other tags show.
-    const shot = (caption) =>
-      captureUi(page, testInfo, caption, {
-        mask: [page.locator(".session .detail .tag:last-child")],
-      });
+    const shot = (caption) => captureUi(page, testInfo, caption);
     await page.goto("/");
     await page
       .getByRole("navigation", { name: "Main" })

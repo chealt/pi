@@ -1,5 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHarnessHandler } from "@chealt/harness-server";
 import {
@@ -22,7 +21,12 @@ import { ModelRuntime, SettingsManager } from "@earendil-works/pi-coding-agent";
 const TOKEN = "e2e";
 const port = Number(process.env.HARNESS_E2E_PORT ?? 4417);
 
-const cwd = mkdtempSync(join(tmpdir(), "harness-ui-e2e-"));
+// A fixed working directory, not a temporary one, so the sessions list
+// shows the same path in every screenshot. Cleared first in case a run
+// didn't stop cleanly.
+const cwd = "/tmp/harness-ui-e2e";
+rmSync(cwd, { recursive: true, force: true });
+mkdirSync(cwd, { recursive: true });
 // Deterministic input for the fixture's tool call, so its result is the same
 // in every screenshot.
 writeFileSync(join(cwd, "NOTES.md"), "The fixture notes.\n");
