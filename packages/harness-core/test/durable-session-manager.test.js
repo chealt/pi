@@ -153,6 +153,28 @@ describe("DurableSessionManager artifacts", () => {
     expect(reopened.getLeafId()).toBe(manager.getLeafId());
   });
 
+  test("records a pushed commit's link after recording the commit", () => {
+    const store = new MemorySessionStore();
+    const manager = new DurableSessionManager({
+      cwd,
+      store,
+      resolveCommit: (sha) => sha.padEnd(40, "0"),
+    });
+
+    manager.appendMessage(bashCall("c1", "git commit -m x"));
+    manager.appendMessage(bashResult("c1", "[main abc1234] x"));
+    manager.appendMessage(bashCall("c2", "git push"));
+    manager.appendMessage(
+      bashResult("c2", "To github.com:chealt/pi.git\n * [new branch]      main -> main")
+    );
+
+    const artifacts = readArtifacts(store, manager.getSessionId());
+    expect(artifacts.commits).toHaveLength(2);
+    expect(artifacts.commits.at(-1).url).toBe(
+      `https://github.com/chealt/pi/commit/${"abc1234".padEnd(40, "0")}`
+    );
+  });
+
   test("records nothing for tool results without artifacts", () => {
     const store = new MemorySessionStore();
     const manager = new DurableSessionManager({ cwd, store });

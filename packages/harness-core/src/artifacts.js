@@ -155,7 +155,7 @@ const detectArtifacts = (items, { resolveCommit } = {}) => {
       (rewrite) =>
         rewrite.branch === commit.branch &&
         rewrite.run > run &&
-        (push === undefined || rewrite.run < push.run)
+        (push === undefined || rewrite.run <= push.run)
     );
     return rewritten ? undefined : push?.repo;
   };

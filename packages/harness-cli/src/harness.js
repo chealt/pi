@@ -50,7 +50,14 @@ const prepare = (options) => {
   const backfilled =
     options.backfillArtifacts === false
       ? []
-      : backfillArtifacts({ store, agentDir, logger: options.logger });
+      : backfillArtifacts({
+          store,
+          agentDir,
+          logger: options.logger,
+          ...(options.resolveCommit === undefined
+            ? {}
+            : { resolverFor: () => options.resolveCommit }),
+        });
   const fixed = options.sync !== false && options.sync !== true ? options.sync : undefined;
   const sync = createHarnessSync({
     agentDir,

@@ -86,6 +86,27 @@ To https://github.com/o/r.git
     ]);
   });
 
+  test("leaves the repository out of a commit amended in the push command", () => {
+    const amended = `[agent/issue-299 9f8e7d6] feat(harness-core): detect session artifacts`;
+    const messages = [
+      ...bash('git commit -m "feat: x"', COMMIT_OUTPUT),
+      ...bash(
+        "git commit --amend --no-edit && git push -u origin HEAD",
+        `${amended}\n${PUSH_OUTPUT}`
+      ),
+    ];
+    expect(detectArtifacts(messages, { resolveCommit })).toEqual([
+      { type: "commit", ref: "1a2b3c4", branch: "agent/issue-299" },
+      {
+        type: "commit",
+        ref: "9f8e7d6",
+        branch: "agent/issue-299",
+        repo: "chealt/pi",
+        url: `https://github.com/chealt/pi/commit/${full("9f8e7d6")}`,
+      },
+    ]);
+  });
+
   test("leaves the repository out of a commit rebased before the push", () => {
     const messages = [
       ...bash('git commit -m "feat: x"', COMMIT_OUTPUT),
@@ -94,6 +115,19 @@ To https://github.com/o/r.git
         "Successfully rebased and updated refs/heads/agent/issue-299."
       ),
       ...bash("git push -u origin HEAD", PUSH_OUTPUT),
+    ];
+    expect(detectArtifacts(messages, { resolveCommit })).toEqual([
+      { type: "commit", ref: "1a2b3c4", branch: "agent/issue-299" },
+    ]);
+  });
+
+  test("leaves the repository out of a commit rebased in the push command", () => {
+    const messages = [
+      ...bash('git commit -m "feat: x"', COMMIT_OUTPUT),
+      ...bash(
+        "git rebase origin/main && git push -u origin HEAD",
+        `Successfully rebased and updated refs/heads/agent/issue-299.\n${PUSH_OUTPUT}`
+      ),
     ];
     expect(detectArtifacts(messages, { resolveCommit })).toEqual([
       { type: "commit", ref: "1a2b3c4", branch: "agent/issue-299" },
