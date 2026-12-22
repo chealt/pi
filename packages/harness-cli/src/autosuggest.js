@@ -1,6 +1,6 @@
 import { CustomEditor } from "@earendil-works/pi-coding-agent";
 import {
-  matchesKey,
+  getKeybindings,
   renderFakeCursor,
   truncateToWidth,
   visibleWidth,
@@ -149,9 +149,10 @@ const createPromptHistory = (store, { interval = REFRESH_MS, max = MAX_HISTORY }
 /**
  * pi's editor with suggestions as you type, like zsh-autosuggestions: while
  * the cursor is at the end, the rest of the newest prompt that starts with
- * the text shows dimmed after it. Right arrow or End accepts it, Alt/Ctrl
- * + Right arrow its next word. `history()` gives the store's prompts,
- * newest first; the prompts sent here come first.
+ * the text shows dimmed after it. The editor's cursor right and line end
+ * keys (Right arrow, End, Ctrl+F, Ctrl+E) accept it, and its word right keys
+ * (Alt/Ctrl + Right arrow, Alt+F) accept its next word. `history()` gives
+ * the store's prompts, newest first; the prompts sent here come first.
  */
 class AutosuggestEditor extends CustomEditor {
   #history;
@@ -223,11 +224,17 @@ class AutosuggestEditor extends CustomEditor {
     this.#syncHistory();
     const rest = this.suggestion();
     if (rest !== "") {
-      if (matchesKey(data, "right") || matchesKey(data, "end")) {
+      // The editor's own bindings, so every key that moves the cursor
+      // accepts: terminals send Option+Right as Alt+Right or as Alt+F.
+      const keys = getKeybindings();
+      if (
+        keys.matches(data, "tui.editor.cursorRight") ||
+        keys.matches(data, "tui.editor.cursorLineEnd")
+      ) {
         this.insertTextAtCursor(rest);
         return;
       }
-      if (matchesKey(data, "alt+right") || matchesKey(data, "ctrl+right")) {
+      if (keys.matches(data, "tui.editor.cursorWordRight")) {
         this.insertTextAtCursor(nextWord(rest));
         return;
       }
