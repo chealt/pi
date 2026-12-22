@@ -58,6 +58,9 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   they work without JavaScript and links keep them; the list and its filter
   options and counts follow new sessions live, keeping the selected filter
   even when it has no matches.
+- `/sessions/running` lists only the sessions running right now, following
+  new sessions live with the status filter fixed to `running`, and links to
+  all sessions.
 - `/sessions/:id` renders the whole session on the server: the transcript
   (tool calls tagged with the artifacts they produced) and, beside it, the
   session's artifacts and tools used, and the tool picker (above it on
