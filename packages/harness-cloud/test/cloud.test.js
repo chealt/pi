@@ -767,6 +767,25 @@ describe("Bitbucket Pipelines", () => {
     expect(await ownerOf({ repository: "other/x" })).toBe(403);
     expect(await ownerOf({ repository: "evil/pi" })).toBe(403);
   });
+
+  test("falls back to the GitHub allowlist and owner mapping when Bitbucket settings are blank", async () => {
+    const cloud = createTestCloud({
+      fetch: bitbucket,
+      env: {
+        ALLOWED_REPOSITORIES: "chealt/*",
+        REPOSITORY_OWNERS: "chealt/*=user:alice",
+        BITBUCKET_ALLOWED_REPOSITORIES: "",
+        BITBUCKET_REPOSITORY_OWNERS: "",
+      },
+    });
+    const response = await exchange(cloud, await jwt({}));
+    expect(response.status).toBe(200);
+    const { token } = await response.json();
+    const row = await cloud.env.DB.prepare("SELECT owner FROM tokens WHERE hash = ?")
+      .bind(await sha256(token))
+      .first();
+    expect(row.owner).toBe("user:alice");
+  });
 });
 
 describe("read API", () => {

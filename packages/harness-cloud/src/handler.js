@@ -63,6 +63,9 @@ const userCode = () => {
   return `${code.slice(0, 4).join("")}-${code.slice(4).join("")}`;
 };
 
+/** `value` when it is a non-blank string, otherwise `undefined`. */
+const nonEmpty = (value) => (typeof value === "string" && value.trim() !== "" ? value : undefined);
+
 /** `chealt:alice,chealt:bob` → the extra owners each username may read. */
 const parseMembers = (value) => {
   const members = new Map();
@@ -699,12 +702,12 @@ const createCloudHandler = (env, options = {}) => {
       throw new HttpError(401, `invalid Bitbucket OIDC token: ${error.message}`);
     }
     const repository = claims.repository;
-    const allowed = env.BITBUCKET_ALLOWED_REPOSITORIES ?? env.ALLOWED_REPOSITORIES;
+    const allowed = nonEmpty(env.BITBUCKET_ALLOWED_REPOSITORIES) ?? env.ALLOWED_REPOSITORIES;
     if (!repositoryAllowed(allowed, repository)) {
       throw new HttpError(403, `${repository} may not sync`);
     }
     let owner = `bitbucket:${String(claims.workspace).toLowerCase()}`;
-    const mapping = env.BITBUCKET_REPOSITORY_OWNERS ?? env.REPOSITORY_OWNERS;
+    const mapping = nonEmpty(env.BITBUCKET_REPOSITORY_OWNERS) ?? env.REPOSITORY_OWNERS;
     if (String(mapping ?? "").trim()) {
       owner = repositoryOwner(mapping, {
         repository,
