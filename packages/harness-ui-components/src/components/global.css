@@ -231,7 +231,7 @@
 :where(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
   inline-size: 100%;
   min-block-size: var(--control-size);
-  padding: var(--spacing-sm) var(--spacing-md);
+  padding-inline: var(--spacing-md);
   border: var(--border);
   border-radius: var(--radius);
   background: var(--color-raised);
@@ -246,13 +246,13 @@
 }
 
 :where(textarea) {
+  padding-block: var(--spacing-sm);
   line-height: var(--line-height-code);
 }
 
 /* Single-line fields exactly a button's height, so a row of controls lines up. */
 :where(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select) {
   block-size: var(--control-size);
-  padding-block: 0;
 }
 
 /*
