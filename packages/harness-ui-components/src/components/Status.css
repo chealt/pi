@@ -1,5 +1,5 @@
 /*
- * A small label with a dot in the status color. A finished session, the
+ * A small pill with a dot, tinted in the status color. A finished session, the
  * resting state, has no rule of its own and keeps the muted dot.
  */
 .status-label {
@@ -8,6 +8,10 @@
   --row-gap: var(--spacing-xs);
 
   flex-shrink: 0;
+  padding: var(--spacing-2xs) var(--spacing-sm);
+  border: var(--border-width) solid color-mix(in oklch, var(--status-color) 30%, transparent);
+  border-radius: var(--radius-full);
+  background: color-mix(in oklch, var(--status-color) 12%, transparent);
   color: var(--status-color);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);

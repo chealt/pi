@@ -40,7 +40,7 @@ describe("custom elements", () => {
     expect(visibleStatus(item)).toBe("Interrupted");
   });
 
-  test("session list shows each session's detail only when asked to", async () => {
+  test("session list shows each session's detail as tags only when asked to", async () => {
     const session = { id: "a", detail: "github-actions · chealt/pi" };
     const plain = await mount(SessionList, { sessions: [session] }, "pi-session-list");
     expect(plain.querySelector(".detail").hidden).toBe(true);
@@ -52,10 +52,14 @@ describe("custom elements", () => {
       { sessions: [session], details: true, empty: "Nothing matches." },
       "pi-session-list"
     );
-    expect(detailed.querySelector(".detail").textContent).toBe("github-actions · chealt/pi");
+    const tags = (item) => [...item.querySelectorAll(".detail .tag")].map((tag) => tag.textContent);
+    expect(tags(detailed.querySelector('[data-session-id="a"]'))).toEqual([
+      "github-actions",
+      "chealt/pi",
+    ]);
     expect(detailed.querySelector(".detail").hidden).toBe(false);
     detailed.addSession({ id: "b", detail: "local" });
-    expect(detailed.querySelector('[data-session-id="b"] .detail').textContent).toBe("local");
+    expect(tags(detailed.querySelector('[data-session-id="b"]'))).toEqual(["local"]);
     expect(detailed.querySelector('[data-session-id="b"] .detail').hidden).toBe(false);
     expect(detailed.querySelector(".empty").textContent.trim()).toBe("Nothing matches.");
   });

@@ -1,4 +1,4 @@
-/* One session of a list: its titles and its status, in a nav row. */
+/* One session of a list: its titles, its tags and its status, in a nav row. */
 .session {
   .item {
     justify-content: space-between;
@@ -6,6 +6,20 @@
   }
 
   .titles {
-    --stack-gap: 0;
+    --stack-gap: var(--spacing-2xs);
+  }
+
+  /* Where it ran, one muted tag per part; the last ones shrink first. */
+  .detail {
+    --row-gap: var(--spacing-xs);
+
+    padding-block-start: var(--spacing-2xs);
+    overflow: hidden;
+  }
+
+  .tag {
+    min-inline-size: 0;
+    padding: var(--spacing-2xs) var(--spacing-sm);
+    color: var(--color-text-muted);
   }
 }
