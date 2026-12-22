@@ -175,7 +175,83 @@ for (const [index, { id, cwd: directory, prompt }] of [
   ]);
 }
 globalThis.Date = RealDate;
-const server = Bun.serve({ hostname: "127.0.0.1", port, fetch: handler.fetch });
+// Mock issue trackers for /issues: a Linear GraphQL endpoint and a GitHub
+// REST endpoint, so the page renders deterministic issues without calling out.
+const linearIssues = [
+  {
+    id: "lin-1",
+    identifier: "ENG-42",
+    title: "Fix the build",
+    url: "https://linear.app/chealt/issue/ENG-42/fix-the-build",
+    priorityLabel: "Urgent",
+    updatedAt: "2026-01-03T09:00:00Z",
+    state: { name: "In Progress", type: "started" },
+    assignee: { name: "Ada" },
+    team: { key: "ENG", name: "Engineering" },
+    project: { name: "Harness" },
+    labels: { nodes: [{ name: "bug" }, { name: "ui" }] },
+  },
+  {
+    id: "lin-2",
+    identifier: "ENG-43",
+    title: "Tidy the docs",
+    url: "https://linear.app/chealt/issue/ENG-43/tidy-the-docs",
+    priorityLabel: "Medium",
+    updatedAt: "2026-01-02T09:00:00Z",
+    state: { name: "Todo", type: "unstarted" },
+    assignee: null,
+    team: { key: "ENG", name: "Engineering" },
+    project: null,
+    labels: { nodes: [] },
+  },
+];
+
+const githubIssues = [
+  {
+    number: 455,
+    title: "Integrate Linear issues into the Issues page",
+    html_url: "https://github.com/chealt/pi/issues/455",
+    state: "open",
+    assignee: { login: "atikenny" },
+    labels: [{ name: "enhancement" }],
+    updated_at: "2026-01-01T09:00:00Z",
+  },
+  {
+    number: 456,
+    title: "A pull request, not an issue",
+    html_url: "https://github.com/chealt/pi/pull/456",
+    state: "open",
+    updated_at: "2026-01-04T09:00:00Z",
+    pull_request: { url: "https://api.github.com/repos/chealt/pi/pulls/456" },
+  },
+];
+
+const fetchIssues = async (request) => {
+  const url = new URL(request.url);
+  if (url.pathname === "/mock/linear") {
+    const body = await request.json().catch(() => ({}));
+    if (request.headers.get("authorization") !== "linear-e2e") {
+      return Response.json({ errors: [{ message: "Unauthorized" }] }, { status: 401 });
+    }
+    if (!body.query?.includes("issues(")) {
+      return Response.json({ errors: [{ message: "Unexpected query" }] });
+    }
+    return Response.json({ data: { issues: { nodes: linearIssues } } });
+  }
+  if (url.pathname === "/mock/github/repos/chealt/pi/issues") {
+    if (request.headers.get("authorization") !== "Bearer github-e2e") {
+      return Response.json({ message: "Bad credentials" }, { status: 401 });
+    }
+    return Response.json(githubIssues);
+  }
+  return undefined;
+};
+
+const server = Bun.serve({
+  hostname: "127.0.0.1",
+  port,
+  fetch: async (request) => (await fetchIssues(request)) ?? handler.fetch(request),
+});
 console.warn(`End-to-end harness on ${server.url.href}`);
 
 const stop = async () => {

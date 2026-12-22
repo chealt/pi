@@ -55,6 +55,12 @@ element they render:
 - `Radio.astro`: an `<input type="radio">` labelled by its content; `class`
   goes on the `<label>`, every other attribute on the `<input>`.
 
+`IssueList.astro` takes `issues` (the shared issue view model:
+`{ id, source, sourceLabel, identifier, title, url, state, stateType,
+assignee, labels, detail }`) and `empty`: it lists issues as cards linking to
+the tracker, with source and state labels and any assignee, team/project and
+tags. It has no custom element.
+
 `SessionArtifacts.astro` takes `artifacts` (`{ commits, issues, prs }` from
 a session's metadata) and `repo` (`owner/name`, so full commit SHAs and `#n`
 references link to GitHub): it lists them as links, grouped by kind, and

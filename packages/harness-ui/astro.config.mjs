@@ -64,6 +64,22 @@ export default defineConfig({
         default: "http://127.0.0.1:4317",
       }),
       HARNESS_TOKEN: envField.string({ context: "server", access: "secret", optional: true }),
+      // Issue sources for /issues: all server-only, never exposed to the browser.
+      GITHUB_TOKEN: envField.string({ context: "server", access: "secret", optional: true }),
+      GITHUB_REPOSITORY: envField.string({ context: "server", access: "secret", optional: true }),
+      GITHUB_API_URL: envField.string({
+        context: "server",
+        access: "secret",
+        default: "https://api.github.com",
+      }),
+      LINEAR_API_KEY: envField.string({ context: "server", access: "secret", optional: true }),
+      LINEAR_TEAM: envField.string({ context: "server", access: "secret", optional: true }),
+      LINEAR_PROJECT: envField.string({ context: "server", access: "secret", optional: true }),
+      LINEAR_API_URL: envField.string({
+        context: "server",
+        access: "secret",
+        default: "https://api.linear.app/graphql",
+      }),
     },
   },
 });

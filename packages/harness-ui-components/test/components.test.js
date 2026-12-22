@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import IssueList from "../src/components/IssueList.astro";
 import ModelPicker from "../src/components/ModelPicker.astro";
 import PromptInput from "../src/components/PromptInput.astro";
 import SessionArtifacts from "../src/components/SessionArtifacts.astro";
@@ -39,6 +40,40 @@ describe("Astro components", () => {
     expect(html.querySelector(".empty").hidden).toBe(true);
     const empty = await parse(SessionList, { sessions: [] });
     expect(empty.querySelector(".empty").hidden).toBe(false);
+  });
+
+  test("issue list links each issue to its tracker and labels its source and state", async () => {
+    const html = await parse(IssueList, {
+      issues: [
+        {
+          id: "linear:a",
+          source: "linear",
+          sourceLabel: "Linear",
+          identifier: "ENG-42",
+          title: "Fix the build",
+          url: "https://linear.app/chealt/issue/ENG-42",
+          state: "In Progress",
+          stateType: "started",
+          assignee: "Ada",
+          detail: "Engineering · Harness",
+          labels: ["bug"],
+        },
+      ],
+    });
+    const item = html.querySelector(".issue");
+    expect(item.querySelector(".source").textContent).toBe("Linear");
+    expect(item.querySelector(".identifier").textContent).toBe("ENG-42");
+    expect(item.querySelector("a.title").getAttribute("href")).toBe(
+      "https://linear.app/chealt/issue/ENG-42"
+    );
+    expect(item.querySelector(".state").getAttribute("data-state")).toBe("started");
+    expect(item.querySelector(".assignee").textContent).toContain("Ada");
+    expect(item.querySelector(".label").textContent).toBe("bug");
+    expect(html.querySelector(".empty").hidden).toBe(true);
+
+    const empty = await parse(IssueList, { issues: [] });
+    expect(empty.querySelector(".empty").hidden).toBe(false);
+    expect(empty.querySelector(".empty").textContent).toBe("No issues.");
   });
 
   test("session artifacts render links by kind, and nothing without any", async () => {
