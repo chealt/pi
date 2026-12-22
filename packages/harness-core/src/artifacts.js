@@ -11,6 +11,8 @@ const GITHUB_URL = /https:\/\/github\.com\/([\w.-]+\/[\w.-]+?)\/(pull|issues)\/(
 // `git commit` prints "[branch sha] subject", "[branch (root-commit) sha]" or,
 // on a detached HEAD, "[detached HEAD sha] subject".
 const COMMIT_LINE = /^\[(?:([^\]\s]+)(?: \([^)]*\))?|detached HEAD) ([0-9a-f]{7,40})\]/gm;
+// `git rebase` prints "Successfully rebased and updated refs/heads/<branch>."
+const REBASED = /Successfully rebased and updated refs\/heads\/(\S+?)\.?$/gm;
 // `git push` prints "To <remote>" then a line per updated ref.
 const PUSH_REMOTE =
   /^To (?:https:\/\/github\.com\/|(?:git@)?github\.com:|ssh:\/\/git@github\.com\/)([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/m;
@@ -108,13 +110,21 @@ const commitArtifact = ({ sha, branch, repo }) => ({
 const detectArtifacts = (items) => {
   const produced = [];
   const pushes = [];
+  const rewrites = [];
   const runs = commandRuns(toMessages(items));
   for (const [run, { command, output }] of runs.entries()) {
     if (/\bgit\b[\s\S]*\bpush\b/.test(command)) {
       pushes.push(...pushesIn(output).map((push) => ({ ...push, run })));
     }
     if (/\bgit\b[\s\S]*\bcommit\b/.test(command)) {
-      produced.push(...commitsIn(output).map((commit) => ({ commit, run })));
+      const commits = commitsIn(output);
+      produced.push(...commits.map((commit) => ({ commit, run })));
+      if (/\s--amend\b/.test(command)) {
+        rewrites.push(...commits.map(({ branch }) => ({ branch, run })));
+      }
+    }
+    if (/\bgit\b[\s\S]*\brebase\b/.test(command)) {
+      rewrites.push(...[...output.matchAll(REBASED)].map(([, branch]) => ({ branch, run })));
     }
     if (/\bgh\s+(?:pr|issue)\s+create\b/.test(command)) {
       produced.push(...linksIn(output).map((link) => ({ link })));
@@ -122,9 +132,21 @@ const detectArtifacts = (items) => {
   }
 
   // A push tells which repository a branch's commits went to, as long as the
-  // push is in the same command as the commit or a later one.
-  const repoOf = (commit, run) =>
-    pushes.find((push) => push.run >= run && push.repo && push.branch === commit.branch)?.repo;
+  // push is in the same command as the commit or a later one, and the branch
+  // wasn't rewritten (amended or rebased) in between: a commit replaced
+  // before it was pushed never reaches GitHub, so its link would 404.
+  const repoOf = (commit, run) => {
+    const push = pushes.find(
+      (candidate) => candidate.run >= run && candidate.repo && candidate.branch === commit.branch
+    );
+    const rewritten = rewrites.some(
+      (rewrite) =>
+        rewrite.branch === commit.branch &&
+        rewrite.run > run &&
+        (push === undefined || rewrite.run < push.run)
+    );
+    return rewritten ? undefined : push?.repo;
+  };
 
   const artifacts = [];
   const seen = new Set();
@@ -152,8 +174,6 @@ const GH_DONE =
   /\b(merged|Merged|Closed|closed|Reopened|reopened) (pull request|issue) (?:([\w.-]+\/[\w.-]+?))?#(\d+)/g;
 const GH_STATE_COMMAND = /\bgh\s+(pr|issue)\s+(merge|close|reopen)\b/;
 const GH_COMMENT_COMMAND = /\bgh\s+(pr|issue)\s+comment\b/;
-// `git rebase` prints "Successfully rebased and updated refs/heads/<branch>."
-const REBASED = /Successfully rebased and updated refs\/heads\/(\S+?)\.?$/gm;
 
 const repoOfUrl = (url) => url?.match(/^https:\/\/github\.com\/([\w.-]+\/[\w.-]+?)\//)?.[1];
 

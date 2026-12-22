@@ -241,9 +241,15 @@ const artifactLink = (kind, artifact, repo) => {
     const fromUrl = href?.match(GITHUB_COMMIT)?.[1];
     const commit = fromUrl ?? (SHA.test(sha ?? "") ? sha : undefined);
     const label = artifact?.title ?? commit?.slice(0, SHORT_SHA) ?? href ?? value;
+    // A detected commit without a URL was never seen pushed (or was amended
+    // or rebased first), so GitHub may not have it: don't guess a link.
+    const unpushed = artifact?.type === "commit" && href === undefined;
     return label === undefined
       ? undefined
-      : { label, href: href ?? (commit && github && `${github}/commit/${commit}`) };
+      : {
+          label,
+          href: href ?? (!unpushed && commit && github && `${github}/commit/${commit}`),
+        };
   }
   const number =
     artifact?.number ?? href?.match(GITHUB_NUMBER)?.[1] ?? value?.match(REFERENCE)?.[1];
@@ -312,6 +318,22 @@ const toolCallsFor = (events, kind, artifact, link) => {
 };
 
 /**
+ * Whether `artifact` is a detected commit recorded before it was pushed,
+ * when `list` also has it recorded with its URL after the push.
+ */
+const isSupersededCommit = (artifact, list) =>
+  artifact?.type === "commit" &&
+  typeof artifact.ref === "string" &&
+  typeof artifact.url !== "string" &&
+  list.some(
+    (other) =>
+      other !== artifact &&
+      other?.type === "commit" &&
+      other.ref === artifact.ref &&
+      typeof other.url === "string"
+  );
+
+/**
  * A session's artifacts (`{ commits, issues, prs }` from its metadata) as
  * groups of links for `SessionArtifacts.astro`, leaving out empty kinds.
  * Commit SHAs and `#n` references link to GitHub when `repo`
@@ -327,6 +349,7 @@ const artifactLinks = (artifacts, { repo, events = [] } = {}) =>
       kind,
       label: ARTIFACT_LABELS[kind],
       links: (Array.isArray(artifacts?.[kind]) ? artifacts[kind] : [])
+        .filter((artifact, _, list) => !isSupersededCommit(artifact, list))
         .map((artifact) => {
           const link = artifactLink(kind, artifact, repo);
           if (link === undefined) {

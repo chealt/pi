@@ -158,14 +158,28 @@ describe("session view", () => {
     ]);
   });
 
-  test("reads a detected commit's ref as its SHA", () => {
-    const commits = [{ type: "commit", ref: "1a2b3c4", branch: "agent/x" }];
+  test("reads a detected commit's ref as its SHA and links it once pushed", () => {
+    const pushed = {
+      type: "commit",
+      ref: "1a2b3c4",
+      branch: "agent/x",
+      repo: "chealt/pi",
+      url: "https://github.com/chealt/pi/commit/1a2b3c4",
+    };
+    const commits = [{ type: "commit", ref: "1a2b3c4", branch: "agent/x" }, pushed];
     expect(artifactLinks({ commits }, { repo: "chealt/pi" })).toEqual([
       {
         kind: "commits",
         label: "Commits",
         links: [{ label: "1a2b3c4", href: "https://github.com/chealt/pi/commit/1a2b3c4" }],
       },
+    ]);
+  });
+
+  test("doesn't link a detected commit that was never pushed", () => {
+    const commits = [{ type: "commit", ref: "1a2b3c4", branch: "agent/x" }];
+    expect(artifactLinks({ commits }, { repo: "chealt/pi" })).toEqual([
+      { kind: "commits", label: "Commits", links: [{ label: "1a2b3c4" }] },
     ]);
   });
 
