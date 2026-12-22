@@ -79,41 +79,42 @@ resumed turn is thrown to the caller instead of being retried.
 
 ### Options
 
-| Option                        | Meaning                                                    |
-| ----------------------------- | ---------------------------------------------------------- |
-| `cwd`                         | Project directory (default: `process.cwd()`)               |
-| `agentDir`                    | Agent directory (default: `getAgentDir()`)                 |
-| `store`                       | A `SessionStore`; overrides both paths below               |
-| `databasePath`                | SQLite file (default: `<agentDir>/harness/harness.sqlite`) |
-| `storeDirectory`              | JSONL directory, instead of SQLite                         |
-| `sessionId`                   | Continue this session                                      |
-| `entries`                     | Load these entries instead of reading the store            |
-| `resume`                      | Resume as soon as the harness opens                        |
-| `approve`                     | Trust project resources; otherwise the saved trust wins    |
-| `settingsManager`             | A `SettingsManager`                                        |
-| `modelRuntime`                | A `ModelRuntime`                                           |
-| `model`                       | A `Model`                                                  |
-| `modelId`                     | A model id, or `provider/model`; same as `config.model`    |
-| `thinkingLevel`               | Thinking level; same as `config.thinking`                  |
-| `config`                      | Harness config; overrides the session and the file         |
-| `configDefaults`              | Config under the session's; default: the config file       |
-| `configPath`                  | Config file, instead of the default locations              |
-| `scopedModels`                | Models the session may switch between                      |
-| `tools`                       | pi's tool registry allowlist; prefer `config.tools`        |
-| `excludeTools`                | Tool names to unregister; prefer `config.tools`            |
-| `noTools`                     | Start with no tools                                        |
-| `customTools`                 | Extra tool definitions                                     |
-| `extensionFactories`          | Inline extensions, added after the built-ins               |
-| `storeExtensionFactories`     | `(store) => ({ name, factory })` extensions from the store |
-| `extensionFlagValues`         | Values for extension `--flag` options                      |
-| `builtinExtensions`           | `false` to skip codemode, tool search and MCP              |
-| `resourceLoaderOptions`       | Passed to `DefaultResourceLoader`                          |
-| `resourceLoaderReloadOptions` | Passed to `resourceLoader.reload()`                        |
-| `modelRuntimeSignal`          | Signal for the model runtime's network calls               |
-| `sessionStartEvent`           | The event `bindExtensions()` emits                         |
-| `bindings`                    | UI context, abort and shutdown handlers, error listener    |
-| `mode`                        | Extension mode: `print` (default), `tui`, `rpc`, `json`    |
-| `logger`                      | A trace logger from `createHarnessLogger()`                |
+| Option                        | Meaning                                                                        |
+| ----------------------------- | ------------------------------------------------------------------------------ |
+| `cwd`                         | Project directory (default: `process.cwd()`)                                   |
+| `agentDir`                    | Agent directory (default: `getAgentDir()`)                                     |
+| `store`                       | A `SessionStore`; overrides both paths below                                   |
+| `databasePath`                | SQLite file (default: `<agentDir>/harness/harness.sqlite`)                     |
+| `storeDirectory`              | JSONL directory, instead of SQLite                                             |
+| `sessionId`                   | Continue this session                                                          |
+| `entries`                     | Load these entries instead of reading the store                                |
+| `resume`                      | Resume as soon as the harness opens                                            |
+| `approve`                     | Trust project resources; otherwise the saved trust wins                        |
+| `settingsManager`             | A `SettingsManager`                                                            |
+| `modelRuntime`                | A `ModelRuntime`                                                               |
+| `model`                       | A `Model`                                                                      |
+| `modelId`                     | A model id, or `provider/model`; same as `config.model`                        |
+| `thinkingLevel`               | Thinking level; same as `config.thinking`                                      |
+| `config`                      | Harness config; overrides the session and the file                             |
+| `configDefaults`              | Config under the session's; default: the config file                           |
+| `configPath`                  | Config file, instead of the default locations                                  |
+| `scopedModels`                | Models the session may switch between                                          |
+| `tools`                       | pi's tool registry allowlist; prefer `config.tools`                            |
+| `excludeTools`                | Tool names to unregister; prefer `config.tools`                                |
+| `noTools`                     | Start with no tools                                                            |
+| `customTools`                 | Extra tool definitions                                                         |
+| `extensionFactories`          | Inline extensions, added after the built-ins                                   |
+| `storeExtensionFactories`     | `(store) => ({ name, factory })` extensions from the store                     |
+| `extensionFlagValues`         | Values for extension `--flag` options                                          |
+| `builtinExtensions`           | `false` to skip codemode, tool search and MCP                                  |
+| `resourceLoaderOptions`       | Passed to `DefaultResourceLoader`                                              |
+| `resourceLoaderReloadOptions` | Passed to `resourceLoader.reload()`                                            |
+| `modelRuntimeSignal`          | Signal for the model runtime's network calls                                   |
+| `sessionStartEvent`           | The event `bindExtensions()` emits                                             |
+| `bindings`                    | UI context, abort and shutdown handlers, error listener                        |
+| `mode`                        | Extension mode: `print` (default), `tui`, `rpc`, `json`                        |
+| `logger`                      | A trace logger from `createHarnessLogger()`                                    |
+| `resolveCommit`               | `(sha) => fullSha` for GitHub commit links (default: `git rev-parse` in `cwd`) |
 
 The returned object has `session`, `sessionManager`, `store`, `services`,
 `sessionId`, `modelFallbackMessage`, `prompt()`, `resume()`, `close()`,
