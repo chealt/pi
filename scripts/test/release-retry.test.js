@@ -88,6 +88,64 @@ git push -q origin HEAD:main
     expect(result.stdout).toContain("retrying in 0 seconds");
   });
 
+  test("retries when the GitHub API is briefly unavailable while main did not move", () => {
+    const repository = makeRepository();
+    writeReleaseStub(
+      repository.bin,
+      `#!/usr/bin/env bash
+set -euo pipefail
+n=$(cat "$STATE" 2>/dev/null || echo 0)
+n=$((n + 1))
+echo "$n" > "$STATE"
+if [ "$n" -eq 1 ]; then
+  echo "RequestError [HttpError]: No server is currently available to service your request." >&2
+  echo "  status: 503," >&2
+  exit 1
+fi
+echo "release" >> file.txt
+git config user.email release@example.com
+git config user.name release-bot
+git add file.txt
+git commit -qm "chore(release): 1.2.0 [skip ci]"
+git push -q origin HEAD:main
+`
+    );
+
+    const result = runRelease(repository);
+
+    expect(result.status).toBe(0);
+    // The first attempt failed in verification, the second released from the same main.
+    expect(state(repository)).toBe("2");
+    expect(git(repository.remote, "rev-list", "--count", "main")).toBe("2");
+    expect(git(repository.remote, "log", "--format=%s", "-1", "main")).toBe(
+      "chore(release): 1.2.0 [skip ci]"
+    );
+    expect(result.stdout).toContain("GitHub API was unavailable");
+  });
+
+  test("fails after retrying when the GitHub API stays unavailable", () => {
+    const repository = makeRepository();
+    writeReleaseStub(
+      repository.bin,
+      `#!/usr/bin/env bash
+set -euo pipefail
+n=$(cat "$STATE" 2>/dev/null || echo 0)
+n=$((n + 1))
+echo "$n" > "$STATE"
+echo "RequestError [HttpError]: No server is currently available to service your request." >&2
+echo "  status: 503," >&2
+exit 1
+`
+    );
+
+    const result = runRelease(repository);
+
+    expect(result.status).not.toBe(0);
+    expect(state(repository)).toBe("4");
+    expect(git(repository.remote, "rev-list", "--count", "main")).toBe("1");
+    expect(result.stdout).toContain("gave up after 4 attempts");
+  });
+
   test("retries on the new main when another release lands while it runs", () => {
     const repository = makeRepository();
     const other = join(repository.root, "other");
