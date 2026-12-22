@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   chooseTheme,
+  clearTheme,
   currentTheme,
   savedTheme,
   setTheme,
@@ -58,6 +59,14 @@ describe("theme", () => {
     };
     expect(setTheme("dark", root, broken)).toBe("dark");
     expect(root.dataset.theme).toBe("dark");
+  });
+
+  test("clearing removes the forced and saved theme", () => {
+    const root = fakeRoot("dark");
+    const storage = memoryStorage({ [THEME_KEY]: "dark" });
+    clearTheme(root, storage);
+    expect(root.dataset.theme).toBeUndefined();
+    expect(savedTheme(storage)).toBeUndefined();
   });
 
   test("choosing system drops the forced and saved theme", () => {

@@ -78,7 +78,7 @@ const bindThemeToggles = (doc = document) => {
     for (const button of doc.querySelectorAll("[data-theme-toggle]")) {
       button.setAttribute("aria-pressed", String(dark));
     }
-    const choice = themeChoice();
+    const choice = doc.documentElement.dataset.theme ?? themeChoice();
     for (const radio of doc.querySelectorAll("[data-theme-choice]")) {
       radio.checked = radio.value === choice;
     }
