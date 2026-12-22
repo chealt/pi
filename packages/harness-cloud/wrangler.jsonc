@@ -31,7 +31,7 @@
     "OIDC_AUDIENCE": "chealt-harness-sync",
     // The UI Worker: the WebAuthn relying party, where people register and
     // sign in with passkeys and approve CLI logins.
-    "UI_ORIGIN": "https://chealt-harness-ui.chealt.workers.dev",
+    "UI_ORIGIN": "https://app.harness.chealt.com",
     // The sender of email confirmation links, on a domain onboarded to
     // Cloudflare Email Service.
     "EMAIL_FROM": "harness@chealt.com",

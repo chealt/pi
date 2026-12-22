@@ -1,0 +1,18 @@
+{
+  "name": "@chealt/harness-site",
+  "version": "0.0.1",
+  "private": true,
+  "description": "The marketing site for the pi durable harness at harness.chealt.com: a placeholder static-assets Worker",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --ignore-path ../../.prettierignore .",
+    "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --ignore-path ../../.prettierignore --check .",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "@chealt/dev-config": "workspace:*",
+    "wrangler": "^4.173.1"
+  }
+}

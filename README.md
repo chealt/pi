@@ -17,6 +17,7 @@ for this repository.
 | [`packages/harness-store-do`](packages/harness-store-do)           | `@chealt/harness-store-do`: the harness on Durable Objects        |
 | [`packages/harness-ui-components`](packages/harness-ui-components) | `@chealt/harness-ui-components`: the UI's components and elements |
 | [`packages/harness-ui`](packages/harness-ui)                       | `@chealt/harness-ui`: the harness UI, on Bun or as a Worker       |
+| [`packages/harness-site`](packages/harness-site)                   | `@chealt/harness-site`: the marketing site for the harness        |
 | [`packages/issue-agent`](packages/issue-agent)                     | `@chealt/issue-agent`: deliver an issue or split it               |
 | [`packages/pi-config`](packages/pi-config)                         | `@chealt/pi-config`: the pi extensions, prompts and settings      |
 | `packages/dev-config`                                              | Shared oxlint, oxfmt, Biome and rumdl configuration               |

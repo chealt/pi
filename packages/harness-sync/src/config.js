@@ -15,7 +15,7 @@ const syncEncrypted = ({ encrypt, env = process.env } = {}) =>
 const DEFAULT_SYNC_URL = "https://chealt-harness-cloud.chealt.workers.dev";
 
 /** The web UI in front of `DEFAULT_SYNC_URL`. */
-const DEFAULT_UI_URL = "https://chealt-harness-ui.chealt.workers.dev";
+const DEFAULT_UI_URL = "https://app.harness.chealt.com";
 
 /**
  * The web UI for `serverUrl`: `$CHEALT_UI_URL`, or `DEFAULT_UI_URL` for the

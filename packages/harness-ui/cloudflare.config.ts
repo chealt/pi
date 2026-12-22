@@ -5,12 +5,17 @@ import { bindings, defineConfig } from "@cloudflare/config/public";
  * deployed by the `deploy` job of `.github/workflows/harness-ui.yml`. It reads sessions
  * from harness-cloud through the `HARNESS` service binding, as the user
  * signed in with harness-cloud's cookie on this origin, and serves CI's
- * Playwright reports from R2.
+ * Playwright reports from R2. It is served at https://app.harness.chealt.com
+ * (a Custom Domain, which Cloudflare creates on deploy; the chealt.com zone
+ * must be on the same account). harness.chealt.com is the harness-site
+ * Worker (packages/harness-site).
  */
 export default defineConfig({
   worker: {
     name: "chealt-harness-ui",
     compatibilityDate: "2026-05-01",
+    domains: ["app.harness.chealt.com"],
+    // Kept while sign-ins move over; passkeys belong to app.harness.chealt.com.
     workersDev: true,
     env: {
       HARNESS: bindings.worker({ worker: "chealt-harness-cloud" }),

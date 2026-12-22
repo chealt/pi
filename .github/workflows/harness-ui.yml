@@ -283,7 +283,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           REPORT_ID: ${{ github.run_id }}-${{ github.run_attempt }}
           COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          SITE_URL: https://chealt-harness-ui.chealt.workers.dev
+          SITE_URL: https://app.harness.chealt.com
         run: bun scripts/publish-test-report.js
 
       # The "Visual review" status and comment: the screenshots that differ
@@ -303,7 +303,7 @@ jobs:
           PULL_REQUEST: ${{ github.event.pull_request.number }}
           # The run, where its Visual approval job is approved.
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          SITE_URL: https://chealt-harness-ui.chealt.workers.dev
+          SITE_URL: https://app.harness.chealt.com
         run: bun scripts/visual-review.js
 
   # A pull request whose UI screenshots changed (the report job's visual
@@ -391,7 +391,7 @@ jobs:
       cancel-in-progress: false
     environment:
       name: harness-ui
-      url: https://chealt-harness-ui.chealt.workers.dev
+      url: https://app.harness.chealt.com
     defaults:
       run:
         working-directory: packages/harness-ui

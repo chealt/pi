@@ -104,8 +104,9 @@ Every session belongs to an owner, and the Durable Object is named
 
 Bindings and variables are in [`wrangler.jsonc`](wrangler.jsonc). The
 Worker's one secret is `SESSION_SECRET`, which signs session cookies.
-`UI_ORIGIN` is the UI Worker's origin: passkeys belong to its host, and
-CLI logins are approved there.
+`UI_ORIGIN` is the UI Worker's origin,
+`https://app.harness.chealt.com`: passkeys belong to its host, and CLI
+logins are approved there.
 
 ## Deploy
 
