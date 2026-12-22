@@ -14,14 +14,18 @@
 # ruleset change, or another process can briefly hold the branch). Nothing is
 # tagged or published before the release commit is pushed, so that attempt left
 # no trace on main and can be retried from the same commit.
+# The GitHub API can also be briefly unavailable (for example a 503 during
+# semantic-release's verification). That fails before anything is committed or
+# tagged, so retry that too from the same commit.
 # A failure while main did not move is otherwise a real failure.
 # Usage: release.sh [semantic-release args...]
 set -euo pipefail
 
 attempts=4
-# Give a rejected protected branch update time to clear between retries.
+# Give a transient GitHub failure time to clear between retries.
 retry_delay="${RELEASE_RETRY_DELAY:-60}"
 rejected_push='protected branch hook declined|GH006: Protected branch update failed'
+transient_github='No server is currently available to service your request|status: (500|502|503|504)'
 for attempt in $(seq 1 "$attempts"); do
   git pull --ff-only origin main
   start="$(git rev-parse HEAD)"
@@ -49,8 +53,22 @@ for attempt in $(seq 1 "$attempts"); do
       sleep "$retry_delay"
       continue
     fi
+    if [ "$(git rev-parse origin/main)" = "$start" ] &&
+      [ "$attempt" -lt "$attempts" ] &&
+      grep -Eqi "$transient_github" "$log"; then
+      echo "::warning::GitHub API was unavailable while releasing $(git rev-parse --short "$start") while main did not move; retrying in $retry_delay seconds."
+      # semantic-release failed before committing or tagging anything, so start
+      # the next attempt from the same main.
+      git reset --hard "$start"
+      sleep "$retry_delay"
+      continue
+    fi
     if grep -Eqi "$rejected_push" "$log"; then
       echo "::error::GitHub rejected the release push on $(git rev-parse --short "$start"). The release deploy key must be a bypass actor of the main ruleset (docs/RELEASING.md)."
+    fi
+    if [ "$(git rev-parse origin/main)" = "$start" ] &&
+      grep -Eqi "$transient_github" "$log"; then
+      echo "::error::GitHub API was unavailable while releasing $(git rev-parse --short "$start"); gave up after $attempts attempts."
     fi
     exit 1
   fi
@@ -67,5 +85,5 @@ for attempt in $(seq 1 "$attempts"); do
   fi
 done
 
-echo "::error::No release after $attempts attempts; main kept moving or GitHub kept rejecting the push."
+echo "::error::No release after $attempts attempts; main kept moving, GitHub kept rejecting the push, or the GitHub API was unavailable."
 exit 1
