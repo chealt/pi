@@ -29,7 +29,9 @@ request that changes CSS against these guidelines.
   Every component imports it, so a page gets it once.
 - A rule two or more components need goes in `global.css` once (a base
   style, a utility or a variable), or into a shared component (like
-  `Status.astro`); don't copy it.
+  `Status.astro`); don't copy it. Don't move a single component's styles
+  there in anticipation: a utility in `global.css` needs at least two
+  consumers.
 
 ## Themes
 
@@ -56,7 +58,13 @@ system".
 - Take colors, spacing, font sizes and weights, radii, borders, durations
   and z-indexes from the variables in `global.css`
   (`var(--spacing-md)`, not `1rem`). Add a variable when a value is used
-  twice or carries meaning; don't add one per component.
+  twice or carries meaning; don't add one per component. A local variable
+  takes its value from a token too (`--track-block-size: var(--spacing-md)`),
+  not a new literal.
+- Keep each derived value in one place: if a wide page width is a column
+  plus a panel plus a gap, derive it with `calc()` from tokens instead of
+  repeating the sum (or the same number under a second name) in another
+  package.
 - Keep z-indexes to a scale in `global.css` (`--z-dropdown`,
   `--z-modal`, …), so layers don't escalate to `z-index: 9999`.
 - Use relative units: `rem` for sizes and type, so the user's font size is
@@ -92,7 +100,9 @@ instead:
   styled only through nesting under the block.
 - **Modifiers**: extra classes on the same element, such as `.user`,
   `.small` or `.active`, styled only in combination (`&.user`). Never style
-  a modifier on its own. State the elements toggle (`[aria-current]`,
+  a modifier on its own. When a component customizes a utility, style it in
+  combination (`&.theme-switch` under `.switch`, or `.switch.theme-switch`),
+  not as a standalone block. State the elements toggle (`[aria-current]`,
   `[aria-busy]`, `[data-status]`) is styled the same way, nested under the
   block.
 - Don't give a modifier the same name as another component's block class
@@ -156,6 +166,23 @@ instead:
 - Wrap a shared base selector in `:where()` to keep its specificity at
   zero when components should override it easily.
 
+- Don't override a shared rule or utility by redeclaring the same property
+  at equal specificity (`.index-card .group` vs `.session-tools .group`,
+  `.chip` vs `.status-label`): whichever stylesheet loads last wins. Use the
+  utility's variable hook (e.g. `--stack-gap`, `--row-align`, `--chip-border`)
+  or lower the shared rule's specificity.
+
+- Keep state rules winning where users expect: a hover rule must not
+  out-specify `[aria-current="page"]`, and a component `box-shadow` must not
+  hide the shared `:focus-visible` ring. Extend the shared `:focus-visible`,
+  `:disabled` or `[hidden]` rule to a new element instead of repeating or
+  fighting it (checkboxes and radios keep the ring on their label).
+
+- Compose utilities instead of fighting them: adjust a utility through its
+  variables, and don't combine two utilities whose declarations conflict
+  (`.card` and `.plain` leave `.card`'s border dead) or drop a utility
+  class whose style is still needed.
+
 ## Don't Repeat Yourself
 
 - The same declarations in several components belong in one place: a base
@@ -168,10 +195,11 @@ instead:
 ## No Dead or Redundant CSS
 
 - Delete the rules of classes no markup uses any more, in the pull request
-  that removes the markup.
+  that removes the markup. Remove class names from the markup when their
+  rules are deleted, and check every class in changed markup is styled.
 - Don't restate the browser's default (`display: block` on a `div`) or what
   a base rule already sets, and don't override a declaration on the next
-  line.
+  line. Extend the shared base rule instead of repeating its declarations.
 - Use a longhand when you mean one side (`margin-block-start`), not a
   shorthand that also resets the others.
 
@@ -180,7 +208,11 @@ instead:
 - Space items with flex or grid and `gap`, rather than margins on each
   child.
 - Avoid fixed heights and widths for content; use `min-` and `max-` sizes,
-  so longer translations and larger font sizes fit.
+  so longer translations and larger font sizes fit. Don't fix a control's
+  `block-size` when `min-block-size` and padding/line-height can align it.
+- Changing a color token or a tinted label (`.chip`, `.soft-label`, the
+  status colors) can lower WCAG contrast in one theme; check both light and
+  dark with `bun run --cwd packages/harness-ui test:e2e`.
 - Prefer logical properties (`margin-inline`, `padding-block`,
   `inset-inline-start`) to physical ones.
 - Write mobile first: base styles for small screens, `min-width` media

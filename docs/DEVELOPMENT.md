@@ -10,8 +10,15 @@ bun run test
 ```
 
 `bun install` also points git at `.githooks/`. Its pre-commit hook rejects
-staged Markdown that is not formatted or fails the Markdown lint; fix it
-with `bun run format:md`.
+staged files that are not formatted or staged Markdown that fails the
+Markdown lint; fix it with `bun run format` (`bun run format:md` for
+Markdown only).
+
+Before pushing, run `bun run lint` and `bun run format:check`, plus the tests
+of the packages you changed. Changes to `harness-ui` or
+`harness-ui-components` styles, colors or UI also need
+`bun run --cwd packages/harness-ui test:e2e`: axe checks WCAG contrast in
+both themes, and the `@ui` screenshots show the new UI.
 
 Tests follow the [testing guidelines](TESTING_GUIDELINES.md), and CSS
 follows the [CSS guidelines](CSS_GUIDELINES.md).

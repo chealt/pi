@@ -20,3 +20,26 @@ a run that has already started.
 Bring a branch up to date with `main` or resolve pull request conflicts by
 rebasing (`git rebase origin/main`, then `git push --force-with-lease`).
 Never merge `main` into a branch.
+
+## Before pushing
+
+Run `bun run format` and `bun run lint` (the pre-commit hook rejects
+unformatted staged files), and run the tests of the packages you changed.
+For changes to `harness-ui` or `harness-ui-components` styles, colors or
+UI, also run `bun run --cwd packages/harness-ui test:e2e`: its axe check
+catches WCAG contrast failures in light and dark themes, and its `@ui`
+screenshots show the change.
+
+Read the guidance that covers what you touch before writing it:
+`docs/CSS_GUIDELINES.md` and the `css-sustainability` skill for CSS,
+`docs/TESTING_GUIDELINES.md` for tests, and the `package-exports` skill for
+package exports.
+
+## Delivering an issue
+
+Implement every requirement the issue asks for, including live updates,
+documentation and an end-to-end test or `@ui` screenshot for new UI. Make
+sure the new behaviour is reachable through the real entry points with real
+data: don't build against a field no current code produces, or depend on an
+unmerged or closed pull request. If the issue depends on that, split or
+block it instead.

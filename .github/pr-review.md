@@ -27,7 +27,8 @@ Do this, in order:
 Don't run tests, linters, formatters or type checks on your own: the
 checks below already ran them on this commit, and they run again on
 anything the workflow pushes. Run only the commands of a failed check
-(step 2).
+(step 2), plus `bun run format` on the files you changed so the pre-commit
+hook accepts your commit.
 
 Change only what these steps need. Do not commit, push or comment: leave
 your changes in the working tree, and the workflow commits and pushes them
