@@ -52,7 +52,10 @@ describe("Jira issues", () => {
     expect(buildJql({ jql: "assignee = currentUser()" })).toBe("assignee = currentUser()");
     expect(buildJql({ project: "ENG" })).toBe('project = "ENG"');
     expect(buildJql({ jql: "resolution = Unresolved", project: "ENG" })).toBe(
-      'resolution = Unresolved AND project = "ENG"'
+      '(resolution = Unresolved) AND project = "ENG"'
+    );
+    expect(buildJql({ jql: "project = A OR project = B", project: "ENG" })).toBe(
+      '(project = A OR project = B) AND project = "ENG"'
     );
   });
 
@@ -72,12 +75,27 @@ describe("Jira issues", () => {
     });
     const url = new URL(String(request.url));
     expect(url.origin + url.pathname).toBe(`https://jira.example${JIRA_API_PATH}`);
-    expect(url.searchParams.get("jql")).toBe('resolution = Unresolved AND project = "ENG"');
+    expect(url.searchParams.get("jql")).toBe('(resolution = Unresolved) AND project = "ENG"');
     expect(url.searchParams.get("maxResults")).toBe("100");
     expect(url.searchParams.get("fields")).toBe("summary,status,assignee,labels,updated,project");
     expect(request.init.headers.authorization).toBe(`Basic ${btoa("ada@example.com:jira-secret")}`);
     expect(issues).toHaveLength(1);
     expect(issues[0].identifier).toBe("ENG-42");
+  });
+
+  test("omits an empty JQL filter", async () => {
+    let request;
+    const fetch = async (url, init) => {
+      request = { url, init };
+      return Response.json({ issues: [] });
+    };
+    await fetchJiraIssues({
+      baseUrl: "https://jira.example",
+      email: "ada@example.com",
+      apiToken: "jira-secret",
+      fetch,
+    });
+    expect(new URL(String(request.url)).searchParams.has("jql")).toBe(false);
   });
 
   test("rejects HTTP errors, malformed responses and missing config", async () => {

@@ -27,7 +27,8 @@ test.describe("issues", () => {
         "https://linear.app/chealt/issue/ENG-42/fix-the-build"
       );
       await expect(page.getByText("ENG-42", { exact: true })).toBeVisible();
-      await expect(page.getByText("In Progress", { exact: true })).toBeVisible();
+      const linearIssue = page.getByRole("main").getByRole("article").filter({ hasText: "ENG-42" });
+      await expect(linearIssue.getByText("In Progress", { exact: true })).toBeVisible();
       await expect(page.getByText("Engineering · Harness", { exact: true })).toBeVisible();
       await expect(page.getByRole("link", { name: "Tidy the docs", exact: true })).toHaveAttribute(
         "href",

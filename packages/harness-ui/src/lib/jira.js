@@ -7,11 +7,13 @@ const JIRA_API_PATH = "/rest/api/3/search/jql";
 /** The JQL query for the optional JQL snippet and project filter. */
 const buildJql = ({ jql, project } = {}) => {
   const clauses = [];
-  if (jql && jql.trim()) {
-    clauses.push(jql.trim());
+  const trimmedJql = jql?.trim();
+  const trimmedProject = project?.trim();
+  if (trimmedJql) {
+    clauses.push(trimmedProject ? `(${trimmedJql})` : trimmedJql);
   }
-  if (project && project.trim()) {
-    const escaped = project.trim().replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+  if (trimmedProject) {
+    const escaped = trimmedProject.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
     clauses.push(`project = "${escaped}"`);
   }
   return clauses.join(" AND ");
@@ -68,7 +70,10 @@ const fetchJiraIssues = async ({
     throw new Error("Jira base URL, email and API token are not configured");
   }
   const url = new URL(`${String(baseUrl).replace(/\/$/, "")}${JIRA_API_PATH}`);
-  url.searchParams.set("jql", buildJql({ jql, project }));
+  const query = buildJql({ jql, project });
+  if (query) {
+    url.searchParams.set("jql", query);
+  }
   url.searchParams.set("maxResults", String(limit));
   url.searchParams.set("fields", "summary,status,assignee,labels,updated,project");
   const response = await fetchImpl(url, {
