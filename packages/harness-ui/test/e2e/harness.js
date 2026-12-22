@@ -15,7 +15,7 @@ import {
 import { ModelRuntime, SettingsManager } from "@earendil-works/pi-coding-agent";
 
 // A harness server for the end-to-end tests: an in-memory store, a fake model
-// and one seeded session, so every run renders the same pages. Run with
+// and seeded sessions, so every run renders the same pages. Run with
 // Bun; `HARNESS_E2E_PORT` sets the port and the token is "e2e".
 
 const TOKEN = "e2e";
@@ -154,6 +154,26 @@ appendArtifactEvents(store, session.id, [
     toolCallId,
   },
 ]);
+// Two earlier sessions, stored without running them, so the session list
+// shows several: each a header (as the harness writes it) and a first
+// prompt, in a directory of its own.
+const [seededHeader] = store.read(session.id);
+for (const [index, { id, cwd: directory, prompt }] of [
+  { id: "seeded-docs", cwd: join(cwd, "docs"), prompt: "Proofread the README" },
+  { id: "seeded-tests", cwd: join(cwd, "tests"), prompt: "Add a test for the date parser" },
+].entries()) {
+  const timestamp = new RealDate(SEEDED_AT - (index + 1) * 3_600_000).toISOString();
+  store.write(id, [
+    { ...seededHeader, id, cwd: directory, timestamp },
+    {
+      type: "message",
+      id: `${id}-prompt`,
+      parentId: null,
+      timestamp,
+      message: { role: "user", content: [{ type: "text", text: prompt }], timestamp: 0 },
+    },
+  ]);
+}
 globalThis.Date = RealDate;
 const server = Bun.serve({ hostname: "127.0.0.1", port, fetch: handler.fetch });
 console.warn(`End-to-end harness on ${server.url.href}`);
