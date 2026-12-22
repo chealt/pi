@@ -144,6 +144,36 @@ describe("followSessions", () => {
     follow.stop();
   });
 
+  test("updates the running sessions count as sessions stop running", async () => {
+    const count = { textContent: "" };
+    const filter = { status: "running", devices: [] };
+    const holder = { dataset: { sessionFilter: JSON.stringify(filter) } };
+    const doc = {
+      ...fakeDocument(),
+      querySelector: (selector) => {
+        if (selector === "[data-session-count]") {
+          return count;
+        }
+        if (selector === "[data-session-filter]") {
+          return holder;
+        }
+        return null;
+      },
+    };
+    let running = true;
+    const client = {
+      listSessions: async () => [{ id: "a", timestamp: "2026-01-01T00:00:00Z", running }],
+    };
+    const follow = followSessions({ lists: [], client, doc, interval: 1000 });
+    await follow.refresh();
+    expect(count.textContent).toBe("1");
+
+    running = false;
+    await follow.refresh();
+    expect(count.textContent).toBe("0");
+    follow.stop();
+  });
+
   test("keeps going when the API fails", async () => {
     const client = {
       listSessions: async () => {
