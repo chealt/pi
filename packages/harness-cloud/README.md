@@ -75,8 +75,9 @@ Every session belongs to an owner, and the Durable Object is named
 
 - **People** register and sign in with WebAuthn passkeys on the
   [UI](../harness-ui/README.md#cloudflare), which relays the ceremonies here
-  through its service binding (`src/accounts.js`). The relying party is
-  `UI_ORIGIN`. An account is a username, a confirmed email address and
+  through its service binding (`src/accounts.js`). The relying party ID is
+  `PASSKEY_RP_ID` when set (see [Configuration](#configuration)), otherwise
+  `UI_ORIGIN`'s host. An account is a username, a confirmed email address and
   one or more passkeys, and its owner is `user:<username>`. Anyone may
   register: they first confirm an email address through a single-use link
   (valid 24 hours) sent from `EMAIL_FROM` through the `EMAIL` send_email
@@ -105,8 +106,13 @@ Every session belongs to an owner, and the Durable Object is named
 Bindings and variables are in [`wrangler.jsonc`](wrangler.jsonc). The
 Worker's one secret is `SESSION_SECRET`, which signs session cookies.
 `UI_ORIGIN` is the UI Worker's origin,
-`https://app.harness.chealt.com`: passkeys belong to its host, and CLI
-logins are approved there.
+`https://app.harness.chealt.com`: people sign in there, and CLI logins
+are approved there. Passkeys belong to `PASSKEY_RP_ID`, the UI's first
+host (`chealt-harness-ui.chealt.workers.dev`), so that passkeys made before
+the move keep working: that host serves `/.well-known/webauthn`, listing
+`UI_ORIGIN` as a related origin (supported by Chrome, Edge and Safari, not
+yet Firefox), and both origins may sign in. Without `PASSKEY_RP_ID`,
+passkeys belong to `UI_ORIGIN`'s host.
 
 ## Deploy
 

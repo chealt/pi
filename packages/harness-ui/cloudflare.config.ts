@@ -15,7 +15,8 @@ export default defineConfig({
     name: "chealt-harness-ui",
     compatibilityDate: "2026-05-01",
     domains: ["app.harness.chealt.com"],
-    // Kept while sign-ins move over; passkeys belong to app.harness.chealt.com.
+    // Keep it: passkeys belong to this host, which serves /.well-known/webauthn
+    // so that app.harness.chealt.com may use them (harness-cloud's PASSKEY_RP_ID).
     workersDev: true,
     env: {
       HARNESS: bindings.worker({ worker: "chealt-harness-cloud" }),

@@ -101,10 +101,13 @@ On the Worker:
 - Server requests go to harness-cloud through the `HARNESS` service
   binding, not over the public internet. `HARNESS_URL` is only the base of
   their URLs. There is no `HARNESS_TOKEN`.
-- People sign in with passkeys (WebAuthn) on the UI's own origin, the
-  relying party. `/login`, `/register` and `/account` run the ceremonies in
-  the browser (`src/scripts/passkey.js`), and `/auth/passkey/*` relays them
-  to harness-cloud, which verifies them and keeps the accounts. A finished
+- People sign in with passkeys (WebAuthn). The passkeys' relying party host
+  is `chealt-harness-ui.chealt.workers.dev`, which serves
+  `/.well-known/webauthn` listing `https://app.harness.chealt.com` as a
+  related origin so they work there too. `/login`, `/register` and
+  `/account` run the ceremonies in the browser
+  (`src/scripts/passkey.js`), and `/auth/passkey/*` relays them to
+  harness-cloud, which verifies them and keeps the accounts. A finished
   ceremony sets the `chealt_session` cookie (`HttpOnly`); the page only
   learns the username. Anyone may register at `/register`: they enter
   an email address, harness-cloud mails a single-use link to confirm it

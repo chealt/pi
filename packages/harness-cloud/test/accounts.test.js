@@ -39,19 +39,28 @@ const fakeWebauthn = () => {
       challenge: challenge(),
       rpId: options.rpID,
     }),
-    verifyAuthenticationResponse: async ({ response, expectedChallenge, credential }) => ({
-      verified: response.challenge === expectedChallenge && response.id === credential.id,
-      authenticationInfo: { newCounter: credential.counter + 1 },
-    }),
+    verifyAuthenticationResponse: async ({
+      response,
+      expectedChallenge,
+      expectedOrigin,
+      expectedRPID,
+      credential,
+    }) => {
+      calls.push(["verify-authentication", { expectedOrigin, expectedRPID }]);
+      return {
+        verified: response.challenge === expectedChallenge && response.id === credential.id,
+        authenticationInfo: { newCounter: credential.counter + 1 },
+      };
+    },
   };
 };
 
-const setup = () => {
+const setup = (env = {}) => {
   const webauthn = fakeWebauthn();
   const sent = [];
   let clock = Date.parse("2026-12-14T00:00:00Z");
   const cloud = createTestCloud({
-    env: { UI_ORIGIN: `${UI}/` },
+    env: { UI_ORIGIN: `${UI}/`, ...env },
     webauthn,
     sendEmail: async (message) => {
       sent.push(message);
@@ -133,7 +142,7 @@ describe("passkey accounts", () => {
     const [, options] = webauthn.calls.find(([kind]) => kind === "registration");
     expect(options).toMatchObject({ rpID: "ui.test", userName: "alice", attestationType: "none" });
     expect(webauthn.calls.find(([kind]) => kind === "verify-registration")[1]).toEqual({
-      expectedOrigin: UI,
+      expectedOrigin: [UI],
       expectedRPID: "ui.test",
     });
 
@@ -270,6 +279,24 @@ describe("passkey accounts", () => {
       body: { challengeId: login.body.challengeId, response: { id: "pk" } },
     });
     expect(asRegistration.status).toBe(400);
+  });
+
+  test("PASSKEY_RP_ID keeps passkeys on the old host, for both origins", async () => {
+    const { webauthn, register, login, sent } = setup({ PASSKEY_RP_ID: "old-ui.test" });
+    expect((await register("pk-alice", { username: "alice" })).status).toBe(200);
+    const [, options] = webauthn.calls.find(([kind]) => kind === "registration");
+    expect(options.rpID).toBe("old-ui.test");
+    expect(webauthn.calls.find(([kind]) => kind === "verify-registration")[1]).toEqual({
+      expectedOrigin: [UI, "https://old-ui.test"],
+      expectedRPID: "old-ui.test",
+    });
+    expect(sent[0].text).toContain(`${UI}/register?verify=`);
+
+    expect((await login("pk-alice")).status).toBe(200);
+    expect(webauthn.calls.find(([kind]) => kind === "verify-authentication")[1]).toEqual({
+      expectedOrigin: [UI, "https://old-ui.test"],
+      expectedRPID: "old-ui.test",
+    });
   });
 
   test("needs UI_ORIGIN", async () => {
