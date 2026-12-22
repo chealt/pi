@@ -37,7 +37,12 @@ const statusLabel = (status: string) =>
 const filtered = Object.values(filter).some((value) => value !== undefined);
 const liveFilter = JSON.stringify({
   ...filter,
-  devices: devices.map((device: { id: string }) => ({ id: device.id })),
+  devices: devices.map((device: any) => ({
+    id: device.id,
+    label: device.label,
+    device_id: device.device_id,
+    revoked_at: device.revoked_at,
+  })),
 });
 ---
 
@@ -55,7 +60,7 @@ const liveFilter = JSON.stringify({
     </label>
     <label class="stack tight">
       <span class="caption">Status</span>
-      <select name="status">
+      <select name="status" data-session-facet="status">
         <option value="">Any</option>
         {facets.status.map(({ value, count }) => (
           <option value={value} selected={filter.status === value}>
@@ -66,7 +71,7 @@ const liveFilter = JSON.stringify({
     </label>
     <label class="stack tight">
       <span class="caption">Source</span>
-      <select name="source">
+      <select name="source" data-session-facet="source">
         <option value="">Any</option>
         {facets.source.map(({ value, count }) => (
           <option value={value} selected={filter.source === value}>
@@ -77,7 +82,7 @@ const liveFilter = JSON.stringify({
     </label>
     <label class="stack tight">
       <span class="caption">Repository</span>
-      <select name="repo">
+      <select name="repo" data-session-facet="repo">
         <option value="">Any</option>
         {facets.repo.map(({ value, count }) => (
           <option value={value} selected={filter.repo === value}>
@@ -89,7 +94,7 @@ const liveFilter = JSON.stringify({
     {deviceOptions.length > 0 && (
       <label class="stack tight">
         <span class="caption">Device</span>
-        <select name="device">
+        <select name="device" data-session-facet="device">
           <option value="">Any</option>
           {deviceOptions.map((tab) => (
             <option value={tab.id} selected={filter.device === tab.id}>

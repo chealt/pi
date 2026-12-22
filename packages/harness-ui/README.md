@@ -55,8 +55,9 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   them by text (first prompt, id, directory, repository), status, source
   (`metadata.origin.runtime`: local, github-actions, …), repository and, on
   the Worker, device. The filters are query parameters of a GET form, so
-  they work without JavaScript and links keep them; the list follows new
-  sessions with the same filter.
+  they work without JavaScript and links keep them; the list and its filter
+  options and counts follow new sessions live, keeping the selected filter
+  even when it has no matches.
 - `/sessions/:id` renders the whole session on the server: the transcript
   (tool calls tagged with the artifacts they produced) and, beside it, the
   session's artifacts and tools used, and the tool picker (above it on
