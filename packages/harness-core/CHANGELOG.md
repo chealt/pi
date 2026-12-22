@@ -1,3 +1,10 @@
+# [@chealt/harness-core-v1.4.1](https://github.com/chealt/pi/compare/harness-core-v1.4.0...harness-core-v1.4.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **harness:** don't link commits that were never pushed ([#441](https://github.com/chealt/pi/issues/441)) ([76c24cf](https://github.com/chealt/pi/commit/76c24cf5a98eccaeb2097d52018686a8aa3f7b1a))
+
 # [@chealt/harness-core-v1.4.0](https://github.com/chealt/pi/compare/harness-core-v1.3.2...harness-core-v1.4.0) (2026-12-21)
 
 
