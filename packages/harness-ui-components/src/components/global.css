@@ -21,6 +21,7 @@
   --line-height: 1.6;
   --line-height-tight: 1.25;
   --line-height-code: 1.5;
+  --line-height-none: 1;
   --letter-spacing-tight: -0.015em;
   --letter-spacing-wide: 0.06em;
 
@@ -418,6 +419,18 @@
   border-radius: var(--radius-full);
   background: var(--color-raised);
   font-size: var(--font-size-xs);
+}
+
+/*
+ * A small label filled with a soft tint of its color (`--label-color`):
+ * a status, a session's tags.
+ */
+.soft-label {
+  padding-block: var(--spacing-xs);
+  background: color-mix(in oklch, var(--label-color, var(--color-text-muted)) 12%, transparent);
+  color: var(--label-color, var(--color-text-muted));
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-none);
 }
 
 /* Monospaced text: code, tool names. */

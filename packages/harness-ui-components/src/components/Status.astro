@@ -10,7 +10,7 @@ interface Props {
 const { labels, status } = Astro.props;
 ---
 
-<span class="status-label row" data-status={status}>
+<span class="status-label soft-label row" data-status={status}>
   {Object.entries(labels).map(([value, label]) => (
     <span data-when={value} hidden={value !== status}>
       {label}

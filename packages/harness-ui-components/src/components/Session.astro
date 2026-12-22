@@ -42,8 +42,8 @@ const status = session.status && SESSION_STATUS[session.status] ? session.status
           {session.subtitle}
         </span>
         <span class="detail row" hidden={!details || session.detail === undefined}>
-          {tags.map(({ kind, text }) => (
-            <span class="tag row" data-kind={kind}>
+          {tags.map(({ kind, text, className }) => (
+            <span class={className} data-kind={kind}>
               <span class="truncate">{text}</span>
             </span>
           ))}
@@ -63,8 +63,8 @@ const status = session.status && SESSION_STATUS[session.status] ? session.status
           {session.subtitle}
         </span>
         <span class="detail row" hidden={!details || session.detail === undefined}>
-          {tags.map(({ kind, text }) => (
-            <span class="tag row" data-kind={kind}>
+          {tags.map(({ kind, text, className }) => (
+            <span class={className} data-kind={kind}>
               <span class="truncate">{text}</span>
             </span>
           ))}

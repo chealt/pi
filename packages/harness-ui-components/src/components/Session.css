@@ -34,23 +34,17 @@
    */
   .tag {
     --row-gap: var(--spacing-xs);
-    --tag-color: var(--color-text-muted);
     --tag-icon: var(--icon-laptop);
 
-    min-inline-size: 0;
-    padding: var(--spacing-xs) var(--spacing-sm);
+    padding-inline: var(--spacing-sm);
     border-radius: var(--radius-sm);
-    background: color-mix(in oklch, var(--tag-color) 10%, transparent);
-    color: var(--tag-color);
-    font-size: var(--font-size-xs);
     font-weight: var(--font-weight-medium);
-    line-height: 1;
 
     &::before {
       content: "";
       flex-shrink: 0;
       inline-size: 1.1em;
-      block-size: 1.1em;
+      aspect-ratio: 1;
       background: currentColor;
       mask: var(--tag-icon) center / contain no-repeat;
     }
@@ -60,14 +54,12 @@
     }
 
     &[data-kind="repo"] {
-      --tag-color: var(--color-accent);
+      --label-color: var(--color-accent);
       --tag-icon: var(--icon-branch);
     }
 
     &[data-kind="path"] {
       --tag-icon: var(--icon-folder);
-
-      font-family: var(--font-family-mono);
     }
   }
 }

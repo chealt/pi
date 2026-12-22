@@ -45,9 +45,9 @@ class PiSessionList extends PiElement {
     const detailElement = item.querySelector(".detail");
     if (detailElement !== null) {
       detailElement.replaceChildren(
-        ...detailTags(detail).map(({ kind, text }) => {
+        ...detailTags(detail).map(({ kind, text, className }) => {
           const tag = document.createElement("span");
-          tag.className = "tag row";
+          tag.className = className;
           tag.dataset.kind = kind;
           const label = document.createElement("span");
           label.className = "truncate";
