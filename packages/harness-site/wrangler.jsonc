@@ -1,0 +1,12 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // The marketing site at harness.chealt.com. The harness UI itself is the
+  // chealt-harness-ui Worker at app.harness.chealt.com.
+  "name": "chealt-harness-site",
+  "compatibility_date": "2026-05-01",
+  // Only static assets for now; no Worker script.
+  "assets": { "directory": "./public" },
+  // A Custom Domain, which Cloudflare creates with its DNS record on deploy.
+  "routes": [{ "pattern": "harness.chealt.com", "custom_domain": true }],
+  "workers_dev": false,
+}

@@ -24,7 +24,7 @@
     },
     "packages/harness": {
       "name": "@chealt/harness",
-      "version": "0.5.1",
+      "version": "0.6.1",
       "bin": {
         "chealt-harness": "src/cli.js",
       },
@@ -44,7 +44,7 @@
     },
     "packages/harness-cli": {
       "name": "@chealt/harness-cli",
-      "version": "1.18.1",
+      "version": "1.21.1",
       "bin": {
         "chealt-harness": "src/cli.js",
       },
@@ -82,7 +82,7 @@
     },
     "packages/harness-core": {
       "name": "@chealt/harness-core",
-      "version": "1.3.2",
+      "version": "1.4.0",
       "dependencies": {
         "@chealt/harness-store": "workspace:^",
         "@earendil-works/pi-coding-agent": "1.10.0",
@@ -99,7 +99,7 @@
     },
     "packages/harness-server": {
       "name": "@chealt/harness-server",
-      "version": "1.1.4",
+      "version": "1.2.1",
       "bin": {
         "chealt-harness-server": "src/cli.js",
       },
@@ -118,9 +118,17 @@
         "semantic-release-monorepo": "^8.0.2",
       },
     },
+    "packages/harness-site": {
+      "name": "@chealt/harness-site",
+      "version": "0.0.1",
+      "devDependencies": {
+        "@chealt/dev-config": "workspace:*",
+        "wrangler": "^4.173.1",
+      },
+    },
     "packages/harness-store": {
       "name": "@chealt/harness-store",
-      "version": "1.1.1",
+      "version": "1.2.0",
       "devDependencies": {
         "@chealt/dev-config": "workspace:*",
         "@semantic-release/changelog": "^7.0.0",
@@ -149,7 +157,7 @@
     },
     "packages/harness-sync": {
       "name": "@chealt/harness-sync",
-      "version": "1.12.2",
+      "version": "1.13.0",
       "bin": {
         "chealt-harness-sync": "src/cli.js",
       },
@@ -195,7 +203,7 @@
     },
     "packages/harness-ui-components": {
       "name": "@chealt/harness-ui-components",
-      "version": "1.8.1",
+      "version": "1.16.0",
       "devDependencies": {
         "@semantic-release/changelog": "^7.0.0",
         "@semantic-release/exec": "^7.1.0",
@@ -421,6 +429,8 @@
     "@chealt/harness-core": ["@chealt/harness-core@workspace:packages/harness-core"],
 
     "@chealt/harness-server": ["@chealt/harness-server@workspace:packages/harness-server"],
+
+    "@chealt/harness-site": ["@chealt/harness-site@workspace:packages/harness-site"],
 
     "@chealt/harness-store": ["@chealt/harness-store@workspace:packages/harness-store"],
 

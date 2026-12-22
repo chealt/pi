@@ -5,7 +5,7 @@ that renders sessions on the server from the
 [harness server API](../harness-server/README.md), with the components and
 custom elements from [`@chealt/harness-ui-components`](../harness-ui-components/README.md).
 It is private and not published: it runs under Bun, or is deployed as the
-`chealt-harness-ui` Worker at <https://chealt-harness-ui.chealt.workers.dev>
+`chealt-harness-ui` Worker at <https://app.harness.chealt.com>
 in front of [harness-cloud](../harness-cloud/README.md) (see
 [Cloudflare](#cloudflare)).
 
@@ -248,7 +248,7 @@ artifact (a zip, kept 14 days). On `main`, on a dispatched run and on a
 pull request from this repository, [`scripts/publish-test-report.js`](scripts/publish-test-report.js) also
 uploads it to the same bucket under `reports/{run}-{attempt}/` and sets the
 **Playwright report** commit status, linking to
-`https://chealt-harness-ui.chealt.workers.dev/reports/{run}-{attempt}/`
+`https://app.harness.chealt.com/reports/{run}-{attempt}/`
 (after ev-maps' `publish-test-report.js`). The Worker serves it there from
 its `REPORTS` R2 binding, to signed-in users only, except the visual
 review's images in `ui/`

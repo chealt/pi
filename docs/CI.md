@@ -13,7 +13,8 @@ deploy workflows:
   it depends on changed. The workflows of published packages also hold
   their release: changelog, GitHub release and npm publish (see
   [Releasing](RELEASING.md)). The workflows of deployed packages,
-  `harness-cloud.yml` and `harness-ui.yml`, also hold a `deploy` job that
+  `harness-cloud.yml`, `harness-ui.yml` (app.harness.chealt.com) and
+  `harness-site.yml` (harness.chealt.com), also hold a `deploy` job that
   deploys the package's Worker to Cloudflare on pushes to `main`
 - `.github/workflows/issue-agent-ci.yml` — lint, formatting and unit tests
   for `packages/issue-agent`
