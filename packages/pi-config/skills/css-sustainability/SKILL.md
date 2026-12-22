@@ -26,11 +26,21 @@ whole rule you edit, not only your new lines.
 - **Repetition**: grep `packages/harness-ui*` and `packages/pi-ui-*` for
   the same declarations. Used in two places → one base rule, utility or
   token in `global.css`. Moving CSS between files means deleting the
-  original.
+  original. Don't move a single component's styles into `global.css` before
+  a second component uses them; a shared utility needs two consumers (or a
+  shared component like `Status.astro`).
 - **Redundancy**: don't restate what a base rule, utility, the block, or
   the browser default already sets. Check the cascade: e.g. a
   `&:hover { text-decoration: none }` under a class that already sets it
-  after `:where(a):hover` changes nothing — delete it.
+  after `:where(a):hover` changes nothing — delete it. Don't duplicate the
+  shared `:focus-visible`, `:disabled` or `[hidden]` declarations; extend
+  the base rule to the new element instead (checkboxes/radios keep the ring
+  on their label).
+- **Composition**: adjust a utility through its variable hook
+  (`--stack-gap`, `--row-align`, `--chip-*`) rather than redeclaring the
+  same property. Don't combine utilities whose declarations conflict (e.g.
+  `.card` + `.plain` leaves the card border dead), and don't drop a utility
+  class from markup while still needing its style.
 - **Spacing**: in a flex/grid parent with `gap`, don't add margins to
   children (`margin-block-end` on one child is a common failure). Adjust
   the gap, or use padding inside the child.
@@ -39,28 +49,42 @@ whole rule you edit, not only your new lines.
   four-value physical `border-radius` that encodes a direction).
 - **Specificity**: classes only (no IDs, tags, `div.card`); nest one level
   under the component's block; don't nest a block that is already unique
-  under another block; no `!important` outside documented base rules.
+  under another block; no `!important` outside documented base rules. Never
+  override a shared rule or utility at equal specificity (`.index-card
+  .group` vs `.session-tools .group`, `.chip` vs `.status-label`): it depends
+  on stylesheet order. Use the utility's hook or `:where()` on the shared
+  rule. Make state rules win as expected: hover must not out-specify
+  `[aria-current="page"]`, and a component `box-shadow` must not hide the
+  shared `:focus-visible` ring.
 - **Values**: colors, spacing, sizes, radii, durations, z-index from
   `var(--…)`; `px` only inside a custom property; colors as
-  `oklch()`/`light-dark()` tokens in `global.css`.
+  `oklch()`/`light-dark()` tokens in `global.css`. Local variables take
+  token values too (`--track-block-size: var(--spacing-md)`), not new
+  literals. Derive a sum once from tokens (e.g. wide page width from the
+  column, panel and gap), not repeated or renamed in another package.
 - **Placement**: component CSS is co-located with its component, imported
   in its frontmatter, and styles only that component's classes. Don't
   style another component's children from your stylesheet; give it a hook
   of its own.
 - **Naming**: no BEM; block class + short children + modifiers styled only
-  in combination (`&.active`); a modifier must not share a name with
-  another component's block.
+  in combination (`&.active`, `&.theme-switch` under `.switch`); a modifier
+  must not share a name with another component's block or be styled alone.
 - **Dead CSS**: when markup loses a class, delete its rules in the same
-  change. Grep `.astro` and `src/elements/*.js` before calling a class
-  unused or used.
-- **Robustness**: `min-`/`max-` sizes over fixed sizes, mobile-first
-  `min-width` queries, merged media queries, `prefers-reduced-motion`,
-  `:focus-visible` (and beware `overflow: hidden` clipping focus rings).
+  change; when rules are deleted, remove the dead class from the markup.
+  Grep `.astro` and `src/elements/*.js` before calling a class unused or
+  used, and check every class in changed markup is styled.
+- **Robustness**: `min-`/`max-` sizes over fixed sizes (don't fix a
+  control's `block-size`), mobile-first `min-width` queries, merged media
+  queries, `prefers-reduced-motion`, `:focus-visible` (and beware
+  `overflow: hidden` clipping focus rings).
 
 ## Before pushing
 
 1. `bun run lint` in each package whose CSS changed (Biome catches hex
-   colors, `px`, duplicate properties).
+   colors, `px`, duplicate properties). If you changed colors or tinted
+   labels (`.chip`, `.soft-label`, status tokens), run
+   `bun run --cwd packages/harness-ui test:e2e`: axe catches WCAG contrast
+   failures in both themes.
 
 2. Run the check locally, the same way CI does (needs Radius credentials in
    `~/.pi/agent/auth.json`), from the repository root:
