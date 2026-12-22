@@ -39,6 +39,8 @@ jobs:
               - "packages/dev-config/**"
               - "package.json"
               - "bun.lock"
+              - ".gitignore"
+              - "LICENSE"
               - ".github/workflows/harness-site.yml"
 
   check:
