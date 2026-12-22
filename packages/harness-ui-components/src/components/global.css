@@ -21,11 +21,12 @@
   --line-height: 1.6;
   --line-height-tight: 1.25;
   --line-height-code: 1.5;
+  --line-height-none: 1;
   --letter-spacing-tight: -0.015em;
   --letter-spacing-wide: 0.06em;
 
   --color-text: light-dark(oklch(22% 0.02 270), oklch(94% 0.008 270));
-  --color-text-muted: light-dark(oklch(52% 0.02 270), oklch(70% 0.015 270));
+  --color-text-muted: light-dark(oklch(48% 0.02 270), oklch(70% 0.015 270));
   --color-background: light-dark(oklch(98.5% 0.003 270), oklch(16% 0.012 270));
   --color-surface: light-dark(oklch(95.5% 0.006 270), oklch(22% 0.014 270));
   --color-raised: light-dark(oklch(100% 0 0), oklch(20% 0.013 270));
@@ -40,9 +41,10 @@
   --color-brand-end: light-dark(oklch(65% 0.2 320), oklch(70% 0.17 320));
   /* White on the brand gradient in both themes: the gradient is vivid in both. */
   --color-on-brand: light-dark(oklch(100% 0 0), oklch(100% 0 0));
-  --color-running: light-dark(oklch(55% 0.15 240), oklch(76% 0.12 240));
-  --color-success: light-dark(oklch(50% 0.14 155), oklch(78% 0.15 155));
-  --color-error: light-dark(oklch(55% 0.21 25), oklch(72% 0.17 25));
+  /* Dark enough in light mode for 4.5:1 text on their 12% status tint. */
+  --color-running: light-dark(oklch(46% 0.15 240), oklch(76% 0.12 240));
+  --color-success: light-dark(oklch(45% 0.14 155), oklch(78% 0.15 155));
+  --color-error: light-dark(oklch(48% 0.21 25), oklch(72% 0.17 25));
   --color-error-soft: light-dark(oklch(96% 0.025 25), oklch(28% 0.06 25));
   --gradient-brand: linear-gradient(135deg, var(--color-accent), var(--color-brand-end));
 
@@ -229,7 +231,7 @@
 :where(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
   inline-size: 100%;
   min-block-size: var(--control-size);
-  padding: var(--spacing-sm) var(--spacing-md);
+  padding-inline: var(--spacing-md);
   border: var(--border);
   border-radius: var(--radius);
   background: var(--color-raised);
@@ -244,6 +246,7 @@
 }
 
 :where(textarea) {
+  padding-block: var(--spacing-sm);
   line-height: var(--line-height-code);
 }
 
@@ -417,6 +420,29 @@
   border-radius: var(--radius-full);
   background: var(--color-raised);
   font-size: var(--font-size-xs);
+}
+
+/*
+ * A small label (a row of an icon and text) filled with a soft tint of its color (`--label-color`):
+ * a status, a session's tags.
+ */
+.soft-label {
+  padding-block: var(--spacing-2xs);
+  background: color-mix(in oklch, var(--label-color, var(--color-text-muted)) 12%, transparent);
+  color: var(--label-color, var(--color-text-muted));
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-none);
+
+  /*
+   * Its text trimmed to the cap height and baseline, so an icon or dot
+   * centered beside it lines up with the letters whatever the font. Even
+   * padding keeps that center and leaves room for descenders when the
+   * text is clipped (.truncate).
+   */
+  & > * {
+    padding-block: var(--spacing-xs);
+    text-box: trim-both cap alphabetic;
+  }
 }
 
 /* Monospaced text: code, tool names. */

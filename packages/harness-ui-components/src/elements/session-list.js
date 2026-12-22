@@ -1,3 +1,4 @@
+import { detailTags } from "../detail-tags.js";
 import { define, PiElement, showStatus } from "./element.js";
 
 /**
@@ -43,7 +44,18 @@ class PiSessionList extends PiElement {
     }
     const detailElement = item.querySelector(".detail");
     if (detailElement !== null) {
-      detailElement.textContent = detail ?? "";
+      detailElement.replaceChildren(
+        ...detailTags(detail).map(({ kind, text, className }) => {
+          const tag = document.createElement("span");
+          tag.className = className;
+          tag.dataset.kind = kind;
+          const label = document.createElement("span");
+          label.className = "truncate";
+          label.textContent = text;
+          tag.append(label);
+          return tag;
+        })
+      );
       detailElement.hidden = detail === undefined || this.dataset.details === undefined;
     }
     const link = item.querySelector("a.item");

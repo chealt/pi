@@ -1,11 +1,86 @@
-/* One session of a list: its titles and its status, in a nav row. */
+/* One session of a list: its titles, its tags and its status, in a nav row. */
 .session {
+  /* Line icons (Lucide, ISC), drawn in a tag's color through a mask. */
+  --icon-laptop: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16'/%3E%3C/svg%3E");
+  --icon-cloud: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z'/%3E%3C/svg%3E");
+  --icon-branch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='6' x2='6' y1='3' y2='15'/%3E%3Ccircle cx='18' cy='6' r='3'/%3E%3Ccircle cx='6' cy='18' r='3'/%3E%3Cpath d='M18 9a9 9 0 0 1-9 9'/%3E%3C/svg%3E");
+  --icon-folder: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z'/%3E%3C/svg%3E");
+
+  /* A card that lifts on hover; the current one has an accent edge. */
   .item {
+    --card-padding: var(--spacing-md);
+    --nav-row-padding-inline: var(--spacing-lg);
+
     justify-content: space-between;
-    padding-block: var(--spacing-sm);
+    box-shadow: var(--shadow-sm);
+    transition:
+      background-color var(--duration),
+      border-color var(--duration),
+      box-shadow var(--duration);
+
+    &:hover {
+      border-color: var(--color-border-strong);
+      box-shadow: var(--shadow);
+    }
+
+    &[aria-current] {
+      border-color: var(--color-accent);
+    }
+
+    &:focus-visible {
+      box-shadow: var(--shadow-sm), var(--focus-ring);
+    }
   }
 
   .titles {
-    --stack-gap: 0;
+    --stack-gap: var(--spacing-xs);
+  }
+
+  .title {
+    font-weight: var(--font-weight-bold);
+  }
+
+  /* Where it ran, one tag per part; the last ones shrink first. */
+  .detail {
+    --row-gap: var(--spacing-sm);
+
+    padding-block-start: var(--spacing-xs);
+    overflow: hidden;
+  }
+
+  /*
+   * A soft, borderless tag with a line icon (`data-kind`): a laptop for a
+   * local run, a cloud for a runner, a branch for the repository and a
+   * folder for the working directory.
+   */
+  .tag {
+    --row-gap: var(--spacing-xs);
+    --tag-icon: var(--icon-laptop);
+
+    padding-inline: var(--spacing-sm);
+    border-radius: var(--radius-sm);
+    font-weight: var(--font-weight-medium);
+
+    &::before {
+      content: "";
+      flex-shrink: 0;
+      inline-size: 1.1em;
+      aspect-ratio: 1;
+      background: currentColor;
+      mask: var(--tag-icon) center / contain no-repeat;
+    }
+
+    &[data-kind="runner"] {
+      --tag-icon: var(--icon-cloud);
+    }
+
+    &[data-kind="repo"] {
+      --label-color: var(--color-accent);
+      --tag-icon: var(--icon-branch);
+    }
+
+    &[data-kind="path"] {
+      --tag-icon: var(--icon-folder);
+    }
   }
 }

@@ -1,5 +1,6 @@
 ---
 /** One session in a session list. */
+import { detailTags } from "../detail-tags.js";
 import { SESSION_STATUS } from "../labels.js";
 import Status from "./Status.astro";
 import "./global.css";
@@ -10,7 +11,10 @@ interface Props {
     id: string;
     title?: string;
     subtitle?: string;
-    /** A third line, e.g. where it ran: "github-actions · chealt/pi". */
+    /**
+     * A third line, e.g. where it ran: "github-actions · chealt/pi", shown
+     * as one tag with an icon per " · "-separated part.
+     */
     detail?: string;
     status?: "running" | "finished" | "interrupted";
   };
@@ -21,6 +25,7 @@ interface Props {
   details?: boolean;
 }
 const { session, selected = false, href, details = false } = Astro.props;
+const tags = detailTags(session.detail);
 const status = session.status && SESSION_STATUS[session.status] ? session.status : "finished";
 ---
 
@@ -28,7 +33,7 @@ const status = session.status && SESSION_STATUS[session.status] ? session.status
   {href === undefined ? (
     <button
       type="button"
-      class="item row plain nav-row hoverable"
+      class="item card row nav-row hoverable"
       aria-current={selected ? "true" : undefined}
     >
       <span class="titles stack shrink">
@@ -36,18 +41,19 @@ const status = session.status && SESSION_STATUS[session.status] ? session.status
         <span class="subtitle caption truncate" hidden={session.subtitle === undefined}>
           {session.subtitle}
         </span>
-        <span
-          class="detail caption truncate mono"
-          hidden={!details || session.detail === undefined}
-        >
-          {session.detail}
+        <span class="detail row" hidden={!details || session.detail === undefined}>
+          {tags.map(({ kind, text, className }) => (
+            <span class={className} data-kind={kind}>
+              <span class="truncate">{text}</span>
+            </span>
+          ))}
         </span>
       </span>
       <Status labels={SESSION_STATUS} status={status} />
     </button>
   ) : (
     <a
-      class="item row plain nav-row hoverable"
+      class="item card row nav-row hoverable"
       href={href}
       aria-current={selected ? "page" : undefined}
     >
@@ -56,11 +62,12 @@ const status = session.status && SESSION_STATUS[session.status] ? session.status
         <span class="subtitle caption truncate" hidden={session.subtitle === undefined}>
           {session.subtitle}
         </span>
-        <span
-          class="detail caption truncate mono"
-          hidden={!details || session.detail === undefined}
-        >
-          {session.detail}
+        <span class="detail row" hidden={!details || session.detail === undefined}>
+          {tags.map(({ kind, text, className }) => (
+            <span class={className} data-kind={kind}>
+              <span class="truncate">{text}</span>
+            </span>
+          ))}
         </span>
       </span>
       <Status labels={SESSION_STATUS} status={status} />

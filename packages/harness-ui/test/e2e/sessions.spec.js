@@ -1,7 +1,8 @@
 import { captureUi, expect, test } from "./test.js";
 
-// The harness (harness.js) seeds one session: "Say hello", answered by the
-// fake model.
+// The harness (harness.js) seeds three sessions: "Say hello", answered by
+// the fake model, and two earlier ones with only a prompt ("Proofread the
+// README", "Add a test for the date parser"), each in its own directory.
 
 test.describe("sessions", () => {
   test(
@@ -155,31 +156,39 @@ test.describe("sessions", () => {
   );
 
   test("lists and filters all sessions", { tag: "@ui" }, async ({ page }, testInfo) => {
-    // The fixture's working directory is a new temporary one every run.
-    const shot = (caption) =>
-      captureUi(page, testInfo, caption, { mask: [page.locator(".session .detail")] });
+    const shot = (caption) => captureUi(page, testInfo, caption);
     await page.goto("/");
     await page
       .getByRole("navigation", { name: "Main" })
       .getByRole("link", { name: "Sessions", exact: true })
       .click();
     await expect(page.getByRole("heading", { name: "All sessions" })).toBeVisible();
-    const results = page.getByRole("main").locator("pi-session-list");
-    await expect(results.getByRole("link", { name: /Say hello/ })).toBeVisible();
-    await expect(page.getByRole("status")).toHaveText("1 of 1 sessions");
+    const sessions = page.getByRole("main").getByRole("listitem");
+    // Newest first, each with its prompt and where it ran.
+    await expect(sessions).toHaveText([
+      /Say hello.*local.*\/tmp\/harness-ui-e2e.*Finished/,
+      /Proofread the README.*local.*\/tmp\/harness-ui-e2e\/docs.*Finished/,
+      /Add a test for the date parser.*local.*\/tmp\/harness-ui-e2e\/tests.*Finished/,
+    ]);
+    await expect(page.getByRole("status")).toHaveText("3 of 3 sessions");
     await shot("all sessions");
 
     const search = page.getByRole("searchbox", { name: "Search" });
+    await search.fill("README");
+    await page.getByRole("button", { name: "Filter" }).click();
+    await expect(sessions).toHaveText([/Proofread the README/]);
+    await expect(page.getByRole("status")).toHaveText("1 of 3 sessions");
+
     await search.fill("nothing like this");
     await page.getByRole("button", { name: "Filter" }).click();
     await expect(page).toHaveURL(/q=nothing/);
-    await expect(results.getByText("No sessions match these filters.")).toBeVisible();
+    await expect(page.getByText("No sessions match these filters.")).toBeVisible();
     await shot("no sessions match");
 
     await page.getByRole("link", { name: "Clear" }).click();
     await page.getByRole("combobox", { name: "Status" }).selectOption("finished");
     await page.getByRole("button", { name: "Filter" }).click();
-    await expect(results.getByRole("link", { name: /Say hello/ })).toBeVisible();
+    await expect(sessions).toHaveCount(3);
     await shot("sessions filtered by status");
   });
 });

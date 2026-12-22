@@ -1,5 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHarnessHandler } from "@chealt/harness-server";
 import {
@@ -16,13 +15,18 @@ import {
 import { ModelRuntime, SettingsManager } from "@earendil-works/pi-coding-agent";
 
 // A harness server for the end-to-end tests: an in-memory store, a fake model
-// and one seeded session, so every run renders the same pages. Run with
+// and seeded sessions, so every run renders the same pages. Run with
 // Bun; `HARNESS_E2E_PORT` sets the port and the token is "e2e".
 
 const TOKEN = "e2e";
 const port = Number(process.env.HARNESS_E2E_PORT ?? 4417);
 
-const cwd = mkdtempSync(join(tmpdir(), "harness-ui-e2e-"));
+// A fixed working directory, not a temporary one, so the sessions list
+// shows the same path in every screenshot. Cleared first in case a run
+// didn't stop cleanly.
+const cwd = "/tmp/harness-ui-e2e";
+rmSync(cwd, { recursive: true, force: true });
+mkdirSync(cwd, { recursive: true });
 // Deterministic input for the fixture's tool call, so its result is the same
 // in every screenshot.
 writeFileSync(join(cwd, "NOTES.md"), "The fixture notes.\n");
@@ -150,6 +154,26 @@ appendArtifactEvents(store, session.id, [
     toolCallId,
   },
 ]);
+// Two earlier sessions, stored without running them, so the session list
+// shows several: each a header (as the harness writes it) and a first
+// prompt, in a directory of its own.
+const [seededHeader] = store.read(session.id);
+for (const [index, { id, cwd: directory, prompt }] of [
+  { id: "seeded-docs", cwd: join(cwd, "docs"), prompt: "Proofread the README" },
+  { id: "seeded-tests", cwd: join(cwd, "tests"), prompt: "Add a test for the date parser" },
+].entries()) {
+  const timestamp = new RealDate(SEEDED_AT - (index + 1) * 3_600_000).toISOString();
+  store.write(id, [
+    { ...seededHeader, id, cwd: directory, timestamp },
+    {
+      type: "message",
+      id: `${id}-prompt`,
+      parentId: null,
+      timestamp,
+      message: { role: "user", content: [{ type: "text", text: prompt }], timestamp: 0 },
+    },
+  ]);
+}
 globalThis.Date = RealDate;
 const server = Bun.serve({ hostname: "127.0.0.1", port, fetch: handler.fetch });
 console.warn(`End-to-end harness on ${server.url.href}`);

@@ -1,16 +1,17 @@
 /*
- * A small label with a dot in the status color. A finished session, the
- * resting state, has no rule of its own and keeps the muted dot.
+ * A soft pill tinted in the status color, with a haloed dot. A finished
+ * session, the resting state, has no rule of its own and stays muted.
  */
 .status-label {
   --status-color: var(--color-text-muted);
+  --label-color: var(--status-color);
 
-  --row-gap: var(--spacing-xs);
+  --row-gap: var(--spacing-sm);
 
   flex-shrink: 0;
-  color: var(--status-color);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
+  padding-inline: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-full);
+  font-weight: var(--font-weight-bold);
   white-space: nowrap;
 
   &::before {
@@ -19,6 +20,7 @@
     block-size: var(--dot-size);
     border-radius: var(--radius-full);
     background: currentColor;
+    box-shadow: 0 0 0 var(--spacing-2xs) color-mix(in oklch, var(--status-color) 25%, transparent);
   }
 
   &[data-status="running"],
