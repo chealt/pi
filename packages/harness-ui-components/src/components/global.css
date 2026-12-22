@@ -413,18 +413,11 @@
 
 /* A small rounded label: a tool to toggle, a tag. */
 .chip {
-  --chip-padding: var(--spacing-xs) var(--spacing-md);
-
-  padding: var(--chip-padding);
-  border: var(--chip-border, var(--border));
+  padding: var(--spacing-xs) var(--spacing-md);
+  border: var(--border);
   border-radius: var(--radius-full);
-  background: var(--chip-background, var(--color-raised));
+  background: var(--color-raised);
   font-size: var(--font-size-xs);
-
-  /* The compact tag: a session's detail, a status label. */
-  &.compact {
-    --chip-padding: var(--spacing-2xs) var(--spacing-sm);
-  }
 }
 
 /* Monospaced text: code, tool names. */

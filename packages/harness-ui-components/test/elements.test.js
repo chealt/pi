@@ -52,14 +52,15 @@ describe("custom elements", () => {
       { sessions: [session], details: true, empty: "Nothing matches." },
       "pi-session-list"
     );
-    const tags = (item) => [...item.querySelectorAll(".detail .tag")].map((tag) => tag.textContent);
+    const tags = (item) =>
+      [...item.querySelectorAll(".detail .tag")].map((tag) => [tag.dataset.kind, tag.textContent]);
     expect(tags(detailed.querySelector('[data-session-id="a"]'))).toEqual([
-      "github-actions",
-      "chealt/pi",
+      ["runner", "github-actions"],
+      ["repo", "chealt/pi"],
     ]);
     expect(detailed.querySelector(".detail").hidden).toBe(false);
     detailed.addSession({ id: "b", detail: "local" });
-    expect(tags(detailed.querySelector('[data-session-id="b"]'))).toEqual(["local"]);
+    expect(tags(detailed.querySelector('[data-session-id="b"]'))).toEqual([["local", "local"]]);
     expect(detailed.querySelector('[data-session-id="b"] .detail').hidden).toBe(false);
     expect(detailed.querySelector(".empty").textContent.trim()).toBe("Nothing matches.");
   });

@@ -45,11 +45,15 @@ class PiSessionList extends PiElement {
     const detailElement = item.querySelector(".detail");
     if (detailElement !== null) {
       detailElement.replaceChildren(
-        ...detailTags(detail).map((tag) => {
-          const element = document.createElement("span");
-          element.className = "tag chip compact mono truncate shrink";
-          element.textContent = tag;
-          return element;
+        ...detailTags(detail).map(({ kind, text }) => {
+          const tag = document.createElement("span");
+          tag.className = "tag row";
+          tag.dataset.kind = kind;
+          const label = document.createElement("span");
+          label.className = "truncate";
+          label.textContent = text;
+          tag.append(label);
+          return tag;
         })
       );
       detailElement.hidden = detail === undefined || this.dataset.details === undefined;

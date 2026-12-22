@@ -13,7 +13,7 @@ interface Props {
     subtitle?: string;
     /**
      * A third line, e.g. where it ran: "github-actions · chealt/pi", shown
-     * as one tag per " · "-separated part.
+     * as one tag with an icon per " · "-separated part.
      */
     detail?: string;
     status?: "running" | "finished" | "interrupted";
@@ -42,8 +42,10 @@ const status = session.status && SESSION_STATUS[session.status] ? session.status
           {session.subtitle}
         </span>
         <span class="detail row" hidden={!details || session.detail === undefined}>
-          {tags.map((tag) => (
-            <span class="tag chip compact mono truncate shrink">{tag}</span>
+          {tags.map(({ kind, text }) => (
+            <span class="tag row" data-kind={kind}>
+              <span class="truncate">{text}</span>
+            </span>
           ))}
         </span>
       </span>
@@ -61,8 +63,10 @@ const status = session.status && SESSION_STATUS[session.status] ? session.status
           {session.subtitle}
         </span>
         <span class="detail row" hidden={!details || session.detail === undefined}>
-          {tags.map((tag) => (
-            <span class="tag chip compact mono truncate shrink">{tag}</span>
+          {tags.map(({ kind, text }) => (
+            <span class="tag row" data-kind={kind}>
+              <span class="truncate">{text}</span>
+            </span>
           ))}
         </span>
       </span>
