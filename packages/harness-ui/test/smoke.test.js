@@ -140,6 +140,15 @@ describe("harness-ui", () => {
     expect(html).not.toContain("New session");
   });
 
+  test("lists running sessions behind an L2 nav link", async () => {
+    const html = await (await fetch(`${appUrl}/sessions/running`)).text();
+    expect(html).toContain("<h1>Running sessions</h1>");
+    expect(html).toMatch(/href="\/sessions\/running"[^>]*aria-current="page"/);
+    expect(html).toContain("&quot;status&quot;:&quot;running&quot;");
+    const all = await (await fetch(`${appUrl}/sessions`)).text();
+    expect(all).toContain('href="/sessions/running"');
+  });
+
   test("links and serves a favicon", async () => {
     const html = await (await fetch(`${appUrl}/sessions`)).text();
     const head = html.slice(0, html.indexOf("</head>"));

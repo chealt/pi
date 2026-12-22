@@ -1,0 +1,47 @@
+---
+/**
+ * The sessions running right now: the session list with the status filter
+ * fixed to `running`, following new sessions live (live-sessions.js).
+ */
+import SessionList from "@chealt/harness-ui-components/SessionList.astro";
+import Layout from "../../layouts/Layout.astro";
+import { cloud } from "../../lib/account.js";
+import { harnessClient, viaBinding } from "../../lib/harness.js";
+import { filterSessions, listItems } from "../../lib/sessions.js";
+
+/** harness-cloud's most per request. */
+const LIMIT = 500;
+
+const client = harnessClient(Astro.request);
+const optional = <T,>(promise: Promise<T>, fallback: T) => promise.catch(() => fallback);
+const [sessions, devices] = await Promise.all([
+  client.listSessions({ limit: LIMIT }),
+  viaBinding() ? optional(cloud(Astro.request, "/v1/tokens"), []) : Promise.resolve([]),
+]);
+const filter = { status: "running" };
+const shown = filterSessions(listItems(sessions), filter, devices);
+const liveFilter = JSON.stringify({
+  ...filter,
+  devices: devices.map((device: any) => ({
+    id: device.id,
+    label: device.label,
+    device_id: device.device_id,
+    revoked_at: device.revoked_at,
+  })),
+});
+---
+
+<Layout title="Running sessions">
+  <h1>Running sessions</h1>
+  <p class="caption" role="status">
+    {shown.length} running · <a href="/sessions">All sessions</a>
+  </p>
+  <div class="stack" data-session-filter={liveFilter} data-session-limit={LIMIT}>
+    <SessionList
+      sessions={shown}
+      basePath="/sessions/"
+      details
+      empty="No sessions are running."
+    />
+  </div>
+</Layout>

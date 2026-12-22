@@ -74,12 +74,9 @@ const me =
       </svg>
     </Button>
     <nav id="sidebar" class="sidebar" aria-label="Main">
-      <a
-        class="section nav-row hoverable row"
-        href="/sessions"
-        aria-current={path === "/sessions" || path.startsWith("/sessions/") ? "page" : undefined}
-      >
-        <span class="icon-box">
+      <details open>
+        <summary class="section unstyled-summary nav-row hoverable row">
+          <span class="icon-box">
           <svg
             class="glyph"
             viewBox="0 0 24 24"
@@ -93,8 +90,31 @@ const me =
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
           </svg>
         </span>
-        <span class="label">Sessions</span>
-      </a>
+          <span class="label">Sessions</span>
+        </summary>
+        <div class="pages stack">
+          <ul class="unstyled-list stack">
+            <li>
+              <a
+                class="menu-link nav-row hoverable"
+                href="/sessions"
+                aria-current={path === "/sessions" || (path.startsWith("/sessions/") && path !== "/sessions/running") ? "page" : undefined}
+              >
+                All sessions
+              </a>
+            </li>
+            <li>
+              <a
+                class="menu-link nav-row hoverable"
+                href="/sessions/running"
+                aria-current={current("/sessions/running")}
+              >
+                Running
+              </a>
+            </li>
+          </ul>
+        </div>
+      </details>
       {accounts && (
         <details open>
           <summary class="section unstyled-summary nav-row hoverable row">
