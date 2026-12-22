@@ -1,3 +1,16 @@
+# [@chealt/harness-cli-v1.21.2](https://github.com/chealt/pi/compare/harness-cli-v1.21.1...harness-cli-v1.21.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* **harness:** don't link commits that were never pushed ([#441](https://github.com/chealt/pi/issues/441)) ([76c24cf](https://github.com/chealt/pi/commit/76c24cf5a98eccaeb2097d52018686a8aa3f7b1a))
+
+
+### Dependencies
+
+* **@chealt/harness-core:** ^1.4.0 → ^1.4.1
+* **@chealt/harness-server:** 1.2.1 → 1.2.2
+
 # [@chealt/harness-cli-v1.21.1](https://github.com/chealt/pi/compare/harness-cli-v1.21.0...harness-cli-v1.21.1) (2026-12-22)
 
 
