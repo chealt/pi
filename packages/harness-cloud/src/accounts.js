@@ -51,8 +51,11 @@ const createAccounts = ({ env, db, now, HttpError, webauthn = simpleWebauthn, se
     // UI_ORIGIN then uses them as a related origin (that host's
     // /.well-known/webauthn lists it), and the host itself still may.
     const rpID = env.PASSKEY_RP_ID || new URL(origin).hostname;
-    const origins = [...new Set([origin, `https://${rpID}`])];
-    return { origins, rpID, rpName: "chealt harness" };
+    const origins = new Set([origin]);
+    if (env.PASSKEY_RP_ID) {
+      origins.add(`https://${rpID}`);
+    }
+    return { origins: [...origins], rpID, rpName: "chealt harness" };
   };
 
   // The session remembers the passkey it was signed in with, so the reader
