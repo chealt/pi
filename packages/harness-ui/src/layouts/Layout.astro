@@ -93,9 +93,7 @@ const me =
         <span class="label">Sessions</span>
       </a>
       {accounts && (
-        <details
-          open={path === "/device" || path === "/devices" || path === "/tokens" || undefined}
-        >
+        <details open>
           <summary class="section unstyled-summary nav-row hoverable row">
             <span class="icon-box">
               <svg
@@ -148,7 +146,7 @@ const me =
         </details>
       )}
       {accounts && (
-        <details open={path === "/account" || undefined}>
+        <details open>
           <summary class="section unstyled-summary nav-row hoverable row">
             <span class="icon-box">
               <svg
