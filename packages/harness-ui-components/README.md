@@ -101,7 +101,7 @@ element, so even streamed content comes from Astro markup:
   `setError(error)` and `addEvents(tags)`, which adds artifact event tags
   (`{ label, href? }`, see `artifactEventTag`) without repeating any.
 - `<pi-session-list>`: `addSession({ id, title, subtitle, detail, status })`,
-  `setStatus(id, status)` and `select(id)`.
+  `setStatus(id, status)`, `sync(sessions)` and `select(id)`.
 - `<pi-prompt-input>`: `running` and `disabled`.
 - Pickers: `value`.
 

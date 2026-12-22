@@ -97,6 +97,17 @@ const updateFacets = (doc, items) => {
   }
 };
 
+/** Updates the page's count of filtered sessions (`data-session-count`), if any. */
+const updateCount = (doc, items) => {
+  const count = doc.querySelector?.("[data-session-count]");
+  if (count === undefined || count === null) {
+    return;
+  }
+  const holder = doc.querySelector?.("[data-session-filter]");
+  const { devices = [], ...filter } = JSON.parse(holder?.dataset.sessionFilter || "{}");
+  count.textContent = String(filterSessions(items, filter, devices).length);
+};
+
 /** How many sessions to ask for: more on the sessions page (`data-session-limit`). */
 const limitFor = (doc) => {
   const limit = Number.parseInt(
@@ -128,6 +139,7 @@ const followSessions = ({ lists, client, doc = document, interval = INTERVAL_MS 
       const limit = limitFor(doc);
       const items = listItems(await client.listSessions(limit === undefined ? {} : { limit }));
       updateFacets(doc, items);
+      updateCount(doc, items);
       for (const list of lists) {
         list.sync(itemsFor(list, items));
       }

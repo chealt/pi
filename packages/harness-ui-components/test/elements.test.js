@@ -95,6 +95,30 @@ describe("custom elements", () => {
     expect(element.querySelector('[data-session-id="d"] a').getAttribute("href")).toBe("/s/d");
   });
 
+  test("session list sync removes sessions that are no longer present", async () => {
+    const element = await mount(
+      SessionList,
+      {
+        sessions: [
+          { id: "done", status: "running" },
+          { id: "busy", status: "running" },
+        ],
+        empty: "No sessions are running.",
+      },
+      "pi-session-list"
+    );
+    element.sync([{ id: "busy", status: "running" }]);
+    const ids = [...element.querySelectorAll(".list > [data-session-id]")].map(
+      (item) => item.dataset.sessionId
+    );
+    expect(ids).toEqual(["busy"]);
+    expect(element.querySelector(".empty").hidden).toBe(true);
+
+    element.sync([]);
+    expect(element.querySelectorAll(".list > [data-session-id]")).toHaveLength(0);
+    expect(element.querySelector(".empty").hidden).toBe(false);
+  });
+
   test("transcript streams messages, thinking and tool calls", async () => {
     const element = await mount(
       Transcript,
