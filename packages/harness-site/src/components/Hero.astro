@@ -1,0 +1,26 @@
+---
+import Terminal from "./Terminal.astro";
+import "./Hero.css";
+---
+
+<section class="hero page-width" aria-labelledby="hero-title">
+  <div class="copy stack">
+    <p class="badge chip">Open source · Apache-2.0</p>
+    <h1 class="title" id="hero-title">
+      pi's coding agent, <span class="accent">built to survive a crash.</span>
+    </h1>
+    <p class="lede">
+      The same agent, tools and skills, on a SQLite transcript that commits every step. Kill it
+      mid-turn, and it picks up where it stopped, on your laptop, in CI or on Cloudflare.
+    </p>
+    <div class="actions row wrap">
+      <a class="action primary brand-fill" href="https://app.harness.chealt.com">
+        Open the app
+      </a>
+      <a class="action" href="#get-started">
+        Get started
+      </a>
+    </div>
+  </div>
+  <Terminal />
+</section>

@@ -1,21 +1,51 @@
 # @chealt/harness-site
 
-The marketing site for the [pi durable harness](../harness/README.md) and
-its app, at <https://harness.chealt.com>. For now it is a placeholder page
-in [`public/`](public), served by the `chealt-harness-site` Worker with
-static assets only. The app, [harness-ui](../harness-ui/README.md), is at
-<https://app.harness.chealt.com>.
+The marketing site for the [pi durable harness](../harness/README.md), at
+<https://harness.chealt.com>. It says what the harness is and what it does,
+shows how to install it, and links to the app,
+[harness-ui](../harness-ui/README.md), at <https://app.harness.chealt.com>.
+
+It is a static [Astro](https://astro.build) site with no client-side
+JavaScript. `astro build` writes it to `dist/`, which the
+`chealt-harness-site` Worker serves as static assets, with no Worker script
+([`wrangler.jsonc`](wrangler.jsonc)). Unknown paths get `404.html`.
+
+## Layout
+
+- [`src/pages/`](src/pages): the home page and the 404 page.
+- [`src/components/`](src/components): one Astro component per section,
+  each with its co-located CSS. `Layout.astro` holds the `<head>` (title,
+  description, canonical URL, Open Graph and Twitter cards, favicon).
+- [`public/`](public): copied as is: the favicon, the social card image
+  (`og.png`, 1200×630), `robots.txt` and `sitemap.xml`.
+
+The styles build on the tokens, base rules and utilities in
+[`harness-ui-components`' `global.css`](../harness-ui-components/src/components/global.css),
+so the site and the app share their colors and type, in light and dark mode
+(it follows the system setting). `Layout.css` adds the site's own sizes and
+shared classes. CSS follows [the CSS guidelines](../../docs/CSS_GUIDELINES.md).
+
+The feature copy comes from the package READMEs and
+[`docs/architecture.md`](../../docs/architecture.md); update it when they
+change.
 
 ## Run it locally
 
 ```sh
-bun run --cwd packages/harness-site dev
+bun run --cwd packages/harness-site dev     # Astro dev server
+bun run --cwd packages/harness-site build   # writes dist/
+bun run --cwd packages/harness-site preview # serves dist/ with wrangler dev
 ```
+
+`bun run lint`, `bun run check` (`astro check`) and `bun run format:check`
+run in CI.
 
 ## Deploy
 
-The `deploy` job of [`harness-site.yml`](../../.github/workflows/harness-site.yml)
-runs `wrangler deploy` on pushes to `main` that change the package. The
-route in [`wrangler.jsonc`](wrangler.jsonc) is a Custom Domain: Cloudflare
-creates `harness.chealt.com` and its DNS record on deploy, as long as the
-`chealt.com` zone is on the same account and the API token may edit it.
+[`harness-site.yml`](../../.github/workflows/harness-site.yml) checks
+formatting, lints, type checks and builds the site on every pull request
+that changes it. On pushes to `main`, its `deploy` job builds the site and
+runs `wrangler deploy`. The route in [`wrangler.jsonc`](wrangler.jsonc) is
+a Custom Domain: Cloudflare creates `harness.chealt.com` and its DNS record
+on deploy, as long as the `chealt.com` zone is on the same account and the
+API token may edit it.

@@ -1,0 +1,21 @@
+---
+import Features from "../components/Features.astro";
+import GetStarted from "../components/GetStarted.astro";
+import Hero from "../components/Hero.astro";
+import Layout from "../components/Layout.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+---
+
+<Layout
+  title="pi durable harness: the pi coding agent, built to survive a crash"
+  description="The pi coding agent on a durable SQLite transcript: it resumes after a crash, syncs sessions across machines, CI and Cloudflare, and shows them live in a web app. Open source."
+>
+  <SiteHeader />
+  <main id="main">
+    <Hero />
+    <Features />
+    <GetStarted />
+  </main>
+  <SiteFooter />
+</Layout>

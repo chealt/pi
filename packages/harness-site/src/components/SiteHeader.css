@@ -1,0 +1,17 @@
+.site-header {
+  --row-gap: var(--spacing-lg);
+
+  justify-content: space-between;
+  padding-block: var(--spacing-lg);
+
+  .brand {
+    color: var(--color-text);
+    font-weight: var(--font-weight-bold);
+  }
+
+  .nav {
+    --row-gap: var(--spacing-lg);
+
+    font-size: var(--font-size-sm);
+  }
+}

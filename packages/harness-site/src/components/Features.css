@@ -1,0 +1,37 @@
+.features {
+  --stack-gap: var(--spacing-2xl);
+
+  padding-block-end: var(--site-section-gap);
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--spacing-lg);
+  }
+
+  .feature {
+    --stack-gap: var(--spacing-md);
+
+    align-content: start;
+
+    &.lead {
+      --card-background: var(--color-accent-soft);
+
+      grid-column: 1 / -1;
+    }
+  }
+
+  .name {
+    font-size: var(--font-size-lg);
+  }
+
+  .body {
+    color: var(--color-text-muted);
+  }
+
+  .packages {
+    --row-gap: var(--spacing-xs);
+
+    align-self: end;
+  }
+}

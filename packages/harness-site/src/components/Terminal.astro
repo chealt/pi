@@ -1,0 +1,26 @@
+---
+import "./Terminal.css";
+---
+
+<figure class="terminal">
+  <div class="window">
+    <div class="bar row" aria-hidden="true">
+      <span class="dot"></span>
+      <span class="dot"></span>
+      <span class="dot"></span>
+      <span class="name mono">chealt-harness</span>
+    </div>
+    <pre class="screen mono pre-wrap"><code><span class="prompt">$</span> chealt-harness "Fix the flaky test in packages/app"
+<span class="muted">● read  packages/app/test/queue.test.js</span>
+<span class="muted">● bash  bun test packages/app</span>
+<span class="error">✗ killed: the laptop went to sleep mid-tool-call</span>
+<span class="prompt">$</span> chealt-harness --session 0198f3c2 --resume
+<span class="muted">↺ repaired 1 interrupted tool call</span>
+<span class="muted">● bash  bun test packages/app</span>
+<span class="success">✓ 42 pass · committed "Fix the race in the queue test"</span>
+<span class="prompt">$</span> <span class="cursor" aria-hidden="true"></span></code></pre>
+  </div>
+  <figcaption class="caption">
+    A run killed mid-tool-call resumes from its committed transcript.
+  </figcaption>
+</figure>

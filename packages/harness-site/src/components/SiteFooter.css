@@ -1,0 +1,13 @@
+.site-footer {
+  --row-gap: var(--spacing-lg);
+
+  padding-block: var(--spacing-2xl);
+  border-block-start: var(--border);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+
+  .page-width {
+    justify-content: space-between;
+  }
+}
