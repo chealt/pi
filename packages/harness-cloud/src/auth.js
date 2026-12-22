@@ -111,7 +111,7 @@ const repositoryOwner = (mapping, { repository, repository_owner_id: ownerId } =
     if (!owner || !repositoryAllowed(pattern, repository)) {
       continue;
     }
-    if (id !== undefined && String(id) !== String(ownerId ?? "")) {
+    if (id !== undefined && String(id).toLowerCase() !== String(ownerId ?? "").toLowerCase()) {
       continue;
     }
     return owner.toLowerCase();
@@ -201,28 +201,42 @@ const jwtPayload = (token) => {
 
 /** The Bitbucket workspace from a token's claims (or issuer). */
 const bitbucketWorkspace = (claims) => {
-  for (const value of [claims.workspace, claims.workspace_slug, claims.workspace_uuid]) {
+  for (const value of [claims.workspace, claims.workspace_slug, claims.workspaceSlug]) {
     if (typeof value === "string" && value !== "") {
       return value;
     }
   }
   const issuer = typeof claims.iss === "string" ? claims.iss : "";
   const match = issuer.match(/\/workspaces\/([^/]+)\/pipelines-config\/identity\/oidc/);
-  return match?.[1];
+  if (match?.[1] !== undefined) {
+    return match[1];
+  }
+  for (const value of [claims.workspace_uuid, claims.workspaceUuid]) {
+    if (typeof value === "string" && value !== "") {
+      return value;
+    }
+  }
+  return undefined;
 };
 
 /**
  * The Bitbucket repository (`workspace/repo`) from a token's claims. Bitbucket
- * tokens may carry a full `repository_full_name`, a `repository` that is
- * either `workspace/repo` or just the slug, or a separate `workspace` claim.
+ * OIDC tokens carry the repository UUID (`repositoryUuid`), not its slug; a
+ * token may also carry a full `repository_full_name` or a `repository` that is
+ * either `workspace/repo` or just the slug.
  */
 const bitbucketRepository = (claims) => {
   const workspace = bitbucketWorkspace(claims);
   const values = [
     claims.repository_full_name,
+    claims.repositoryFullName,
     claims.repository,
     claims.repository_slug,
+    claims.repositorySlug,
     claims.repository_name,
+    claims.repositoryName,
+    claims.repository_uuid,
+    claims.repositoryUuid,
   ];
   let repo;
   for (const value of values) {
@@ -231,8 +245,8 @@ const bitbucketRepository = (claims) => {
       break;
     }
     if (value && typeof value === "object") {
-      const full = value.full_name;
-      const name = value.slug ?? value.name;
+      const full = value.full_name ?? value.fullName;
+      const name = value.slug ?? value.name ?? value.uuid;
       if (typeof full === "string" && full !== "") {
         repo = full;
         break;

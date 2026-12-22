@@ -26,7 +26,7 @@
     "ALLOWED_REPOSITORIES": "chealt/*",
     // "owner/repo[@repository_owner_id]=owner" pairs; when set, unmapped repositories are rejected.
     "REPOSITORY_OWNERS": "",
-    // Repositories whose Bitbucket Pipelines may sync: "workspace/repo" or "workspace/*".
+    // Repositories whose Bitbucket Pipelines may sync: "workspace/repo", "workspace/<repository_uuid>" or "workspace/*".
     "BITBUCKET_ALLOWED_REPOSITORIES": "chealt/*",
     // "workspace/repo[@workspace_uuid]=owner" pairs; when set, unmapped repositories are rejected.
     "BITBUCKET_REPOSITORY_OWNERS": "",

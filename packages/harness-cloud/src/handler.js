@@ -102,12 +102,12 @@ const parseMembers = (value) => {
  *   rejected; when empty, they act as `github:<repository_owner>`.
  * - `env.OIDC_AUDIENCE`: the audience of GitHub OIDC tokens.
  * - `env.BITBUCKET_ALLOWED_REPOSITORIES`: Bitbucket repositories
- *   (`workspace/repo`, `workspace/*`) whose Pipelines may sync; falls back to
- *   `ALLOWED_REPOSITORIES`.
- * - `env.BITBUCKET_REPOSITORY_OWNERS`: `workspace/repo[@workspace_uuid]=owner`
- *   pairs mapping a Bitbucket repository's Pipelines to the harness-cloud
- *   owner they act as; falls back to `REPOSITORY_OWNERS`. When empty, they
- *   act as `bitbucket:<workspace>`.
+ *   (`workspace/repo` or `workspace/<repository_uuid>`, `workspace/*`) whose
+ *   Pipelines may sync; falls back to `ALLOWED_REPOSITORIES`.
+ * - `env.BITBUCKET_REPOSITORY_OWNERS`:
+ *   `workspace/repo[@workspace_uuid]=owner` pairs mapping a Bitbucket
+ *   repository's Pipelines to the harness-cloud owner they act as; falls back
+ *   to `REPOSITORY_OWNERS`. When empty, they act as `bitbucket:<workspace>`.
  * - `env.BITBUCKET_OIDC_AUDIENCE`: the audience of Bitbucket OIDC tokens;
  *   falls back to `OIDC_AUDIENCE`.
  * - `env.BITBUCKET_OIDC_ISSUER`: Bitbucket OIDC issuer template override
@@ -708,7 +708,11 @@ const createCloudHandler = (env, options = {}) => {
     if (String(mapping ?? "").trim()) {
       owner = repositoryOwner(mapping, {
         repository,
-        repository_owner_id: claims.workspace_uuid ?? claims.repository_uuid,
+        repository_owner_id:
+          claims.workspace_uuid ??
+          claims.workspaceUuid ??
+          claims.repository_uuid ??
+          claims.repositoryUuid,
       });
       if (!owner) {
         throw new HttpError(403, `${repository} is not mapped to an owner`);
@@ -717,7 +721,14 @@ const createCloudHandler = (env, options = {}) => {
     const issued = await issueToken({
       owner,
       kind: "bitbucket-pipelines",
-      label: `${repository}#${claims.build_number ?? claims.pipeline_uuid ?? ""}`,
+      label: `${repository}#${
+        claims.build_number ??
+        claims.buildNumber ??
+        claims.pipeline_uuid ??
+        claims.pipelineUuid ??
+        claims.stepUuid ??
+        ""
+      }`,
       ttlMs: ACTIONS_TOKEN_TTL_MS,
     });
     return json({ token: issued.token, expiresAt: issued.expiresAt });

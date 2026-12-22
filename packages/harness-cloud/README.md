@@ -109,11 +109,14 @@ Every session belongs to an owner, and the Durable Object is named
   `BITBUCKET_OIDC_JWKS_URL`) and audience (`BITBUCKET_OIDC_AUDIENCE`,
   falling back to `OIDC_AUDIENCE`), then checks the workspace/repository
   against `BITBUCKET_ALLOWED_REPOSITORIES` (`workspace/repo` or
-  `workspace/*`, falling back to `ALLOWED_REPOSITORIES`). Their sessions
-  belong to `bitbucket:<workspace>` unless `BITBUCKET_REPOSITORY_OWNERS`
-  maps them (`workspace/repo[@workspace_uuid]=owner`, falling back to
-  `REPOSITORY_OWNERS`). Origin metadata records `runtime:
-  "bitbucket-pipelines"`, `repo`, `runId`, and `host`. A
+  `workspace/*`, falling back to `ALLOWED_REPOSITORIES`). Bitbucket's OIDC
+  tokens identify the repository by UUID (`repositoryUuid`), not its slug,
+  and the workspace slug comes from the issuer; so match the repository as
+  `workspace/<repository_uuid>` (or `workspace/*`). Their sessions belong to
+  `bitbucket:<workspace>` unless `BITBUCKET_REPOSITORY_OWNERS` maps them
+  (`workspace/repo[@workspace_uuid]=owner`, falling back to
+  `REPOSITORY_OWNERS`; the pin is the `workspaceUuid` claim). Origin metadata
+  records `runtime: "bitbucket-pipelines"`, `repo`, `runId`, and `host`. A
   `CHEALT_SYNC_TOKEN` variable or secret takes precedence and signs in as
   that token's owner.
 
@@ -148,7 +151,9 @@ survives deploys.
 Workflows that sync sign in with a `CHEALT_SYNC_TOKEN` secret (a sync
 token from the UI's `/tokens`), or with GitHub OIDC (`id-token: write`)
 when it is unset. Bitbucket Pipelines do the same with the step's OIDC
-token (`BITBUCKET_STEP_OIDC_TOKEN`) and `POST /v1/auth/bitbucket-pipelines`.
+token (`BITBUCKET_STEP_OIDC_TOKEN`) and `POST /v1/auth/bitbucket-pipelines`;
+enable `oidc` on the step with the server's audience as an entry in
+`oidc.audiences` (for example `chealt-harness-sync`).
 They read the server from the `CHEALT_SYNC_URL` repository variable; the
 OIDC fallback needs it, while the token alone uses the deployed
 harness-cloud. To sync locally:

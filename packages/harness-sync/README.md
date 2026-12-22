@@ -141,9 +141,23 @@ token for a sync token (`githubActionsToken`); give the job
 `permissions: id-token: write` and allow the repository on the server.
 
 On Bitbucket Pipelines without a token, the CLI exchanges the step's OIDC
-token for a sync token (`bitbucketPipelinesToken`). It reads
-`BITBUCKET_STEP_OIDC_TOKEN`, or requests one from `BITBUCKET_OIDC_TOKEN_URL`
-(with `audience`, optionally authenticated by
+token for a sync token (`bitbucketPipelinesToken`). Enable `oidc` on the
+step and list the server's audience (for example `chealt-harness-sync`) in
+`oidc.audiences`:
+
+```yaml
+pipelines:
+  default:
+    - step:
+        oidc:
+          audiences:
+            - chealt-harness-sync
+        script:
+          - chealt-harness ...
+```
+
+It reads `BITBUCKET_STEP_OIDC_TOKEN`, or requests one from
+`BITBUCKET_OIDC_TOKEN_URL` (with `audience`, optionally authenticated by
 `BITBUCKET_OIDC_TOKEN_REQUEST_TOKEN`), and sends it to
 `POST /v1/auth/bitbucket-pipelines`. Set `CHEALT_SYNC_URL` in the pipeline
 and allow the workspace/repository on the server; sessions record their

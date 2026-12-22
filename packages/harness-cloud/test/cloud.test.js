@@ -650,6 +650,59 @@ describe("Bitbucket Pipelines", () => {
     expect(await (await get(cloud, "/sessions", bob)).json()).toEqual([]);
   });
 
+  test("accepts Bitbucket's camelCase UUID claims", async () => {
+    const cloud = createTestCloud({
+      fetch: bitbucket,
+      env: {
+        BITBUCKET_ALLOWED_REPOSITORIES: "chealt/*",
+        BITBUCKET_REPOSITORY_OWNERS:
+          "chealt/{repo-uuid}@{workspace-uuid}=user:alice, chealt/*=bitbucket:team",
+      },
+    });
+    const token = await jwt({
+      workspace: undefined,
+      repository: undefined,
+      workspace_uuid: undefined,
+      build_number: undefined,
+      workspaceUuid: "{workspace-uuid}",
+      repositoryUuid: "{repo-uuid}",
+      stepUuid: "{step-uuid}",
+      pipelineUuid: "{pipeline-uuid}",
+    });
+    const response = await exchange(cloud, token);
+    expect(response.status).toBe(200);
+    const { token: syncToken } = await response.json();
+    const row = await cloud.env.DB.prepare("SELECT owner, label FROM tokens WHERE hash = ?")
+      .bind(await sha256(syncToken))
+      .first();
+    expect(row).toEqual({
+      owner: "user:alice",
+      label: "chealt/{repo-uuid}#{pipeline-uuid}",
+    });
+
+    // Without an owner mapping, the workspace slug comes from the issuer.
+    const defaultCloud = createTestCloud({
+      fetch: bitbucket,
+      env: { BITBUCKET_ALLOWED_REPOSITORIES: "chealt/*" },
+    });
+    const defaultToken = await jwt({
+      workspace: undefined,
+      repository: undefined,
+      workspace_uuid: undefined,
+      build_number: undefined,
+      workspaceUuid: "{workspace-uuid}",
+      repositoryUuid: "{repo-uuid}",
+      pipelineUuid: "{pipeline-uuid}",
+    });
+    const ok = await exchange(defaultCloud, defaultToken);
+    expect(ok.status).toBe(200);
+    const { token: defaultSyncToken } = await ok.json();
+    const defaultRow = await defaultCloud.env.DB.prepare("SELECT owner FROM tokens WHERE hash = ?")
+      .bind(await sha256(defaultSyncToken))
+      .first();
+    expect(defaultRow.owner).toBe("bitbucket:chealt");
+  });
+
   test("defaults the owner to bitbucket:<workspace> and rejects disallowed repositories", async () => {
     const cloud = createTestCloud({
       fetch: bitbucket,
