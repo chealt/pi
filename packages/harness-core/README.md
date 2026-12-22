@@ -52,15 +52,23 @@ order they were produced and without duplicates. It reads `git commit`,
 view those artifacts are ignored:
 
 ```js
-detectArtifacts(entries);
+detectArtifacts(entries, { resolveCommit });
 // [{ type: "commit", ref: "1a2b3c4", branch: "agent/x", repo: "o/r",
-//    url: "https://github.com/o/r/commit/1a2b3c4" },
+//    url: "https://github.com/o/r/commit/1a2b3c4d5e…" },
 //  { type: "pr", ref: "o/r#5", url: "https://github.com/o/r/pull/5" }]
 ```
 
 A commit has a `branch` when git prints one (it doesn't on a detached HEAD),
 and gets a `repo` and `url` once a `git push` in the same command or a later
-one names the GitHub remote for that branch.
+one names the GitHub remote for that branch, unless the branch was amended
+or rebased in between (the commit never reached GitHub then).
+
+GitHub serves commit pages by full SHA only, and `git commit` prints an
+abbreviated one, so the `url` needs `resolveCommit(sha)`, which returns the
+full SHA (e.g. from `git rev-parse`) or undefined. Without it, a commit gets
+no `url`. `openDurableHarness` and `DurableSessionManager` take it as the
+`resolveCommit` option; `@chealt/harness-cli` passes one for the session's
+working directory.
 
 `DurableSessionManager` records them automatically: after each tool result
 it appends a `session_artifacts` entry with the artifacts the session doesn't
