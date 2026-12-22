@@ -9,6 +9,15 @@
   --site-page-max-inline-size: 72rem;
   --site-text-max-inline-size: 40rem;
   --site-section-gap: clamp(4rem, 2rem + 8vw, 8rem);
+  --site-card-min-inline-size: 18rem;
+  /* A terminal is dark in both themes, so its colors don't follow the theme. */
+  --site-terminal-background: light-dark(oklch(22% 0.02 270), oklch(13% 0.012 270));
+  --site-terminal-bar: light-dark(oklch(28% 0.02 270), oklch(20% 0.014 270));
+  --site-terminal-text: oklch(94% 0.008 270);
+  --site-terminal-muted: oklch(76% 0.015 270);
+  --site-terminal-success: oklch(80% 0.15 155);
+  --site-terminal-error: oklch(74% 0.17 25);
+  --site-terminal-prompt: oklch(78% 0.14 278);
   --site-glow: color-mix(in oklch, var(--color-accent) 18%, transparent);
 }
 

@@ -33,6 +33,7 @@
     font-size: var(--font-size-sm);
   }
 
+  /* Two columns from 60rem in both Hero.css and GetStarted.css: change them together. */
   @media (min-width: 60rem) {
     grid-template-columns: 1fr 1fr;
     align-items: start;
