@@ -416,9 +416,9 @@
   --chip-padding: var(--spacing-xs) var(--spacing-md);
 
   padding: var(--chip-padding);
-  border: var(--border);
+  border: var(--chip-border, var(--border));
   border-radius: var(--radius-full);
-  background: var(--color-raised);
+  background: var(--chip-background, var(--color-raised));
   font-size: var(--font-size-xs);
 
   /* The compact tag: a session's detail, a status label. */

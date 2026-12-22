@@ -6,10 +6,10 @@
   --status-color: var(--color-text-muted);
 
   --row-gap: var(--spacing-xs);
+  --chip-border: var(--border-width) solid color-mix(in oklch, var(--status-color) 30%, transparent);
+  --chip-background: color-mix(in oklch, var(--status-color) 12%, transparent);
 
   flex-shrink: 0;
-  border: var(--border-width) solid color-mix(in oklch, var(--status-color) 30%, transparent);
-  background: color-mix(in oklch, var(--status-color) 12%, transparent);
   color: var(--status-color);
   font-weight: var(--font-weight-medium);
   white-space: nowrap;
