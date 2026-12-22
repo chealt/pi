@@ -3,9 +3,9 @@
  * marketing-sized type and page tokens, the page column and section heads.
  */
 :root {
-  --site-font-size-2xl: clamp(1.75rem, 1.3rem + 2vw, 2.5rem);
+  --site-font-size-2xl: clamp(var(--font-size-xl), 1.3rem + 2vw, 2.5rem);
   --site-font-size-display: clamp(2.5rem, 1.6rem + 4.5vw, 4.75rem);
-  --site-font-size-lede: clamp(var(--font-size-lg), 1rem + 0.6vw, 1.375rem);
+  --site-font-size-lede: clamp(var(--font-size-lg), var(--font-size-md) + 0.6vw, 1.375rem);
   --site-page-max-inline-size: 72rem;
   --site-text-max-inline-size: 40rem;
   --site-section-gap: clamp(4rem, 2rem + 8vw, 8rem);
@@ -24,7 +24,6 @@
 /* Links in running text are underlined, so they don't rely on color alone. */
 :where(p > a) {
   text-decoration: underline;
-  text-underline-offset: 0.2em;
 }
 
 /* The page column every section sits in. */

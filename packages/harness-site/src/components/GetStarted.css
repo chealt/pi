@@ -1,6 +1,8 @@
 .get-started {
   --stack-gap: var(--spacing-2xl);
 
+  align-items: start;
+
   .steps {
     --stack-gap: var(--spacing-xl);
   }
@@ -24,9 +26,5 @@
   .command {
     padding: var(--spacing-md) var(--spacing-lg);
     font-size: var(--font-size-sm);
-  }
-
-  @media (min-width: 60rem) {
-    align-items: start;
   }
 }
