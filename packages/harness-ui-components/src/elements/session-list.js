@@ -47,7 +47,7 @@ class PiSessionList extends PiElement {
       detailElement.replaceChildren(
         ...detailTags(detail).map((tag) => {
           const element = document.createElement("span");
-          element.className = "tag chip mono truncate";
+          element.className = "tag chip compact mono truncate shrink";
           element.textContent = tag;
           return element;
         })

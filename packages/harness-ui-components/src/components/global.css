@@ -25,7 +25,7 @@
   --letter-spacing-wide: 0.06em;
 
   --color-text: light-dark(oklch(22% 0.02 270), oklch(94% 0.008 270));
-  --color-text-muted: light-dark(oklch(52% 0.02 270), oklch(70% 0.015 270));
+  --color-text-muted: light-dark(oklch(48% 0.02 270), oklch(70% 0.015 270));
   --color-background: light-dark(oklch(98.5% 0.003 270), oklch(16% 0.012 270));
   --color-surface: light-dark(oklch(95.5% 0.006 270), oklch(22% 0.014 270));
   --color-raised: light-dark(oklch(100% 0 0), oklch(20% 0.013 270));
@@ -40,9 +40,10 @@
   --color-brand-end: light-dark(oklch(65% 0.2 320), oklch(70% 0.17 320));
   /* White on the brand gradient in both themes: the gradient is vivid in both. */
   --color-on-brand: light-dark(oklch(100% 0 0), oklch(100% 0 0));
-  --color-running: light-dark(oklch(55% 0.15 240), oklch(76% 0.12 240));
-  --color-success: light-dark(oklch(50% 0.14 155), oklch(78% 0.15 155));
-  --color-error: light-dark(oklch(55% 0.21 25), oklch(72% 0.17 25));
+  /* Dark enough in light mode for 4.5:1 text on their 12% status tint. */
+  --color-running: light-dark(oklch(46% 0.15 240), oklch(76% 0.12 240));
+  --color-success: light-dark(oklch(45% 0.14 155), oklch(78% 0.15 155));
+  --color-error: light-dark(oklch(48% 0.21 25), oklch(72% 0.17 25));
   --color-error-soft: light-dark(oklch(96% 0.025 25), oklch(28% 0.06 25));
   --gradient-brand: linear-gradient(135deg, var(--color-accent), var(--color-brand-end));
 
@@ -412,11 +413,18 @@
 
 /* A small rounded label: a tool to toggle, a tag. */
 .chip {
-  padding: var(--spacing-xs) var(--spacing-md);
+  --chip-padding: var(--spacing-xs) var(--spacing-md);
+
+  padding: var(--chip-padding);
   border: var(--border);
   border-radius: var(--radius-full);
   background: var(--color-raised);
   font-size: var(--font-size-xs);
+
+  /* The compact tag: a session's detail, a status label. */
+  &.compact {
+    --chip-padding: var(--spacing-2xs) var(--spacing-sm);
+  }
 }
 
 /* Monospaced text: code, tool names. */

@@ -43,7 +43,7 @@ const status = session.status && SESSION_STATUS[session.status] ? session.status
         </span>
         <span class="detail row" hidden={!details || session.detail === undefined}>
           {tags.map((tag) => (
-            <span class="tag chip mono truncate">{tag}</span>
+            <span class="tag chip compact mono truncate shrink">{tag}</span>
           ))}
         </span>
       </span>
@@ -62,7 +62,7 @@ const status = session.status && SESSION_STATUS[session.status] ? session.status
         </span>
         <span class="detail row" hidden={!details || session.detail === undefined}>
           {tags.map((tag) => (
-            <span class="tag chip mono truncate">{tag}</span>
+            <span class="tag chip compact mono truncate shrink">{tag}</span>
           ))}
         </span>
       </span>
