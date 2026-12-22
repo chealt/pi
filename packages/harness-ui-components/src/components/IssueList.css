@@ -22,6 +22,7 @@
 
     &[data-state="closed"],
     &[data-state="completed"],
+    &[data-state="done"],
     &[data-state="canceled"] {
       --label-color: var(--color-text-muted);
     }
