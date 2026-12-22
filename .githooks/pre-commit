@@ -14,7 +14,8 @@ cd "$root"
 # Word splitting is intended: paths in this repository have no spaces.
 # shellcheck disable=SC2086
 bunx oxfmt -c packages/dev-config/.oxfmtrc.json \
-  --ignore-path .gitignore --ignore-path .prettierignore --check $files || {
+  --ignore-path .gitignore --ignore-path .prettierignore \
+  --no-error-on-unmatched-pattern --check $files || {
   echo "Staged files are not formatted. Run: bun run format" >&2
   exit 1
 }
