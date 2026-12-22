@@ -1,8 +1,9 @@
 # Architecture and roadmap
 
 The goal is a durable harness built on pi that runs locally on macOS, in
-GitHub Actions and on Cloudflare, syncs its durable sessions to a server on
-Cloudflare, and has a UI that runs locally and on Cloudflare.
+GitHub Actions and Bitbucket Pipelines and on Cloudflare, syncs its durable
+sessions to a server on Cloudflare, and has a UI that runs locally and on
+Cloudflare.
 
 ## Packages
 
@@ -41,8 +42,8 @@ Sessions are append-only logs of entries with a per-session sequence number.
 `harness-sync` asks the cloud for the last acknowledged sequence and pushes
 the rest in batches; replays are no-ops, and an interrupted sync resumes on
 the next run. Each session records its origin (`local`, `github-actions`,
-`cloudflare`). A session can be pulled from the cloud into a local store and
-resumed elsewhere.
+`bitbucket-pipelines`, `cloudflare`). A session can be pulled from the
+cloud into a local store and resumed elsewhere.
 
 Authentication:
 
@@ -55,6 +56,13 @@ Authentication:
   exchanged for a short-lived sync token, and allowed repositories are
   configured on the server. The harness takes both out of the environment
   its tools get, so the agent and the commands it runs can't use them.
+- Bitbucket Pipelines: a `CHEALT_SYNC_TOKEN` repository variable or secret
+  signs in as its owner; otherwise the step's OIDC token
+  (`BITBUCKET_STEP_OIDC_TOKEN`, or fetched from a configured endpoint) is
+  exchanged at `POST /v1/auth/bitbucket-pipelines` for a short-lived sync
+  token. The server verifies issuer, JWKS and audience, allowlists the
+  workspace/repository (`BITBUCKET_ALLOWED_REPOSITORIES`) and maps it to an
+  owner (`BITBUCKET_REPOSITORY_OWNERS`, default `bitbucket:<workspace>`).
 - Machines without a browser: a signed-in user creates a sync token at the
   UI's `/tokens`; it pushes sessions as that user but cannot pull their
   entries or use the read API.
@@ -85,7 +93,8 @@ private keys, and it cannot decrypt anything it stores.
 - **Account.** An account is the principal that cloud auth already
   establishes (`packages/harness-cloud/src/auth.js` and `accounts.js`): a
   passkey account (session cookie or device-code login), or a GitHub
-  Actions repository (OIDC claims checked by `createOidcVerifier` and
+  Actions / Bitbucket Pipelines repository (OIDC claims checked by
+  `createOidcVerifier` / `createBitbucketOidcVerifier` and
   `repositoryAllowed`). The account id is stable (the account's id, or
   `repo:<owner>/<repo>`); it becomes the Signal _service id_.
 - **Device.** Each place that runs the harness (a Mac, a Cloudflare

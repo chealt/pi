@@ -1,6 +1,8 @@
 const encoder = new TextEncoder();
 
 const GITHUB_ISSUER = "https://token.actions.githubusercontent.com";
+const BITBUCKET_ISSUER_TEMPLATE =
+  "https://api.bitbucket.org/2.0/workspaces/{workspace}/pipelines-config/identity/oidc";
 const DEFAULT_AUDIENCE = "chealt-harness-sync";
 const ACTIONS_TOKEN_TTL_MS = 60 * 60 * 1000;
 const COOKIE_NAME = "chealt_session";
@@ -126,14 +128,19 @@ const decodeJson = (part) => JSON.parse(new TextDecoder().decode(fromBase64url(p
 const createOidcVerifier = ({
   issuer = GITHUB_ISSUER,
   audience = DEFAULT_AUDIENCE,
+  jwksUrl,
   fetch: fetchImpl = globalThis.fetch,
   now = Date.now,
 } = {}) => {
   let jwks;
   const keys = async (refresh) => {
     if (refresh || jwks === undefined || jwks.expires < now()) {
-      const config = await (await fetchImpl(`${issuer}/.well-known/openid-configuration`)).json();
-      const { keys: list } = await (await fetchImpl(config.jwks_uri)).json();
+      let uri = jwksUrl;
+      if (uri === undefined) {
+        const config = await (await fetchImpl(`${issuer}/.well-known/openid-configuration`)).json();
+        uri = config.jwks_uri;
+      }
+      const { keys: list } = await (await fetchImpl(uri)).json();
       jwks = { keys: list, expires: now() + JWKS_TTL_MS };
     }
     return jwks.keys;
@@ -182,13 +189,141 @@ const createOidcVerifier = ({
   };
 };
 
+/** The unverified payload of a JWT, or `undefined`. */
+const jwtPayload = (token) => {
+  try {
+    const part = String(token).split(".")[1];
+    return part === undefined ? undefined : decodeJson(part);
+  } catch {
+    return undefined;
+  }
+};
+
+/** The Bitbucket workspace from a token's claims (or issuer). */
+const bitbucketWorkspace = (claims) => {
+  for (const value of [claims.workspace, claims.workspace_slug, claims.workspace_uuid]) {
+    if (typeof value === "string" && value !== "") {
+      return value;
+    }
+  }
+  const issuer = typeof claims.iss === "string" ? claims.iss : "";
+  const match = issuer.match(/\/workspaces\/([^/]+)\/pipelines-config\/identity\/oidc/);
+  return match?.[1];
+};
+
+/**
+ * The Bitbucket repository (`workspace/repo`) from a token's claims. Bitbucket
+ * tokens may carry a full `repository_full_name`, a `repository` that is
+ * either `workspace/repo` or just the slug, or a separate `workspace` claim.
+ */
+const bitbucketRepository = (claims) => {
+  const workspace = bitbucketWorkspace(claims);
+  const values = [
+    claims.repository_full_name,
+    claims.repository,
+    claims.repository_slug,
+    claims.repository_name,
+  ];
+  let repo;
+  for (const value of values) {
+    if (typeof value === "string" && value !== "") {
+      repo = value;
+      break;
+    }
+    if (value && typeof value === "object") {
+      const full = value.full_name;
+      const name = value.slug ?? value.name;
+      if (typeof full === "string" && full !== "") {
+        repo = full;
+        break;
+      }
+      if (typeof name === "string" && name !== "") {
+        repo = name;
+        break;
+      }
+    }
+  }
+  if (repo === undefined) {
+    return undefined;
+  }
+  if (repo.includes("/")) {
+    return repo.toLowerCase();
+  }
+  return workspace === undefined ? undefined : `${workspace}/${repo}`.toLowerCase();
+};
+
+/**
+ * Verifies Bitbucket Pipelines OIDC tokens for the workspace in the token.
+ * Bitbucket issues each workspace tokens signed by its own issuer, so the
+ * verifier resolves the issuer (and JWKS) per workspace; a configured
+ * `BITBUCKET_OIDC_ISSUER` (with optional `{workspace}`) overrides the default
+ * issuer template, and `BITBUCKET_OIDC_JWKS_URL` skips discovery.
+ */
+const createBitbucketOidcVerifier = ({
+  env = {},
+  audience = env.BITBUCKET_OIDC_AUDIENCE || env.OIDC_AUDIENCE || DEFAULT_AUDIENCE,
+  fetch: fetchImpl = globalThis.fetch,
+  now = Date.now,
+} = {}) => {
+  const verifiers = new Map();
+  const forIssuer = (issuer, workspace) => {
+    const fill = (value) =>
+      workspace === undefined
+        ? value
+        : value.replaceAll("{workspace}", encodeURIComponent(workspace));
+    const resolvedIssuer = fill(issuer);
+    const resolvedJwks = env.BITBUCKET_OIDC_JWKS_URL
+      ? fill(env.BITBUCKET_OIDC_JWKS_URL)
+      : undefined;
+    const key = `${resolvedIssuer}\n${resolvedJwks ?? ""}\n${audience}`;
+    let verifier = verifiers.get(key);
+    if (verifier === undefined) {
+      verifier = createOidcVerifier({
+        issuer: resolvedIssuer,
+        audience,
+        jwksUrl: resolvedJwks,
+        fetch: fetchImpl,
+        now,
+      });
+      verifiers.set(key, verifier);
+    }
+    return verifier;
+  };
+  return async (token) => {
+    const unverified = jwtPayload(token);
+    if (unverified === undefined) {
+      throw new Error("not a JWT");
+    }
+    const workspace = bitbucketWorkspace(unverified);
+    const issuerOverride = env.BITBUCKET_OIDC_ISSUER;
+    const issuerTemplate = issuerOverride || BITBUCKET_ISSUER_TEMPLATE;
+    if (workspace === undefined && issuerTemplate.includes("{workspace}")) {
+      throw new Error("missing workspace claim");
+    }
+    const claims = await forIssuer(issuerTemplate, workspace)(token);
+    const verifiedWorkspace = bitbucketWorkspace(claims);
+    const repository = bitbucketRepository(claims);
+    if (verifiedWorkspace === undefined) {
+      throw new Error("missing workspace claim");
+    }
+    if (repository === undefined) {
+      throw new Error("missing repository claim");
+    }
+    return { ...claims, workspace: verifiedWorkspace, repository };
+  };
+};
+
 export {
   ACTIONS_TOKEN_TTL_MS,
   COOKIE_NAME,
   COOKIE_TTL_MS,
+  BITBUCKET_ISSUER_TEMPLATE,
   base64url,
+  bitbucketRepository,
+  bitbucketWorkspace,
   fromBase64url,
   cookie,
+  createBitbucketOidcVerifier,
   createOidcVerifier,
   randomToken,
   readCookie,

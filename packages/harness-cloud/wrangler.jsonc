@@ -26,6 +26,12 @@
     "ALLOWED_REPOSITORIES": "chealt/*",
     // "owner/repo[@repository_owner_id]=owner" pairs; when set, unmapped repositories are rejected.
     "REPOSITORY_OWNERS": "",
+    // Repositories whose Bitbucket Pipelines may sync: "workspace/repo" or "workspace/*".
+    "BITBUCKET_ALLOWED_REPOSITORIES": "chealt/*",
+    // "workspace/repo[@workspace_uuid]=owner" pairs; when set, unmapped repositories are rejected.
+    "BITBUCKET_REPOSITORY_OWNERS": "",
+    // The audience of Bitbucket Pipelines OIDC tokens (and optional issuer/JWKS overrides).
+    "BITBUCKET_OIDC_AUDIENCE": "chealt-harness-sync",
     // "org:username" pairs: the user reads sessions synced from the org's repositories.
     "ORG_MEMBERS": "",
     "OIDC_AUDIENCE": "chealt-harness-sync",

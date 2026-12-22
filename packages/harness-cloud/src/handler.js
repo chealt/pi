@@ -10,6 +10,7 @@ import {
 import {
   ACTIONS_TOKEN_TTL_MS,
   COOKIE_NAME,
+  createBitbucketOidcVerifier,
   createOidcVerifier,
   randomToken,
   readCookie,
@@ -100,9 +101,22 @@ const parseMembers = (value) => {
  *   harness-cloud owner they act as. When set, unmapped repositories are
  *   rejected; when empty, they act as `github:<repository_owner>`.
  * - `env.OIDC_AUDIENCE`: the audience of GitHub OIDC tokens.
+ * - `env.BITBUCKET_ALLOWED_REPOSITORIES`: Bitbucket repositories
+ *   (`workspace/repo`, `workspace/*`) whose Pipelines may sync; falls back to
+ *   `ALLOWED_REPOSITORIES`.
+ * - `env.BITBUCKET_REPOSITORY_OWNERS`: `workspace/repo[@workspace_uuid]=owner`
+ *   pairs mapping a Bitbucket repository's Pipelines to the harness-cloud
+ *   owner they act as; falls back to `REPOSITORY_OWNERS`. When empty, they
+ *   act as `bitbucket:<workspace>`.
+ * - `env.BITBUCKET_OIDC_AUDIENCE`: the audience of Bitbucket OIDC tokens;
+ *   falls back to `OIDC_AUDIENCE`.
+ * - `env.BITBUCKET_OIDC_ISSUER`: Bitbucket OIDC issuer template override
+ *   (may contain `{workspace}`).
+ * - `env.BITBUCKET_OIDC_JWKS_URL`: Bitbucket JWKS URL override (may contain
+ *   `{workspace}`), skipping OIDC discovery.
  *
- * `options` replaces `fetch` (for GitHub's JWKS), `now`, `verifyOidc` and
- * `webauthn` in tests.
+ * `options` replaces `fetch` (for GitHub's and Bitbucket's JWKS), `now`,
+ * `verifyOidc`, `verifyBitbucketOidc` and `webauthn` in tests.
  */
 const createCloudHandler = (env, options = {}) => {
   const fetchImpl = options.fetch ?? globalThis.fetch;
@@ -110,6 +124,8 @@ const createCloudHandler = (env, options = {}) => {
   const verifyOidc =
     options.verifyOidc ??
     createOidcVerifier({ audience: env.OIDC_AUDIENCE || undefined, fetch: fetchImpl, now });
+  const verifyBitbucketOidc =
+    options.verifyBitbucketOidc ?? createBitbucketOidcVerifier({ env, fetch: fetchImpl, now });
   const db = env.DB;
   const members = parseMembers(env.ORG_MEMBERS);
 
@@ -672,6 +688,41 @@ const createCloudHandler = (env, options = {}) => {
     return json({ token: issued.token, expiresAt: issued.expiresAt });
   };
 
+  // Bitbucket Pipelines.
+
+  const bitbucketPipelines = async (request) => {
+    const { token } = await readJson(request);
+    let claims;
+    try {
+      claims = await verifyBitbucketOidc(token);
+    } catch (error) {
+      throw new HttpError(401, `invalid Bitbucket OIDC token: ${error.message}`);
+    }
+    const repository = claims.repository;
+    const allowed = env.BITBUCKET_ALLOWED_REPOSITORIES ?? env.ALLOWED_REPOSITORIES;
+    if (!repositoryAllowed(allowed, repository)) {
+      throw new HttpError(403, `${repository} may not sync`);
+    }
+    let owner = `bitbucket:${String(claims.workspace).toLowerCase()}`;
+    const mapping = env.BITBUCKET_REPOSITORY_OWNERS ?? env.REPOSITORY_OWNERS;
+    if (String(mapping ?? "").trim()) {
+      owner = repositoryOwner(mapping, {
+        repository,
+        repository_owner_id: claims.workspace_uuid ?? claims.repository_uuid,
+      });
+      if (!owner) {
+        throw new HttpError(403, `${repository} is not mapped to an owner`);
+      }
+    }
+    const issued = await issueToken({
+      owner,
+      kind: "bitbucket-pipelines",
+      label: `${repository}#${claims.build_number ?? claims.pipeline_uuid ?? ""}`,
+      ttlMs: ACTIONS_TOKEN_TTL_MS,
+    });
+    return json({ token: issued.token, expiresAt: issued.expiresAt });
+  };
+
   // Device-code login for the CLI.
 
   const startDevice = async (request, url) => {
@@ -1189,6 +1240,7 @@ const createCloudHandler = (env, options = {}) => {
     }
     const routes = {
       "POST /v1/auth/github-actions": () => githubActions(request),
+      "POST /v1/auth/bitbucket-pipelines": () => bitbucketPipelines(request),
       "POST /v1/auth/device": () => startDevice(request, url),
       "POST /v1/auth/device/token": () => pollDevice(request),
       "POST /v1/auth/device/approve": () => approveDevice(request, url),

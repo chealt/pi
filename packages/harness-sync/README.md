@@ -2,9 +2,9 @@
 
 Pushes the [pi durable harness](https://www.npmjs.com/package/@chealt/harness)'s
 sessions to a cloud sync server and pulls them back, from macOS, GitHub
-Actions and Cloudflare. It uses only `fetch`, so it runs under Bun, Node and Workers.
-Local durability never depends on the network: sync runs after entries are
-committed and never blocks the agent loop.
+Actions, Bitbucket Pipelines and Cloudflare. It uses only `fetch`, so it runs
+under Bun, Node and Workers. Local durability never depends on the network:
+sync runs after entries are committed and never blocks the agent loop.
 
 ## Install
 
@@ -19,15 +19,16 @@ per sequence (its index in the log). The server acknowledges a prefix of the
 log; `sequence` is that prefix's length. All requests are JSON and carry
 `Authorization: Bearer <token>`.
 
-| Request                                          | Response                                                |
-| ------------------------------------------------ | ------------------------------------------------------- |
-| `GET /v1/sync/sessions/:id`                      | `{ sequence, lastEntryId, metadata }`, `404` if new     |
-| `POST /v1/sync/sessions/:id/entries`             | `{ sequence }`                                          |
-| `GET /v1/sync/sessions/:id/entries?from=<n>`     | `{ from, entries, sequence, metadata }` (a page)        |
-| `POST /v1/sync/sessions/:id/agent-events`        | `{ forwarded }`                                         |
-| `POST /v1/auth/github-actions` with `{token}`    | `{ token, expiresAt }`                                  |
-| `POST /v1/auth/device` with `{label}`            | `{ deviceCode, userCode, verificationUri, … }`          |
-| `POST /v1/auth/device/token` with `{deviceCode}` | `{ token }`, or `400 { code: "authorization_pending" }` |
+| Request                                            | Response                                                |
+| -------------------------------------------------- | ------------------------------------------------------- |
+| `GET /v1/sync/sessions/:id`                        | `{ sequence, lastEntryId, metadata }`, `404` if new     |
+| `POST /v1/sync/sessions/:id/entries`               | `{ sequence }`                                          |
+| `GET /v1/sync/sessions/:id/entries?from=<n>`       | `{ from, entries, sequence, metadata }` (a page)        |
+| `POST /v1/sync/sessions/:id/agent-events`          | `{ forwarded }`                                         |
+| `POST /v1/auth/github-actions` with `{token}`      | `{ token, expiresAt }`                                  |
+| `POST /v1/auth/bitbucket-pipelines` with `{token}` | `{ token, expiresAt }`                                  |
+| `POST /v1/auth/device` with `{label}`              | `{ deviceCode, userCode, verificationUri, … }`          |
+| `POST /v1/auth/device/token` with `{deviceCode}`   | `{ token }`, or `400 { code: "authorization_pending" }` |
 
 A push sends `{ from, entries, metadata }`; `entries[i]` has sequence
 `from + i`. Entries the server already has must match (same `type` and
@@ -36,11 +37,12 @@ sequence is `409 { code: "conflict" }`; a `from` past the server's sequence
 is `409 { code: "gap", sequence }`.
 
 `metadata` is `{ cwd, origin, model, thinkingLevel, tools, status }`, where
-`origin` is `{ runtime: "local" | "github-actions" | "cloudflare", host,
-repo?, runId? }`. `status` is `idle` once the last message is a final
-assistant reply, or after a push with `ended: true` (a session shutting
-down mid-turn), and `active` otherwise. `artifacts` is optional:
-`{ commits, issues, prs }`, collected from the session's
+`origin` is `{ runtime: "local" | "github-actions" |
+"bitbucket-pipelines" | "cloudflare", host, repo?, runId? }`. `status` is
+`idle` once the last message is a final assistant reply, or after a push with
+`ended: true` (a session shutting down mid-turn), and `active` otherwise.
+`artifacts` is optional: `{ commits, issues, prs }`, collected from the
+session's
 `session_artifacts` entries (see `appendArtifacts` in
 `@chealt/harness-store`). It's left out when the session has none, and a
 missing field means no artifacts, so older clients and servers keep
@@ -138,6 +140,16 @@ On GitHub Actions without a token, the CLI exchanges the workflow's OIDC
 token for a sync token (`githubActionsToken`); give the job
 `permissions: id-token: write` and allow the repository on the server.
 
+On Bitbucket Pipelines without a token, the CLI exchanges the step's OIDC
+token for a sync token (`bitbucketPipelinesToken`). It reads
+`BITBUCKET_STEP_OIDC_TOKEN`, or requests one from `BITBUCKET_OIDC_TOKEN_URL`
+(with `audience`, optionally authenticated by
+`BITBUCKET_OIDC_TOKEN_REQUEST_TOKEN`), and sends it to
+`POST /v1/auth/bitbucket-pipelines`. Set `CHEALT_SYNC_URL` in the pipeline
+and allow the workspace/repository on the server; sessions record their
+origin as `bitbucket-pipelines` with `repo` (`workspace/repo`) and `runId`
+(the build number).
+
 ## Automatic sync
 
 `chealt-harness` (and `openDurableHarness` from `@chealt/harness-cli`)
@@ -145,8 +157,8 @@ pushes its session during every turn (before each model request), after
 every prompt and before closing, and streams the run's agent events,
 whenever `resolveSyncClient()` finds a server: `CHEALT_SYNC_URL` or the URL
 `login` stored, with `CHEALT_SYNC_TOKEN`, the stored token or the GitHub
-Actions OIDC token. `CHEALT_SYNC=off` (or `chealt-harness --no-sync`) turns
-it off.
+Actions / Bitbucket Pipelines OIDC token. `CHEALT_SYNC=off` (or
+`chealt-harness --no-sync`) turns it off.
 
 `CHEALT_HARNESS_SYNC_E2E=1` (or
 `resolveEncryptedSyncClient({ encrypt: true })` from

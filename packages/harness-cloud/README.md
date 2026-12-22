@@ -34,6 +34,7 @@ The sync endpoints implement the protocol in
 | `GET /sessions/events` (SSE), also `/v1/…`         | a token (`?token=`) or a cookie; `session` events (list items) of every owner the reader may read, as harness-server's `GET /sessions/events`                                                      |
 | `GET /sessions/:id/events` (SSE)                   | a token (`?token=`) or a cookie                                                                                                                                                                    |
 | `POST /v1/auth/github-actions` `{token}`           | a GitHub Actions OIDC token                                                                                                                                                                        |
+| `POST /v1/auth/bitbucket-pipelines` `{token}`      | a Bitbucket Pipelines OIDC token                                                                                                                                                                   |
 | `POST /v1/auth/device`, `/v1/auth/device/token`    | the CLI's device-code login; the token response carries `userId` (the username, the Signal address name and the prekey API's `:userId`) and a Signal `deviceId` (1-127, `409` when all are in use) |
 | `POST /v1/auth/device/approve` `{userCode}`        | a signed-in user approves a code                                                                                                                                                                   |
 | `POST /v1/accounts/email` `{email}`                | the UI: send a confirmation link                                                                                                                                                                   |
@@ -100,6 +101,21 @@ Every session belongs to an owner, and the Durable Object is named
   workflow provides a `CHEALT_SYNC_TOKEN` secret (a sync token from the
   UI's `/tokens`) instead, it takes precedence, and its sessions belong
   to that user.
+- **Bitbucket Pipelines** exchange the step's OIDC token at
+  `POST /v1/auth/bitbucket-pipelines` for a one-hour token. The server
+  verifies the token's issuer (per workspace at
+  `https://api.bitbucket.org/2.0/workspaces/<workspace>/pipelines-config/identity/oidc`,
+  overridable with `BITBUCKET_OIDC_ISSUER`), JWKS (discovery or
+  `BITBUCKET_OIDC_JWKS_URL`) and audience (`BITBUCKET_OIDC_AUDIENCE`,
+  falling back to `OIDC_AUDIENCE`), then checks the workspace/repository
+  against `BITBUCKET_ALLOWED_REPOSITORIES` (`workspace/repo` or
+  `workspace/*`, falling back to `ALLOWED_REPOSITORIES`). Their sessions
+  belong to `bitbucket:<workspace>` unless `BITBUCKET_REPOSITORY_OWNERS`
+  maps them (`workspace/repo[@workspace_uuid]=owner`, falling back to
+  `REPOSITORY_OWNERS`). Origin metadata records `runtime:
+  "bitbucket-pipelines"`, `repo`, `runId`, and `host`. A
+  `CHEALT_SYNC_TOKEN` variable or secret takes precedence and signs in as
+  that token's owner.
 
 ## Configuration
 
@@ -131,7 +147,8 @@ survives deploys.
 
 Workflows that sync sign in with a `CHEALT_SYNC_TOKEN` secret (a sync
 token from the UI's `/tokens`), or with GitHub OIDC (`id-token: write`)
-when it is unset.
+when it is unset. Bitbucket Pipelines do the same with the step's OIDC
+token (`BITBUCKET_STEP_OIDC_TOKEN`) and `POST /v1/auth/bitbucket-pipelines`.
 They read the server from the `CHEALT_SYNC_URL` repository variable; the
 OIDC fallback needs it, while the token alone uses the deployed
 harness-cloud. To sync locally:

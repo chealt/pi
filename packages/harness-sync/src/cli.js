@@ -29,7 +29,8 @@ ${SHARE_USAGE}
 
 The token comes from $CHEALT_SYNC_TOKEN, the one \`login\` stored in
 <agentDir>/harness/sync.json, or on GitHub Actions from the workflow's OIDC
-token (the job needs "permissions: id-token: write"). Sharing needs sessions
+token (the job needs "permissions: id-token: write"), or on Bitbucket
+Pipelines from the step's OIDC token. Sharing needs sessions
 pushed with end-to-end encryption (CHEALT_HARNESS_SYNC_E2E=1) and the device
 id \`login\` stored.`;
 

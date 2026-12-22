@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { MemorySessionStore } from "@chealt/harness-store/interface";
-import { createSyncClient, deviceLogin, githubActionsToken } from "@chealt/harness-sync";
+import {
+  bitbucketPipelinesToken,
+  createSyncClient,
+  deviceLogin,
+  githubActionsToken,
+} from "@chealt/harness-sync";
 import { COOKIE_NAME, base64url, sha256, sign } from "../src/auth.js";
 import { createTestCloud } from "./fakes.js";
 
@@ -550,6 +555,164 @@ describe("GitHub Actions", () => {
     expect((await get(cloud, "/v1/sync/sessions/s1", token)).status).toBe(404);
     now += 2 * 60 * 60 * 1000;
     expect((await get(cloud, "/v1/sync/sessions/s1", token)).status).toBe(401);
+  });
+});
+
+describe("Bitbucket Pipelines", () => {
+  const keyPair = crypto.subtle.generateKey(
+    {
+      name: "RSASSA-PKCS1-v1_5",
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: "SHA-256",
+    },
+    true,
+    ["sign", "verify"]
+  );
+  const encode = (value) => base64url(new TextEncoder().encode(JSON.stringify(value)));
+  const issuerFor = (workspace) =>
+    `https://api.bitbucket.org/2.0/workspaces/${workspace}/pipelines-config/identity/oidc`;
+  const jwt = async (claims, { kid = "k1", key } = {}) => {
+    const workspace = claims.workspace ?? "chealt";
+    const { privateKey } = key ?? (await keyPair);
+    const body = `${encode({ alg: "RS256", kid })}.${encode({
+      iss: issuerFor(workspace),
+      aud: "chealt-harness-sync",
+      exp: Math.floor(Date.now() / 1000) + 300,
+      workspace,
+      repository: `${workspace}/pi`,
+      workspace_uuid: "{workspace-uuid}",
+      build_number: "42",
+      ...claims,
+    })}`;
+    const signature = await crypto.subtle.sign(
+      "RSASSA-PKCS1-v1_5",
+      privateKey,
+      new TextEncoder().encode(body)
+    );
+    return `${body}.${base64url(signature)}`;
+  };
+  const bitbucket = async (url) => {
+    if (String(url).endsWith("/.well-known/openid-configuration")) {
+      return Response.json({
+        jwks_uri: `${String(url).replace("/.well-known/openid-configuration", "")}/.well-known/jwks`,
+      });
+    }
+    const jwk = await crypto.subtle.exportKey("jwk", (await keyPair).publicKey);
+    return Response.json({ keys: [{ ...jwk, kid: "k1" }] });
+  };
+  const exchange = (cloud, token) =>
+    cloud.fetch(
+      new Request(`${BASE}/v1/auth/bitbucket-pipelines`, {
+        method: "POST",
+        body: JSON.stringify({ token }),
+      })
+    );
+
+  test("exchanges an OIDC token and syncs with its origin metadata", async () => {
+    const cloud = createTestCloud({
+      fetch: bitbucket,
+      env: { BITBUCKET_REPOSITORY_OWNERS: "chealt/pi=user:alice" },
+    });
+    // A repository slug is combined with the workspace claim.
+    const stringToken = await jwt({ workspace: "chealt", repository: "pi" });
+    const env = { BITBUCKET_STEP_OIDC_TOKEN: stringToken };
+    const fetch = (url, init) => cloud.fetch(new Request(url, init));
+    const client = createSyncClient({
+      url: BASE,
+      token: bitbucketPipelinesToken({ url: BASE, env, fetch }),
+      origin: {
+        runtime: "bitbucket-pipelines",
+        host: "{step}",
+        repo: "chealt/pi",
+        runId: "42",
+      },
+      fetch,
+    });
+    await client.push("run1", log(1, "run1"));
+
+    const alice = await loginToken(cloud, "alice");
+    const listed = await (await get(cloud, "/sessions", alice)).json();
+    expect(listed).toMatchObject([
+      {
+        id: "run1",
+        owner: "user:alice",
+        metadata: {
+          origin: {
+            runtime: "bitbucket-pipelines",
+            repo: "chealt/pi",
+            runId: "42",
+          },
+        },
+      },
+    ]);
+    const bob = await loginToken(cloud, "bob");
+    expect(await (await get(cloud, "/sessions", bob)).json()).toEqual([]);
+  });
+
+  test("defaults the owner to bitbucket:<workspace> and rejects disallowed repositories", async () => {
+    const cloud = createTestCloud({
+      fetch: bitbucket,
+      env: { BITBUCKET_ALLOWED_REPOSITORIES: "chealt/*, other/x" },
+    });
+    const ok = await exchange(cloud, await jwt({}));
+    expect(ok.status).toBe(200);
+    const { token } = await ok.json();
+    const row = await cloud.env.DB.prepare("SELECT owner, kind, label FROM tokens WHERE hash = ?")
+      .bind(await sha256(token))
+      .first();
+    expect(row).toMatchObject({ owner: "bitbucket:chealt", kind: "bitbucket-pipelines" });
+    expect(row.label).toContain("chealt/pi");
+
+    expect((await exchange(cloud, await jwt({ repository: "evil/pi" }))).status).toBe(403);
+    expect((await exchange(cloud, await jwt({ workspace: "evil" }))).status).toBe(403);
+  });
+
+  test("rejects wrong issuer, audience, expiry, bad signatures and missing claims", async () => {
+    const cloud = createTestCloud({ fetch: bitbucket });
+    expect((await exchange(cloud, await jwt({ aud: "other" }))).status).toBe(401);
+    expect((await exchange(cloud, await jwt({ exp: 1 }))).status).toBe(401);
+    expect((await exchange(cloud, await jwt({ iss: "https://evil.test" }))).status).toBe(401);
+    const other = await crypto.subtle.generateKey(
+      {
+        name: "RSASSA-PKCS1-v1_5",
+        modulusLength: 2048,
+        publicExponent: new Uint8Array([1, 0, 1]),
+        hash: "SHA-256",
+      },
+      true,
+      ["sign", "verify"]
+    );
+    expect((await exchange(cloud, await jwt({}, { key: other }))).status).toBe(401);
+    expect((await exchange(cloud, "not-a-jwt")).status).toBe(401);
+    expect((await exchange(cloud, await jwt({ repository: "" }))).status).toBe(401);
+  });
+
+  test("maps repositories to configured owners with workspace_uuid pins", async () => {
+    const cloud = createTestCloud({
+      fetch: bitbucket,
+      env: {
+        BITBUCKET_ALLOWED_REPOSITORIES: "chealt/*, other/x",
+        BITBUCKET_REPOSITORY_OWNERS:
+          "chealt/pi@{workspace-uuid}=user:alice, chealt/*=bitbucket:team",
+      },
+    });
+    const ownerOf = async (claims) => {
+      const response = await exchange(cloud, await jwt(claims));
+      if (response.status !== 200) {
+        return response.status;
+      }
+      const { token } = await response.json();
+      const row = await cloud.env.DB.prepare("SELECT owner FROM tokens WHERE hash = ?")
+        .bind(await sha256(token))
+        .first();
+      return row.owner;
+    };
+    expect(await ownerOf({ workspace_uuid: "{workspace-uuid}" })).toBe("user:alice");
+    expect(await ownerOf({ workspace_uuid: "other-uuid" })).toBe("bitbucket:team");
+    expect(await ownerOf({ repository: "chealt/web" })).toBe("bitbucket:team");
+    expect(await ownerOf({ repository: "other/x" })).toBe(403);
+    expect(await ownerOf({ repository: "evil/pi" })).toBe(403);
   });
 });
 

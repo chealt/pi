@@ -2,7 +2,14 @@ import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:
 import { hostname } from "node:os";
 import { dirname, join } from "node:path";
 import { createSyncClient } from "./client.js";
-import { detectOrigin, githubActionsToken, githubOidcToken, usesGithubOidc } from "./origin.js";
+import {
+  bitbucketPipelinesToken,
+  detectOrigin,
+  githubActionsToken,
+  githubOidcToken,
+  inBitbucketPipelines,
+  usesGithubOidc,
+} from "./origin.js";
 
 /** Where `login` stores `{ url, token, userId, deviceId }`, under the agent dir. */
 const SYNC_CREDENTIALS_PATH = "harness/sync.json";
@@ -36,8 +43,8 @@ const readSyncCredentials = (agentDir) => {
  * The sync server and token configured on this machine, or `undefined` when
  * there is none. The URL is `url`, `$CHEALT_SYNC_URL` or the one `login`
  * stored; the token is `$CHEALT_SYNC_TOKEN`, the stored one (for the same
- * URL), or on GitHub Actions the workflow's OIDC token exchanged with the
- * server. With `$CHEALT_SYNC_AUTH=github-oidc` the workflow's OIDC ID token
+ * URL), or on GitHub Actions / Bitbucket Pipelines the pipeline's OIDC token
+ * exchanged with the server. With `$CHEALT_SYNC_AUTH=github-oidc` the workflow's OIDC ID token
  * (audience `$CHEALT_SYNC_OIDC_AUDIENCE`, default `harness-cloud`) is sent
  * as the Bearer token directly, refreshed near expiry; no stored secret.
  * `$CHEALT_SYNC=off` disables sync. With the stored token, the result also
@@ -77,7 +84,9 @@ const resolveSyncConfig = ({ agentDir, env = process.env, url } = {}) => {
     (saved.url === serverUrl ? saved.token : undefined) ||
     (env.GITHUB_ACTIONS === "true" && explicitUrl !== undefined
       ? githubActionsToken({ url: serverUrl, env })
-      : undefined);
+      : inBitbucketPipelines(env) && explicitUrl !== undefined
+        ? bitbucketPipelinesToken({ url: serverUrl, env })
+        : undefined);
   if (token === undefined) {
     return undefined;
   }
