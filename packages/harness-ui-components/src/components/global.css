@@ -250,11 +250,6 @@
   line-height: var(--line-height-code);
 }
 
-/* Single-line fields exactly a button's height, so a row of controls lines up. */
-:where(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select) {
-  block-size: var(--control-size);
-}
-
 /*
  * Selects: the browser's arrow replaced by a line chevron in the text color,
  * drawn as two gradient strokes at the end, with room kept for it. Sized like
