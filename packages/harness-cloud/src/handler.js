@@ -85,9 +85,11 @@ const parseMembers = (value) => {
  *   owner, told about every indexed push to fan out session list changes.
  * - `env.DB`: the D1 database (see `migrations/`).
  * - `env.SESSION_SECRET`: signs session cookies.
- * - `env.UI_ORIGIN`: the UI Worker's origin, the WebAuthn relying party.
- *   People register and sign in there with passkeys (see `accounts.js`),
- *   and approve CLI logins at its `/device`.
+ * - `env.UI_ORIGIN`: the UI Worker's origin, where people register and
+ *   sign in with passkeys (see `accounts.js`) and approve CLI logins at
+ *   its `/device`.
+ * - `env.PASSKEY_RP_ID`: the passkeys' relying party ID when set (WebAuthn
+ *   related origins); otherwise it is `UI_ORIGIN`'s host.
  * - `env.ALLOWED_REPOSITORIES`: repositories (`owner/repo`, `owner/*`)
  *   whose GitHub Actions may sync.
  * - `env.ORG_MEMBERS`: `org:username` pairs; the user may read sessions

@@ -10,11 +10,11 @@ const USERNAME_PATTERN = /^[a-z0-9][a-z0-9_-]{1,38}$/;
 
 /**
  * WebAuthn passkey accounts. The ceremonies run in the browser on the UI's
- * origin (`env.UI_ORIGIN`, the relying party); the UI relays them here
- * through its service binding. `env.PASSKEY_RP_ID`, when set, is the
- * relying party ID instead of UI_ORIGIN's host (WebAuthn related origins). Successful ceremonies answer
- * `{ username, session, maxAge }`: the value of the session cookie, which
- * the UI sets on its own origin.
+ * origin (`env.UI_ORIGIN`) or on the relying party's host; the UI relays
+ * them here through its service binding. `env.PASSKEY_RP_ID`, when set, is
+ * the relying party ID instead of `UI_ORIGIN`'s host (WebAuthn related
+ * origins). Successful ceremonies answer `{ username, session, maxAge }`:
+ * the value of the session cookie, which the UI sets on its own origin.
  *
  * - `POST /v1/accounts/email` `{ email }` sends a single-use link to
  *   confirm the address (`<UI_ORIGIN>/register?verify=<token>`). It answers

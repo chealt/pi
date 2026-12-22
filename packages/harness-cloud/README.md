@@ -75,8 +75,9 @@ Every session belongs to an owner, and the Durable Object is named
 
 - **People** register and sign in with WebAuthn passkeys on the
   [UI](../harness-ui/README.md#cloudflare), which relays the ceremonies here
-  through its service binding (`src/accounts.js`). The relying party is
-  `UI_ORIGIN`. An account is a username, a confirmed email address and
+  through its service binding (`src/accounts.js`). The relying party ID is
+  `PASSKEY_RP_ID` when set (see [Configuration](#configuration)), otherwise
+  `UI_ORIGIN`'s host. An account is a username, a confirmed email address and
   one or more passkeys, and its owner is `user:<username>`. Anyone may
   register: they first confirm an email address through a single-use link
   (valid 24 hours) sent from `EMAIL_FROM` through the `EMAIL` send_email
