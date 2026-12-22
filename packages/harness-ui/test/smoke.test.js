@@ -158,6 +158,26 @@ describe("harness-ui", () => {
     expect(html).toMatch(/<button[^>]*data-theme-toggle[^>]*aria-pressed="false"/);
   });
 
+  test("renders settings without accounts and saves the language cookie", async () => {
+    const page = await fetch(`${appUrl}/settings`);
+    expect(page.status).toBe(200);
+    const html = await page.text();
+    expect(html).toContain('<html lang="en">');
+    expect(html).toContain('name="language"');
+    const save = (language) =>
+      fetch(`${appUrl}/settings`, {
+        method: "POST",
+        redirect: "manual",
+        headers: { origin: appUrl },
+        body: new URLSearchParams({ language }),
+      });
+    const saved = await save("en");
+    expect(saved.status).toBe(303);
+    expect(saved.headers.get("location")).toBe("/settings");
+    expect(saved.headers.get("set-cookie")).toContain("harness-lang=en");
+    expect((await save("xx")).headers.get("set-cookie")).toContain("harness-lang=en");
+  });
+
   test("prompts a session with form posts", async () => {
     faux.setResponses([fauxAssistantMessage("First answer")]);
     const origin = { origin: appUrl };

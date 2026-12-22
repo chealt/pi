@@ -71,6 +71,11 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   `connectSession` from `@chealt/harness-ui-components/live` sends them through
   the API instead and follows the session's event stream from the last
   rendered entry.
+- `/settings` holds the interface language (saved in the `harness-lang`
+  cookie and rendered as `<html lang>`; English is the only language so far)
+  and the color theme (System, Light or Dark). The header gear links here on
+  every build, and the header's theme switch stays in sync with the settings
+  radios.
 - The browser reaches the harness through `/api/*`, which proxies to
   `HARNESS_URL` and adds the token, so the token never leaves the server.
 

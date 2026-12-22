@@ -1,0 +1,62 @@
+---
+/**
+ * The user's settings: the interface language (a cookie, so the server
+ * renders with it) and the color theme (see ../scripts/theme.js; the header
+ * toggle stays as a shortcut).
+ */
+import Layout from "../layouts/Layout.astro";
+import { LANGUAGE_COOKIE, LANGUAGES, languageOf } from "../lib/language.js";
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  Astro.cookies.set(LANGUAGE_COOKIE, languageOf(String(form.get("language") ?? "")), {
+    path: "/",
+    sameSite: "lax",
+    maxAge: 60 * 60 * 24 * 365,
+  });
+  return Astro.redirect("/settings", 303);
+}
+const language = languageOf(Astro.cookies.get(LANGUAGE_COOKIE)?.value);
+const themes = [
+  { value: "system", label: "System" },
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+];
+---
+
+<Layout title="Settings">
+  <h1>Settings</h1>
+  <form class="stack card raised" method="post" action="/settings">
+    <h2>Language</h2>
+    <label class="stack tight">
+      <span>Interface language</span>
+      <select name="language">
+        {LANGUAGES.map(({ code, name }) => (
+          <option value={code} selected={code === language}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </label>
+    <div class="row">
+      <button type="submit">Save language</button>
+    </div>
+  </form>
+  <section class="stack card raised">
+    <h2 id="theme-heading">Color theme</h2>
+    <div class="stack tight" role="radiogroup" aria-labelledby="theme-heading">
+      {themes.map(({ value, label }) => (
+        <label class="row">
+          <input
+            type="radio"
+            name="theme"
+            value={value}
+            data-theme-choice
+            checked={value === "system"}
+          />
+          {label}
+        </label>
+      ))}
+    </div>
+  </section>
+</Layout>
