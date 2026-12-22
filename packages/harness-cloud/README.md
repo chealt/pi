@@ -105,8 +105,13 @@ Every session belongs to an owner, and the Durable Object is named
 Bindings and variables are in [`wrangler.jsonc`](wrangler.jsonc). The
 Worker's one secret is `SESSION_SECRET`, which signs session cookies.
 `UI_ORIGIN` is the UI Worker's origin,
-`https://app.harness.chealt.com`: passkeys belong to its host, and CLI
-logins are approved there.
+`https://app.harness.chealt.com`: people sign in there, and CLI logins
+are approved there. Passkeys belong to `PASSKEY_RP_ID`, the UI's first
+host (`chealt-harness-ui.chealt.workers.dev`), so that passkeys made before
+the move keep working: that host serves `/.well-known/webauthn`, listing
+`UI_ORIGIN` as a related origin (supported by Chrome, Edge and Safari, not
+yet Firefox), and both origins may sign in. Without `PASSKEY_RP_ID`,
+passkeys belong to `UI_ORIGIN`'s host.
 
 ## Deploy
 

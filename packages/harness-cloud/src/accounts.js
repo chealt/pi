@@ -11,7 +11,8 @@ const USERNAME_PATTERN = /^[a-z0-9][a-z0-9_-]{1,38}$/;
 /**
  * WebAuthn passkey accounts. The ceremonies run in the browser on the UI's
  * origin (`env.UI_ORIGIN`, the relying party); the UI relays them here
- * through its service binding. Successful ceremonies answer
+ * through its service binding. `env.PASSKEY_RP_ID`, when set, is the
+ * relying party ID instead of UI_ORIGIN's host (WebAuthn related origins). Successful ceremonies answer
  * `{ username, session, maxAge }`: the value of the session cookie, which
  * the UI sets on its own origin.
  *
@@ -46,7 +47,12 @@ const createAccounts = ({ env, db, now, HttpError, webauthn = simpleWebauthn, se
       throw new HttpError(501, "Passkey sign-in is not configured");
     }
     const origin = new URL(env.UI_ORIGIN).origin;
-    return { origin, rpID: new URL(origin).hostname, rpName: "chealt harness" };
+    // PASSKEY_RP_ID keeps passkeys on a host the UI has moved away from: the
+    // UI_ORIGIN then uses them as a related origin (that host's
+    // /.well-known/webauthn lists it), and the host itself still may.
+    const rpID = env.PASSKEY_RP_ID || new URL(origin).hostname;
+    const origins = [...new Set([origin, `https://${rpID}`])];
+    return { origins, rpID, rpName: "chealt harness" };
   };
 
   // The session remembers the passkey it was signed in with, so the reader
@@ -147,7 +153,7 @@ const createAccounts = ({ env, db, now, HttpError, webauthn = simpleWebauthn, se
       )
       .bind(await sha256(token), email, now(), now() + VERIFICATION_TTL_MS)
       .run();
-    const link = new URL(`/register?verify=${encodeURIComponent(token)}`, rp.origin).href;
+    const link = new URL(`/register?verify=${encodeURIComponent(token)}`, rp.origins[0]).href;
     await mail({
       to: email,
       subject: "Confirm your email for chealt harness",
@@ -223,7 +229,7 @@ const createAccounts = ({ env, db, now, HttpError, webauthn = simpleWebauthn, se
       result = await webauthn.verifyRegistrationResponse({
         response: body?.response,
         expectedChallenge: pending.challenge,
-        expectedOrigin: rp.origin,
+        expectedOrigin: rp.origins,
         expectedRPID: rp.rpID,
       });
     } catch (error) {
@@ -303,7 +309,7 @@ const createAccounts = ({ env, db, now, HttpError, webauthn = simpleWebauthn, se
       result = await webauthn.verifyAuthenticationResponse({
         response: body.response,
         expectedChallenge: pending.challenge,
-        expectedOrigin: rp.origin,
+        expectedOrigin: rp.origins,
         expectedRPID: rp.rpID,
         credential: {
           id: row.id,

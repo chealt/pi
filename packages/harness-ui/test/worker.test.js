@@ -185,6 +185,13 @@ describe("the harness-ui Worker", () => {
     expect(text).not.toContain('href="/sessions/s1"');
   });
 
+  test("lists the related origins for passkeys, without signing in", async () => {
+    const response = await get("/.well-known/webauthn");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("application/json");
+    expect(await response.json()).toEqual({ origins: ["https://app.harness.chealt.com"] });
+  });
+
   test("sends a user who is not signed in to sign in with a passkey", async () => {
     const response = await get("/sessions/s1?x=1");
     expect(response.status).toBe(302);
