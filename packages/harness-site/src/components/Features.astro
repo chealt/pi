@@ -41,7 +41,7 @@ const features = [
 ];
 ---
 
-<section class="features page-width stack" id="features" aria-labelledby="features-title">
+<section class="features section page-width stack" id="features" aria-labelledby="features-title">
   <div class="section-head stack">
     <p class="kicker">What it does</p>
     <h2 class="heading" id="features-title">
@@ -55,7 +55,7 @@ const features = [
   <ul class="grid unstyled-list">
     {features.map(({ title, body, packages, lead }) => (
       <li class:list={["feature card stack", { lead }]}>
-        <h3 class="name">{title}</h3>
+        <h3 class="item-title">{title}</h3>
         <p class="body">{body}</p>
         <ul class="packages unstyled-list row wrap" aria-label="Packages">
           {packages.map((name) => (

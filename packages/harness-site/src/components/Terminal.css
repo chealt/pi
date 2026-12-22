@@ -1,7 +1,5 @@
 /* A terminal window, dark in both themes (the --site-terminal-* colors). */
 .terminal {
-  display: grid;
-  gap: var(--spacing-sm);
   min-inline-size: 0;
   margin: 0;
 
@@ -33,7 +31,6 @@
   }
 
   .screen {
-    margin: 0;
     padding: var(--spacing-lg);
     color: var(--site-terminal-text);
     font-size: var(--font-size-sm);

@@ -165,6 +165,10 @@
   margin: 0;
 }
 
+:where(pre) {
+  margin: 0;
+}
+
 :where(a) {
   color: var(--color-accent);
   text-decoration: none;

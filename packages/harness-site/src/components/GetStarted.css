@@ -1,7 +1,5 @@
 .get-started {
-  display: grid;
-  gap: var(--spacing-2xl);
-  padding-block-end: var(--site-section-gap);
+  --stack-gap: var(--spacing-2xl);
 
   .steps {
     --stack-gap: var(--spacing-xl);
@@ -23,19 +21,12 @@
     font-weight: var(--font-weight-bold);
   }
 
-  .name {
-    font-size: var(--font-size-lg);
-  }
-
   .command {
-    margin: 0;
     padding: var(--spacing-md) var(--spacing-lg);
     font-size: var(--font-size-sm);
   }
 
-  /* Two columns from 60rem in both Hero.css and GetStarted.css: change them together. */
   @media (min-width: 60rem) {
-    grid-template-columns: 1fr 1fr;
     align-items: start;
   }
 }

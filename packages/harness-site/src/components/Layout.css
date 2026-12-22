@@ -10,7 +10,7 @@
   --site-text-max-inline-size: 40rem;
   --site-section-gap: clamp(4rem, 2rem + 8vw, 8rem);
   --site-card-min-inline-size: 18rem;
-  /* A terminal is dark in both themes, so its colors don't follow the theme. */
+  /* A terminal is dark in both themes, so all its colors below are fixed, not themed. */
   --site-terminal-background: light-dark(oklch(22% 0.02 270), oklch(13% 0.012 270));
   --site-terminal-bar: light-dark(oklch(28% 0.02 270), oklch(20% 0.014 270));
   --site-terminal-text: oklch(94% 0.008 270);
@@ -33,13 +33,31 @@
   margin-inline: auto;
 }
 
+/* The gap below each page section. */
+.section {
+  padding-block-end: var(--site-section-gap);
+}
+
+/* A section's two columns from 60rem. */
+.two-column {
+  @media (min-width: 60rem) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 /*
- * Filled with the brand gradient. The text takes --color-on-accent, dark in
- * dark mode, where the gradient is too light for white text.
+ * Filled with the brand gradient. The text uses --color-on-accent, not
+ * --color-on-brand: in dark mode the gradient is light enough that white
+ * text fails WCAG contrast, while --color-on-accent is dark text there.
  */
 .brand-fill {
   background: var(--gradient-brand);
   color: var(--color-on-accent);
+}
+
+/* The title of a card or step, smaller than a section heading. */
+.item-title {
+  font-size: var(--font-size-lg);
 }
 
 /* A section's kicker, heading and intro. */

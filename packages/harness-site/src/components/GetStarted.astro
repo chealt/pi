@@ -20,7 +20,11 @@ const steps = [
 ];
 ---
 
-<section class="get-started page-width" id="get-started" aria-labelledby="get-started-title">
+<section
+  class="get-started section page-width stack two-column"
+  id="get-started"
+  aria-labelledby="get-started-title"
+>
   <div class="section-head stack">
     <p class="kicker">Get started</p>
     <h2 class="heading" id="get-started-title">
@@ -38,7 +42,7 @@ const steps = [
           {index + 1}
         </span>
         <div class="stack">
-          <h3 class="name">{title}</h3>
+          <h3 class="item-title">{title}</h3>
           <pre class="command surface mono pre-wrap"><code>{command}</code></pre>
           <p class="caption">{note}</p>
         </div>

@@ -1,8 +1,6 @@
 .features {
   --stack-gap: var(--spacing-2xl);
 
-  padding-block-end: var(--site-section-gap);
-
   .grid {
     display: grid;
     grid-template-columns: repeat(
@@ -22,10 +20,6 @@
 
       grid-column: 1 / -1;
     }
-  }
-
-  .name {
-    font-size: var(--font-size-lg);
   }
 
   .body {
