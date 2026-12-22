@@ -160,7 +160,7 @@ test.describe("sessions", () => {
     await page.goto("/");
     await page
       .getByRole("navigation", { name: "Main" })
-      .getByRole("link", { name: "Sessions", exact: true })
+      .getByRole("link", { name: "All sessions", exact: true })
       .click();
     await expect(page.getByRole("heading", { name: "All sessions" })).toBeVisible();
     const sessions = page.getByRole("main").getByRole("listitem");
