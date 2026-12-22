@@ -176,6 +176,16 @@ describe("AutosuggestEditor", () => {
     expect(target.suggestion()).toBe("");
   });
 
+  test("accepts a word with every word right key, as Option+Right sends", () => {
+    // Alt+F as ESC f, and as a kitty keyboard report (what herdr sends).
+    for (const key of ["\u001Bf", "\u001B[102;3u", "\u001B[1;5C"]) {
+      const target = editor(["git push origin main"]);
+      type(target, "git p");
+      target.handleInput(key);
+      expect(target.getText()).toBe("git push");
+    }
+  });
+
   test("suggests only with the cursor at the end, and from the prompts sent here first", () => {
     const target = editor(["deploy staging"]);
     target.addToHistory("deploy production");
