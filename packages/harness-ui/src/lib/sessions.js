@@ -28,7 +28,8 @@ const sessionSource = (session) => {
 };
 
 /**
- * The `SessionList.astro` items for `GET /sessions`, newest first. Besides
+ * The `SessionList.astro` items for `GET /sessions`, newest first, titled by
+ * their first prompt, else when they started. Besides
  * what the list shows, each keeps what the sessions page filters on: the
  * whole `prompt`, `cwd`, `source` (`sessionSource`), `repo` and `device`.
  * A session whose metadata has its token use and cost has `usage`.
@@ -42,8 +43,8 @@ const listItems = (sessions) =>
       const cwd = session.cwd ?? session.metadata?.cwd ?? undefined;
       return {
         id: session.id,
-        title: formatTimestamp(session.timestamp),
-        subtitle: shorten(session.prompt),
+        title: shorten(session.prompt) ?? formatTimestamp(session.timestamp),
+        timestamp: session.timestamp,
         detail: [source, repo, cwd].filter(Boolean).join(" · "),
         status: sessionStatus({ ...session, waiting: session.metadata?.waitingForUser === true }),
         device: session.tokenId ?? null,
@@ -68,7 +69,7 @@ const waitingSessions = (sessions = []) => {
       const session = byId.get(item.id);
       return {
         id: item.id,
-        title: item.subtitle ?? item.title ?? item.id,
+        title: item.title ?? item.id,
         url: `/sessions/${encodeURIComponent(item.id)}`,
         status: "waiting",
         updatedAt: session?.updatedAt ?? session?.timestamp,
@@ -179,9 +180,8 @@ const sessionFacets = (items) => {
   return { status: facet("status"), source: facet("source"), repo: facet("repo") };
 };
 
-/** A session page's title: the page name, then the session's subtitle. */
-const pageTitle = (item) =>
-  item?.subtitle === undefined ? "Session" : `Session - ${item.subtitle}`;
+/** A session page's title: the session's own, else the page's name. */
+const pageTitle = (item) => item?.title ?? "Session";
 
 /**
  * The harness config update in a config form post: the picker fields

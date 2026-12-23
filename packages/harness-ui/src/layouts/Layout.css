@@ -42,6 +42,23 @@
   }
 }
 
+/* A list's filters on one line above its rows, wrapping where they don't fit. */
+.filters {
+  --filter-inline-size: 9rem;
+  --search-inline-size: 16rem;
+
+  padding-block: var(--spacing-sm);
+  border-block-end: var(--border);
+
+  > label {
+    flex: 1 1 var(--filter-inline-size);
+  }
+
+  > .search {
+    flex: 4 1 var(--search-inline-size);
+  }
+}
+
 /* A row of config fields, aligned at the end; the no-JS apply button keeps its size. */
 .config {
   --row-gap: var(--spacing-lg);
@@ -147,6 +164,7 @@
 }
 
 .panel {
+  min-block-size: 100dvh;
   background: var(--color-raised);
 }
 
@@ -159,6 +177,11 @@
   .title {
     flex: 1;
     font-size: var(--font-size-lg);
+  }
+
+  /* The title needs the room on small screens. */
+  .usage-total {
+    display: none;
   }
 }
 
@@ -229,6 +252,7 @@
   }
 
   .panel {
+    min-block-size: calc(100dvh - 2 * var(--spacing-sm));
     margin-block: var(--spacing-sm);
     margin-inline-end: var(--spacing-sm);
     border: var(--border);
@@ -243,6 +267,10 @@
     border-start-start-radius: var(--radius-lg);
     border-start-end-radius: var(--radius-lg);
     background: var(--color-raised);
+
+    .usage-total {
+      display: inline;
+    }
   }
 
   .content {

@@ -17,15 +17,15 @@ Import them by path, e.g. `@chealt/harness-ui-components/SessionList.astro`.
 Each renders its custom element with the markup inside, and a `<script>`
 that registers the element.
 
-| Component              | Props                                                                                                             | Element                | Events                             |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------- | ---------------------------------- |
-| `SessionList.astro`    | `sessions: [{ id, title, subtitle, detail, status, usage }]`, `selected`, `basePath`, `limit`, `empty`, `details` | `<pi-session-list>`    | `pi-select-session` `{ id }`       |
-| `Transcript.astro`     | `messages: [{ role, blocks, usage }]`, `streaming`                                                                | `<pi-transcript>`      |                                    |
-| `ToolCall.astro`       | `id`, `name`, `arguments`, `status`, `result`, `error`, `startedAt`, `endedAt`, `events`                          | `<pi-tool-call>`       |                                    |
-| `PromptInput.astro`    | `running`, `disabled`, `placeholder`, `action`                                                                    | `<pi-prompt-input>`    | `pi-prompt` `{ text }`, `pi-abort` |
-| `ModelPicker.astro`    | `models` (`GET /models`), `value`, `disabled`                                                                     | `<pi-model-picker>`    | `pi-config-change` `{ model }`     |
-| `ThinkingPicker.astro` | `levels`, `value`, `disabled`                                                                                     | `<pi-thinking-picker>` | `pi-config-change` `{ thinking }`  |
-| `ToolPicker.astro`     | `tools` (`GET /tools`), `value`, `disabled`                                                                       | `<pi-tool-picker>`     | `pi-config-change` `{ tools }`     |
+| Component              | Props                                                                                                              | Element                | Events                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------- | ---------------------------------- |
+| `SessionList.astro`    | `sessions: [{ id, title, timestamp, detail, status, usage }]`, `selected`, `basePath`, `limit`, `empty`, `details` | `<pi-session-list>`    | `pi-select-session` `{ id }`       |
+| `Transcript.astro`     | `messages: [{ role, blocks, usage }]`, `streaming`                                                                 | `<pi-transcript>`      |                                    |
+| `ToolCall.astro`       | `id`, `name`, `arguments`, `status`, `result`, `error`, `startedAt`, `endedAt`, `events`                           | `<pi-tool-call>`       |                                    |
+| `PromptInput.astro`    | `running`, `disabled`, `placeholder`, `action`                                                                     | `<pi-prompt-input>`    | `pi-prompt` `{ text }`, `pi-abort` |
+| `ModelPicker.astro`    | `models` (`GET /models`), `value`, `disabled`                                                                      | `<pi-model-picker>`    | `pi-config-change` `{ model }`     |
+| `ThinkingPicker.astro` | `levels`, `value`, `disabled`                                                                                      | `<pi-thinking-picker>` | `pi-config-change` `{ thinking }`  |
+| `ToolPicker.astro`     | `tools` (`GET /tools`), `value`, `disabled`                                                                        | `<pi-tool-picker>`     | `pi-config-change` `{ tools }`     |
 
 A session with `usage` (its token use and cost, see `usageOf`; harness-ui
 takes it from the session's metadata) shows it under its titles.
@@ -169,7 +169,7 @@ element, so even streamed content comes from Astro markup:
 - `<pi-tool-call>`: `setCall({ id, name, arguments })`, `setResult(result)`,
   `setError(error)` and `addEvents(tags)`, which adds artifact event tags
   (`{ label, href? }`, see `artifactEventTag`) without repeating any.
-- `<pi-session-list>`: `addSession({ id, title, subtitle, detail, status,
+- `<pi-session-list>`: `addSession({ id, title, timestamp, detail, status,
   usage })`, `setStatus(id, status)`, `sync(sessions)` (which also updates each
   session's usage) and `select(id)`.
 - `<pi-prompt-input>`: `running` and `disabled`.

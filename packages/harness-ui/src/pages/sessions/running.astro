@@ -31,11 +31,11 @@ const liveFilter = JSON.stringify({
 });
 ---
 
-<Layout title="Running sessions">
-  <p class="caption" role="status">
-    <span data-session-count>{shown.length}</span> running · <a href="/sessions">All sessions</a>
+<Layout title="Running sessions" flush>
+  <p slot="actions" class="caption" role="status">
+    <span data-session-count>{shown.length}</span> running
   </p>
-  <div class="stack" data-session-filter={liveFilter} data-session-limit={LIMIT}>
+  <div data-session-filter={liveFilter} data-session-limit={LIMIT}>
     <SessionList sessions={shown} basePath="/sessions/" details empty="No sessions are running." />
   </div>
 </Layout>

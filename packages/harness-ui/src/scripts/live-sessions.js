@@ -8,7 +8,7 @@
  * Either way it refreshes as soon as the page becomes visible again. The
  * nav's counts of running and waiting sessions follow them on every page.
  */
-import { SESSION_STATUS } from "@chealt/harness-ui-components";
+import { addUsage, SESSION_STATUS, usageLabel } from "@chealt/harness-ui-components";
 import { createHarnessClient } from "@chealt/harness-ui-components/client";
 import {
   deviceTabs,
@@ -44,7 +44,9 @@ const option = (doc, value, text, selected) => {
 
 const setOptions = (select, entries, selected) => {
   const doc = select.ownerDocument;
-  const options = [option(doc, "", "Any", selected === undefined)];
+  // "Any status", "Any source", … as the page rendered it.
+  const any = select.options?.[0]?.textContent.trim() ?? "Any";
+  const options = [option(doc, "", any, selected === undefined)];
   for (const { value, label, count } of entries) {
     options.push(option(doc, value, `${label} (${count})`, value === selected));
   }
@@ -108,15 +110,27 @@ const updateFacets = (doc, items) => {
   }
 };
 
-/** Updates the page's count of filtered sessions (`data-session-count`), if any. */
-const updateCount = (doc, items) => {
-  const count = doc.querySelector?.("[data-session-count]");
-  if (count === undefined || count === null) {
-    return;
-  }
-  const holder = doc.querySelector?.("[data-session-filter]");
+/**
+ * Updates the page's summary, if any: how many sessions match its filter
+ * (`data-session-count`) of all (`data-session-total`), and what those used
+ * together (`data-session-usage`).
+ */
+const updateSummary = (doc, items) => {
+  const find = (name) => doc.querySelector?.(`[data-session-${name}]`) ?? undefined;
+  const holder = find("filter");
   const { devices = [], ...filter } = JSON.parse(holder?.dataset.sessionFilter || "{}");
-  count.textContent = String(filterSessions(items, filter, devices).length);
+  const shown = filterSessions(items, filter, devices);
+  const usage = shown.reduce((total, item) => addUsage(total, item.usage), undefined);
+  for (const [name, text] of [
+    ["count", String(shown.length)],
+    ["total", String(items.length)],
+    ["usage", usage === undefined ? "" : usageLabel(usage)],
+  ]) {
+    const element = find(name);
+    if (element !== undefined) {
+      element.textContent = text;
+    }
+  }
 };
 
 /** Updates the nav's session counts by status (`data-session-badge`), hidden at zero. */
@@ -159,7 +173,7 @@ const followSessions = ({ lists, client, doc = document, interval = INTERVAL_MS 
       const limit = limitFor(doc);
       const items = listItems(await client.listSessions(limit === undefined ? {} : { limit }));
       updateFacets(doc, items);
-      updateCount(doc, items);
+      updateSummary(doc, items);
       updateBadges(doc, items);
       for (const list of lists) {
         list.sync(itemsFor(list, items));
