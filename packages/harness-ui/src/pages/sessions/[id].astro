@@ -80,7 +80,7 @@ const [session, sessions, models, tools] = await Promise.all([
     }
     throw error;
   }),
-  client.listSessions(),
+  client.listSessions({ limit: 500 }),
   optional(client.listModels(), []),
   optional(client.listTools(), []),
 ]);

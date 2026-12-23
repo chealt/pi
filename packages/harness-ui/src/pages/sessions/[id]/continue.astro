@@ -12,7 +12,7 @@ Astro.response.headers.set("cache-control", "no-store");
 
 const id = Astro.params.id ?? "";
 const path = `/sessions/${encodeURIComponent(id)}`;
-const sessions = await harnessClient(Astro.request).listSessions();
+const sessions = await harnessClient(Astro.request).listSessions({ limit: 500 });
 const summary = sessions.find((session: { id: string }) => session.id === id);
 if (summary === undefined) {
   return new Response("Not found", { status: 404 });

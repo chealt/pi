@@ -11,6 +11,16 @@ test.describe("continue", () => {
     { tag: "@ui" },
     async ({ page }, testInfo) => {
       await page.goto("/sessions/seeded-docs");
+      // The fixture keeps each session's jobs apart, so this test gets its
+      // own instead of sharing the seeded list with a retry.
+      await page.context().addCookies([
+        {
+          name: "chealt_session",
+          value: `continue-${testInfo.retry}`,
+          url: new URL("/", page.url()).href,
+        },
+      ]);
+      await page.reload();
       const control = page.getByRole("list", { name: "Continue" });
       const origin = control.getByRole("button", { name: "Continue on Work laptop" });
       await expect(origin).toBeEnabled();

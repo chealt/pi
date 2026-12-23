@@ -688,10 +688,21 @@ const addRunner = async (request, list) => {
   );
 };
 
-// Jobs continuing sessions (POST /v1/sessions/:id/continue), oldest first.
-// harness-cloud's dispatcher would start the runner; here the job stays
-// queued, holding the session.
-const jobs = [];
+// Jobs continuing sessions (POST /v1/sessions/:id/continue), oldest first,
+// per browser session like the runner lists. harness-cloud's dispatcher
+// would start the runner; here the job stays queued, holding the session.
+const jobLists = new Map();
+
+/** The continuation jobs of the signed-in session of `request`. */
+const jobsFor = (request) => {
+  const key = request.headers.get("cookie") ?? "";
+  let list = jobLists.get(key);
+  if (list === undefined) {
+    list = [];
+    jobLists.set(key, list);
+  }
+  return list;
+};
 
 const continueSession = async (sessionId, request) => {
   const body = await request.json().catch(() => ({}));
@@ -705,6 +716,7 @@ const continueSession = async (sessionId, request) => {
       { status: 409 }
     );
   }
+  const jobs = jobsFor(request);
   const open = jobs.find((job) => job.sessionId === sessionId && job.state === "queued");
   if (open !== undefined) {
     return Response.json(
@@ -743,7 +755,11 @@ const fetchCloud = (request) => {
   }
   if (url.pathname === "/v1/jobs" && request.method === "GET") {
     const sessionId = url.searchParams.get("sessionId");
-    return Response.json(jobs.filter((job) => job.sessionId === sessionId).toReversed());
+    return Response.json(
+      jobsFor(request)
+        .filter((job) => job.sessionId === sessionId)
+        .toReversed()
+    );
   }
   const continuing = url.pathname.match(/^\/v1\/sessions\/([^/]+)\/continue$/);
   if (continuing && request.method === "POST") {
