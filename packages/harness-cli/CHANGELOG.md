@@ -1,3 +1,16 @@
+# [@chealt/harness-cli-v1.23.0](https://github.com/chealt/pi/compare/harness-cli-v1.22.0...harness-cli-v1.23.0) (2026-12-23)
+
+
+### Features
+
+* detect PRs and Jira work items created with twg and acli ([#462](https://github.com/chealt/pi/issues/462)) ([6bd1124](https://github.com/chealt/pi/commit/6bd11247bad95a93b7b76c17ee43e1df4077b03b))
+
+
+### Dependencies
+
+* **@chealt/harness-core:** ^1.5.0 → ^1.6.0
+* **@chealt/harness-server:** 1.2.3 → 1.2.4
+
 # [@chealt/harness-cli-v1.22.0](https://github.com/chealt/pi/compare/harness-cli-v1.21.2...harness-cli-v1.22.0) (2026-12-23)
 
 
