@@ -49,7 +49,7 @@
     font-weight: var(--font-weight-bold);
 
     /* The whole card is the link's target. */
-    &::after {
+    &[href]::after {
       content: "";
       position: absolute;
       inset: 0;

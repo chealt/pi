@@ -1,9 +1,5 @@
 /* A list of pull requests: a row per PR with its checks and review state. */
 .pr-list {
-  .icon {
-    color: var(--label-color, var(--color-text-muted));
-  }
-
   [data-checks="failing"],
   [data-review="changes_requested"] {
     --label-color: var(--color-error);

@@ -4,6 +4,7 @@
  * `class` is the list's own block class, for its item styles.
  */
 import "./global.css";
+import "./ItemList.css";
 
 interface Props {
   class?: string;
@@ -14,7 +15,7 @@ interface Props {
 const { class: className, count, empty } = Astro.props;
 ---
 
-<section class={className}>
+<section class:list={["item-list", className]}>
   <p class="empty inset caption" hidden={count > 0}>
     {empty}
   </p>

@@ -11,6 +11,10 @@
     padding-block: var(--spacing-sm);
   }
 
+  .icon {
+    color: var(--label-color, var(--color-text-muted));
+  }
+
   .title {
     color: var(--color-text);
     font-weight: var(--font-weight-medium);

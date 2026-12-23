@@ -1,16 +1,8 @@
 /* A list of issues from any source: a row per issue with its state, source and tags. */
 .issue-list {
-  .icon {
-    color: var(--color-text-muted);
-  }
-
   /* Its icon and label in the color of an open issue's state. */
   [data-state] {
     --label-color: var(--color-running);
-
-    &.icon {
-      color: var(--label-color);
-    }
   }
 
   [data-state="closed"],
