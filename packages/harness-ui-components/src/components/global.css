@@ -399,7 +399,8 @@
 
 /* A rounded, bold, unbroken label: a status, an issue's source or state. */
 .pill {
-  padding-inline: var(--spacing-sm);
+  padding-inline: var(--pill-padding-inline-start, var(--spacing-sm))
+    var(--pill-padding-inline-end, var(--spacing-sm));
   border-radius: var(--radius-full);
   font-weight: var(--font-weight-bold);
   white-space: nowrap;
