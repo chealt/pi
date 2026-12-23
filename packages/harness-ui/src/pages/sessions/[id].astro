@@ -20,10 +20,12 @@ import {
   messagesFromEntries,
   originRepoHost,
   pickerValues,
+  sessionUsage,
 } from "@chealt/harness-ui-components";
 import ModelPicker from "@chealt/harness-ui-components/ModelPicker.astro";
 import PromptInput from "@chealt/harness-ui-components/PromptInput.astro";
 import SessionArtifacts from "@chealt/harness-ui-components/SessionArtifacts.astro";
+import SessionUsage from "@chealt/harness-ui-components/SessionUsage.astro";
 import SideLayout from "@chealt/harness-ui-components/SideLayout.astro";
 import Status from "@chealt/harness-ui-components/Status.astro";
 import ThinkingPicker from "@chealt/harness-ui-components/ThinkingPicker.astro";
@@ -159,6 +161,7 @@ const status = sessionStatus({
           host={host}
           events={events}
         />
+        {!encrypted && <SessionUsage slot="aside" usage={sessionUsage(session.entries)} />}
         {!encrypted && (
           <ToolsUsed
             slot="aside"
@@ -232,6 +235,7 @@ const status = sessionStatus({
     appendMessage,
     artifactsElement,
     connectSession,
+    refreshSessionUsage,
     refreshToolsUsed,
     toolsUsedElement,
   } from "@chealt/harness-ui-components/live";
@@ -317,6 +321,7 @@ const status = sessionStatus({
         }
         // Also picks up calls the stream added while it decrypted.
         refreshToolsUsed(page);
+        refreshSessionUsage(page);
         placeholder.hidden = true;
       }
     } catch (error) {

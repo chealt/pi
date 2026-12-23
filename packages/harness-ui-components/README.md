@@ -107,6 +107,14 @@ running), as wide as the call ran and linked to its `#tool-<toolCallId>`
 anchor; the other tools' calls leave gaps. It renders nothing when there
 are none, and has no custom element.
 
+`SessionUsage.astro` takes `usage` (a session's, see `sessionUsage`): a card
+with its tokens in (with the cached share), tokens out and cost. It renders
+nothing without any, and has no custom element.
+
+`Message.astro` shows a message's `usage` under it, on one line ("12k in ·
+456 out · $0.04", in full in its `title`): an assistant message's own, a
+user message's the sum of its turn.
+
 `SideLayout.astro` puts its content beside a side panel: whatever goes in
 the `aside` slot (named by `label` for assistive technology) sits above
 the content while the layout is narrow and, once the layout itself is
@@ -131,7 +139,9 @@ element, so even streamed content comes from Astro markup:
 
 - `<pi-transcript>`: `addMessage(role)`, `appendText(delta)`,
   `appendThinking(delta)`, `addToolCall({ id, name, arguments })`,
-  `toolCall(id)` and `setStreaming(streaming)`.
+  `toolCall(id)`, `setStreaming(streaming)`, `addUsage(usage)`, which adds
+  a usage to the last message and its turn (the last user message), and
+  `usage`, the sum of its assistant messages'.
 - `<pi-tool-call>`: `setCall({ id, name, arguments })`, `setResult(result)`,
   `setError(error)` and `addEvents(tags)`, which adds artifact event tags
   (`{ label, href? }`, see `artifactEventTag`) without repeating any.
@@ -204,6 +214,15 @@ page and the live updates agree:
   entries, with tool results and artifact events (`session_artifact_events`
   entries) folded into their tool calls as `events` tags, and each tool call
   timed (`startedAt`, `endedAt`, ms) by its message and `toolResult` entry.
+  Each assistant message has its `usage`, and each user message its turn's
+  (every assistant message until the next prompt).
+- Token use and cost: `usageOf(message)` reads the `usage` pi records on an
+  assistant message as `{ input, output, cacheRead, cacheWrite, cost }`
+  (`cost` is `usage.cost.total`, in USD), or undefined when it has none;
+  `addUsage(a, b)` adds two; `sessionUsage(entries)` sums a session's
+  assistant messages. `tokensIn(usage)` is everything the model read
+  (`input`, `cacheRead` and `cacheWrite`). `usageLabel`, `usageDescription`,
+  `usageRows`, `formatTokens` and `formatCost` format them.
 - `artifactEventTag(event)`: an artifact event as a `{ label, href? }` tag
   for a tool call, e.g. "commit 1a2b3c4", "pushed main", "PR #42 created";
   only http(s) event URLs become links. Jira work item keys are shown
@@ -258,7 +277,8 @@ const connection = connectSession({
 The elements' `pi-prompt`, `pi-abort` and `pi-config-change` events call the
 client, and the event stream adds entries to `<pi-transcript>`, streams the
 running reply into it, and keeps `<pi-prompt-input>`, the session's
-`<pi-session-list>` item and the side panel's `ToolsUsed` card up to date.
+`<pi-session-list>` item and the side panel's `ToolsUsed` and `SessionUsage`
+cards up to date: a reply's tokens and cost count when it ends.
 When the harness CLI replaces the session with a new, resumed or forked one,
 it appends a `harness-next-session` entry, and `onNextSession` gets the new
 session's id.
@@ -279,6 +299,11 @@ call links.
 `ToolsUsed.astro` renders (or `null` when there are none), for tool calls
 only the browser can read, such as an end-to-end encrypted session's once
 it's decrypted. It picks the calls as `toolCallLinks` does.
+
+`sessionUsageElement(document, usage)` builds the element
+`SessionUsage.astro` renders (or `null` without usage), and
+`refreshSessionUsage(root)` re-renders the page's card from the usage in its
+`<pi-transcript>`, as `connectSession` does when a reply ends.
 
 `refreshToolsUsed(root)` re-renders the page's `ToolsUsed` card from the tool
 calls in its `<pi-transcript>` (timed by their `data-started-at` and

@@ -14,6 +14,7 @@ import {
   messagesFromEntries,
   toolCallLinks,
 } from "./session-view.js";
+import { usageOf, usageRows } from "./usage.js";
 
 /** Appends a message built by `messagesFromEntries` to a `<pi-transcript>`. */
 const appendMessage = (transcript, message) => {
@@ -34,6 +35,10 @@ const appendMessage = (transcript, message) => {
         call.setResult(block.result);
       }
     }
+  }
+  // A user message's turn usage is the sum of the assistant messages added after it.
+  if (message.role === "assistant") {
+    transcript.addUsage(message.usage);
   }
 };
 
@@ -170,6 +175,55 @@ const refreshToolsUsed = (root) => {
   }
 };
 
+/**
+ * A session's usage (`usage.js`) as the element `SessionUsage.astro`
+ * renders, made in `doc`. Null without any.
+ */
+const sessionUsageElement = (doc, usage) => {
+  if (usage === undefined) {
+    return null;
+  }
+  const section = doc.createElement("section");
+  section.className = "session-usage index-card card stack tight";
+  section.setAttribute("aria-label", "Usage");
+  for (const row of usageRows(usage)) {
+    const group = doc.createElement("div");
+    group.className = "group row";
+    const heading = doc.createElement("h2");
+    heading.className = "label caption";
+    heading.textContent = row.label;
+    const value = doc.createElement("span");
+    value.className = "value mono";
+    value.textContent = row.value;
+    group.append(heading, value);
+    section.append(group);
+  }
+  return section;
+};
+
+/**
+ * Re-renders the page's usage card from the usage in its transcript, so a
+ * streamed message's tokens and cost count as soon as it ends. It goes
+ * before the "Tools used" card. Does nothing on a page without a side panel.
+ */
+const refreshSessionUsage = (root) => {
+  const transcript = root.querySelector("pi-transcript");
+  const aside = root.querySelector(".side-layout .aside");
+  if (transcript === null || aside === null) {
+    return;
+  }
+  const card = aside.querySelector(".session-usage");
+  const element = sessionUsageElement(transcript.ownerDocument, transcript.usage);
+  if (element === null) {
+    card?.remove();
+  } else if (card !== null) {
+    card.replaceWith(element);
+  } else {
+    const before = aside.querySelector(".session-tools") ?? aside.querySelector(".notice");
+    aside.insertBefore(element, before);
+  }
+};
+
 const finishToolCall = (transcript, id, isError, value, endedAt) => {
   const call = transcript.toolCall(id);
   if (call === undefined) {
@@ -297,6 +351,7 @@ const connectSession = ({
       for (const view of messagesFromEntries([entry])) {
         appendMessage(transcript, view);
       }
+      refreshSessionUsage(root);
     }
     refreshToolsUsed(root);
   };
@@ -328,6 +383,8 @@ const connectSession = ({
       refreshToolsUsed(root);
     } else if (event.type === "message_end" && event.message?.role === "assistant") {
       streaming = false;
+      transcript.addUsage(usageOf(event.message));
+      refreshSessionUsage(root);
     } else if (event.type === "agent_end") {
       streaming = false;
       transcript.setStreaming(false);
@@ -413,4 +470,12 @@ const connectSession = ({
   };
 };
 
-export { appendMessage, artifactsElement, connectSession, refreshToolsUsed, toolsUsedElement };
+export {
+  appendMessage,
+  artifactsElement,
+  connectSession,
+  refreshSessionUsage,
+  refreshToolsUsed,
+  sessionUsageElement,
+  toolsUsedElement,
+};

@@ -1,9 +1,32 @@
+import { addUsage, usageDescription, usageLabel } from "../usage.js";
 import { define, PiElement } from "./element.js";
 import "./tool-call.js";
 
+/** The usage a message element shows (`Message.astro`'s `.usage`), or undefined. */
+const readUsage = (message) => {
+  const json = message.querySelector(":scope > .usage")?.dataset.usage;
+  try {
+    return json ? JSON.parse(json) : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/** Shows `usage` on a message element. */
+const showUsage = (message, usage) => {
+  const line = message.querySelector(":scope > .usage");
+  if (line === null || usage === undefined) {
+    return;
+  }
+  line.dataset.usage = JSON.stringify(usage);
+  line.title = usageDescription(usage);
+  line.textContent = usageLabel(usage);
+  line.hidden = false;
+};
+
 /**
  * Grows a transcript rendered by `Transcript.astro` as a run streams:
- * messages, text and thinking deltas, and tool calls.
+ * messages, text and thinking deltas, tool calls, and token use and cost.
  *
  * While "Follow output" is checked, the page scrolls to the bottom whenever
  * the transcript grows. Scrolling up unchecks it.
@@ -88,6 +111,30 @@ class PiTranscript extends PiElement {
     if (streaming && this.#lastMessage !== null) {
       this.#lastMessage.setAttribute("aria-busy", "true");
     }
+  }
+
+  /**
+   * Adds `usage` (`usage.js`) to the last message and to its turn's: the
+   * last user message's.
+   */
+  addUsage(usage) {
+    const last = this.#lastMessage;
+    if (usage === undefined || last === null) {
+      return;
+    }
+    showUsage(last, addUsage(readUsage(last), usage));
+    const turn = [...this.#list.querySelectorAll(":scope > .message.user")].at(-1);
+    if (turn !== undefined && turn !== last) {
+      showUsage(turn, addUsage(readUsage(turn), usage));
+    }
+  }
+
+  /** The sum of every assistant message's usage, or undefined. */
+  get usage() {
+    return [...this.#list.querySelectorAll(":scope > .message.assistant")].reduce(
+      (total, message) => addUsage(total, readUsage(message)),
+      undefined
+    );
   }
 
   /** Appends text to the last message's last text block. */

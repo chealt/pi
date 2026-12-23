@@ -1,15 +1,24 @@
 ---
-/** A user or assistant message in a transcript. */
+/**
+ * A user or assistant message in a transcript, with its token use and cost
+ * (`usage`: an assistant message's own, a user message's turn's) when known.
+ */
 import { ROLE_LABELS } from "../labels.js";
+import { usageDescription, usageLabel } from "../usage.js";
 import Block from "./Block.astro";
 import "./global.css";
 import "./Message.css";
 
 interface Props {
-  message: { role: "user" | "assistant"; blocks?: any[] };
+  message: {
+    role: "user" | "assistant";
+    blocks?: any[];
+    usage?: { input: number; output: number; cacheRead: number; cacheWrite: number; cost: number };
+  };
   streaming?: boolean;
 }
 const { message, streaming = false } = Astro.props;
+const { usage } = message;
 ---
 
 <li class={`message stack tight shrink ${message.role}`} aria-busy={streaming ? "true" : undefined}>
@@ -26,4 +35,12 @@ const { message, streaming = false } = Astro.props;
       <Block block={block} />
     ))}
   </div>
+  <p
+    class="usage caption"
+    data-usage={usage && JSON.stringify(usage)}
+    title={usage && usageDescription(usage)}
+    hidden={usage === undefined}
+  >
+    {usage && usageLabel(usage)}
+  </p>
 </li>

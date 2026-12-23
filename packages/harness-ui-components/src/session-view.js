@@ -4,6 +4,7 @@
  * a session the same way.
  */
 import { ARTIFACT_LABELS, formatDuration } from "./labels.js";
+import { addUsage, usageOf } from "./usage.js";
 
 /** The text of a message's content: a string or text parts. */
 const contentText = (content) =>
@@ -129,24 +130,36 @@ const applyArtifactEvents = (messages, events) => {
  * and its artifact events (`session_artifact_events` entries) as `events`
  * tags (`artifactEventTag`).
  *
- * @returns {{ role: "user" | "assistant", blocks: any[] }[]}
+ * An assistant message with token use has its `usage` (`usage.js`), and a
+ * user message the sum of its turn's: every assistant message until the
+ * next prompt.
+ *
+ * @returns {{ role: "user" | "assistant", blocks: any[], usage?: object }[]}
  */
 const messagesFromEntries = (entries = []) => {
   const messages = [];
+  let turn;
   for (const entry of entries) {
     applyArtifactEvents(messages, artifactEventsOf(entry));
     const message = entry?.type === "message" ? entry.message : undefined;
     if (message?.role === "user") {
-      messages.push({
+      turn = {
         role: "user",
         blocks: [{ type: "text", text: contentText(message.content) }],
-      });
+      };
+      messages.push(turn);
     } else if (message?.role === "assistant") {
       const blocks = assistantBlocks(message.content, entryTime(entry));
       if (message.errorMessage) {
         blocks.push({ type: "text", text: message.errorMessage });
       }
-      messages.push({ role: "assistant", blocks });
+      const usage = usageOf(message);
+      messages.push(
+        usage === undefined ? { role: "assistant", blocks } : { role: "assistant", blocks, usage }
+      );
+      if (turn !== undefined && usage !== undefined) {
+        turn.usage = addUsage(turn.usage, usage);
+      }
     } else if (message?.role === "toolResult") {
       applyToolResult(messages, message, entryTime(entry));
     }
