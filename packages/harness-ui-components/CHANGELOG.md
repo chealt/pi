@@ -1,3 +1,10 @@
+# [@chealt/harness-ui-components-v1.25.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.24.0...harness-ui-components-v1.25.0) (2026-12-23)
+
+
+### Features
+
+* **harness-ui:** show the dashboard's Pull requests section with checks, review state and sessions ([#517](https://github.com/chealt/pi/issues/517)) ([9a6ee02](https://github.com/chealt/pi/commit/9a6ee02a470a170e346b9b044ec75b75e35583db))
+
 # [@chealt/harness-ui-components-v1.24.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.23.0...harness-ui-components-v1.24.0) (2026-12-23)
 
 
