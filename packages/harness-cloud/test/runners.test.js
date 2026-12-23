@@ -415,6 +415,33 @@ describe("device presence", () => {
     ]);
   });
 
+  test("a session with no recorded repository can't continue on a device", async () => {
+    const { call, laptop, clientFor } = await setup();
+    const runner = await addLaptop(call, laptop);
+    await clientFor(laptop.token).push("s2", [
+      {
+        type: "session",
+        id: "s2",
+        version: 3,
+        timestamp: "2026-01-01T00:00:00.000Z",
+      },
+    ]);
+    await report(call, laptop);
+    expect((await call("/v1/runners?sessionId=s2")).body[0]).toMatchObject({
+      available: false,
+      reason: "The repository is not on this device",
+    });
+    const refused = await call("/v1/sessions/s2/continue", {
+      method: "POST",
+      body: { runnerId: runner.id },
+    });
+    expect(refused.status).toBe(409);
+    expect(refused.body).toMatchObject({
+      code: "unavailable",
+      reason: "The repository is not on this device",
+    });
+  });
+
   test("only devices report presence, with valid repositories", async () => {
     const { call, laptop } = await setup();
     expect(

@@ -231,7 +231,7 @@ const createRunners = ({ env, db, now, HttpError, json, readJson, dispatchers = 
     if (now() - row.seen_at > PRESENCE_TTL_MS) {
       return { ...seen, reason: "The device is offline or asleep" };
     }
-    if (session !== undefined && (session.remote !== undefined || session.cwd !== undefined)) {
+    if (session !== undefined) {
       const repositories = JSON.parse(row.repositories);
       if (matchRepository(repositories, session) === undefined) {
         return { ...seen, reason: "The repository is not on this device" };
