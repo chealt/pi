@@ -7,19 +7,9 @@
     --stack-gap: var(--spacing-xl);
   }
 
-  .step {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: var(--spacing-lg);
-  }
-
-  .number {
-    display: grid;
-    place-items: center;
-    align-self: start;
-    min-inline-size: var(--control-size);
-    aspect-ratio: 1;
-    border-radius: var(--radius-full);
-    font-weight: var(--font-weight-bold);
+  /* A shell command to copy, on a surface (.surface .mono). */
+  .command {
+    padding: var(--spacing-md) var(--spacing-lg);
+    font-size: var(--font-size-sm);
   }
 }

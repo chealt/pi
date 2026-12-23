@@ -119,8 +119,8 @@ describe("Astro components", () => {
   test("issue sources setup lists each tracker's variables and links to the docs", async () => {
     const html = await parse(IssueSourcesSetup, {});
     expect(html.querySelector("h2").textContent).toBe("Connect an issue tracker");
-    const trackers = [...html.querySelectorAll("li")].map((item) => [
-      item.querySelector("a").textContent,
+    const trackers = [...html.querySelectorAll(".tracker")].map((item) => [
+      item.querySelector("h3").textContent,
       item.querySelector("a").getAttribute("href"),
       [...item.querySelectorAll("code")].map((code) => code.textContent),
     ]);
@@ -137,6 +137,9 @@ describe("Astro components", () => {
         ["JIRA_BASE_URL", "JIRA_EMAIL", "JIRA_API_TOKEN"],
       ],
     ]);
+    expect(
+      [...html.querySelectorAll(".tracker .status")].map((status) => status.textContent.trim())
+    ).toEqual(["Not connected", "Not connected", "Not connected"]);
     expect(html.querySelector("p:last-child a").getAttribute("href")).toBe(
       "https://harness.chealt.com/docs/issue-sources"
     );

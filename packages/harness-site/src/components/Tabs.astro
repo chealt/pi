@@ -1,0 +1,111 @@
+---
+/**
+ * Panels behind a row of tabs, following the ARIA tabs pattern: the arrow
+ * keys, Home and End move between the tabs. Each tab's panel is the slot
+ * named after its `id`, which is also the panel's id: a link to `#id` opens
+ * that tab. Without JavaScript the tabs stay hidden and every panel shows,
+ * one after the other.
+ */
+import TrackerLogo from "@chealt/harness-ui-components/TrackerLogo.astro";
+import "./Tabs.css";
+
+interface Props {
+  /** The tab list's accessible name. */
+  label: string;
+  /** `{ id, name, logo? }` per tab; `logo` is a tracker's, shown before its name. */
+  tabs: { id: string; name: string; logo?: "github" | "linear" | "jira" }[];
+}
+const { label, tabs } = Astro.props;
+const panels = await Promise.all(tabs.map(({ id }) => Astro.slots.render(id)));
+---
+
+<div class="tabs stack" data-tabs>
+  <div class="tablist row wrap" role="tablist" aria-label={label} hidden>
+    {tabs.map(({ id, name, logo }, index) => (
+      <button
+        class="tab"
+        type="button"
+        role="tab"
+        id={`${id}-tab`}
+        aria-controls={id}
+        aria-selected={index === 0 ? "true" : "false"}
+        tabindex={index === 0 ? "0" : "-1"}
+      >
+        {logo && <TrackerLogo tracker={logo} />}
+        {name}
+      </button>
+    ))}
+  </div>
+  {tabs.map(({ id }, index) => (
+    <div id={id}>
+      <Fragment set:html={panels[index]} />
+    </div>
+  ))}
+</div>
+
+<script>
+  const select = (tabs: HTMLButtonElement[], selected: HTMLButtonElement, focus = false) => {
+    for (const tab of tabs) {
+      const isSelected = tab === selected;
+      tab.setAttribute("aria-selected", String(isSelected));
+      tab.tabIndex = isSelected ? 0 : -1;
+      const panel = document.getElementById(tab.getAttribute("aria-controls") ?? "");
+      if (panel) {
+        panel.hidden = !isSelected;
+      }
+    }
+    if (focus) {
+      selected.focus();
+    }
+  };
+
+  const groups = [...document.querySelectorAll<HTMLElement>("[data-tabs]")].map((root) => {
+    const tablist = root.querySelector<HTMLElement>("[role=tablist]");
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>("[role=tab]")];
+    for (const tab of tabs) {
+      const panel = document.getElementById(tab.getAttribute("aria-controls") ?? "");
+      panel?.setAttribute("role", "tabpanel");
+      panel?.setAttribute("aria-labelledby", tab.id);
+      panel?.setAttribute("tabindex", "0");
+      tab.addEventListener("click", () => select(tabs, tab));
+      tab.addEventListener("keydown", (event) => {
+        const index = tabs.indexOf(tab);
+        const next = {
+          ArrowRight: tabs[(index + 1) % tabs.length],
+          ArrowLeft: tabs[(index - 1 + tabs.length) % tabs.length],
+          Home: tabs[0],
+          End: tabs.at(-1),
+        }[event.key];
+        if (next) {
+          event.preventDefault();
+          select(tabs, next, true);
+        }
+      });
+    }
+    if (tablist) {
+      tablist.hidden = false;
+    }
+    select(tabs, tabs.find((tab) => tab.getAttribute("aria-selected") === "true") ?? tabs[0]);
+    return tabs;
+  });
+
+  // Open the tab whose panel the URL's hash points to, or is inside.
+  const openHash = () => {
+    const target =
+      location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (!target) {
+      return;
+    }
+    for (const tabs of groups) {
+      const tab = tabs.find((candidate) =>
+        document.getElementById(candidate.getAttribute("aria-controls") ?? "")?.contains(target)
+      );
+      if (tab) {
+        select(tabs, tab);
+        target.scrollIntoView();
+      }
+    }
+  };
+  openHash();
+  addEventListener("hashchange", openHash);
+</script>

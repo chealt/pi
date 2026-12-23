@@ -217,11 +217,35 @@ test.describe("dashboard", () => {
       try {
         await page.goto(url);
         const setup = page.getByRole("region", { name: "Connect an issue tracker" });
-        await expect(setup.getByRole("link", { name: "GitHub" })).toHaveAttribute(
+        const githubTile = setup
+          .getByRole("listitem")
+          .filter({ has: page.getByRole("heading", { name: "GitHub" }) });
+        await expect(githubTile.getByText("Not connected")).toBeVisible();
+        await expect(githubTile.getByRole("link", { name: "Set up GitHub" })).toHaveAttribute(
           "href",
           "https://harness.chealt.com/docs/issue-sources#github"
         );
-        await expect(setup.getByText("GITHUB_REPOSITORY")).toBeVisible();
+        const linearTile = setup
+          .getByRole("listitem")
+          .filter({ has: page.getByRole("heading", { name: "Linear" }) });
+        await expect(linearTile.getByText("Not connected")).toBeVisible();
+        await expect(linearTile.getByRole("link", { name: "Set up Linear" })).toHaveAttribute(
+          "href",
+          "https://harness.chealt.com/docs/issue-sources#linear"
+        );
+        const jiraTile = setup
+          .getByRole("listitem")
+          .filter({ has: page.getByRole("heading", { name: "Jira" }) });
+        await expect(jiraTile.getByText("Not connected")).toBeVisible();
+        await expect(jiraTile.getByRole("link", { name: "Set up Jira" })).toHaveAttribute(
+          "href",
+          "https://harness.chealt.com/docs/issue-sources#jira"
+        );
+        // The variables are secondary: revealed per tracker.
+        const variable = setup.getByText("GITHUB_REPOSITORY");
+        await expect(variable).toBeHidden();
+        await setup.getByText("Server variables").first().click();
+        await expect(variable).toBeVisible();
         await expect(
           setup.getByRole("link", { name: "How to connect an issue tracker" })
         ).toHaveAttribute("href", "https://harness.chealt.com/docs/issue-sources");
@@ -250,6 +274,11 @@ test.describe("dashboard", () => {
           await expect(prs.getByRole("region", { name }).getByText(text)).toBeVisible();
         }
         await captureUi(page, testInfo, "the empty dashboard");
+        await page.goto(`${url}/issues`);
+        await expect(
+          page.getByRole("region", { name: "Connect an issue tracker" }).getByRole("listitem")
+        ).not.toHaveCount(0);
+        await captureUi(page, testInfo, "the issues page without trackers");
       } finally {
         child.kill();
       }

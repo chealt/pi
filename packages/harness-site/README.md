@@ -5,10 +5,13 @@ The marketing site for the [pi durable harness](../harness/README.md), at
 shows how to install it, and links to the app,
 [harness-ui](../harness-ui/README.md), at <https://app.harness.chealt.com>.
 
-It is a static [Astro](https://astro.build) site with no client-side
-JavaScript. `astro build` writes it to `dist/`, which the
-`chealt-harness-site` Worker serves as static assets, with no Worker script
-([`wrangler.jsonc`](wrangler.jsonc)). Unknown paths get `404.html`.
+It is a static [Astro](https://astro.build) site. Its only client-side
+JavaScript is small and optional: the copy buttons of code blocks
+(`Terminal.astro`) and the tabs of the docs (`Tabs.astro`); without it the
+buttons stay hidden and every tab's panel shows. `astro build` writes it
+to `dist/`, which the `chealt-harness-site` Worker serves as static
+assets, with no Worker script ([`wrangler.jsonc`](wrangler.jsonc)).
+Unknown paths get `404.html`.
 
 ## Layout
 
@@ -16,7 +19,9 @@ JavaScript. `astro build` writes it to `dist/`, which the
   under `docs/`: [`/docs/issue-sources`](src/pages/docs/issue-sources.astro)
   explains how to connect GitHub, Linear and Jira to the app (keep it in
   step with harness-ui's issue-source variables). The app's setup card
-  links there.
+  links there. Docs pages use `DocsLayout.astro`: a breadcrumb, the page's
+  heading and intro, and an "On this page" list (sticky on wide screens)
+  beside the content.
 - [`src/components/`](src/components): one Astro component per section,
   each with its co-located CSS. `Layout.astro` holds the `<head>` (title,
   description, canonical URL, Open Graph and Twitter cards, favicon).

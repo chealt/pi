@@ -1,58 +1,91 @@
 ---
+import Callout from "../../components/Callout.astro";
+import DocsLayout from "../../components/DocsLayout.astro";
 import IssueSource from "../../components/IssueSource.astro";
-import Layout from "../../components/Layout.astro";
-import SiteFooter from "../../components/SiteFooter.astro";
-import SiteHeader from "../../components/SiteHeader.astro";
+import Tabs from "../../components/Tabs.astro";
+import Terminal from "../../components/Terminal.astro";
 import "./docs.css";
+
+const node =
+  "GITHUB_TOKEN=github_pat_… GITHUB_REPOSITORY=your-org/your-repo bun packages/harness-ui/dist/server/entry.mjs";
+const cloudflare = "npx wrangler secret put GITHUB_TOKEN --name chealt-harness-ui";
 ---
 
-<Layout
+<DocsLayout
   title="Connect issue trackers: pi durable harness docs"
   description="Show GitHub, Linear and Jira issues and GitHub pull requests on the harness app's home page, and issues on the Issues page: the tokens to create and the environment variables to set."
+  heading="Connect issue trackers"
+  intro="The app's home page shows issues from GitHub, Linear and Jira plus GitHub pull requests, and the Issues page shows the issues, ranked by what needs you first. Connect any of them by giving the app a read-only token."
+  contents={[
+    { href: "#how-title", label: "Where the settings go" },
+    {
+      href: "#trackers-title",
+      label: "Trackers",
+      children: [
+        { href: "#github", label: "GitHub" },
+        { href: "#linear", label: "Linear" },
+        { href: "#jira", label: "Jira" },
+      ],
+    },
+    { href: "#you-title", label: 'Who "you" are' },
+  ]}
 >
-  <SiteHeader />
-  <main id="main" class="docs section page-top page-width stack">
-    <div class="section-head stack">
-      <p class="kicker">Docs</p>
-      <h1 class="heading">Connect issue trackers</h1>
-      <p class="intro">
-        The app's home page shows issues from GitHub, Linear and Jira plus GitHub pull requests, and
-        the Issues page shows the issues, ranked by what needs you first. Connect any of them by
-        giving the app a read-only token.
-      </p>
-    </div>
+  <section class="docs-section stack" aria-labelledby="how-title">
+    <h2 class="item-title" id="how-title">
+      Where the settings go
+    </h2>
+    <p>
+      The tokens are environment variables of the app's server. Set one tracker or several; each
+      shows on its own, and one that fails doesn't hide the others.
+    </p>
+    <Callout title="Tokens never reach the browser" kind="security">
+      <p>The server reads them, and sends each token only to its own tracker.</p>
+    </Callout>
+    <Tabs
+      label="Where the app runs"
+      tabs={[
+        { id: "node", name: "Node" },
+        { id: "cloudflare", name: "Cloudflare" },
+      ]}
+    >
+      <div class="stack" slot="node">
+        <p>
+          Running <code class="mono">harness-ui</code> against your own harness server: set them in
+          the server's environment before it starts.
+        </p>
+        <Terminal name="Node" copy={node}>
+          <pre class="screen mono pre-wrap"><code><span class="prompt">$</span> {node}</code></pre>
+        </Terminal>
+      </div>
+      <div class="stack" slot="cloudflare">
+        <p>
+          Add them as secrets of the <code class="mono">chealt-harness-ui</code> Worker, then deploy
+          again.
+        </p>
+        <Terminal name="Cloudflare" copy={cloudflare}>
+          <pre class="screen mono pre-wrap"><code><span class="prompt">$</span> {cloudflare}</code></pre>
+        </Terminal>
+      </div>
+    </Tabs>
+    <p class="caption">
+      On the hosted app at app.harness.chealt.com, the trackers are set up by whoever runs it.
+    </p>
+  </section>
 
-    <section class="stack" aria-labelledby="how-title">
-      <h2 class="item-title" id="how-title">
-        Where the settings go
-      </h2>
-      <p>
-        The tokens are environment variables of the app's server. They are read on the server only:
-        each token goes to its own tracker and never reaches the browser. Set one tracker or
-        several; each shows on its own, and one that fails doesn't hide the others.
-      </p>
-      <ul class="stack">
-        <li>
-          <strong>Running the app with Node</strong> (<code class="mono">harness-ui</code>
-          against your own harness server): set them in the server's environment before it starts.
-          <pre class="command surface mono pre-wrap"><code>GITHUB_TOKEN=github_pat_… GITHUB_REPOSITORY=your-org/your-repo bun packages/harness-ui/dist/server/entry.mjs</code></pre>
-        </li>
-        <li>
-          <strong>On Cloudflare</strong>: add them as secrets of the
-          <code class="mono">chealt-harness-ui</code> Worker, then deploy again.
-          <pre class="command surface mono pre-wrap"><code>npx wrangler secret put GITHUB_TOKEN --name chealt-harness-ui</code></pre>
-        </li>
-      </ul>
-      <p class="caption">
-        On the hosted app at app.harness.chealt.com, the trackers are set up by whoever runs it.
-      </p>
-    </section>
-
-    <section class="sources stack" aria-labelledby="trackers-title">
-      <h2 class="item-title" id="trackers-title">
-        Trackers
-      </h2>
+  <section class="docs-section stack" aria-labelledby="trackers-title">
+    <h2 class="item-title" id="trackers-title">
+      Trackers
+    </h2>
+    <Tabs
+      label="Tracker"
+      tabs={[
+        { id: "github", name: "GitHub", logo: "github" },
+        { id: "linear", name: "Linear", logo: "linear" },
+        { id: "jira", name: "Jira", logo: "jira" },
+      ]}
+    >
       <IssueSource
+        slot="github"
         id="github"
         name="GitHub"
         variables={[
@@ -74,21 +107,32 @@ import "./docs.css";
           },
         ]}
       >
-        <ol class="steps stack">
-          <li>
-            Create a
-            <a href="https://github.com/settings/personal-access-tokens/new">
-              fine-grained personal access token
-            </a>
-            with access to the repositories, and read-only access to issues, pull requests and
-            checks.
+        <ol class="steps step-list unstyled-list stack">
+          <li class="step">
+            <span class="number brand-fill" aria-hidden="true">
+              1
+            </span>
+            <p>
+              Create a
+              <a href="https://github.com/settings/personal-access-tokens/new">
+                fine-grained personal access token
+              </a>
+              with access to the repositories, and read-only access to issues, pull requests and
+              checks.
+            </p>
           </li>
-          <li>
-            Set it as <code class="mono">GITHUB_TOKEN</code>, with the repositories.
+          <li class="step">
+            <span class="number brand-fill" aria-hidden="true">
+              2
+            </span>
+            <p>
+              Set it as <code class="mono">GITHUB_TOKEN</code>, with the repositories.
+            </p>
           </li>
         </ol>
       </IssueSource>
       <IssueSource
+        slot="linear"
         id="linear"
         name="Linear"
         variables={[
@@ -106,20 +150,31 @@ import "./docs.css";
           },
         ]}
       >
-        <ol class="steps stack">
-          <li>
-            In Linear, open
-            <a href="https://linear.app/settings/account/security">
-              Settings → Security &amp; access
-            </a>
-            and create a personal API key with read access.
+        <ol class="steps step-list unstyled-list stack">
+          <li class="step">
+            <span class="number brand-fill" aria-hidden="true">
+              1
+            </span>
+            <p>
+              In Linear, open
+              <a href="https://linear.app/settings/account/security">
+                Settings → Security &amp; access
+              </a>
+              and create a personal API key with read access.
+            </p>
           </li>
-          <li>
-            Set it as <code class="mono">LINEAR_API_KEY</code>.
+          <li class="step">
+            <span class="number brand-fill" aria-hidden="true">
+              2
+            </span>
+            <p>
+              Set it as <code class="mono">LINEAR_API_KEY</code>.
+            </p>
           </li>
         </ol>
       </IssueSource>
       <IssueSource
+        slot="jira"
         id="jira"
         name="Jira"
         variables={[
@@ -147,33 +202,44 @@ import "./docs.css";
           },
         ]}
       >
-        <ol class="steps stack">
-          <li>
-            Create an
-            <a href="https://id.atlassian.com/manage-profile/security/api-tokens">
-              Atlassian API token
-            </a>
-            for your account.
+        <ol class="steps step-list unstyled-list stack">
+          <li class="step">
+            <span class="number brand-fill" aria-hidden="true">
+              1
+            </span>
+            <p>
+              Create an
+              <a href="https://id.atlassian.com/manage-profile/security/api-tokens">
+                Atlassian API token
+              </a>
+              for your account.
+            </p>
           </li>
-          <li>
-            Set your site, your account's email and the token as
-            <code class="mono">JIRA_BASE_URL</code>, <code class="mono">JIRA_EMAIL</code> and
-            <code class="mono">JIRA_API_TOKEN</code>.
+          <li class="step">
+            <span class="number brand-fill" aria-hidden="true">
+              2
+            </span>
+            <p>
+              Set your site, your account's email and the token as
+              <code class="mono">JIRA_BASE_URL</code>, <code class="mono">JIRA_EMAIL</code> and
+              <code class="mono">JIRA_API_TOKEN</code>.
+            </p>
           </li>
         </ol>
       </IssueSource>
-    </section>
+    </Tabs>
+  </section>
 
-    <section class="stack" aria-labelledby="you-title">
-      <h2 class="item-title" id="you-title">
-        Who "you" are
-      </h2>
-      <p>
-        The home page puts first what is assigned to you or waits for your review, and your open
-        pull requests. "You" is whoever each token belongs to, so use your own tokens, not a bot's,
-        for the home page to rank your work.
-      </p>
-    </section>
-  </main>
-  <SiteFooter />
-</Layout>
+  <section class="docs-section stack" aria-labelledby="you-title">
+    <h2 class="item-title" id="you-title">
+      Who "you" are
+    </h2>
+    <p>
+      The home page puts first what is assigned to you or waits for your review, and your open pull
+      requests. "You" is whoever each token belongs to.
+    </p>
+    <Callout title="Use your own tokens">
+      <p>Not a bot's: the home page ranks the work of whoever the tokens belong to.</p>
+    </Callout>
+  </section>
+</DocsLayout>

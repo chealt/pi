@@ -1,0 +1,28 @@
+/* The empty state of a page without issue trackers: a head, then a tile per tracker. */
+.issue-sources-setup {
+  --stack-gap: var(--spacing-lg);
+  .head {
+    --row-align: start;
+    --row-gap: var(--spacing-md);
+  }
+
+  /* Wide enough for the logo, name and status side by side: three across a page column. */
+  .trackers {
+    --grid-min-inline-size: calc(var(--aside-inline-size) * 0.7);
+
+    align-items: start;
+  }
+
+  .tracker {
+    --card-padding: var(--spacing-md);
+    --card-background: var(--color-surface);
+  }
+
+  .status {
+    margin-inline-start: auto;
+  }
+
+  .variables > .row {
+    padding-block-start: var(--spacing-sm);
+  }
+}

@@ -1,27 +1,23 @@
-/* A tracker's setup card: its steps, then a table of its variables. */
+/* A tracker's setup card: its steps, then its variables as a definition list. */
 .issue-source {
-  /* Wide tables scroll inside the card instead of widening the page. */
-  .table-scroll {
-    overflow-x: auto;
-  }
+  --stack-gap: var(--spacing-lg);
 
   .variables {
-    inline-size: 100%;
-    border-collapse: collapse;
-    font-size: var(--font-size-sm);
+    --stack-gap: var(--spacing-md);
   }
 
-  .cell {
-    padding: var(--spacing-sm) var(--spacing-md);
-    border-block-end: var(--border);
-    vertical-align: top;
-    text-align: start;
+  /* A rule between rows, as far from each as the gap. */
+  .variable + .variable {
+    padding-block-start: var(--spacing-md);
+    border-block-start: var(--border);
   }
 
-  .name {
-    display: grid;
-    gap: var(--spacing-2xs);
-    font-weight: var(--font-weight-medium);
-    white-space: nowrap;
+  .soft-label.required {
+    --label-color: var(--color-accent);
+  }
+
+  .description {
+    margin-inline-start: 0;
+    overflow-wrap: anywhere;
   }
 }

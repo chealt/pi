@@ -1,0 +1,76 @@
+---
+/**
+ * A docs page: the site header, a breadcrumb, the page's heading and intro,
+ * then an "On this page" contents list beside the slot (sticky on wide
+ * screens, above it on narrow ones), and the footer.
+ */
+import Layout from "./Layout.astro";
+import SiteFooter from "./SiteFooter.astro";
+import SiteHeader from "./SiteHeader.astro";
+import "./DocsLayout.css";
+
+interface Link {
+  href: string;
+  label: string;
+  children?: Link[];
+}
+interface Props {
+  /** The document title and description, for the <head>. */
+  title: string;
+  description: string;
+  heading: string;
+  intro: string;
+  /** The page's sections, for "On this page". */
+  contents: Link[];
+}
+const { title, description, heading, intro, contents } = Astro.props;
+---
+
+<Layout title={title} description={description}>
+  <SiteHeader />
+  <main id="main" class="docs-layout section page-top page-width stack">
+    <header class="section-head stack">
+      <nav aria-label="Breadcrumb">
+        <ol class="unstyled-list row wrap caption">
+          <li class="crumb">Docs</li>
+          <li class="crumb" aria-current="page">
+            {heading}
+          </li>
+        </ol>
+      </nav>
+      <h1 class="heading">{heading}</h1>
+      <p class="intro">{intro}</p>
+    </header>
+    <div class="columns stack">
+      <nav class="contents stack tight" aria-labelledby="contents-title">
+        <h2 class="caption" id="contents-title">
+          On this page
+        </h2>
+        <ul class="unstyled-list stack tight">
+          {contents.map(({ href, label, children }) => (
+            <li class="stack tight">
+              <a class="link" href={href}>
+                {label}
+              </a>
+              {children && (
+                <ul class="unstyled-list stack tight nested">
+                  {children.map((child) => (
+                    <li>
+                      <a class="link" href={child.href}>
+                        {child.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <div class="stack shrink">
+        <slot />
+      </div>
+    </div>
+  </main>
+  <SiteFooter />
+</Layout>

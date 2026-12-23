@@ -59,10 +59,28 @@
   color: var(--color-on-accent);
 }
 
-/* A shell command to copy, on a surface (compose with .surface .mono). */
-.command {
-  padding: var(--spacing-md) var(--spacing-lg);
-  font-size: var(--font-size-sm);
+/*
+ * Numbered steps (an <ol> of .step items, each a .number badge and its
+ * content), as Get started and the docs. --stack-gap sets the room between them.
+ */
+.step-list {
+  --step-gap: var(--spacing-lg);
+
+  .step {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--step-gap);
+  }
+
+  .number {
+    display: grid;
+    place-items: center;
+    align-self: start;
+    min-inline-size: var(--control-size);
+    aspect-ratio: 1;
+    border-radius: var(--radius-full);
+    font-weight: var(--font-weight-bold);
+  }
 }
 
 /* The title of a card or step, smaller than a section heading. */

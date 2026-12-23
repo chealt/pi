@@ -7,6 +7,9 @@
     overflow: hidden;
     border-radius: var(--radius-lg);
     background: var(--site-terminal-background);
+  }
+
+  &.featured .window {
     box-shadow: 0 var(--spacing-xl) var(--spacing-2xl) var(--site-glow);
   }
 
@@ -27,6 +30,16 @@
   .name {
     margin-inline-start: auto;
     color: var(--site-terminal-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  /* Outlined in the bar's colors, at the end of the bar. */
+  .copy {
+    --button-background: transparent;
+    --button-background-hover: var(--site-terminal-background);
+    --button-border: var(--site-terminal-muted);
+    --button-color: var(--site-terminal-text);
+
     font-size: var(--font-size-xs);
   }
 

@@ -1,0 +1,44 @@
+/*
+ * A docs page: its head (a .section-head), then the contents list and the body, side by side
+ * from 60rem with the contents sticky beside the body.
+ */
+.docs-layout {
+  --stack-gap: var(--spacing-2xl);
+  --contents-inline-size: calc(var(--aside-inline-size) * 0.6);
+
+  /* "Docs / Page": a slash between the items. */
+  .crumb + .crumb::before {
+    content: "/";
+    padding-inline-end: var(--spacing-sm);
+  }
+
+  .contents {
+    align-self: start;
+    font-size: var(--font-size-sm);
+  }
+
+  /* Wide: the contents beside the body, sticky as it scrolls. */
+  @media (min-width: 60rem) {
+    .columns {
+      grid-template-columns: var(--contents-inline-size) minmax(0, 1fr);
+    }
+
+    .contents {
+      position: sticky;
+      inset-block-start: var(--spacing-xl);
+    }
+  }
+
+  .link {
+    color: var(--color-text-muted);
+
+    &:hover {
+      color: var(--color-text);
+    }
+  }
+
+  .nested {
+    padding-inline-start: var(--spacing-md);
+    border-inline-start: var(--border);
+  }
+}
