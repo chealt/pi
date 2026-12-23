@@ -1,7 +1,8 @@
 /**
- * The on-demand CI runners (README: Runners and jobs): a GitHub Actions
+ * The on-demand runners (README: Runners and jobs): a GitHub Actions
  * `workflow_dispatch` workflow and a Bitbucket Pipelines custom pipeline,
- * both running `chealt-harness continue --job <id>`. For each kind,
+ * both running `chealt-harness continue --job <id>`, and a self-hosted
+ * harness-store-do Worker that continues the session in a Durable Object. For each kind,
  * `verify({ config, secret })` checks the provider token before the runner
  * is saved, and `dispatch({ job, runner, secret })` starts the workflow or
  * pipeline with the job's id. Both throw an `Error` the provider's answer
@@ -19,7 +20,8 @@ const providerError = async (provider, response, what) => {
   let detail = "";
   try {
     const body = await response.json();
-    detail = body?.message ?? body?.error?.message ?? "";
+    detail =
+      body?.message ?? (typeof body?.error === "string" ? body.error : body?.error?.message) ?? "";
   } catch {
     detail = "";
   }
@@ -132,6 +134,49 @@ const createBitbucketProvider = ({ fetch }) => {
   };
 };
 
+/** The path of a runner Worker's API, under its registered URL. */
+const CLOUDFLARE_RUNNER_PATH = "/runner";
+
+/**
+ * A self-hosted harness-store-do Worker (its README: Run as a runner),
+ * registered by its URL and its `HARNESS_TOKEN`. `GET <url>/runner` answers
+ * `{ runner: "chealt-harness" }`; `POST <url>/runner/jobs` `{ jobId,
+ * sessionId }` starts the job in the session's Durable Object.
+ */
+const createCloudflareProvider = ({ fetch }) => {
+  const call = (url, secret, path, init = {}) =>
+    fetch(`${url.replace(/\/+$/, "")}${CLOUDFLARE_RUNNER_PATH}${path}`, {
+      ...init,
+      headers: {
+        accept: "application/json",
+        authorization: `Bearer ${secret}`,
+        ...(init.body === undefined ? {} : { "content-type": "application/json" }),
+      },
+    });
+
+  return {
+    verify: async ({ config, secret }) => {
+      const response = await call(config.url, secret, "");
+      if (!response.ok) {
+        throw await providerError("Cloudflare runner", response, config.url);
+      }
+      const body = await response.json().catch(() => undefined);
+      if (body?.runner !== "chealt-harness") {
+        throw new Error(`${config.url} is not a chealt-harness runner Worker`);
+      }
+    },
+    dispatch: async ({ job, runner, secret }) => {
+      const response = await call(runner.config.url, secret, "/jobs", {
+        method: "POST",
+        body: JSON.stringify({ jobId: job.id, sessionId: job.sessionId }),
+      });
+      if (!response.ok) {
+        throw await providerError("Cloudflare runner", response, `job ${job.id}`);
+      }
+    },
+  };
+};
+
 /**
  * `{ dispatchers, verifiers }` for `createCloudHandler`, calling the GitHub
  * and Bitbucket APIs with `fetch`.
@@ -139,10 +184,19 @@ const createBitbucketProvider = ({ fetch }) => {
 const createProviders = ({ fetch = (...args) => globalThis.fetch(...args) } = {}) => {
   const github = createGithubProvider({ fetch });
   const bitbucket = createBitbucketProvider({ fetch });
+  const cloudflare = createCloudflareProvider({ fetch });
   return {
-    dispatchers: { github: github.dispatch, bitbucket: bitbucket.dispatch },
-    verifiers: { github: github.verify, bitbucket: bitbucket.verify },
+    dispatchers: {
+      github: github.dispatch,
+      bitbucket: bitbucket.dispatch,
+      cloudflare: cloudflare.dispatch,
+    },
+    verifiers: {
+      github: github.verify,
+      bitbucket: bitbucket.verify,
+      cloudflare: cloudflare.verify,
+    },
   };
 };
 
-export { BITBUCKET_JOB_VARIABLE, GITHUB_JOB_INPUT, createProviders };
+export { BITBUCKET_JOB_VARIABLE, CLOUDFLARE_RUNNER_PATH, GITHUB_JOB_INPUT, createProviders };

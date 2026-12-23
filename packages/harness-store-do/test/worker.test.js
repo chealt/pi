@@ -67,4 +67,25 @@ describe("createHarnessWorker", () => {
     expect((await send("GET", "/other")).status).toBe(404);
     expect((await send("GET", "/sessions/~x")).status).toBe(404);
   });
+
+  test("answers harness-cloud's runner check and hands jobs to the session's object", async () => {
+    const { calls, send } = setup();
+    const check = await send("GET", "/runner");
+    expect(await check.json()).toEqual({ runner: "chealt-harness", ready: false });
+    expect((await send("GET", "/runner", undefined, "wrong")).status).toBe(401);
+    await send("POST", "/runner/jobs", { jobId: "j1", sessionId: "s1", extra: 1 });
+    expect(calls).toEqual([
+      {
+        name: "s1",
+        method: "POST",
+        path: "/runner/jobs",
+        body: JSON.stringify({ jobId: "j1", sessionId: "s1" }),
+      },
+    ]);
+    expect((await send("POST", "/runner/jobs", { jobId: "j1", sessionId: "../x" })).status).toBe(
+      400
+    );
+    expect((await send("POST", "/runner/jobs", { sessionId: "s1" })).status).toBe(400);
+    expect((await send("GET", "/runner/jobs")).status).toBe(404);
+  });
 });

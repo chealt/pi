@@ -24,7 +24,11 @@ const runnersApi = () => {
       const added = { id: `r${runners.length + 1}`, ...runner, available: true };
       runners.push(added);
       return Response.json(
-        { ...added, token: "chs_runner", tokenSecret: "CHEALT_SYNC_TOKEN" },
+        {
+          ...added,
+          token: "chs_runner",
+          tokenSecret: body.kind === "cloudflare" ? "HARNESS_RUNNER_TOKEN" : "CHEALT_SYNC_TOKEN",
+        },
         { status: 201 }
       );
     }
@@ -41,6 +45,38 @@ const runnersApi = () => {
 const tempDir = () => mkdtempSync(join(tmpdir(), "runner-"));
 
 describe("runner add", () => {
+  test("registers a Cloudflare runner Worker by URL and token, with no template", async () => {
+    const api = runnersApi();
+    const cwd = tempDir();
+    const asked = [];
+    const text = await runRunnerCommand({
+      args: ["add", "cloudflare"],
+      options: { url: "https://runner.example.workers.dev" },
+      client: api.client,
+      ask: async (question, { secret }) => {
+        asked.push({ question, secret });
+        return secret ? "worker-token" : "";
+      },
+      confirm: async () => {
+        throw new Error("no template to write");
+      },
+      cwd,
+    });
+    expect(api.calls[0].body).toEqual({
+      kind: "cloudflare",
+      label: "runner.example.workers.dev",
+      config: { url: "https://runner.example.workers.dev" },
+      secret: "worker-token",
+    });
+    expect(asked.map((item) => item.secret)).toEqual([true, false]);
+    expect(text).toContain("wrangler secret put HARNESS_RUNNER_TOKEN");
+    expect(text).not.toContain("CHEALT_SYNC_TOKEN");
+    expect(text).toContain("chs_runner");
+    await expect(
+      runRunnerCommand({ args: ["template", "cloudflare"], client: api.client, cwd })
+    ).rejects.toThrow("Usage: runner template github|bitbucket");
+  });
+
   test("adds a GitHub runner from options and writes the workflow", async () => {
     const api = runnersApi();
     const cwd = tempDir();
@@ -210,12 +246,32 @@ describe("/runner", () => {
     expect(notes).toEqual([["info", githubWorkflow()]]);
   });
 
+  test("adds a Cloudflare runner through dialogs", async () => {
+    const api = runnersApi();
+    const command = register(() => api.client);
+    const { ui, notes } = fakeUi({
+      "Runner Worker URL (https://…):": "https://runner.example.workers.dev",
+      "The Worker's HARNESS_TOKEN:": "worker-token",
+    });
+    await command.handler("add cloudflare", { ui, cwd: tempDir() });
+    expect(notes).toEqual([
+      ["info", expect.stringContaining("wrangler secret put HARNESS_RUNNER_TOKEN")],
+    ]);
+    expect(api.calls[0].body).toEqual({
+      kind: "cloudflare",
+      label: "runner.example.workers.dev",
+      config: { url: "https://runner.example.workers.dev" },
+      secret: "worker-token",
+    });
+  });
+
   test("adds a runner through dialogs and lists it", async () => {
     const api = runnersApi();
     const command = register(() => api.client);
     expect(command.getArgumentCompletions("add").map((item) => item.value)).toEqual([
       "add github",
       "add bitbucket",
+      "add cloudflare",
     ]);
     const { ui, notes } = fakeUi({
       kind: "github",

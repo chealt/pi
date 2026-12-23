@@ -3,12 +3,15 @@
  * jobs). `chealt-harness runner list|add|remove` and the TUI's `/runner`
  * manage the on-demand GitHub Actions and Bitbucket Pipelines runners over
  * the cloud's `/v1/runners` API, and write the workflow or pipeline that
- * runs `chealt-harness continue --job <id>`.
+ * runs `chealt-harness continue --job <id>`. They also register a
+ * self-hosted harness-store-do Worker (`cloudflare`) by its URL and token.
  */
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-const KINDS = Object.freeze(["github", "bitbucket"]);
+const KINDS = Object.freeze(["github", "bitbucket", "cloudflare"]);
+/** The kinds with a workflow or pipeline template. */
+const TEMPLATE_KINDS = Object.freeze(["github", "bitbucket"]);
 const SUBCOMMANDS = Object.freeze(["list", "add", "remove"]);
 
 const GITHUB_WORKFLOW_PATH = ".github/workflows/chealt-continue.yml";
@@ -117,7 +120,7 @@ const describeTarget = ({ kind, config }) => {
 /** One line per runner: id, kind, name, target and availability. */
 const formatRunners = (runners) =>
   runners.length === 0
-    ? "No runners. Add one with: chealt-harness runner add github|bitbucket"
+    ? "No runners. Add one with: chealt-harness runner add github|bitbucket|cloudflare"
     : runners
         .map(
           (runner) =>
@@ -127,12 +130,14 @@ const formatRunners = (runners) =>
         )
         .join("\n");
 
-/** What to do after adding a CI runner: where its token and template go. */
+/** What to do after adding a runner: where its token and template go. */
 const setupSteps = (runner, { templatePath, wroteTemplate } = {}) => {
   const where =
     runner.kind === "github"
       ? `the repository's Actions secrets (gh secret set ${runner.tokenSecret} --repo ${runner.config.repository})`
-      : `the repository's secured Pipelines variables`;
+      : runner.kind === "cloudflare"
+        ? `the Worker's secrets (wrangler secret put ${runner.tokenSecret})`
+        : `the repository's secured Pipelines variables`;
   const templateCommand =
     runner.kind === "github"
       ? "chealt-harness runner template github"
@@ -145,7 +150,9 @@ const setupSteps = (runner, { templatePath, wroteTemplate } = {}) => {
           `Store this token as ${runner.tokenSecret} in ${where}; it is shown only once:`,
           `  ${runner.token}`,
         ]),
-    "Also add your model provider's API key (such as ANTHROPIC_API_KEY) there.",
+    runner.kind === "cloudflare"
+      ? "The Worker also needs the HARNESS_CLOUD binding and your model provider's API key (see the harness-store-do README)."
+      : "Also add your model provider's API key (such as ANTHROPIC_API_KEY) there.",
     templatePath === undefined
       ? ""
       : wroteTemplate
@@ -178,7 +185,7 @@ const writeTemplate = (cwd, { path, content }) => {
 
 /**
  * The runner to add from `options` (`kind`, `label`, `repository`,
- * `workflow`, `workspace`, `pipeline`, `ref`, `secret`), asking `ask(question,
+ * `workflow`, `workspace`, `pipeline`, `ref`, `url`, `secret`), asking `ask(question,
  * { secret })` for what is missing. Throws when a required value is empty.
  */
 const collectRunner = async (options, ask) => {
@@ -193,6 +200,12 @@ const collectRunner = async (options, ask) => {
   const { kind } = options;
   if (!KINDS.includes(kind)) {
     throw new Error(`Runner kind must be one of ${KINDS.join(", ")}`);
+  }
+  if (kind === "cloudflare") {
+    const url = await value("url", "Runner Worker URL (https://…):");
+    const secret = await value("secret", "The Worker's HARNESS_TOKEN:");
+    const label = await value("label", `Name (${new URL(url).host}):`, new URL(url).host);
+    return { kind, label, config: { url }, secret };
   }
   if (kind === "github") {
     const repository = await value("repository", "GitHub repository (owner/name):");
@@ -252,8 +265,8 @@ const runRunnerCommand = async ({ args, options = {}, client, ask, confirm, cwd 
   }
   if (subcommand === "template") {
     const [kind] = rest;
-    if (!KINDS.includes(kind)) {
-      throw new Error(`Usage: runner template ${KINDS.join("|")}`);
+    if (!TEMPLATE_KINDS.includes(kind)) {
+      throw new Error(`Usage: runner template ${TEMPLATE_KINDS.join("|")}`);
     }
     return template(kind, options).content;
   }
@@ -268,6 +281,9 @@ const runRunnerCommand = async ({ args, options = {}, client, ask, confirm, cwd 
   if (subcommand === "add") {
     const runner = await collectRunner({ ...options, kind: rest[0] ?? options.kind }, ask);
     const added = await client.add(runner);
+    if (!TEMPLATE_KINDS.includes(runner.kind)) {
+      return setupSteps(added);
+    }
     const file = template(runner.kind, runner.config);
     const write = options.write ?? (await confirm?.(`Write ${file.path} in ${cwd}?`)) ?? false;
     return setupSteps(added, {
@@ -279,7 +295,7 @@ const runRunnerCommand = async ({ args, options = {}, client, ask, confirm, cwd 
 };
 
 /**
- * The TUI's `/runner [list|add github|add bitbucket|remove <id>]`.
+ * The TUI's `/runner [list|add github|add bitbucket|add cloudflare|remove <id>]`.
  * `getClient()` answers the runner client, or undefined when signed out.
  */
 const createRunnerExtension =
@@ -287,7 +303,7 @@ const createRunnerExtension =
   (pi) => {
     pi.registerCommand("runner", {
       description:
-        "Runners that continue sessions: /runner list|add github|add bitbucket|remove <id>",
+        "Runners that continue sessions: /runner list|add github|add bitbucket|add cloudflare|remove <id>",
       getArgumentCompletions: (prefix) => {
         const items = SUBCOMMANDS.flatMap((name) =>
           name === "add" ? KINDS.map((kind) => `add ${kind}`) : [name]

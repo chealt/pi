@@ -109,3 +109,48 @@ describe("Bitbucket Pipelines runner", () => {
     });
   });
 });
+
+describe("Cloudflare runner Worker", () => {
+  const config = { url: "https://runner.example.workers.dev" };
+
+  test("checks the URL is a runner Worker that takes the token", async () => {
+    const api = mockApi({
+      [`GET ${config.url}/runner`]: [200, { runner: "chealt-harness", ready: true }],
+    });
+    await createProviders({ fetch: api.fetch }).verifiers.cloudflare({ config, secret: "tok" });
+    expect(api.calls[0].headers.authorization).toBe("Bearer tok");
+
+    const refused = mockApi({ [`GET ${config.url}/runner`]: [401, { error: "Unauthorized" }] });
+    await expect(
+      createProviders({ fetch: refused.fetch }).verifiers.cloudflare({ config, secret: "bad" })
+    ).rejects.toThrow("the token is invalid or expired");
+
+    const other = mockApi({ [`GET ${config.url}/runner`]: [200, { hello: "world" }] });
+    await expect(
+      createProviders({ fetch: other.fetch }).verifiers.cloudflare({ config, secret: "tok" })
+    ).rejects.toThrow("is not a chealt-harness runner Worker");
+  });
+
+  test("starts the job in the Worker", async () => {
+    const api = mockApi({ [`POST ${config.url}/runner/jobs`]: [202, { jobId: job.id }] });
+    await createProviders({ fetch: api.fetch }).dispatchers.cloudflare({
+      job,
+      runner: { config },
+      secret: "tok",
+    });
+    expect(api.calls[0]).toMatchObject({
+      method: "POST",
+      headers: { authorization: "Bearer tok" },
+      body: { jobId: "job123", sessionId: "s1" },
+    });
+
+    const failing = mockApi({ [`POST ${config.url}/runner/jobs`]: [503, { error: "down" }] });
+    await expect(
+      createProviders({ fetch: failing.fetch }).dispatchers.cloudflare({
+        job,
+        runner: { config },
+        secret: "tok",
+      })
+    ).rejects.toThrow("Cloudflare runner job job123: HTTP 503 (down)");
+  });
+});

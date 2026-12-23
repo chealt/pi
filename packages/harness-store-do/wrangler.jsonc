@@ -25,5 +25,7 @@
   },
   // Secrets (wrangler secret put, or .dev.vars locally):
   // HARNESS_TOKEN (the API's bearer token), HARNESS_SYNC_TOKEN (a
-  // harness-cloud API token), and the model provider's API key.
+  // harness-cloud API token), HARNESS_RUNNER_TOKEN (the runner token
+  // harness-cloud answers when you register this Worker as a runner), and
+  // the model provider's API key.
 }
