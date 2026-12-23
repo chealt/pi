@@ -10,7 +10,9 @@ import { captureUi, expect, test } from "./test.js";
 // dashboard unit tests. The seeded session recorded #301, which is still
 // open: in progress. A PR requesting atikenny's review closes #455: for
 // their review. The dashboard's Linear query also finds ten unassigned
-// backlog issues, so Unassigned has more than the ten it shows.
+// backlog issues, so Unassigned has more than the ten it shows, and the Jira
+// one finds OPS-12, in review and assigned to Ada (for their review), and
+// OPS-15, unassigned.
 
 const ISSUE_ENV = [
   "GITHUB_TOKEN",
@@ -114,20 +116,29 @@ test.describe("dashboard", () => {
         attention.getByRole("link", { name: "Support week dates in the parser" })
       ).toHaveAttribute("href", "/sessions/seeded-question");
 
-      const unassigned = page.getByRole("region", { name: "Unassigned (11)" });
+      const unassigned = page.getByRole("region", { name: "Unassigned (12)" });
       await expect(unassigned.getByRole("link", { name: "Tidy the docs" })).toHaveAttribute(
         "href",
         "https://linear.app/chealt/issue/ENG-43/tidy-the-docs"
       );
       await expect(unassigned.getByRole("article")).toHaveCount(10);
-      const showAll = unassigned.getByRole("link", { name: "Show all 11 (Unassigned)" });
+      const showAll = unassigned.getByRole("link", { name: "Show all 12 (Unassigned)" });
       await expect(showAll).toHaveAttribute("href", "/issues?bucket=unassigned");
       const assigned = page.getByRole("region", { name: "Assigned to you (1)" });
       await expect(assigned.getByRole("link")).toHaveText(["Fix the build"]);
-      const review = page.getByRole("region", { name: "For your review (1)" }).first();
+      await expect(unassigned.getByRole("link", { name: "Archive old runbooks" })).toHaveAttribute(
+        "href",
+        /\/mock\/jira\/browse\/OPS-15$/
+      );
+      const review = page.getByRole("region", { name: "For your review (2)" });
       await expect(
         review.getByRole("link", { name: "Integrate Linear issues into the Issues page" })
       ).toHaveAttribute("href", "https://github.com/chealt/pi/issues/455");
+      // Jira: assigned to the user in an "In Review" status.
+      await expect(review.getByRole("link", { name: "Review the rollout plan" })).toHaveAttribute(
+        "href",
+        /\/mock\/jira\/browse\/OPS-12$/
+      );
       // Assigned to someone else: not the user's to pick up.
       await expect(page.getByRole("link", { name: "Rotate the API keys" })).toHaveCount(0);
       const inProgress = page.getByRole("region", { name: "In progress (1)" });
@@ -175,7 +186,7 @@ test.describe("dashboard", () => {
       await expect(
         page.getByRole("heading", { name: "Issues: Unassigned", level: 1 })
       ).toBeVisible();
-      await expect(page.getByRole("status")).toHaveText("11 issues");
+      await expect(page.getByRole("status")).toHaveText("12 issues");
       await expect(page.getByRole("link", { name: "Backlog item 10" })).toBeVisible();
       await captureUi(page, testInfo, "all unassigned issues");
     }

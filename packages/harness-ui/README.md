@@ -90,8 +90,11 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
     open issues assigned to the user in any repo (`GET /issues?filter=assigned`);
   - **Linear:** the open issues (not completed or canceled) in `LINEAR_TEAM`
     and `LINEAR_PROJECT`, assigned to the user, or that the harness worked on;
-  - **Jira:** `statusCategory != Done` issues in `JIRA_JQL` and `JIRA_PROJECT`,
-    assigned to `currentUser()`, or whose key the harness worked on.
+  - **Jira:** `statusCategory != Done` issues in `JIRA_JQL` and `JIRA_PROJECT`
+    (assigned or not), assigned to `currentUser()`, or whose key the harness
+    created or commented on (the Jira work item keys of the sessions'
+    artifacts). With neither `JIRA_JQL` nor `JIRA_PROJECT`, only the user's
+    and the harness's issues.
 - The Issues section ranks them into four buckets, each issue in its highest
   one only: **In progress** (a harness session worked on it and hasn't
   finished), **For your review**, **Assigned to you** and **Unassigned**. An
