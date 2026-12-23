@@ -371,10 +371,57 @@ const fetchIssues = async (request) => {
   return undefined;
 };
 
+// harness-cloud's GET /v1/runners for /runners, as it answers with device
+// presence: an online device, one whose daemon stopped (disabled, with the
+// reason), and an on-demand GitHub Actions runner.
+const runners = [
+  {
+    id: "run-gh",
+    kind: "github",
+    label: "CI runner",
+    config: { repository: "chealt/pi", workflow: "harness-runner.yml" },
+    hasSecret: true,
+    createdAt: "2026-01-01T09:00:00.000Z",
+    available: true,
+  },
+  {
+    id: "run-laptop",
+    kind: "device",
+    label: "Work laptop",
+    config: { tokenId: "tok-laptop" },
+    hasSecret: false,
+    createdAt: "2026-01-01T09:00:00.000Z",
+    available: true,
+    lastSeenAt: "2026-01-04T08:59:30.000Z",
+    host: "ada-laptop",
+  },
+  {
+    id: "run-desktop",
+    kind: "device",
+    label: "Home desktop",
+    config: { tokenId: "tok-desktop" },
+    hasSecret: false,
+    createdAt: "2026-01-01T09:00:00.000Z",
+    available: false,
+    reason: "The device's daemon stopped",
+    lastSeenAt: "2026-01-03T18:00:00.000Z",
+    host: "ada-desktop",
+  },
+];
+
+const fetchCloud = (request) => {
+  const url = new URL(request.url);
+  if (url.pathname === "/v1/runners" && request.method === "GET") {
+    return Response.json(runners);
+  }
+  return undefined;
+};
+
 const server = Bun.serve({
   hostname: "127.0.0.1",
   port,
-  fetch: async (request) => (await fetchIssues(request)) ?? handler.fetch(request),
+  fetch: async (request) =>
+    fetchCloud(request) ?? (await fetchIssues(request)) ?? handler.fetch(request),
 });
 console.warn(`End-to-end harness on ${server.url.href}`);
 

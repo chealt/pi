@@ -138,6 +138,12 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   `connectSession` from `@chealt/harness-ui-components/live` sends them through
   the API instead and follows the session's event stream from the last
   rendered entry.
+- `/runners` lists, read-only, where a session can continue: the user's
+  devices, GitHub Actions and Bitbucket Pipelines runners and hosted
+  Cloudflare Workers, from harness-cloud's `GET /v1/runners`. Each shows its
+  kind and target, when a device's daemon was last seen, and Available or
+  Disabled with harness-cloud's reason (`src/lib/runners.js`). A harness
+  without harness-cloud has no runners API, and the page says so.
 - `/settings` holds the interface language (saved in the `harness-lang`
   cookie and rendered as `<html lang>`; English is the only language so far)
   and the color theme (System, Light or Dark). The header gear links here on

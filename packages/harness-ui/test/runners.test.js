@@ -1,0 +1,70 @@
+import { describe, expect, test } from "bun:test";
+import {
+  RUNNER_STATUS_LABELS,
+  runnerPresence,
+  runnerStatus,
+  runnerTarget,
+  sortRunners,
+} from "../src/lib/runners.js";
+
+describe("runnerStatus", () => {
+  test("an available runner is Available, an unavailable one Disabled", () => {
+    expect(RUNNER_STATUS_LABELS[runnerStatus({ available: true })]).toBe("Available");
+    expect(RUNNER_STATUS_LABELS[runnerStatus({ available: false })]).toBe("Disabled");
+  });
+});
+
+describe("runnerTarget", () => {
+  test("names where each kind runs", () => {
+    expect(runnerTarget({ kind: "device", config: { tokenId: "t" }, host: "ada-mac" })).toBe(
+      "ada-mac"
+    );
+    expect(
+      runnerTarget({ kind: "github", config: { repository: "chealt/pi", workflow: "run.yml" } })
+    ).toBe("chealt/pi · run.yml");
+    expect(
+      runnerTarget({
+        kind: "bitbucket",
+        config: { workspace: "acme", repository: "app", pipeline: "harness", ref: "main" },
+      })
+    ).toBe("acme/app · harness on main");
+    expect(
+      runnerTarget({ kind: "cloudflare", config: { url: "https://runner.example.workers.dev/" } })
+    ).toBe("runner.example.workers.dev");
+  });
+
+  test("says nothing when the config doesn't", () => {
+    expect(runnerTarget({ kind: "device", config: { tokenId: "t" } })).toBeUndefined();
+    expect(runnerTarget({ kind: "other", config: {} })).toBeUndefined();
+  });
+});
+
+describe("runnerPresence", () => {
+  test("tells when a device was last seen", () => {
+    expect(runnerPresence({ lastSeenAt: "2026-01-01T09:00:00Z" })).toBe(
+      "Last seen 1 Jan 2026, 09:00"
+    );
+  });
+
+  test("says nothing without a valid time", () => {
+    expect(runnerPresence({})).toBeUndefined();
+    expect(runnerPresence({ lastSeenAt: "soon" })).toBeUndefined();
+  });
+});
+
+describe("sortRunners", () => {
+  test("lists devices first, then by kind and label", () => {
+    const runners = [
+      { kind: "cloudflare", label: "Edge" },
+      { kind: "device", label: "Work laptop" },
+      { kind: "github", label: "CI" },
+      { kind: "device", label: "Home desktop" },
+    ];
+    expect(sortRunners(runners).map((runner) => runner.label)).toEqual([
+      "Home desktop",
+      "Work laptop",
+      "CI",
+      "Edge",
+    ]);
+  });
+});

@@ -1,0 +1,76 @@
+---
+/**
+ * The continuation targets a session can continue on, read-only: the
+ * user's devices, GitHub Actions and Bitbucket Pipelines runners and hosted
+ * Cloudflare Workers, from harness-cloud's `GET /v1/runners`, each with
+ * whether it can run now and, if not, why.
+ */
+import Status from "@chealt/harness-ui-components/Status.astro";
+import Layout from "../layouts/Layout.astro";
+import { cloud } from "../lib/account.js";
+import {
+  RUNNER_KIND_LABELS,
+  RUNNER_STATUS_LABELS,
+  runnerPresence,
+  runnerStatus,
+  runnerTarget,
+  sortRunners,
+} from "../lib/runners.js";
+
+type Runner = {
+  id: string;
+  kind: keyof typeof RUNNER_KIND_LABELS;
+  label: string;
+  config: Record<string, string>;
+  available: boolean;
+  reason?: string;
+  lastSeenAt?: string;
+  host?: string;
+};
+
+let runners: Runner[] | undefined;
+try {
+  runners = sortRunners(await cloud(Astro.request, "/v1/runners"));
+} catch (error: any) {
+  // A harness without harness-cloud has no runners API.
+  if (error.status !== 404) {
+    throw error;
+  }
+}
+---
+
+<Layout title="Runners">
+  <h1>Runners</h1>
+  <p class="caption">
+    Where a session can continue: your devices running <code>chealt-harness daemon</code>, GitHub
+    Actions, Bitbucket Pipelines and hosted Cloudflare runners.
+  </p>
+  {runners === undefined ? (
+    <p class="caption">Runners need a harness-cloud account.</p>
+  ) : runners.length === 0 ? (
+    <p class="caption">
+      No runners yet. Run <code>chealt-harness runner add</code> in a terminal.
+    </p>
+  ) : (
+    <ul class="unstyled-list stack tight" aria-label="Runners">
+      {runners.map((runner) => {
+        const target = runnerTarget(runner);
+        const presence = runnerPresence(runner);
+        return (
+          <li class="card stack tight" data-runner={runner.id}>
+            <div class="row">
+              <strong>{runner.label}</strong>
+              <Status labels={RUNNER_STATUS_LABELS} status={runnerStatus(runner)} />
+            </div>
+            <p class="caption">
+              {RUNNER_KIND_LABELS[runner.kind] ?? runner.kind}
+              {target !== undefined && <>: {target}</>}.
+              {presence !== undefined && <> {presence}.</>}
+            </p>
+            {runner.reason !== undefined && <p class="caption">{runner.reason}.</p>}
+          </li>
+        );
+      })}
+    </ul>
+  )}
+</Layout>
