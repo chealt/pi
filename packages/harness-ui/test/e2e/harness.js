@@ -700,7 +700,7 @@ const fetchCloud = (request) => {
   // lists it disabled with the reason (#489), or available.
   const heartbeat = url.pathname.match(/^\/mock\/runners\/([^/]+)\/(stop|start)$/);
   if (heartbeat && request.method === "POST") {
-    const runner = runners.find((candidate) => candidate.id === heartbeat[1]);
+    const runner = runnersFor(request).find((candidate) => candidate.id === heartbeat[1]);
     if (runner === undefined) {
       return Response.json({ error: "No such runner" }, { status: 404 });
     }
