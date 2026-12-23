@@ -83,7 +83,8 @@ Options:
   --output <file>     Write the last assistant reply to this file
   --no-sync           Start with sync off (/sync on turns it on)
   --url <url>         Sync server for login (default: $CHEALT_SYNC_URL, the
-                      stored one, or the deployed harness-cloud)
+                      stored one, or the deployed harness-cloud), or the
+                      Worker URL for runner add cloudflare
   --help              Show this help
 
 With no prompt, starts pi's interactive TUI when standard input is a
