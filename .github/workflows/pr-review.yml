@@ -353,6 +353,26 @@ jobs:
           echo "pushed=$did_push" >> "$GITHUB_OUTPUT"
           echo "Reviewed #$NUMBER. $note" >> "$GITHUB_STEP_SUMMARY"
 
+      # After the review, on the commit it reviewed (unless it pushed a new
+      # one, whose own checks will review it first): compare its screenshots
+      # with main's and ask for approval there (#538).
+      - name: Trigger the visual review
+        if: ${{ success() && steps.pr.outputs.skip == 'false' && steps.push.outputs.pushed != 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
+          NUMBER: ${{ steps.pr.outputs.number }}
+          SHA: ${{ steps.pr.outputs.sha }}
+        run: |
+          set -euo pipefail
+          head=$(gh pr view "$NUMBER" --json headRefOid --jq .headRefOid)
+          if [ "$head" != "$SHA" ]; then
+            echo "The pull request moved on to $head; not comparing $SHA." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          jq -n --argjson pr "$NUMBER" --arg sha "$SHA" \
+            '{event_type: "visual-review", client_payload: {pr: $pr, sha: $sha}}' |
+            gh api "repos/$GITHUB_REPOSITORY/dispatches" --input -
+
       # READY passes; CHANGES NEEDED, or a failed run, fails.
       - name: Report the review status
         if: always() && steps.pr.outputs.skip == 'false'
@@ -375,23 +395,3 @@ jobs:
           gh api "repos/$GH_REPO/statuses/$SHA" \
             -f state="$state" -f context="PR review" -f description="$description" \
             -f target_url="$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID"
-
-      # After the review, on the commit it reviewed (unless it pushed a new
-      # one, whose own checks will review it first): compare its screenshots
-      # with main's and ask for approval there (#538).
-      - name: Trigger the visual review
-        if: ${{ success() && steps.pr.outputs.skip == 'false' && steps.push.outputs.pushed != 'true' }}
-        env:
-          GH_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
-          NUMBER: ${{ steps.pr.outputs.number }}
-          SHA: ${{ steps.pr.outputs.sha }}
-        run: |
-          set -euo pipefail
-          head=$(gh pr view "$NUMBER" --json headRefOid --jq .headRefOid)
-          if [ "$head" != "$SHA" ]; then
-            echo "The pull request moved on to $head; not comparing $SHA." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          jq -n --argjson pr "$NUMBER" --arg sha "$SHA" \
-            '{event_type: "visual-review", client_payload: {pr: $pr, sha: $sha}}' |
-            gh api "repos/$GITHUB_REPOSITORY/dispatches" --input -
