@@ -564,8 +564,15 @@ const cloudFor = (request) => {
         setNow: (at) => {
           clock = at;
         },
+        // harness-cloud only continues sessions it knows, so it has the one
+        // without an origin runner too.
         sessions: [
           { id: "seeded-docs", cwd: join(cwd, "docs"), entries: store.read("seeded-docs") },
+          {
+            id: "seeded-question",
+            cwd: join(cwd, "parser"),
+            entries: store.read("seeded-question"),
+          },
         ],
       })
     );
