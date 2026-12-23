@@ -7,7 +7,7 @@
     --stack-gap: var(--spacing-md);
   }
 
-  > :not(.sources) {
+  > :not(.sources, .section-head) {
     max-inline-size: var(--site-text-max-inline-size);
   }
 
