@@ -9,7 +9,6 @@
     --stack-gap: var(--spacing-md);
 
     padding-block: var(--spacing-lg);
-    border-block-end: var(--border);
   }
 
   /* A lone alert keeps its card's width instead of filling the row. */
@@ -54,7 +53,6 @@
   .section-head {
     justify-content: space-between;
     padding-block: var(--spacing-md);
-    border-block-end: var(--border);
   }
 }
 

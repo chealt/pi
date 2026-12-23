@@ -7,11 +7,16 @@
 import type { HTMLAttributes } from "astro/types";
 import "./global.css";
 
-type Props = Omit<HTMLAttributes<"input">, "class"> & { label: string; class?: string };
-const { label, class: className, ...props } = Astro.props;
+type Props = Omit<HTMLAttributes<"input">, "class"> & {
+  label: string;
+  /** Only for assistive technology: the field says what it is itself. */
+  hideLabel?: boolean;
+  class?: string;
+};
+const { label, hideLabel = false, class: className, ...props } = Astro.props;
 ---
 
 <label class:list={["stack tight", className]}>
-  <span class="caption">{label}</span>
+  <span class={hideLabel ? "visually-hidden" : "caption"}>{label}</span>
   <input {...props} />
 </label>

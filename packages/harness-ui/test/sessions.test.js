@@ -52,7 +52,7 @@ describe("listItems", () => {
     expect(without).not.toHaveProperty("usage");
   });
 
-  test("titles sessions by date and time with the first prompt as subtitle", () => {
+  test("titles sessions by their first prompt, else when they started", () => {
     const items = listItems([
       { id: "a", timestamp: "2026-01-02T03:04:00.000Z", prompt: "Fix the bug" },
       { id: "b", timestamp: "2026-02-02T10:30:00.000Z" },
@@ -60,8 +60,9 @@ describe("listItems", () => {
     expect(items).toEqual([
       {
         id: "b",
-        title: "2 Feb 2026, 10:30",
-        subtitle: undefined,
+        // "2 Feb 2026, 10:30" or "2 Feb 2026 at 10:30", by ICU version.
+        title: expect.stringMatching(/^2 Feb 2026(,| at) 10:30$/),
+        timestamp: "2026-02-02T10:30:00.000Z",
         detail: "local",
         status: "finished",
         device: null,
@@ -72,8 +73,8 @@ describe("listItems", () => {
       },
       {
         id: "a",
-        title: "2 Jan 2026, 03:04",
-        subtitle: "Fix the bug",
+        title: "Fix the bug",
+        timestamp: "2026-01-02T03:04:00.000Z",
         detail: "local",
         status: "finished",
         device: null,
@@ -134,11 +135,8 @@ describe("devices", () => {
 });
 
 describe("pageTitle", () => {
-  test("is the page name and the subtitle separated by a dash", () => {
-    expect(pageTitle({ id: "a", subtitle: "Fix the bug" })).toBe("Session - Fix the bug");
-  });
-
-  test("is the page name alone without a subtitle", () => {
+  test("is the session's title, else the page's name", () => {
+    expect(pageTitle({ id: "a", title: "Fix the bug" })).toBe("Fix the bug");
     expect(pageTitle({ id: "a" })).toBe("Session");
     expect(pageTitle(undefined)).toBe("Session");
   });

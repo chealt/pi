@@ -1,5 +1,7 @@
+import { shortAge } from "../dashboard.js";
 import { detailTags } from "../detail-tags.js";
 import { usageDescription, usageLabel } from "../usage.js";
+import { define, PiElement, showStatus } from "./element.js";
 
 /** Shows a session's usage (`usage.js`) on its item, or hides it without one. */
 const showUsage = (item, usage) => {
@@ -11,7 +13,19 @@ const showUsage = (item, usage) => {
   line.title = usage === undefined ? "" : usageDescription(usage);
   line.hidden = usage === undefined;
 };
-import { define, PiElement, showStatus } from "./element.js";
+
+/** Shows how long ago a session started (`timestamp`, an ISO date) on its item. */
+const showAge = (item, timestamp) => {
+  const time = item.querySelector(".age");
+  const age = shortAge(timestamp);
+  if (time === null || age === undefined) {
+    return;
+  }
+  time.dateTime = timestamp;
+  time.title = timestamp;
+  time.textContent = age;
+  time.hidden = false;
+};
 
 /**
  * Adds selection and live updates to a session list rendered by
@@ -45,15 +59,10 @@ class PiSessionList extends PiElement {
   }
 
   /** Adds a session at the top of the list and returns its item. */
-  addSession({ id, title, subtitle, detail, status = "running", usage }) {
+  addSession({ id, title, timestamp, detail, status = "running", usage }) {
     const item = this.cloneTemplate("session");
     item.dataset.sessionId = id;
     item.querySelector(".title").textContent = title ?? id;
-    const subtitleElement = item.querySelector(".subtitle");
-    if (subtitleElement !== null) {
-      subtitleElement.textContent = subtitle ?? "";
-      subtitleElement.hidden = subtitle === undefined;
-    }
     const detailElement = item.querySelector(".detail");
     if (detailElement !== null) {
       detailElement.replaceChildren(
@@ -76,6 +85,7 @@ class PiSessionList extends PiElement {
     }
     showStatus(item.querySelector(".status-label"), status);
     showUsage(item, usage);
+    showAge(item, timestamp);
     this.querySelector("[data-session-list]").prepend(item);
     this.querySelector(".empty").hidden = true;
     return item;
@@ -84,7 +94,7 @@ class PiSessionList extends PiElement {
   /**
    * Brings the list in line with `sessions` (newest first, as
    * `SessionList.astro` takes them): adds the ones it doesn't show, updates
-   * the others' status and usage, removes the ones no longer present (keeping the
+   * the others' status, usage and age, removes the ones no longer present (keeping the
    * selected one), and keeps at most `data-limit` items, never dropping the
    * selected one.
    */
@@ -98,6 +108,7 @@ class PiSessionList extends PiElement {
           this.setStatus(session.id, session.status);
         }
         showUsage(this.#item(session.id), session.usage);
+        showAge(this.#item(session.id), session.timestamp);
       }
     }
     const items = [...this.querySelectorAll("[data-session-list] > [data-session-id]")];

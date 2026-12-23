@@ -2,12 +2,13 @@
 /** Sessions with their status; `<pi-session-list class="session-list" data-base-path={basePath} data-limit={limit}>` handles selection. */
 import Session from "./Session.astro";
 import "./global.css";
+import "./SessionList.css";
 
 interface Props {
   sessions?: {
     id: string;
     title?: string;
-    subtitle?: string;
+    timestamp?: string;
     detail?: string;
     status?: "running" | "waiting" | "finished" | "interrupted";
     usage?: { input: number; output: number; cacheRead: number; cacheWrite: number; cost: number };
@@ -22,7 +23,7 @@ interface Props {
   limit?: number;
   /** What it says when it has no sessions. */
   empty?: string;
-  /** Whether each session shows its `detail` line. */
+  /** Whether each session shows its `detail` tags. */
   details?: boolean;
 }
 const {
@@ -44,10 +45,10 @@ const href = (id: string) =>
   data-limit={limit}
   data-details={details ? "true" : undefined}
 >
-  <p class="empty caption" hidden={sessions.length > 0}>
+  <p class="empty inset list-note ruled caption" hidden={sessions.length > 0}>
     {empty}
   </p>
-  <ul class="unstyled-list stack loose" data-session-list>
+  <ul class="unstyled-list" data-session-list>
     {sessions.map((session) => (
       <Session
         session={session}

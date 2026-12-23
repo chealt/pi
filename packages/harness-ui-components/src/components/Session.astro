@@ -1,6 +1,7 @@
 ---
-/** One session in a session list. */
+/** One session in a session list: a row with its title, where it ran, its use, status and age. */
 import { detailTags } from "../detail-tags.js";
+import { shortAge } from "../dashboard.js";
 import { SESSION_STATUS } from "../labels.js";
 import { usageDescription, usageLabel } from "../usage.js";
 import Status from "./Status.astro";
@@ -11,10 +12,11 @@ interface Props {
   session: {
     id: string;
     title?: string;
-    subtitle?: string;
+    /** When it started, an ISO date. */
+    timestamp?: string;
     /**
-     * A third line, e.g. where it ran: "github-actions · chealt/pi", shown
-     * as one tag with an icon per " · "-separated part.
+     * Where it ran, e.g. "github-actions · chealt/pi", shown as
+     * one tag with an icon per " · "-separated part.
      */
     detail?: string;
     status?: "running" | "waiting" | "finished" | "interrupted";
@@ -29,66 +31,41 @@ interface Props {
 }
 const { session, selected = false, href, details = false } = Astro.props;
 const tags = detailTags(session.detail);
-const { usage } = session;
+const { usage, timestamp } = session;
 const status = session.status && SESSION_STATUS[session.status] ? session.status : "finished";
+const age = shortAge(timestamp);
+const Control = href === undefined ? "button" : "a";
+const control =
+  href === undefined
+    ? { type: "button", "aria-current": selected ? "true" : undefined }
+    : { href, "aria-current": selected ? "page" : undefined };
 ---
 
-<li class="session" data-session-id={session.id}>
-  {href === undefined ? (
-    <button
-      type="button"
-      class="item card row nav-row hoverable"
-      aria-current={selected ? "true" : undefined}
+<li class="session ruled" data-session-id={session.id}>
+  <Control class="item list-row plain nav-row hoverable" {...control}>
+    <span class="title truncate">{session.title ?? session.id}</span>
+    <Status labels={SESSION_STATUS} status={status} quiet />
+    <span class="detail row shrink" hidden={!details || session.detail === undefined}>
+      {tags.map(({ kind, text, className }) => (
+        <span class={className} data-kind={kind}>
+          <span class="truncate">{text}</span>
+        </span>
+      ))}
+    </span>
+    <span
+      class="usage tabular caption truncate"
+      title={usage && usageDescription(usage)}
+      hidden={usage === undefined}
     >
-      <span class="titles stack shrink">
-        <span class="title truncate">{session.title ?? session.id}</span>
-        <span class="subtitle caption truncate" hidden={session.subtitle === undefined}>
-          {session.subtitle}
-        </span>
-        <span
-          class="usage caption truncate"
-          title={usage && usageDescription(usage)}
-          hidden={usage === undefined}
-        >
-          {usage && usageLabel(usage)}
-        </span>
-        <span class="detail row" hidden={!details || session.detail === undefined}>
-          {tags.map(({ kind, text, className }) => (
-            <span class={className} data-kind={kind}>
-              <span class="truncate">{text}</span>
-            </span>
-          ))}
-        </span>
-      </span>
-      <Status labels={SESSION_STATUS} status={status} />
-    </button>
-  ) : (
-    <a
-      class="item card row nav-row hoverable"
-      href={href}
-      aria-current={selected ? "page" : undefined}
+      {usage && usageLabel(usage)}
+    </span>
+    <time
+      class="age tabular caption"
+      datetime={timestamp}
+      title={timestamp}
+      hidden={age === undefined}
     >
-      <span class="titles stack shrink">
-        <span class="title truncate">{session.title ?? session.id}</span>
-        <span class="subtitle caption truncate" hidden={session.subtitle === undefined}>
-          {session.subtitle}
-        </span>
-        <span
-          class="usage caption truncate"
-          title={usage && usageDescription(usage)}
-          hidden={usage === undefined}
-        >
-          {usage && usageLabel(usage)}
-        </span>
-        <span class="detail row" hidden={!details || session.detail === undefined}>
-          {tags.map(({ kind, text, className }) => (
-            <span class={className} data-kind={kind}>
-              <span class="truncate">{text}</span>
-            </span>
-          ))}
-        </span>
-      </span>
-      <Status labels={SESSION_STATUS} status={status} />
-    </a>
-  )}
+      {age}
+    </time>
+  </Control>
 </li>

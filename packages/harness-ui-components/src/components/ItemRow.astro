@@ -21,8 +21,8 @@ const linked = sessions.filter((session) => session.url);
 const age = shortAge(updatedAt);
 ---
 
-<li class="item-row">
-  <article class="item inset hoverable">
+<li class="item-row ruled">
+  <article class="list-row inset hoverable">
     <slot name="icon" />
     <a class="title truncate" href={url}>
       {title}

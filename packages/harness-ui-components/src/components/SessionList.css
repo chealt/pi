@@ -1,0 +1,4 @@
+/* A list of session rows (Session.css), whose width decides their layout. */
+.session-list {
+  container: session-list / inline-size;
+}

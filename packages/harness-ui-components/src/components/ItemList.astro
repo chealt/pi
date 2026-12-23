@@ -15,7 +15,7 @@ const { class: className, count, empty } = Astro.props;
 ---
 
 <section class={className}>
-  <p class="empty inset list-note caption" hidden={count > 0}>
+  <p class="empty inset list-note ruled caption" hidden={count > 0}>
     {empty}
   </p>
   <ul class="unstyled-list">

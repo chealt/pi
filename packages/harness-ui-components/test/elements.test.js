@@ -65,6 +65,21 @@ describe("custom elements", () => {
     expect(detailed.querySelector(".empty").textContent.trim()).toBe("Nothing matches.");
   });
 
+  test("session list shows how long ago each session started", async () => {
+    const ago = (hours) => new Date(Date.now() - hours * 3_600_000).toISOString();
+    const element = await mount(
+      SessionList,
+      { sessions: [{ id: "a", timestamp: ago(3) }, { id: "b" }] },
+      "pi-session-list"
+    );
+    const age = (id) => element.querySelector(`[data-session-id="${id}"] .age`);
+    expect(age("a").textContent.trim()).toBe("3h");
+    expect(age("b").hidden).toBe(true);
+    element.sync([{ id: "c", timestamp: ago(0) }, { id: "a", timestamp: ago(4) }, { id: "b" }]);
+    expect(age("c").textContent).toBe("now");
+    expect(age("a").textContent).toBe("4h");
+  });
+
   test("session list syncs with the current sessions, within its limit", async () => {
     const element = await mount(
       SessionList,

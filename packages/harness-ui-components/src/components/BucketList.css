@@ -2,7 +2,6 @@
 .bucket {
   .heading {
     padding-block: var(--spacing-xs);
-    border-block-end: var(--border);
     background: var(--color-surface);
     font-size: var(--font-size-sm);
   }

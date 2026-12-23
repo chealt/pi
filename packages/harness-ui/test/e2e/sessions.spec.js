@@ -183,7 +183,7 @@ test.describe("sessions", () => {
   );
 
   test("lists and filters all sessions", { tag: "@ui" }, async ({ page }, testInfo) => {
-    const shot = (caption) => captureUi(page, testInfo, caption);
+    const shot = (caption) => captureUi(page, testInfo, caption, { mask: [page.locator("time")] });
     await page.goto("/sessions");
     await page
       .getByRole("navigation", { name: "Main" })
@@ -193,29 +193,31 @@ test.describe("sessions", () => {
     const sessions = page.getByRole("main").getByRole("listitem");
     // Newest first, each with its prompt and where it ran.
     await expect(sessions).toHaveText([
-      /Say hello.*local.*\/tmp\/harness-ui-e2e.*Finished/,
-      /Proofread the README.*local.*\/tmp\/harness-ui-e2e\/docs.*Finished/,
-      /Add a test for the date parser.*local.*\/tmp\/harness-ui-e2e\/tests.*Finished/,
-      /Support week dates in the parser.*local.*\/tmp\/harness-ui-e2e\/parser.*Waiting for you/,
+      /Say hello.*Finished.*local.*\/tmp\/harness-ui-e2e/,
+      /Proofread the README.*Finished.*local.*\/tmp\/harness-ui-e2e\/docs/,
+      /Add a test for the date parser.*Finished.*local.*\/tmp\/harness-ui-e2e\/tests/,
+      /Support week dates in the parser.*Waiting for you.*local.*\/tmp\/harness-ui-e2e\/parser/,
     ]);
     await expect(page.getByRole("status")).toHaveText("4 of 4 sessions");
     await shot("all sessions");
 
     const search = page.getByRole("searchbox", { name: "Search" });
     await search.fill("README");
-    await page.getByRole("button", { name: "Filter" }).click();
+    await search.press("Enter");
     await expect(sessions).toHaveText([/Proofread the README/]);
     await expect(page.getByRole("status")).toHaveText("1 of 4 sessions");
 
     await search.fill("nothing like this");
-    await page.getByRole("button", { name: "Filter" }).click();
+    await search.press("Enter");
     await expect(page).toHaveURL(/q=nothing/);
     await expect(page.getByText("No sessions match these filters.")).toBeVisible();
     await shot("no sessions match");
 
     await page.getByRole("link", { name: "Clear" }).click();
+    // A choice applies at once, and keeps the focus.
     await page.getByRole("combobox", { name: "Status" }).selectOption("finished");
-    await page.getByRole("button", { name: "Filter" }).click();
+    await expect(page).toHaveURL(/\/sessions\?status=finished$/);
+    await expect(page.getByRole("combobox", { name: "Status" })).toBeFocused();
     await expect(sessions).toHaveCount(3);
     await shot("sessions filtered by status");
   });
@@ -238,7 +240,7 @@ test.describe("sessions", () => {
     await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(0);
     await captureUi(page, testInfo, "no running sessions");
 
-    await page.getByRole("main").getByRole("link", { name: "All sessions" }).click();
+    await nav.getByRole("link", { name: "Sessions", exact: true }).click();
     await expect(page).toHaveURL(/\/sessions$/);
   });
 });

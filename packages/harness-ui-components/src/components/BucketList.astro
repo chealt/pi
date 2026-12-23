@@ -25,7 +25,7 @@ const shown = (items: any[]) => items.slice(0, limit ?? items.length);
 
 {buckets.map((bucket) => (
   <section class="bucket" aria-labelledby={`dashboard-${kind}-${bucket.id}`}>
-    <Heading class="heading inset" id={`dashboard-${kind}-${bucket.id}`}>
+    <Heading class="heading inset ruled" id={`dashboard-${kind}-${bucket.id}`}>
       {`${bucket.label} `}
       <span class="caption">({bucket.items.length})</span>
     </Heading>
@@ -44,7 +44,7 @@ const shown = (items: any[]) => items.slice(0, limit ?? items.length);
       />
     )}
     {href && limit !== undefined && bucket.items.length > limit && (
-      <p class="inset list-note">
+      <p class="inset list-note ruled">
         <a href={`${href}?bucket=${encodeURIComponent(bucket.id)}`}>
           Show all {bucket.items.length} ({bucket.label})
         </a>

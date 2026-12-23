@@ -72,7 +72,7 @@ const groups = [
 ---
 
 <div class="dashboard">
-  <section class="attention inset stack" aria-labelledby="dashboard-attention">
+  <section class="attention inset ruled stack" aria-labelledby="dashboard-attention">
     <h2 id="dashboard-attention">Needs attention</h2>
     {model.attention.length === 0 ? (
       <p class="caption">Nothing needs your attention.</p>
@@ -107,7 +107,7 @@ const groups = [
   <div class="columns">
     {groups.map(({ kind, label, buckets, href }) => (
       <section aria-labelledby={`dashboard-${kind}`}>
-        <header class="section-head inset row">
+        <header class="section-head inset ruled row">
           <h2 id={`dashboard-${kind}`}>{label}</h2>
           {href && (
             <a class="caption" href={href} aria-label={`View all ${label.toLowerCase()}`}>

@@ -31,6 +31,6 @@ const { href, label, icon, current = false, count } = Astro.props;
       </span>
     )}
     <span class="label truncate">{label}</span>
-    {count && <span class="count soft-label pill" data-session-badge={count} hidden />}
+    {count && <span class="count tabular soft-label pill" data-session-badge={count} hidden />}
   </a>
 </li>

@@ -2,14 +2,15 @@
 /**
  * Every session, filtered by the query: text (`q`), status, source,
  * repository and, on the Worker, device. The filters are a GET form, so
- * they work without JavaScript and a link keeps them; the list follows
- * new sessions live, with the same filter (live-sessions.js).
+ * they work without JavaScript and a link keeps them; with it they apply as
+ * they change (filter-form.js). The list and its summary follow new sessions
+ * live, with the same filter (live-sessions.js).
  */
 import Button from "@chealt/harness-ui-components/Button.astro";
 import Form from "@chealt/harness-ui-components/Form.astro";
 import Select from "@chealt/harness-ui-components/Select.astro";
 import TextField from "@chealt/harness-ui-components/TextField.astro";
-import { SESSION_STATUS } from "@chealt/harness-ui-components";
+import { addUsage, SESSION_STATUS, usageLabel } from "@chealt/harness-ui-components";
 import SessionList from "@chealt/harness-ui-components/SessionList.astro";
 import Layout from "../../layouts/Layout.astro";
 import { cloud } from "../../lib/account.js";
@@ -77,6 +78,10 @@ const deviceOptions = viaBinding()
       deviceLabel
     )
   : [];
+const usage = shown.reduce(
+  (total: object | undefined, item: { usage?: object }) => addUsage(total, item.usage),
+  undefined
+);
 const filtered = Object.values(filter).some((value) => value !== undefined);
 const liveFilter = JSON.stringify({
   ...filter,
@@ -89,33 +94,51 @@ const liveFilter = JSON.stringify({
 });
 ---
 
-<Layout title={filter.status === "waiting" ? "Waiting for you" : "Sessions"}>
-  <Form class="config row wrap" method="get" role="search" aria-label="Filter sessions">
+<Layout title={filter.status === "waiting" ? "Waiting for you" : "Sessions"} flush>
+  <Fragment slot="actions">
+    <span class="usage-total caption" data-session-usage>
+      {usage && usageLabel(usage)}
+    </span>
+    <p class="caption" role="status">
+      <span data-session-count>{shown.length}</span>
+      {" of "}
+      <span data-session-total>{items.length}</span> sessions
+    </p>
+  </Fragment>
+  <Form
+    class="filters inset ruled row wrap"
+    method="get"
+    role="search"
+    aria-label="Filter sessions"
+    data-filter-form
+  >
     <TextField
+      class="field search"
       label="Search"
+      hideLabel
       type="search"
       name="q"
       value={filter.q ?? ""}
-      placeholder="Prompt, id, directory or repository"
+      placeholder="Search prompts, ids and directories"
     />
-    <Select label="Status" name="status" data-session-facet="status">
-      <option value="">Any</option>
+    <Select class="field" label="Status" hideLabel name="status" data-session-facet="status">
+      <option value="">Any status</option>
       {statusOptions.map(({ value, label, count }) => (
         <option value={value} selected={filter.status === value}>
           {label} ({count})
         </option>
       ))}
     </Select>
-    <Select label="Source" name="source" data-session-facet="source">
-      <option value="">Any</option>
+    <Select class="field" label="Source" hideLabel name="source" data-session-facet="source">
+      <option value="">Any source</option>
       {sourceOptions.map(({ value, label, count }) => (
         <option value={value} selected={filter.source === value}>
           {label} ({count})
         </option>
       ))}
     </Select>
-    <Select label="Repository" name="repo" data-session-facet="repo">
-      <option value="">Any</option>
+    <Select class="field" label="Repository" hideLabel name="repo" data-session-facet="repo">
+      <option value="">Any repository</option>
       {repoOptions.map(({ value, label, count }) => (
         <option value={value} selected={filter.repo === value}>
           {label} ({count})
@@ -123,8 +146,8 @@ const liveFilter = JSON.stringify({
       ))}
     </Select>
     {deviceOptions.length > 0 && (
-      <Select label="Device" name="device" data-session-facet="device">
-        <option value="">Any</option>
+      <Select class="field" label="Device" hideLabel name="device" data-session-facet="device">
+        <option value="">Any device</option>
         {deviceOptions.map(({ value, label, count }) => (
           <option value={value} selected={filter.device === value}>
             {label} ({count})
@@ -132,15 +155,12 @@ const liveFilter = JSON.stringify({
         ))}
       </Select>
     )}
-    <div class="apply row">
+    <noscript>
       <Button>Filter</Button>
-      {filtered && <a href="/sessions">Clear</a>}
-    </div>
+    </noscript>
+    {filtered && <a href="/sessions">Clear</a>}
   </Form>
-  <p class="caption" role="status">
-    {shown.length} of {items.length} sessions
-  </p>
-  <div class="stack" data-session-filter={liveFilter} data-session-limit={LIMIT}>
+  <div data-session-filter={liveFilter} data-session-limit={LIMIT}>
     <SessionList
       sessions={shown}
       basePath="/sessions/"
@@ -149,3 +169,5 @@ const liveFilter = JSON.stringify({
     />
   </div>
 </Layout>
+
+<script src="../../scripts/filter-form.js"></script>
