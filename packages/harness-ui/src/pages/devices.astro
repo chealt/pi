@@ -7,6 +7,8 @@ import Button from "@chealt/harness-ui-components/Button.astro";
 import Form from "@chealt/harness-ui-components/Form.astro";
 import TextField from "@chealt/harness-ui-components/TextField.astro";
 import Status from "@chealt/harness-ui-components/Status.astro";
+import EmptyState from "@chealt/harness-ui-components/EmptyState.astro";
+import Ago from "../components/Ago.astro";
 import Layout from "../layouts/Layout.astro";
 import { cloud } from "../lib/account.js";
 import { deviceStatus } from "../lib/devices.js";
@@ -16,10 +18,13 @@ if (!viaBinding()) {
   return new Response("Not found", { status: 404 });
 }
 let notice: string | undefined;
+/** The device whose rename failed, to show its form again. */
+let renamed: string | undefined;
 if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();
+  renamed = String(form.get("id"));
   try {
-    await cloud(Astro.request, `/v1/tokens/${encodeURIComponent(String(form.get("id")))}`, {
+    await cloud(Astro.request, `/v1/tokens/${encodeURIComponent(renamed)}`, {
       method: "PATCH",
       body: { label: String(form.get("label") ?? "") },
     });
@@ -32,51 +37,55 @@ if (Astro.request.method === "POST") {
   }
 }
 const devices = await cloud(Astro.request, "/v1/tokens");
-const when = (ms: number | null) => (ms === null ? "never" : new Date(ms).toLocaleString("en"));
 const labels = { running: "Running", done: "Syncing", finished: "Idle", interrupted: "Revoked" };
+type Device = {
+  id: string;
+  label: string | null;
+  device_id: number | null;
+  created_at: number;
+  last_seen_at: number | null;
+  revoked_at: number | null;
+  running_sessions: number;
+  syncing: boolean;
+};
 ---
 
 <Layout title="Devices">
+  <a slot="actions" class="caption" href="/device">
+    Approve a device
+  </a>
   <p class="notice" role="alert" hidden={notice === undefined}>
     {notice}
   </p>
   {devices.length === 0 ? (
-    <p class="caption">
-      No devices yet. Run <code>chealt-harness-sync login</code> in a terminal.
-    </p>
+    <EmptyState icon="device" title="No devices yet.">
+      <p>
+        Run <code class="mono">chealt-harness login</code> in a terminal to add one.
+      </p>
+    </EmptyState>
   ) : (
-    <ul class="unstyled-list stack tight">
-      {devices.map(
-        (device: {
-          id: string;
-          label: string | null;
-          device_id: number | null;
-          created_at: number;
-          last_seen_at: number | null;
-          revoked_at: number | null;
-          running_sessions: number;
-          syncing: boolean;
-        }) => (
-          <li class="card stack tight" data-device={device.id}>
-            <div class="row">
-              <strong>{device.label ?? "Device"}</strong>
-              <Status labels={labels} status={deviceStatus(device)} />
-            </div>
-            <p class="caption">
-              {device.device_id !== null && <>Device {device.device_id}. </>}
-              Logged in {when(device.created_at)}, last synced {when(device.last_seen_at)}.
-              {device.running_sessions > 0 && (
-                <>
-                  {" "}
-                  Running {device.running_sessions}{" "}
-                  {device.running_sessions === 1 ? "session" : "sessions"}.
-                </>
-              )}
-            </p>
-            <Form class="stack tight" method="post">
+    <ul class="entries card unstyled-list">
+      {devices.map((device: Device) => (
+        <li class="stack tight" data-device={device.id}>
+          <div class="entry row">
+            <span class="name truncate">{device.label ?? "Device"}</span>
+            <Status labels={labels} status={deviceStatus(device)} />
+          </div>
+          <p class="caption">
+            {device.device_id !== null && <>Device {device.device_id} · </>}
+            logged in <Ago date={device.created_at} /> · last synced{" "}
+            <Ago date={device.last_seen_at} />
+            {device.running_sessions > 0 &&
+              ` · Running ${device.running_sessions} ${device.running_sessions === 1 ? "session" : "sessions"}`}
+          </p>
+          <details open={notice !== undefined && renamed === device.id}>
+            <summary class="caption">Rename</summary>
+            <Form class="rename row" method="post">
               <input type="hidden" name="id" value={device.id} />
               <TextField
+                class="shrink"
                 label="Name"
+                hideLabel
                 name="label"
                 value={device.label ?? ""}
                 required
@@ -85,13 +94,11 @@ const labels = { running: "Running", done: "Syncing", finished: "Idle", interrup
                 title="A name with at most 99 characters"
                 autocomplete="off"
               />
-              <div class="row">
-                <Button>Rename</Button>
-              </div>
+              <Button class="secondary">Save</Button>
             </Form>
-          </li>
-        )
-      )}
+          </details>
+        </li>
+      ))}
     </ul>
   )}
 </Layout>

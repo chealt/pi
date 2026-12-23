@@ -1,0 +1,11 @@
+---
+/** A page that doesn't exist. */
+import EmptyState from "@chealt/harness-ui-components/EmptyState.astro";
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout title="Page not found">
+  <EmptyState icon="question" title="There is nothing at this address.">
+    <a href="/">Go to Home</a>
+  </EmptyState>
+</Layout>

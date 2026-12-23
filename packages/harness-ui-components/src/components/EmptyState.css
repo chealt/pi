@@ -1,0 +1,16 @@
+/* An empty page or list, centered in the room it has. */
+.empty-state {
+  justify-items: center;
+  padding: var(--spacing-2xl) var(--spacing-lg);
+  color: var(--color-text-muted);
+  text-align: center;
+
+  .mark {
+    --control-size: 2.75rem;
+  }
+
+  .title {
+    color: var(--color-text);
+    font-weight: var(--font-weight-medium);
+  }
+}

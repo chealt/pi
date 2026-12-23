@@ -12,14 +12,14 @@ if (!viaBinding()) {
 const back = safeReturn(Astro.url.searchParams.get("return"));
 ---
 
-<Layout title="Sign in">
+<Layout title="Sign in" narrow>
   <Form class="stack card raised" data-passkey="login" data-return={back}>
     <p class="notice" role="alert" hidden></p>
     <div class="row">
       <Button>Sign in with a passkey</Button>
     </div>
   </Form>
-  <p>
+  <p class="caption">
     No account yet? <a href="/register">Register</a> with your email.
   </p>
   <script src="../scripts/passkey.js"></script>

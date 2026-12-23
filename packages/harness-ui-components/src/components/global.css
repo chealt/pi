@@ -463,6 +463,14 @@
   font-size: var(--font-size-xs);
 }
 
+/* A submit button that isn't the page's main action: outlined, as other buttons. */
+button.secondary {
+  --button-background: var(--color-raised);
+  --button-background-hover: var(--color-hover);
+  --button-color: var(--color-text);
+  --button-border: var(--color-border-strong);
+}
+
 /* A small outlined label: a tag, what a tool call did. */
 .chip {
   padding-inline: var(--spacing-sm);

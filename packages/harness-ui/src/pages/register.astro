@@ -31,7 +31,7 @@ if (Astro.request.method === "POST") {
 }
 ---
 
-<Layout title="Register">
+<Layout title="Register" narrow>
   {verify !== "" ? (
     <Form class="stack card raised" data-passkey="register" data-return={back}>
       <p>Your email is confirmed. Choose a username and create a passkey.</p>
@@ -68,7 +68,7 @@ if (Astro.request.method === "POST") {
       </div>
     </Form>
   )}
-  <p>
+  <p class="caption">
     Have an account? <a href="/login">Sign in</a>.
   </p>
   <script src="../scripts/passkey.js"></script>

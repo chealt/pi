@@ -1,0 +1,21 @@
+---
+/** What a page or list shows when it has nothing: an icon, a line saying so and, as content, what to do. */
+import type { ComponentProps } from "astro/types";
+import Icon from "./Icon.astro";
+import "./global.css";
+import "./EmptyState.css";
+
+interface Props {
+  icon: ComponentProps<typeof Icon>["name"];
+  title: string;
+}
+const { icon, title } = Astro.props;
+---
+
+<div class="empty-state stack">
+  <span class="mark icon-control surface">
+    <Icon name={icon} />
+  </span>
+  <p class="title">{title}</p>
+  <slot />
+</div>

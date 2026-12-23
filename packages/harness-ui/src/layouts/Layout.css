@@ -15,7 +15,8 @@
   /* The overlay leaves some of the page in view. */
   --sidebar-overlay-max-width: 85vw;
   --sidebar-collapsed-width: 3.5rem;
-  --page-width: 48rem;
+  --page-width: 52rem;
+  --page-narrow-width: 24rem;
   /* Room for content beside a side panel (SideLayout, global.css). */
   --page-wide-width: var(--side-layout-min-inline-size);
   --field-min-width: 12rem;
@@ -39,6 +40,81 @@
 
   &:not(:has(> *)) {
     display: none;
+  }
+}
+
+/* Groups of settings, a line between them; two columns where there's room. */
+.settings-section {
+  --about-inline-size: 14rem;
+
+  display: grid;
+  gap: var(--spacing-md) var(--spacing-2xl);
+
+  & + & {
+    padding-block-start: var(--spacing-xl);
+    border-block-start: var(--border);
+  }
+
+  .about {
+    align-content: start;
+  }
+}
+
+/* A choice of a few, side by side: radios drawn as one control. */
+.segmented {
+  display: flex;
+  place-self: start;
+  padding: var(--spacing-2xs);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+
+  > label {
+    position: relative;
+    padding: var(--spacing-xs) var(--spacing-md);
+    border-radius: var(--radius-sm);
+    color: var(--color-text-muted);
+    font-weight: var(--font-weight-medium);
+    cursor: pointer;
+
+    &:has(:checked) {
+      background: var(--color-raised);
+      color: var(--color-text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    &:has(:focus-visible) {
+      box-shadow: var(--focus-ring);
+    }
+  }
+
+  /* Unseen over its whole label, which shows which one is on. */
+  :where(input) {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    appearance: none;
+    cursor: pointer;
+  }
+}
+
+/* What an account has (devices, tokens, passkeys): a card with a row each. */
+.entries {
+  --card-padding: 0;
+
+  > li {
+    padding: var(--spacing-md) var(--spacing-lg);
+
+    & + li {
+      border-block-start: var(--border);
+    }
+  }
+
+  .entry {
+    justify-content: space-between;
+  }
+
+  .name {
+    font-weight: var(--font-weight-medium);
   }
 }
 
@@ -201,6 +277,16 @@
     max-inline-size: var(--page-wide-width);
   }
 
+  &.narrow {
+    max-inline-size: var(--page-narrow-width);
+    padding-block-start: var(--spacing-2xl);
+
+    /* Links within a sentence don't rely on color alone. */
+    :where(p a) {
+      text-decoration: underline;
+    }
+  }
+
   &.flush {
     max-inline-size: none;
   }
@@ -208,6 +294,10 @@
 
 /* Wider screens: the nav sits beside the page's panel, collapsible to icons. */
 @media (width >= 48rem) {
+  .settings-section {
+    grid-template-columns: var(--about-inline-size) minmax(0, 1fr);
+  }
+
   /* A link to a part of the page stops below the sticky header. */
   :root {
     --sticky-offset: var(--page-header-size);
@@ -272,5 +362,12 @@
 
   .content {
     padding: var(--content-padding, var(--spacing-xl));
+  }
+}
+
+/* A page fades into the next one, where the browser can. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
   }
 }

@@ -1,0 +1,19 @@
+---
+/** A page that failed to render, e.g. because the harness didn't answer. */
+import EmptyState from "@chealt/harness-ui-components/EmptyState.astro";
+import Layout from "../layouts/Layout.astro";
+
+interface Props {
+  error?: unknown;
+}
+const { error } = Astro.props;
+// The server's log has the details; the page doesn't show them.
+console.error(error);
+---
+
+<Layout title="Something went wrong">
+  <EmptyState icon="alert" title="This page could not be loaded.">
+    <p>The harness may be offline. Try again in a moment.</p>
+    <a href={Astro.url.pathname + Astro.url.search}>Try again</a>
+  </EmptyState>
+</Layout>

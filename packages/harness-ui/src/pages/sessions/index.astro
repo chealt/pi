@@ -158,7 +158,11 @@ const liveFilter = JSON.stringify({
     <noscript>
       <Button>Filter</Button>
     </noscript>
-    {filtered && <a href="/sessions">Clear</a>}
+    {filtered && (
+      <a class="caption" href="/sessions">
+        Clear
+      </a>
+    )}
   </Form>
   <div data-session-filter={liveFilter} data-session-limit={LIMIT}>
     <SessionList
@@ -166,7 +170,17 @@ const liveFilter = JSON.stringify({
       basePath="/sessions/"
       details
       empty={filtered ? "No sessions match these filters." : "No sessions yet."}
-    />
+    >
+      <p slot="empty">
+        {filtered ? (
+          <a href="/sessions">Show all sessions</a>
+        ) : (
+          <>
+            Start one with <code class="mono">chealt-harness</code> in a terminal.
+          </>
+        )}
+      </p>
+    </SessionList>
   </div>
 </Layout>
 
