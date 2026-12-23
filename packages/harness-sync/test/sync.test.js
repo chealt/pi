@@ -256,6 +256,24 @@ describe("metadata and origin", () => {
     });
   });
 
+  test("flags a session whose last reply asks the user something", () => {
+    const asked = (text) => [
+      header(),
+      {
+        type: "message",
+        id: "a",
+        message: { role: "assistant", content: [{ type: "text", text }], stopReason: "stop" },
+      },
+    ];
+    expect(sessionMetadata(asked("Shall I open the PR?"), { runtime: "local" })).toMatchObject({
+      status: "idle",
+      waitingForUser: true,
+    });
+    expect(sessionMetadata(asked("Opened the PR."), { runtime: "local" })).not.toHaveProperty(
+      "waitingForUser"
+    );
+  });
+
   test("leaves artifacts out when the session recorded none", () => {
     expect(sessionMetadata(log(1), { runtime: "local" })).not.toHaveProperty("artifacts");
     expect(sessionMetadata(log(1), { runtime: "local" })).not.toHaveProperty("git");

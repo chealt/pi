@@ -29,6 +29,11 @@
     }
   }
 
+  /* Its last reply asks the user something. */
+  &[data-status="waiting"] {
+    --status-color: var(--color-accent);
+  }
+
   &[data-status="done"] {
     --status-color: var(--color-success);
   }

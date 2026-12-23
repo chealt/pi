@@ -162,6 +162,16 @@ describe("createHarnessHandler", () => {
     expect(list.find((item) => item.id === idle)).not.toHaveProperty("metadata");
   });
 
+  test("lists a session whose last reply asks its user something as waiting", async () => {
+    const { handler } = await setup({ responses: [fauxAssistantMessage("Shall I open the PR?")] });
+    const id = (await request(handler, "POST", "/sessions", {})).body.id;
+    await request(handler, "POST", `/sessions/${id}/prompt`, { text: "fix it" });
+    await handler.idle(id);
+
+    const [item] = (await request(handler, "GET", "/sessions")).body;
+    expect(item.metadata).toEqual({ waitingForUser: true });
+  });
+
   test("creates a session with the id the caller picks", async () => {
     const { handler, store } = await setup();
     const created = await request(handler, "POST", "/sessions", { id: "chosen-1" });

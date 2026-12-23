@@ -73,3 +73,4 @@ export {
   artifactEventsFromEntries,
   newArtifactEvents,
 } from "./artifact-events.js";
+export { waitsForUser } from "./waiting.js";

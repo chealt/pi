@@ -174,6 +174,37 @@ for (const [index, { id, cwd: directory, prompt }] of [
     },
   ]);
 }
+// An earlier session whose agent ended its turn asking the user something:
+// listed as waiting for them, and on the dashboard's attention list.
+{
+  const timestamp = new RealDate(SEEDED_AT - 3 * 3_600_000).toISOString();
+  store.write("seeded-question", [
+    { ...seededHeader, id: "seeded-question", cwd: join(cwd, "parser"), timestamp },
+    {
+      type: "message",
+      id: "seeded-question-prompt",
+      parentId: null,
+      timestamp,
+      message: {
+        role: "user",
+        content: [{ type: "text", text: "Support week dates in the parser" }],
+        timestamp: 0,
+      },
+    },
+    {
+      type: "message",
+      id: "seeded-question-reply",
+      parentId: "seeded-question-prompt",
+      timestamp,
+      message: {
+        role: "assistant",
+        content: [{ type: "text", text: "Should it accept ISO weeks like 2026-W05 too?" }],
+        stopReason: "stop",
+        timestamp: 0,
+      },
+    },
+  ]);
+}
 globalThis.Date = RealDate;
 // Mock issue trackers for /issues and /: Linear GraphQL, GitHub REST and Jira
 // REST endpoints, so the pages render deterministic issues without calling

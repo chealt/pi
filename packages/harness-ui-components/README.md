@@ -188,7 +188,10 @@ page and the live updates agree:
   for a tool call, e.g. "commit 1a2b3c4", "pushed main", "PR #42 created";
   only http(s) event URLs become links. Jira work item keys are shown
   as-is (`issue TEAM-13 created`). Undefined when it isn't an event.
-- `sessionStatus({ running, needsResume })` and `sessionTitle(entries)`.
+- `sessionStatus({ running, needsResume, waiting })`: `running`,
+  `interrupted`, `waiting` (its last reply asks the user something, from
+  `metadata.waitingForUser`; labelled "Waiting for you") or `finished`,
+  and `sessionTitle(entries)`.
 - `toolCallAnchor(toolCallId)`: the element id of a tool call in a session
   log (`tool-<toolCallId>`), so other UI can link to it.
 - `toolCallLinks(toolCalls, entries, now)`: the `ToolsUsed` groups, one per

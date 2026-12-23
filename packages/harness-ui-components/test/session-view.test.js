@@ -99,6 +99,10 @@ describe("session view", () => {
     expect(sessionStatus({ running: true })).toBe("running");
     expect(sessionStatus({ needsResume: true })).toBe("interrupted");
     expect(sessionStatus({})).toBe("finished");
+    expect(sessionStatus({ waiting: true })).toBe("waiting");
+    // A run that started again, or was interrupted, is no longer waiting.
+    expect(sessionStatus({ running: true, waiting: true })).toBe("running");
+    expect(sessionStatus({ needsResume: true, waiting: true })).toBe("interrupted");
   });
 
   test("maps between the harness config and the pickers", () => {

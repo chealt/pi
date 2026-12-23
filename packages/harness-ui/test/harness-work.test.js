@@ -78,6 +78,14 @@ describe("harnessWork", () => {
       },
     },
     { id: "bare", timestamp: "2025-12-31T00:00:00Z", needsResume: true },
+    {
+      id: "asking",
+      timestamp: "2025-12-30T00:00:00Z",
+      metadata: {
+        waitingForUser: true,
+        artifactEvents: [{ kind: "issue", action: "commented", ref: "o/r#1", toolCallId: "c" }],
+      },
+    },
   ];
 
   test("collects repos, most recent first, and every session per item", () => {
@@ -85,6 +93,7 @@ describe("harnessWork", () => {
       repos: [
         { host: "bitbucket.org", repo: "acme/app" },
         { host: "github.com", repo: "chealt/pi" },
+        { host: "github.com", repo: "o/r" },
       ],
       items: [
         {
@@ -108,6 +117,13 @@ describe("harnessWork", () => {
           kind: "pr",
           identifier: "chealt/pi#8",
           sessions: [{ id: "old", status: "idle", done: true }],
+        },
+        {
+          source: "github",
+          kind: "issue",
+          identifier: "o/r#1",
+          // Its last reply asks the user something.
+          sessions: [{ id: "asking", status: "waiting", done: false }],
         },
       ],
     });

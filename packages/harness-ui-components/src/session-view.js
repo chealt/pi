@@ -169,11 +169,14 @@ const sessionTitle = (entries = [], length = 80) => {
  *
  * @returns {"running" | "finished" | "interrupted"}
  */
-const sessionStatus = ({ running, needsResume } = {}) => {
+const sessionStatus = ({ running, needsResume, waiting } = {}) => {
   if (running) {
     return "running";
   }
-  return needsResume ? "interrupted" : "finished";
+  if (needsResume) {
+    return "interrupted";
+  }
+  return waiting ? "waiting" : "finished";
 };
 
 /**

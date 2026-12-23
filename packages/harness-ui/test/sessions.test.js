@@ -7,9 +7,40 @@ import {
   pageTitle,
   sessionFacets,
   sessionFilter,
+  waitingSessions,
 } from "../src/lib/sessions.js";
 
+describe("waitingSessions", () => {
+  test("lists the sessions waiting for their user, linked and titled by their prompt", () => {
+    expect(
+      waitingSessions([
+        {
+          id: "asks",
+          timestamp: "2026-01-02T00:00:00Z",
+          prompt: "Fix it",
+          metadata: { waitingForUser: true },
+        },
+        { id: "runs", running: true, metadata: { waitingForUser: true } },
+        { id: "done", prompt: "Tidy" },
+      ])
+    ).toEqual([
+      {
+        id: "asks",
+        title: "Fix it",
+        url: "/sessions/asks",
+        status: "waiting",
+        updatedAt: "2026-01-02T00:00:00Z",
+      },
+    ]);
+  });
+});
+
 describe("listItems", () => {
+  test("marks a session whose last reply asks the user something as waiting", () => {
+    const [item] = listItems([{ id: "a", metadata: { waitingForUser: true } }]);
+    expect(item.status).toBe("waiting");
+  });
+
   test("titles sessions by date and time with the first prompt as subtitle", () => {
     const items = listItems([
       { id: "a", timestamp: "2026-01-02T03:04:00.000Z", prompt: "Fix the bug" },

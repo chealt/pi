@@ -164,15 +164,16 @@ test.describe("sessions", () => {
       /Say hello.*local.*\/tmp\/harness-ui-e2e.*Finished/,
       /Proofread the README.*local.*\/tmp\/harness-ui-e2e\/docs.*Finished/,
       /Add a test for the date parser.*local.*\/tmp\/harness-ui-e2e\/tests.*Finished/,
+      /Support week dates in the parser.*local.*\/tmp\/harness-ui-e2e\/parser.*Waiting for you/,
     ]);
-    await expect(page.getByRole("status")).toHaveText("3 of 3 sessions");
+    await expect(page.getByRole("status")).toHaveText("4 of 4 sessions");
     await shot("all sessions");
 
     const search = page.getByRole("searchbox", { name: "Search" });
     await search.fill("README");
     await page.getByRole("button", { name: "Filter" }).click();
     await expect(sessions).toHaveText([/Proofread the README/]);
-    await expect(page.getByRole("status")).toHaveText("1 of 3 sessions");
+    await expect(page.getByRole("status")).toHaveText("1 of 4 sessions");
 
     await search.fill("nothing like this");
     await page.getByRole("button", { name: "Filter" }).click();
