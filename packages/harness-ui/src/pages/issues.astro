@@ -1,0 +1,39 @@
+---
+/**
+ * Read-only issues from the configured sources (GitHub and Linear), normalized
+ * into one view model and linked back to their tracker. Source secrets are read
+ * on the server only; one failing source shows its error while the others
+ * still render.
+ */
+import IssueList from "@chealt/harness-ui-components/IssueList.astro";
+import Layout from "../layouts/Layout.astro";
+import { issueSources } from "../lib/issue-config.js";
+import { loadIssueSources, sortIssues } from "../lib/issues.js";
+
+const sources = issueSources().filter((source) => source.configured);
+const results = await loadIssueSources(sources);
+const issues = sortIssues(results.flatMap((result) => result.issues));
+---
+
+<Layout title="Issues">
+  <h1>Issues</h1>
+  {sources.length === 0 ? (
+    <p class="card">
+      No issue sources are configured. Set <span class="mono">LINEAR_API_KEY</span> or
+      <span class="mono">GITHUB_TOKEN</span> and <span class="mono">GITHUB_REPOSITORY</span> on the
+      server.
+    </p>
+  ) : (
+    <p class="caption" role="status">
+      {issues.length} issues
+    </p>
+  )}
+  {results
+    .filter((result) => result.error)
+    .map((result) => (
+      <p class="notice" role="alert">
+        Could not load {result.source.label} issues: {result.error}
+      </p>
+    ))}
+  {sources.length > 0 && <IssueList issues={issues} empty="No issues found." />}
+</Layout>

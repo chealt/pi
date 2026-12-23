@@ -397,6 +397,15 @@
   font-size: var(--font-size-xs);
 }
 
+/* A rounded, bold, unbroken label: a status, an issue's source or state. */
+.pill {
+  padding-inline: var(--pill-padding-inline-start, var(--spacing-sm))
+    var(--pill-padding-inline-end, var(--spacing-sm));
+  border-radius: var(--radius-full);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
 /*
  * A small label (a row of an icon and text) filled with a soft tint of its color (`--label-color`):
  * a status, a session's tags.

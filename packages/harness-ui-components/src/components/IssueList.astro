@@ -1,0 +1,57 @@
+---
+/** A list of normalized issues from any configured source, each linking to its tracker. */
+import "./global.css";
+import "./IssueList.css";
+
+interface Props {
+  issues?: {
+    id: string;
+    source: string;
+    sourceLabel?: string;
+    identifier: string;
+    title: string;
+    url: string;
+    state?: string;
+    stateType?: string;
+    assignee?: string;
+    labels?: string[];
+    detail?: string;
+  }[];
+  /** What it says when it has no issues. */
+  empty?: string;
+}
+const { issues = [], empty = "No issues." } = Astro.props;
+---
+
+<section class="issue-list">
+  <p class="empty caption" hidden={issues.length > 0}>
+    {empty}
+  </p>
+  <ul class="list unstyled-list stack">
+    {issues.map((issue) => (
+      <li class="issue">
+        <article class="item card stack">
+          <div class="row wrap">
+            <span class="source soft-label pill" data-source={issue.source}>
+              {issue.sourceLabel ?? issue.source}
+            </span>
+            <span class="identifier mono caption">{issue.identifier}</span>
+            <a class="title" href={issue.url}>
+              {issue.title}
+            </a>
+          </div>
+          <div class="meta row wrap caption">
+            <span class="state soft-label pill" data-state={issue.stateType}>
+              {issue.state}
+            </span>
+            {issue.assignee && <span class="assignee">Assignee: {issue.assignee}</span>}
+            {issue.detail && <span class="detail">{issue.detail}</span>}
+            {issue.labels?.map((label) => (
+              <span class="chip label">{label}</span>
+            ))}
+          </div>
+        </article>
+      </li>
+    ))}
+  </ul>
+</section>

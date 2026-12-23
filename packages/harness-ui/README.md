@@ -31,10 +31,21 @@ HARNESS_URL=http://127.0.0.1:4317 bun packages/harness-ui/dist/server/entry.mjs
 
 Runtime env, read on the server only:
 
-| Variable        | Default                 | Does                                              |
-| --------------- | ----------------------- | ------------------------------------------------- |
-| `HARNESS_URL`   | `http://127.0.0.1:4317` | The harness server                                |
-| `HARNESS_TOKEN` |                         | The server's token (`CHEALT_HARNESS_TOKEN` there) |
+| Variable            | Default                          | Does                                                          |
+| ------------------- | -------------------------------- | ------------------------------------------------------------- |
+| `HARNESS_URL`       | `http://127.0.0.1:4317`          | The harness server                                            |
+| `HARNESS_TOKEN`     |                                  | The server's token (`CHEALT_HARNESS_TOKEN` there)             |
+| `GITHUB_TOKEN`      |                                  | GitHub token for the read-only issues on `/issues`            |
+| `GITHUB_REPOSITORY` |                                  | Comma-separated `owner/repo` lists whose open issues to show  |
+| `GITHUB_API_URL`    | `https://api.github.com`         | Override for tests or GitHub Enterprise                       |
+| `LINEAR_API_KEY`    |                                  | Linear personal API key for the read-only issues on `/issues` |
+| `LINEAR_TEAM`       |                                  | Optional Linear team key or id filter                         |
+| `LINEAR_PROJECT`    |                                  | Optional Linear project id or name filter                     |
+| `LINEAR_API_URL`    | `https://api.linear.app/graphql` | Override for tests or a compatible GraphQL endpoint           |
+
+The issue-source variables are server-only: tokens are sent only to their
+tracker and never rendered into the page. A source is shown when it is
+configured; with no source configured `/issues` says so.
 
 Build-time env:
 
@@ -81,6 +92,13 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   radios.
 - The browser reaches the harness through `/api/*`, which proxies to
   `HARNESS_URL` and adds the token, so the token never leaves the server.
+- `/issues` lists read-only issues from every configured source, normalized
+  into one view model and ordered by update time: GitHub REST issues (open,
+  across `GITHUB_REPOSITORY`) and Linear GraphQL issues (optionally filtered
+  by team and project). Each item links to its tracker and shows its source,
+  state, assignee, project/team and labels. A source that fails shows its own
+  error while the other sources still render; an empty list and an
+  unconfigured page have their own messages.
 
 The app has no components of its own; anything reusable belongs in
 `@chealt/harness-ui-components`.
