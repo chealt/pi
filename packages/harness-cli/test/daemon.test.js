@@ -59,6 +59,34 @@ describe("runDaemon", () => {
     expect(clock.sleeps).toEqual([10_000, 15_000, 15_000]);
   });
 
+  test("stops without sleeping when the signal aborts during a report", async () => {
+    const controller = new AbortController();
+    const reports = [];
+    let sleeps = 0;
+    const fetch = async (_url, init) => {
+      const report = JSON.parse(init.body);
+      reports.push(report.state);
+      if (report.state === "online") {
+        controller.abort();
+      }
+      return new Response(JSON.stringify({ heartbeatSeconds: 15, jobs: [] }), { status: 200 });
+    };
+    await runDaemon({
+      url: "https://cloud.test",
+      token: "chs_laptop",
+      host: "mac",
+      repositories: [],
+      runJob: async () => {},
+      fetch,
+      signal: controller.signal,
+      sleep: async () => {
+        sleeps += 1;
+      },
+    });
+    expect(reports).toEqual(["online", "stopped"]);
+    expect(sleeps).toBe(0);
+  });
+
   test("keeps beating through failed reports", async () => {
     const lines = [];
     const api = presenceApi([[503, { error: "down" }]]);

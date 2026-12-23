@@ -41,11 +41,17 @@ const runDaemon = async ({
   fetch = globalThis.fetch,
   sleep = (ms, abort) =>
     new Promise((done) => {
-      const timer = setTimeout(done, ms);
-      abort?.addEventListener("abort", () => {
-        clearTimeout(timer);
+      if (abort?.aborted === true) {
         done();
-      });
+        return;
+      }
+      const finish = () => {
+        clearTimeout(timer);
+        abort?.removeEventListener("abort", finish);
+        done();
+      };
+      const timer = setTimeout(finish, ms);
+      abort?.addEventListener("abort", finish, { once: true });
     }),
   log = () => {},
 }) => {
@@ -97,6 +103,9 @@ const runDaemon = async ({
       }
     } catch (error) {
       log(error instanceof Error ? error.message : String(error));
+    }
+    if (signal?.aborted === true) {
+      break;
     }
     await sleep(heartbeatSeconds * 1000, signal);
   }
