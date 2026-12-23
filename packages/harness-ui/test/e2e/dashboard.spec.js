@@ -119,13 +119,21 @@ test.describe("dashboard", () => {
   );
 
   test(
-    "shows the empty dashboard and which sources to configure",
+    "shows the empty dashboard and how to connect an issue tracker",
     { tag: "@ui" },
     async ({ page }, testInfo) => {
       const { url, child } = await startEmptyApp();
       try {
         await page.goto(url);
-        await expect(page.getByText("No issue sources are configured.")).toBeVisible();
+        const setup = page.getByRole("region", { name: "Connect an issue tracker" });
+        await expect(setup.getByRole("link", { name: "GitHub" })).toHaveAttribute(
+          "href",
+          "https://harness.chealt.com/docs/issue-sources#github"
+        );
+        await expect(setup.getByText("GITHUB_REPOSITORY")).toBeVisible();
+        await expect(
+          setup.getByRole("link", { name: "How to connect an issue tracker" })
+        ).toHaveAttribute("href", "https://harness.chealt.com/docs/issue-sources");
         // Sessions come from the harness, not the issue sources: the seeded
         // session waiting for an answer still needs attention.
         const attention = page.getByRole("region", { name: "Needs attention" });
