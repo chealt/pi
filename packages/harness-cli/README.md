@@ -128,6 +128,33 @@ The first harness a process opens takes `CHEALT_SYNC_TOKEN` out of
 it. The agent's tools, and whatever they run (tests, a pull request's
 scripts), never see it, so they can't sync or act as the token's user.
 
+### Bitbucket Pipelines
+
+`chealt-harness` runs in a Pipelines step like any other command. Store a
+sync token from the UI's `/tokens` as a secured repository variable named
+`CHEALT_SYNC_TOKEN` (Repository settings → Repository variables, "Secured"
+checked); sync signs in with it, no OIDC. Add the model provider's key the
+same way. A minimal `bitbucket-pipelines.yml`:
+
+```yaml
+image: node:22
+
+pipelines:
+  custom:
+    agent:
+      - variables:
+          - name: PROMPT
+      - step:
+          name: Run the harness
+          script:
+            - npx --yes @chealt/harness-cli "$PROMPT"
+```
+
+Sessions synced from a step record `origin.runtime` `bitbucket-pipelines`,
+`origin.repo` from `BITBUCKET_REPO_FULL_NAME` (`workspace/repo`) and
+`origin.runId` from `BITBUCKET_BUILD_NUMBER`. The web UI lists them under
+that source and links their commits and `#n` references to bitbucket.org.
+
 Each session records the commits, issues and pull requests its `bash`
 calls produced (`git commit`, `git push`, `gh pr create`, `gh issue
 create`, Bitbucket Cloud API PR/issue creation, and on Bitbucket and Jira

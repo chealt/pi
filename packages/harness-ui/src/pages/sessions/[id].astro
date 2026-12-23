@@ -12,7 +12,12 @@ import {
   artifactsFromEntries,
   mergeArtifacts,
 } from "@chealt/harness-store/interface";
-import { configUpdate, messagesFromEntries, pickerValues } from "@chealt/harness-ui-components";
+import {
+  configUpdate,
+  messagesFromEntries,
+  originRepoHost,
+  pickerValues,
+} from "@chealt/harness-ui-components";
 import ModelPicker from "@chealt/harness-ui-components/ModelPicker.astro";
 import PromptInput from "@chealt/harness-ui-components/PromptInput.astro";
 import SessionArtifacts from "@chealt/harness-ui-components/SessionArtifacts.astro";
@@ -87,6 +92,7 @@ const artifacts = mergeArtifacts(
   artifactsFromEntries(session?.entries ?? [])
 );
 const repo = session?.metadata?.origin?.repo;
+const host = originRepoHost(session?.metadata?.origin);
 // The page widens for the side panel, which always holds the tool picker.
 const hasPanel = session !== undefined;
 // What each tool call did to them, so the artifacts link to their tool
@@ -129,7 +135,13 @@ const items = listItems(sessions).map((item) =>
             </Button>
           </noscript>
         </Form>
-        <SessionArtifacts slot="aside" artifacts={artifacts} repo={repo} events={events} />
+        <SessionArtifacts
+          slot="aside"
+          artifacts={artifacts}
+          repo={repo}
+          host={host}
+          events={events}
+        />
         {!encrypted && (
           <ToolsUsed
             slot="aside"
@@ -189,7 +201,7 @@ const items = listItems(sessions).map((item) =>
 
 <script>
   import { createHarnessClient } from "@chealt/harness-ui-components/client";
-  import { messagesFromEntries } from "@chealt/harness-ui-components";
+  import { messagesFromEntries, originRepoHost } from "@chealt/harness-ui-components";
   import {
     artifactEventsFromEntries,
     artifactsFromEntries,
@@ -267,6 +279,7 @@ const items = listItems(sessions).map((item) =>
           mergeArtifacts(session.metadata?.artifacts, artifactsFromEntries(session.entries)),
           {
             repo: session.metadata?.origin?.repo,
+            host: originRepoHost(session.metadata?.origin),
             events: Array.isArray(session.metadata?.artifactEvents)
               ? session.metadata.artifactEvents
               : artifactEventsFromEntries(session.entries),

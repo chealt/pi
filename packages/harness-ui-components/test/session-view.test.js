@@ -5,6 +5,7 @@ import {
   toolCallLinks,
   configUpdate,
   messagesFromEntries,
+  originRepoHost,
   pickerValues,
   sessionStatus,
   sessionTitle,
@@ -163,6 +164,18 @@ describe("session view", () => {
         ],
       },
     ]);
+  });
+
+  test("links a Bitbucket Pipelines session's references to bitbucket.org", () => {
+    const origin = { runtime: "bitbucket-pipelines", repo: "chealt/pi", runId: "7" };
+    expect(originRepoHost(origin)).toBe("bitbucket.org");
+    expect(originRepoHost({ runtime: "github-actions" })).toBeUndefined();
+    expect(originRepoHost(undefined)).toBeUndefined();
+    const [group] = artifactLinks(
+      { prs: [{ number: 3 }] },
+      { repo: origin.repo, host: originRepoHost(origin) }
+    );
+    expect(group.links[0].href).toBe("https://bitbucket.org/chealt/pi/pull-requests/3");
   });
 
   test("leaves out empty kinds, and links nothing without a repo", () => {
