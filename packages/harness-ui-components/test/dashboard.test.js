@@ -64,8 +64,14 @@ describe("dashboard issues", () => {
     const { issues } = dashboard({
       user,
       issues: [
-        issue("x", { assignees: ["me"], updatedAt: "2026-01-02T00:00:00Z", title: "New" }),
         issue("x", {
+          assignees: ["me"],
+          labels: ["new"],
+          updatedAt: "2026-01-02T00:00:00Z",
+          title: "New",
+        }),
+        issue("x", {
+          labels: ["old"],
           title: "Old",
           sessions: [{ id: "s1", status: "idle" }],
         }),
@@ -76,6 +82,7 @@ describe("dashboard issues", () => {
     expect(issues[0].items[0]).toMatchObject({
       title: "New",
       assignees: ["me"],
+      labels: ["old", "new"],
       sessions: [{ id: "s1", finished: false }],
     });
     expect(issues.flatMap((section) => section.items)).toHaveLength(1);

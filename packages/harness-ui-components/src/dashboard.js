@@ -87,9 +87,12 @@ const union = (a, b) => [...new Set([...list(a), ...list(b)])];
 const mergeSessions = (a, b) => {
   const byId = new Map();
   for (const session of [...list(a), ...list(b)]) {
-    const known = byId.get(session?.id);
+    if (session === null || typeof session !== "object") {
+      continue;
+    }
+    const known = byId.get(session.id);
     if (known === undefined) {
-      byId.set(session?.id, session);
+      byId.set(session.id, session);
       continue;
     }
     // A session counts as unfinished when any copy says so.
@@ -97,7 +100,7 @@ const mergeSessions = (a, b) => {
       known.finished === false || session.finished === false
         ? false
         : (session.finished ?? known.finished);
-    byId.set(session?.id, { ...known, ...session, finished });
+    byId.set(session.id, { ...known, ...session, finished });
   }
   return [...byId.values()];
 };
@@ -120,13 +123,22 @@ const dedupe = (items) => {
     }
     const [older, newer] =
       String(known.updatedAt ?? "") > String(item.updatedAt ?? "") ? [item, known] : [known, item];
-    byId.set(item.id, {
+    const merged = {
       ...older,
       ...newer,
       assignees: union(older.assignees, newer.assignees),
       reviewRequestedFrom: union(older.reviewRequestedFrom, newer.reviewRequestedFrom),
       sessions: mergeSessions(older.sessions, newer.sessions),
-    });
+    };
+    for (const key of new Set([...Object.keys(older), ...Object.keys(newer)])) {
+      if (key === "assignees" || key === "reviewRequestedFrom" || key === "sessions") {
+        continue;
+      }
+      if (Array.isArray(older[key]) || Array.isArray(newer[key])) {
+        merged[key] = union(older[key], newer[key]);
+      }
+    }
+    byId.set(item.id, merged);
   }
   return [...byId.values()];
 };
