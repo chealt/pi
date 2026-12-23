@@ -144,12 +144,13 @@ jobs:
           SITE_URL: https://app.harness.chealt.com
         run: bun scripts/visual-review.js
 
-      # A crash above would leave the required status missing.
+      # A crash above would leave the required status missing. A dispatch
+      # knows the reviewed commit even when looking up the pull request fails.
       - name: Report the failed review
-        if: failure() && steps.target.outputs.sha
+        if: failure() && (steps.target.outputs.sha || github.event.client_payload.sha)
         env:
           GH_TOKEN: ${{ github.token }}
-          SHA: ${{ steps.target.outputs.sha }}
+          SHA: ${{ steps.target.outputs.sha || github.event.client_payload.sha }}
         run: |
           gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" \
             -f state=failure -f context="Visual review" \
