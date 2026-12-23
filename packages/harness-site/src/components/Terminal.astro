@@ -1,26 +1,53 @@
 ---
+/**
+ * A terminal window, dark in both themes: a title bar with its `name`, then
+ * the slot, a <pre> of class "screen". With `copy`, the bar gets a button
+ * that copies that text (shown only with JavaScript); with `caption`, a
+ * caption below. `featured` lifts it with the brand glow, as on the home page.
+ */
 import "./Terminal.css";
+
+interface Props {
+  name: string;
+  copy?: string;
+  caption?: string;
+  featured?: boolean;
+}
+const { name, copy, caption, featured = false } = Astro.props;
 ---
 
-<figure class="terminal stack">
+<figure class:list={["terminal stack", { featured }]}>
   <div class="window">
-    <div class="bar row" aria-hidden="true">
-      <span class="dot"></span>
-      <span class="dot"></span>
-      <span class="dot"></span>
-      <span class="name mono">chealt-harness</span>
+    <div class="bar row">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="dot" aria-hidden="true"></span>
+      <span class="dot" aria-hidden="true"></span>
+      <span class="name mono">{name}</span>
+      {copy && (
+        <button class="copy" type="button" data-copy={copy} hidden>
+          Copy
+        </button>
+      )}
     </div>
-    <pre class="screen mono pre-wrap"><code><span class="prompt">$</span> chealt-harness "Fix the flaky test in packages/app"
-<span class="muted">● read  packages/app/test/queue.test.js</span>
-<span class="muted">● bash  bun test packages/app</span>
-<span class="error">✗ killed: the laptop went to sleep mid-tool-call</span>
-<span class="prompt">$</span> chealt-harness --session 0198f3c2 --resume
-<span class="muted">↺ repaired 1 interrupted tool call</span>
-<span class="muted">● bash  bun test packages/app</span>
-<span class="success">✓ 42 pass · committed "Fix the race in the queue test"</span>
-<span class="prompt">$</span> <span class="cursor" aria-hidden="true"></span></code></pre>
+    <slot />
   </div>
-  <figcaption class="caption">
-    A run killed mid-tool-call resumes from its committed transcript.
-  </figcaption>
+  {caption && <figcaption class="caption">{caption}</figcaption>}
 </figure>
+
+<script>
+  // Reveal each copy button and copy its text on click; without JavaScript
+  // (or a clipboard) the buttons stay hidden and the text is selectable.
+  for (const button of document.querySelectorAll<HTMLButtonElement>(".terminal [data-copy]")) {
+    if (!navigator.clipboard) {
+      break;
+    }
+    button.hidden = false;
+    button.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(button.dataset.copy ?? "");
+      button.textContent = "Copied";
+      setTimeout(() => {
+        button.textContent = "Copy";
+      }, 2000);
+    });
+  }
+</script>

@@ -1,0 +1,50 @@
+/*
+ * A docs page: its head (a .section-head), then the contents list and the body, side by side
+ * from 60rem with the contents sticky beside the body.
+ */
+.docs-layout {
+  --stack-gap: var(--spacing-2xl);
+  --contents-inline-size: calc(var(--aside-inline-size) * 0.6);
+
+  /* "Docs / Page": a slash between the items. */
+  .breadcrumb > li + li::before {
+    content: "/";
+    padding-inline-end: var(--spacing-sm);
+  }
+
+  .columns {
+    display: grid;
+    gap: var(--spacing-2xl);
+
+    @media (min-width: 60rem) {
+      grid-template-columns: var(--contents-inline-size) minmax(0, 1fr);
+    }
+  }
+
+  .contents {
+    align-self: start;
+    font-size: var(--font-size-sm);
+
+    @media (min-width: 60rem) {
+      position: sticky;
+      inset-block-start: var(--spacing-xl);
+    }
+  }
+
+  .label {
+    font-weight: var(--font-weight-bold);
+  }
+
+  .link {
+    color: var(--color-text-muted);
+
+    &:hover {
+      color: var(--color-text);
+    }
+  }
+
+  .nested {
+    padding-inline-start: var(--spacing-md);
+    border-inline-start: var(--border);
+  }
+}

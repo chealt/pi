@@ -1,13 +1,15 @@
 ---
 /**
- * One issue tracker on the issue sources docs page: what to create in the
- * tracker, then the app's environment variables for it.
+ * One issue tracker on the issue sources docs page: its logo and name, the
+ * slot (what to create in the tracker, as numbered steps), then the app's
+ * environment variables for it.
  */
+import TrackerLogo from "@chealt/harness-ui-components/TrackerLogo.astro";
 import "./IssueSource.css";
 
 interface Props {
-  /** The element id, for links to this tracker. */
-  id: string;
+  /** The tracker, also the element id for links to it. */
+  id: "github" | "linear" | "jira";
   name: string;
   /** `{ name, required?, example?, does }` per variable. */
   variables: { name: string; required?: boolean; example?: string; does: string }[];
@@ -15,45 +17,31 @@ interface Props {
 const { id, name, variables } = Astro.props;
 ---
 
-<section class="issue-source card stack shrink" id={id} aria-labelledby={`${id}-title`}>
-  <h3 class="item-title" id={`${id}-title`}>
+<section class="issue-source card stack shrink" aria-labelledby={`${id}-title`}>
+  <h3 class="item-title row" id={`${id}-title`}>
+    <TrackerLogo tracker={id} />
     {name}
   </h3>
   <slot />
-  <div class="table-scroll">
-    <table class="variables">
-      <caption class="visually-hidden">{`${name} environment variables`}</caption>
-      <thead>
-        <tr>
-          <th class="cell" scope="col">
-            Variable
-          </th>
-          <th class="cell" scope="col">
-            What it does
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {variables.map((variable) => (
-          <tr>
-            <th class="cell" scope="row">
-              <span class="name">
-                <code class="mono">{variable.name}</code>
-                <span class="caption">{variable.required ? "Required" : "Optional"}</span>
-              </span>
-            </th>
-            <td class="cell">
-              {variable.does}
-              {variable.example && (
-                <>
-                  {" "}
-                  For example <code class="mono">{variable.example}</code>.
-                </>
-              )}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
+  <h4 class="caption">Environment variables</h4>
+  <dl class="variables unstyled-list stack">
+    {variables.map((variable) => (
+      <div class="variable stack tight">
+        <dt class="row wrap">
+          <code class="chip mono">{variable.name}</code>
+          <span class:list={["soft-label pill", { required: variable.required }]}>
+            <span>{variable.required ? "Required" : "Optional"}</span>
+          </span>
+        </dt>
+        <dd class="description stack tight">
+          {variable.does}
+          {variable.example && (
+            <span class="example caption">
+              For example <code class="mono">{variable.example}</code>
+            </span>
+          )}
+        </dd>
+      </div>
+    ))}
+  </dl>
 </section>

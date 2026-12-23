@@ -1,0 +1,19 @@
+/* A note on the accent's soft tint, marked by a bar at its start. */
+.callout {
+  --row-align: start;
+  --row-gap: var(--spacing-md);
+
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-inline-start: var(--border-width-thick) solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-accent-soft);
+
+  .glyph {
+    flex-shrink: 0;
+    color: var(--color-accent);
+  }
+
+  .title {
+    font-weight: var(--font-weight-bold);
+  }
+}

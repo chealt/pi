@@ -217,11 +217,25 @@ test.describe("dashboard", () => {
       try {
         await page.goto(url);
         const setup = page.getByRole("region", { name: "Connect an issue tracker" });
-        await expect(setup.getByRole("link", { name: "GitHub" })).toHaveAttribute(
-          "href",
-          "https://harness.chealt.com/docs/issue-sources#github"
-        );
-        await expect(setup.getByText("GITHUB_REPOSITORY")).toBeVisible();
+        for (const [name, id] of [
+          ["GitHub", "github"],
+          ["Linear", "linear"],
+          ["Jira", "jira"],
+        ]) {
+          const tile = setup
+            .getByRole("listitem")
+            .filter({ has: page.getByRole("heading", { name }) });
+          await expect(tile.getByText("Not connected")).toBeVisible();
+          await expect(tile.getByRole("link", { name: `Set up ${name}` })).toHaveAttribute(
+            "href",
+            `https://harness.chealt.com/docs/issue-sources#${id}`
+          );
+        }
+        // The variables are secondary: revealed per tracker.
+        const variable = setup.getByText("GITHUB_REPOSITORY");
+        await expect(variable).toBeHidden();
+        await setup.getByText("Server variables").first().click();
+        await expect(variable).toBeVisible();
         await expect(
           setup.getByRole("link", { name: "How to connect an issue tracker" })
         ).toHaveAttribute("href", "https://harness.chealt.com/docs/issue-sources");
@@ -250,6 +264,11 @@ test.describe("dashboard", () => {
           await expect(prs.getByRole("region", { name }).getByText(text)).toBeVisible();
         }
         await captureUi(page, testInfo, "the empty dashboard");
+        await page.goto(`${url}/issues`);
+        await expect(
+          page.getByRole("region", { name: "Connect an issue tracker" }).getByRole("listitem")
+        ).not.toHaveCount(0);
+        await captureUi(page, testInfo, "the issues page without trackers");
       } finally {
         child.kill();
       }

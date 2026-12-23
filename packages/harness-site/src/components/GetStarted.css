@@ -6,20 +6,4 @@
   .steps {
     --stack-gap: var(--spacing-xl);
   }
-
-  .step {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: var(--spacing-lg);
-  }
-
-  .number {
-    display: grid;
-    place-items: center;
-    align-self: start;
-    min-inline-size: var(--control-size);
-    aspect-ratio: 1;
-    border-radius: var(--radius-full);
-    font-weight: var(--font-weight-bold);
-  }
 }

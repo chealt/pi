@@ -1,0 +1,35 @@
+/* The empty state of a page without issue trackers: a head, then a tile per tracker. */
+.issue-sources-setup {
+  --stack-gap: var(--spacing-lg);
+  /* Tiles at least half a side panel wide: three across a page column. */
+  --tile-min-inline-size: calc(var(--aside-inline-size) / 2);
+
+  .head {
+    --row-align: start;
+    --row-gap: var(--spacing-md);
+  }
+
+  .trackers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--tile-min-inline-size)), 1fr));
+    align-items: start;
+    gap: var(--spacing-md);
+  }
+
+  .tracker {
+    --card-padding: var(--spacing-md);
+    --card-background: var(--color-surface);
+  }
+
+  .name {
+    font-size: var(--font-size-md);
+  }
+
+  .status {
+    margin-inline-start: auto;
+  }
+
+  .variables > .row {
+    padding-block-start: var(--spacing-sm);
+  }
+}

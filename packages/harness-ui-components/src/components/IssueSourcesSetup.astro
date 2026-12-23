@@ -1,32 +1,68 @@
 ---
 /**
- * What a page that lists issues shows when no tracker is connected: which
- * trackers it reads, the server variables each needs, and a link to the
- * setup docs.
+ * What a page that lists issues shows when no tracker is connected: what
+ * connecting one gives, then a tile per tracker with a link to its setup
+ * docs and, on request, the server variables it needs.
  */
+import TrackerLogo from "./TrackerLogo.astro";
 import "./global.css";
+import "./IssueSourcesSetup.css";
 
 const DOCS = "https://harness.chealt.com/docs/issue-sources";
 const trackers = [
   { id: "github", name: "GitHub", variables: ["GITHUB_TOKEN", "GITHUB_REPOSITORY"] },
   { id: "linear", name: "Linear", variables: ["LINEAR_API_KEY"] },
   { id: "jira", name: "Jira", variables: ["JIRA_BASE_URL", "JIRA_EMAIL", "JIRA_API_TOKEN"] },
-];
+] as const;
 ---
 
-<section class="card stack" aria-labelledby="issue-sources-setup">
-  <h2 id="issue-sources-setup">Connect an issue tracker</h2>
-  <p>
-    Issues from GitHub, Linear and Jira show here once you connect one. Give the app a read-only
-    token for it in its server's environment:
-  </p>
-  <ul class="unstyled-list stack">
+<section class="issue-sources-setup card stack" aria-labelledby="issue-sources-setup">
+  <div class="head row">
+    <span class="icon-control brand-mark" aria-hidden="true">
+      <svg
+        class="glyph"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4" />
+      </svg>
+    </span>
+    <div class="stack tight">
+      <h2 id="issue-sources-setup">Connect an issue tracker</h2>
+      <p class="caption">
+        Connect GitHub, Linear or Jira and the home page ranks your issues by what needs you first:
+        what the harness is working on, what waits for your review and what is assigned to you. Each
+        takes a read-only token in the app server's environment.
+      </p>
+    </div>
+  </div>
+  <ul class="trackers unstyled-list">
     {trackers.map((tracker) => (
-      <li class="row wrap">
-        <a href={`${DOCS}#${tracker.id}`}>{tracker.name}</a>
-        {tracker.variables.map((variable) => (
-          <code class="chip mono">{variable}</code>
-        ))}
+      <li class="tracker card stack">
+        <div class="row">
+          <TrackerLogo tracker={tracker.id} />
+          <h3 class="name">{tracker.name}</h3>
+          <span class="status soft-label pill">
+            <span>Not connected</span>
+          </span>
+        </div>
+        <a href={`${DOCS}#${tracker.id}`}>
+          Set up <span class="visually-hidden">{tracker.name}</span>
+        </a>
+        <details class="variables">
+          <summary class="caption">Server variables</summary>
+          <ul class="unstyled-list row wrap">
+            {tracker.variables.map((variable) => (
+              <li>
+                <code class="chip mono">{variable}</code>
+              </li>
+            ))}
+          </ul>
+        </details>
       </li>
     ))}
   </ul>

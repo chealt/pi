@@ -78,9 +78,15 @@ link, its `lead` and `meta` slots, and links to the sessions that worked on
 it). Use them for another list of cards.
 
 `IssueSourcesSetup.astro` takes no props: the card a page that lists issues
-shows when no tracker is connected, with GitHub, Linear and Jira, the
-server variables each needs, and links to the setup docs on
-harness.chealt.com. It has no custom element.
+shows when no tracker is connected: what connecting one gives, then a tile
+per tracker (GitHub, Linear and Jira) with its logo, a "Not connected"
+status, a "Set up" link to its section of the setup docs on
+harness.chealt.com and, behind a disclosure, the server variables it needs.
+It has no custom element.
+
+`TrackerLogo.astro` takes `tracker` (`"github"`, `"linear"` or `"jira"`):
+the tracker's logo as a decorative `.glyph` in the text color. The setup
+card and harness-site's docs use it.
 
 `Dashboard.astro` takes `model`, `dashboard()`'s result (see
 [Dashboard](#dashboard)), and optionally `limit` (how many items a bucket

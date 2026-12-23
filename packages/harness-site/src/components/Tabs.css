@@ -1,0 +1,33 @@
+/* A segmented control of tabs: the selected one raised on a tinted track. */
+.tabs {
+  --stack-gap: var(--spacing-lg);
+
+  .tablist {
+    --row-gap: var(--spacing-xs);
+
+    justify-self: start;
+    padding: var(--spacing-xs);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+  }
+
+  .tab {
+    --button-background: transparent;
+    --button-border: transparent;
+    --button-color: var(--color-text-muted);
+    --tab-shadow: none;
+
+    /* The shadow stays for the focus ring. */
+    &:not(:focus-visible) {
+      box-shadow: var(--tab-shadow);
+    }
+
+    &[aria-selected="true"] {
+      --button-background: var(--color-raised);
+      --button-background-hover: var(--color-raised);
+      --button-border: var(--color-border);
+      --button-color: var(--color-text);
+      --tab-shadow: var(--shadow-sm);
+    }
+  }
+}
