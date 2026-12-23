@@ -31,10 +31,6 @@
     }
   }
 
-  .label {
-    font-weight: var(--font-weight-bold);
-  }
-
   .link {
     color: var(--color-text-muted);
 

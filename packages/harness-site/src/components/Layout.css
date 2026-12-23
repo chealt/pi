@@ -59,12 +59,6 @@
   color: var(--color-on-accent);
 }
 
-/* A shell command to copy, on a surface (compose with .surface .mono). */
-.command {
-  padding: var(--spacing-md) var(--spacing-lg);
-  font-size: var(--font-size-sm);
-}
-
 /*
  * Numbered steps (an <ol> of .step items, each a .number badge and its
  * content), as Get started and the docs. --stack-gap sets the room between them.

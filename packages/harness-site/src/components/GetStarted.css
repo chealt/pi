@@ -6,4 +6,10 @@
   .steps {
     --stack-gap: var(--spacing-xl);
   }
+
+  /* A shell command to copy, on a surface (.surface .mono). */
+  .command {
+    padding: var(--spacing-md) var(--spacing-lg);
+    font-size: var(--font-size-sm);
+  }
 }

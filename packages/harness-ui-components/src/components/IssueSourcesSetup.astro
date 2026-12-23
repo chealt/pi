@@ -40,12 +40,12 @@ const trackers = [
       </p>
     </div>
   </div>
-  <ul class="trackers unstyled-list">
+  <ul class="trackers auto-grid unstyled-list">
     {trackers.map((tracker) => (
       <li class="tracker card stack">
         <div class="row">
           <TrackerLogo tracker={tracker.id} />
-          <h3 class="name">{tracker.name}</h3>
+          <h3>{tracker.name}</h3>
           <span class="status soft-label pill">
             <span>Not connected</span>
           </span>

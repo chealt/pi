@@ -2,12 +2,8 @@
   --stack-gap: var(--spacing-2xl);
 
   .grid {
-    display: grid;
-    grid-template-columns: repeat(
-      auto-fit,
-      minmax(min(100%, var(--site-card-min-inline-size)), 1fr)
-    );
-    gap: var(--spacing-lg);
+    --grid-min-inline-size: var(--site-card-min-inline-size);
+    --grid-gap: var(--spacing-lg);
   }
 
   .feature {

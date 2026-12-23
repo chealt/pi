@@ -23,7 +23,7 @@ const { id, name, variables } = Astro.props;
     {name}
   </h3>
   <slot />
-  <h4 class="caption">Environment variables</h4>
+  <p class="caption">Environment variables</p>
   <dl class="variables unstyled-list stack">
     {variables.map((variable) => (
       <div class="variable stack tight">
