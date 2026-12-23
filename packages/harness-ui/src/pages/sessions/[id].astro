@@ -2,7 +2,8 @@
 /**
  * One session, rendered on the server from the harness API, so a reload or
  * a link shows all of it. Form posts prompt, abort, resume and change the
- * config without JavaScript; with it, `connectSession` takes over and
+ * config, and continue it on a runner (ContinueControl.astro), without
+ * JavaScript; with it, `connectSession` takes over and
  * follows the event stream from the last rendered entry.
  */
 import Button from "@chealt/harness-ui-components/Button.astro";
@@ -32,6 +33,7 @@ import ThinkingPicker from "@chealt/harness-ui-components/ThinkingPicker.astro";
 import ToolPicker from "@chealt/harness-ui-components/ToolPicker.astro";
 import ToolsUsed from "@chealt/harness-ui-components/ToolsUsed.astro";
 import Transcript from "@chealt/harness-ui-components/Transcript.astro";
+import ContinueControl from "../../components/ContinueControl.astro";
 import Layout from "../../layouts/Layout.astro";
 import { cloud } from "../../lib/account.js";
 import { harnessClient, viaBinding } from "../../lib/harness.js";
@@ -55,6 +57,11 @@ if (Astro.request.method === "POST") {
       await client.abort(id);
     } else if (intent === "resume") {
       await client.resume(id);
+    } else if (intent === "continue") {
+      await cloud(Astro.request, `/v1/sessions/${encodeURIComponent(id)}/continue`, {
+        method: "POST",
+        body: { runnerId: String(form.get("runnerId") ?? "") },
+      });
     } else if (intent === "config") {
       await client.updateConfig(id, configUpdate(configFromForm(form)));
     }
@@ -73,7 +80,7 @@ const [session, sessions, models, tools] = await Promise.all([
     }
     throw error;
   }),
-  client.listSessions(),
+  client.listSessions({ limit: 500 }),
   optional(client.listModels(), []),
   optional(client.listTools(), []),
 ]);
@@ -116,6 +123,10 @@ const currentTools: string[] =
   (tools as { name: string; default?: boolean }[])
     .filter((tool) => tool.default)
     .map((tool) => tool.name);
+// The session as listed: harness-cloud's list says which device pushed it.
+const summary = (sessions as { id: string; tokenId?: string | null; metadata?: any }[]).find(
+  (listed) => listed.id === id
+);
 const running = session?.running === true;
 const items = listItems(sessions).map((item) =>
   item.id === id && session?.needsResume ? { ...item, status: "interrupted" as const } : item
@@ -172,6 +183,13 @@ const status = sessionStatus({
         <p class="row" data-session-status>
           <Status labels={SESSION_STATUS} status={status} />
         </p>
+        <ContinueControl
+          sessionId={id}
+          action={path}
+          src={`${path}/continue`}
+          origin={session.metadata?.origin ?? summary?.metadata?.origin}
+          tokenId={summary?.tokenId}
+        />
         <p class="notice" role="alert" hidden={notice === undefined}>
           {notice}
         </p>
@@ -356,3 +374,5 @@ const status = sessionStatus({
     });
   }
 </script>
+
+<script src="../../scripts/live-runners.js"></script>

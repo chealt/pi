@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
   RUNNER_STATUS_LABELS,
+  continuation,
+  originRunner,
   runnerFromForm,
   runnerPresence,
   runnerStatus,
@@ -119,5 +121,63 @@ describe("runnerFromForm", () => {
     expect(runnerFromForm(form({ kind: "other", label: "X" })).config).toEqual({});
     expect(runnerFromForm(form({ kind: "toString", label: "X" })).config).toEqual({});
     expect(runnerFromForm(form({ kind: "__proto__", label: "X" })).config).toEqual({});
+  });
+});
+
+describe("originRunner", () => {
+  const runners = [
+    { id: "laptop", kind: "device", config: { tokenId: "tok-1" } },
+    { id: "gh", kind: "github", config: { repository: "chealt/pi", workflow: "run.yml" } },
+    { id: "bb", kind: "bitbucket", config: { workspace: "acme", repository: "app" } },
+    { id: "cf", kind: "cloudflare", config: { url: "https://r.example" } },
+  ];
+  const origin = (session) => originRunner(runners, session)?.id;
+
+  test("a device's session continues on that device", () => {
+    expect(origin({ origin: { runtime: "local" }, tokenId: "tok-1" })).toBe("laptop");
+    expect(origin({ tokenId: "tok-1" })).toBe("laptop");
+  });
+
+  test("a CI session continues on its repository's runner", () => {
+    expect(origin({ origin: { runtime: "github-actions", repo: "chealt/pi" } })).toBe("gh");
+    expect(origin({ origin: { runtime: "bitbucket-pipelines", repo: "acme/app" } })).toBe("bb");
+    expect(origin({ origin: { runtime: "cloudflare" } })).toBe("cf");
+  });
+
+  test("no runner for another device, repository or a local harness's session", () => {
+    expect(origin({ tokenId: "tok-2" })).toBeUndefined();
+    expect(origin({ origin: { runtime: "github-actions", repo: "other/repo" } })).toBeUndefined();
+    expect(origin({ tokenId: null })).toBeUndefined();
+    expect(origin({})).toBeUndefined();
+  });
+});
+
+describe("continuation", () => {
+  const runners = [{ id: "gh", label: "CI runner" }];
+
+  test("an open job holds the session", () => {
+    expect(continuation([{ runnerId: "gh", state: "running" }], runners)).toEqual({
+      open: true,
+      text: "Continuing on CI runner: running.",
+    });
+  });
+
+  test("the latest finished job, with its error", () => {
+    expect(
+      continuation(
+        [
+          { runnerId: "gone", state: "failed", error: "dispatch refused" },
+          { runnerId: "gh", state: "done" },
+        ],
+        runners
+      )
+    ).toEqual({
+      open: false,
+      text: "Last continued on a removed runner: failed (dispatch refused).",
+    });
+  });
+
+  test("nothing without jobs", () => {
+    expect(continuation([], runners)).toBeUndefined();
   });
 });
