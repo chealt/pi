@@ -119,7 +119,113 @@ describe("runners", () => {
     expect(
       (await add({ kind: "device", label: "D", config: { tokenId: "someone-else" } })).status
     ).toBe(400);
-    expect((await add(githubRunner, laptop.token)).status).toBe(403);
+    // The CLI adds runners with its device token; a sync token can't.
+    expect((await add(githubRunner, laptop.token)).status).toBe(201);
+    const sync = await call("/v1/tokens", { method: "POST", body: { label: "CI" } });
+    expect((await add(githubRunner, sync.body.token)).status).toBe(403);
+  });
+
+  test("checks the provider token before saving the runner", async () => {
+    const checked = [];
+    const { cloud, call } = await setup({
+      verifiers: {
+        github: async ({ config, secret }) => {
+          checked.push({ config, secret });
+          if (secret === "revoked") {
+            throw new Error("GitHub workflow continue.yml: the token is invalid or expired");
+          }
+        },
+      },
+    });
+    const refused = await call("/v1/runners", {
+      method: "POST",
+      body: { ...githubRunner, secret: "revoked" },
+    });
+    expect(refused).toMatchObject({
+      status: 400,
+      body: {
+        code: "token_refused",
+        error:
+          "The github token was refused: GitHub workflow continue.yml: the token is invalid or expired",
+      },
+    });
+    expect(cloud.env.DB.raw.query("SELECT count(*) AS n FROM runners").get().n).toBe(0);
+    expect((await call("/v1/runners", { method: "POST", body: githubRunner })).status).toBe(201);
+    expect(checked.at(-1)).toEqual({
+      config: githubRunner.config,
+      secret: "github_pat_secret",
+    });
+  });
+
+  test("a CI runner gets its own API token, shown once and revoked with it", async () => {
+    const { call } = await setup();
+    const added = await call("/v1/runners", { method: "POST", body: githubRunner });
+    expect(added.body).toMatchObject({ tokenSecret: "CHEALT_SYNC_TOKEN", available: true });
+    expect(added.body.token).toStartWith("chs_");
+    expect((await call("/v1/runners")).body[0].token).toBeUndefined();
+
+    const job = (
+      await call("/v1/sessions/s1/continue", { method: "POST", body: { runnerId: added.body.id } })
+    ).body;
+    const token = added.body.token;
+    // It runs its runner's jobs, and nothing else of the API's runners and jobs.
+    expect((await call("/v1/runners", { token })).status).toBe(403);
+    expect((await call("/v1/jobs", { token })).status).toBe(403);
+    expect(
+      (
+        await call("/v1/sessions/s1/continue", {
+          method: "POST",
+          token,
+          body: { runnerId: added.body.id },
+        })
+      ).status
+    ).toBe(403);
+    expect((await call(`/v1/jobs/${job.id}/claim`, { method: "POST", token })).body).toMatchObject({
+      state: "claimed",
+    });
+    await call(`/v1/jobs/${job.id}/finish`, { method: "POST", token, body: {} });
+
+    const other = (
+      await call("/v1/runners", { method: "POST", body: { ...githubRunner, label: "Other" } })
+    ).body;
+    const otherJob = (
+      await call("/v1/sessions/s1/continue", { method: "POST", body: { runnerId: other.id } })
+    ).body;
+    expect((await call(`/v1/jobs/${otherJob.id}/claim`, { method: "POST", token })).status).toBe(
+      404
+    );
+    expect((await call("/v1/prekeys/alice", { token })).status).toBe(403);
+    expect(
+      (
+        await call("/v1/prekeys/alice/devices/1", {
+          method: "PUT",
+          token,
+          body: { deviceId: "1" },
+        })
+      ).status
+    ).toBe(403);
+    expect(
+      (
+        await call("/v1/reader-key/alice", {
+          method: "PUT",
+          token,
+          body: { publicKey: "pub", wrappedKeys: {} },
+        })
+      ).status
+    ).toBe(403);
+
+    await call(`/v1/runners/${added.body.id}`, { method: "DELETE" });
+    expect((await call(`/v1/jobs/${job.id}`, { token })).status).toBe(401);
+  });
+
+  test("a runner whose API token was revoked is unavailable", async () => {
+    const { cloud, call } = await setup();
+    await call("/v1/runners", { method: "POST", body: githubRunner });
+    cloud.env.DB.raw.query("UPDATE tokens SET revoked_at = 1 WHERE kind = 'runner'").run();
+    expect((await call("/v1/runners")).body[0]).toMatchObject({
+      available: false,
+      reason: "The runner's API token was revoked",
+    });
   });
 
   test("a signed-out device's runner is unavailable, with the reason", async () => {

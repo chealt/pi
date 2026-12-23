@@ -1,0 +1,111 @@
+import { describe, expect, test } from "bun:test";
+import { createProviders } from "../src/providers.js";
+
+/** A fake provider API: `routes` maps `METHOD url` to `[status, body]`. */
+const mockApi = (routes) => {
+  const calls = [];
+  const fetch = async (url, init = {}) => {
+    const method = init.method ?? "GET";
+    calls.push({
+      method,
+      url,
+      headers: init.headers,
+      body: init.body === undefined ? undefined : JSON.parse(init.body),
+    });
+    const [status, body] = routes[`${method} ${url}`] ?? [404, { message: "Not Found" }];
+    return new Response(body === undefined ? null : JSON.stringify(body), { status });
+  };
+  return { calls, fetch };
+};
+
+const job = { id: "job123", sessionId: "s1", state: "queued" };
+
+describe("GitHub Actions runner", () => {
+  const config = { repository: "chealt/app", workflow: "chealt-continue.yml" };
+  const workflow = "https://api.github.com/repos/chealt/app/actions/workflows/chealt-continue.yml";
+
+  test("checks the token can see the workflow", async () => {
+    const api = mockApi({ [`GET ${workflow}`]: [200, { id: 1, state: "active" }] });
+    const { verifiers } = createProviders({ fetch: api.fetch });
+    await verifiers.github({ config, secret: "github_pat_ok" });
+    expect(api.calls[0].headers.authorization).toBe("Bearer github_pat_ok");
+
+    const refused = mockApi({ [`GET ${workflow}`]: [401, { message: "Bad credentials" }] });
+    await expect(
+      createProviders({ fetch: refused.fetch }).verifiers.github({ config, secret: "old" })
+    ).rejects.toThrow(
+      "GitHub workflow chealt-continue.yml: the token is invalid or expired (Bad credentials)"
+    );
+  });
+
+  test("dispatches the workflow on the default branch with the job id", async () => {
+    const api = mockApi({
+      "GET https://api.github.com/repos/chealt/app": [200, { default_branch: "trunk" }],
+      [`POST ${workflow}/dispatches`]: [204],
+    });
+    const { dispatchers } = createProviders({ fetch: api.fetch });
+    await dispatchers.github({ job, runner: { config }, secret: "github_pat_ok" });
+    expect(api.calls.at(-1)).toMatchObject({
+      method: "POST",
+      url: `${workflow}/dispatches`,
+      body: { ref: "trunk", inputs: { job_id: "job123" } },
+    });
+  });
+
+  test("dispatches on the runner's ref, and explains a refusal", async () => {
+    const api = mockApi({ [`POST ${workflow}/dispatches`]: [204] });
+    const { dispatchers } = createProviders({ fetch: api.fetch });
+    await dispatchers.github({ job, runner: { config: { ...config, ref: "dev" } }, secret: "t" });
+    expect(api.calls.map((call) => call.body?.ref)).toEqual(["dev"]);
+
+    const refused = mockApi({ [`POST ${workflow}/dispatches`]: [403, { message: "nope" }] });
+    await expect(
+      createProviders({ fetch: refused.fetch }).dispatchers.github({
+        job,
+        runner: { config: { ...config, ref: "dev" } },
+        secret: "t",
+      })
+    ).rejects.toThrow("GitHub dispatch of chealt-continue.yml: the token lacks the permission");
+  });
+});
+
+describe("Bitbucket Pipelines runner", () => {
+  const config = { workspace: "chealt", repository: "app", pipeline: "chealt-continue" };
+  const repository = "https://api.bitbucket.org/2.0/repositories/chealt/app";
+
+  test("checks the token can see the repository", async () => {
+    const api = mockApi({ [`GET ${repository}`]: [200, { mainbranch: { name: "main" } }] });
+    await createProviders({ fetch: api.fetch }).verifiers.bitbucket({ config, secret: "ok" });
+    expect(api.calls[0].headers.authorization).toBe("Bearer ok");
+
+    const missing = mockApi({});
+    await expect(
+      createProviders({ fetch: missing.fetch }).verifiers.bitbucket({ config, secret: "ok" })
+    ).rejects.toThrow("Bitbucket repository chealt/app: not found, or the token can't see it");
+  });
+
+  test("runs the custom pipeline on the main branch with the job id", async () => {
+    const api = mockApi({
+      [`GET ${repository}`]: [200, { mainbranch: { name: "main" } }],
+      [`POST ${repository}/pipelines/`]: [201, { uuid: "{p}" }],
+    });
+    await createProviders({ fetch: api.fetch }).dispatchers.bitbucket({
+      job,
+      runner: { config },
+      secret: "ok",
+    });
+    expect(api.calls.at(-1)).toMatchObject({
+      method: "POST",
+      url: `${repository}/pipelines/`,
+      body: {
+        target: {
+          type: "pipeline_ref_target",
+          ref_type: "branch",
+          ref_name: "main",
+          selector: { type: "custom", pattern: "chealt-continue" },
+        },
+        variables: [{ key: "CHEALT_JOB_ID", value: "job123" }],
+      },
+    });
+  });
+});

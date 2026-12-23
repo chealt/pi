@@ -88,8 +88,9 @@ const parseMembers = (value) => {
  * - `env.RUNNER_SECRET_KEY`: encrypts runners' provider tokens; without
  *   it, `SESSION_SECRET` does.
  *
- * `options` replaces `now` and `webauthn` in tests, and `dispatchers`
- * starts jobs on runners, one per runner kind (see `runners.js`).
+ * `options` replaces `now` and `webauthn` in tests; `dispatchers` starts
+ * jobs on runners and `verifiers` checks a runner's provider token before
+ * it is saved, one per runner kind (see `runners.js` and `providers.js`).
  */
 const createCloudHandler = (env, options = {}) => {
   const now = options.now ?? Date.now;
@@ -118,6 +119,8 @@ const createCloudHandler = (env, options = {}) => {
     json,
     readJson,
     dispatchers: options.dispatchers,
+    verifiers: options.verifiers,
+    issueToken: (...args) => issueToken(...args),
     onError: options.onError,
   });
 
@@ -840,7 +843,7 @@ const createCloudHandler = (env, options = {}) => {
 
   const requirePrekeyOwner = async (request, url, userId) => {
     const who = await requirePrincipal(request, url);
-    if (who.kind === "sync" || who.owner !== prekeyOwner(userId)) {
+    if ((who.kind !== "user" && who.kind !== "device") || who.owner !== prekeyOwner(userId)) {
       throw new HttpError(403, "Only the user publishes their prekeys");
     }
     return who.owner;
@@ -923,8 +926,8 @@ const createCloudHandler = (env, options = {}) => {
 
   const fetchPrekeys = async (request, url, userId) => {
     const who = await requirePrincipal(request, url);
-    if (who.kind === "sync") {
-      throw new HttpError(403, "A sync token only pushes sessions");
+    if (who.kind !== "user" && who.kind !== "device") {
+      throw new HttpError(403, "Only users and their devices read prekeys");
     }
     const owner = prekeyOwner(userId);
     const { results } = await db
@@ -1004,10 +1007,7 @@ const createCloudHandler = (env, options = {}) => {
     }
     const owner = prekeyOwner(userId);
     const who = await requirePrincipal(request, url);
-    if (who.kind === "sync") {
-      throw new HttpError(403, "A sync token only pushes sessions");
-    }
-    if (who.owner !== owner) {
+    if ((who.kind !== "user" && who.kind !== "device") || who.owner !== owner) {
       throw new HttpError(403, "Only the user stores their reader key");
     }
     const body = await request.json().catch(() => undefined);
@@ -1056,10 +1056,7 @@ const createCloudHandler = (env, options = {}) => {
     const owner = prekeyOwner(userId);
     if (request.method === "PUT") {
       const who = await requirePrincipal(request, url);
-      if (who.kind === "sync") {
-        throw new HttpError(403, "A sync token only pushes sessions");
-      }
-      if (who.owner !== owner) {
+      if ((who.kind !== "user" && who.kind !== "device") || who.owner !== owner) {
         throw new HttpError(403, "Only the user stores their reader key");
       }
       const body = await request.json().catch(() => undefined);

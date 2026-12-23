@@ -3,6 +3,10 @@ import { randomToken } from "./auth.js";
 
 /** Where a session can continue (README: Runners and jobs). */
 const RUNNER_KINDS = Object.freeze(["device", "github", "bitbucket", "cloudflare"]);
+/** Kinds that run in CI and claim their jobs with a `runner` API token of their own. */
+const CI_KINDS = Object.freeze(["github", "bitbucket"]);
+/** The CI secret or variable a CI runner's API token goes in. */
+const RUNNER_TOKEN_SECRET = "CHEALT_SYNC_TOKEN";
 const JOB_STATES = Object.freeze([
   "queued",
   "dispatched",
@@ -140,9 +144,22 @@ const matchRepository = (repositories, session) => {
  * `({ job, runner, secret }) => Promise`, which starts `chealt-harness
  * continue --job <id>` there; a kind without one leaves its jobs `queued`
  * (a device daemon claims them itself), and a dispatcher that throws fails
- * the job.
+ * the job. `verifiers` maps a kind to `({ config, secret }) => Promise`,
+ * which throws when the provider refuses the token, before the runner is
+ * saved. `issueToken` issues the API token a CI runner claims its jobs with.
  */
-const createRunners = ({ env, db, now, HttpError, json, readJson, dispatchers = {}, onError }) => {
+const createRunners = ({
+  env,
+  db,
+  now,
+  HttpError,
+  json,
+  readJson,
+  dispatchers = {},
+  verifiers = {},
+  issueToken,
+  onError,
+}) => {
   let keyPromise;
   const key = () => {
     const secret = env.RUNNER_SECRET_KEY || env.SESSION_SECRET;
@@ -250,7 +267,13 @@ const createRunners = ({ env, db, now, HttpError, json, readJson, dispatchers = 
             session: context.session,
           })
         : {};
-    const { reason, ...details } = availability;
+    const tokenRevoked =
+      typeof row.token_id === "string" &&
+      row.token_id !== "" &&
+      (context.revokedTokens ?? new Set()).has(row.token_id);
+    const { reason, ...details } = tokenRevoked
+      ? { reason: "The runner's API token was revoked" }
+      : availability;
     return {
       id: row.id,
       kind: row.kind,
@@ -269,7 +292,7 @@ const createRunners = ({ env, db, now, HttpError, json, readJson, dispatchers = 
     const [{ results: revoked }, { results: presence }] = await Promise.all([
       db
         .prepare(
-          "SELECT id FROM tokens WHERE owner = ? AND kind = 'device' AND revoked_at IS NOT NULL"
+          "SELECT id FROM tokens WHERE owner = ? AND kind IN ('device', 'runner') AND revoked_at IS NOT NULL"
         )
         .bind(owner)
         .all(),
@@ -336,8 +359,8 @@ const createRunners = ({ env, db, now, HttpError, json, readJson, dispatchers = 
     }
   };
 
-  const requireUser = (who, action) => {
-    if (who.kind !== "user") {
+  const requireManager = (who, action) => {
+    if (who.kind !== "user" && who.kind !== "device") {
       throw new HttpError(403, `Sign in to ${action}`);
     }
   };
@@ -370,7 +393,7 @@ const createRunners = ({ env, db, now, HttpError, json, readJson, dispatchers = 
   };
 
   const createRunner = async (who, request) => {
-    requireUser(who, "add a runner");
+    requireManager(who, "add a runner");
     const body = await readJson(request);
     const kind = text(body?.kind);
     if (!RUNNER_KINDS.includes(kind)) {
@@ -387,37 +410,76 @@ const createRunners = ({ env, db, now, HttpError, json, readJson, dispatchers = 
     if (secret === "") {
       throw new HttpError(400, `A ${kind} runner needs its token as secret`);
     }
+    const verify = verifiers[kind];
+    if (verify !== undefined) {
+      try {
+        await verify({ config, secret });
+      } catch (error) {
+        throw new HttpError(
+          400,
+          `The ${kind} token was refused: ${error instanceof Error ? error.message : String(error)}`,
+          { code: "token_refused" }
+        );
+      }
+    }
     const id = randomToken(9);
     const sealed = secret === undefined ? null : await encryptSecret(await key(), id, secret);
+    const issued =
+      CI_KINDS.includes(kind) && issueToken !== undefined
+        ? await issueToken({ owner: who.owner, kind: "runner", label: `Runner: ${label}` })
+        : undefined;
     const createdAt = now();
     await db
       .prepare(
-        "INSERT INTO runners (id, owner, kind, label, config, secret, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+        "INSERT INTO runners (id, owner, kind, label, config, secret, created_at, token_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
       )
-      .bind(id, who.owner, kind, label, JSON.stringify(config), sealed, createdAt)
-      .run();
-    return json(
-      runnerSummary({
+      .bind(
         id,
+        who.owner,
         kind,
         label,
-        config: JSON.stringify(config),
-        secret: sealed,
-        created_at: createdAt,
-      }),
+        JSON.stringify(config),
+        sealed,
+        createdAt,
+        issued?.id ?? null
+      )
+      .run();
+    return json(
+      {
+        ...runnerSummary({
+          id,
+          kind,
+          label,
+          config: JSON.stringify(config),
+          secret: sealed,
+          created_at: createdAt,
+          token_id: issued?.id ?? null,
+        }),
+        // Shown once: the runner's API token, for the CI secret.
+        ...(issued === undefined ? {} : { token: issued.token, tokenSecret: RUNNER_TOKEN_SECRET }),
+      },
       201
     );
   };
 
   const deleteRunner = async (who, id) => {
-    requireUser(who, "remove a runner");
-    const { meta } = await db
-      .prepare("DELETE FROM runners WHERE id = ? AND owner = ?")
+    requireManager(who, "remove a runner");
+    const runner = await db
+      .prepare("SELECT token_id FROM runners WHERE id = ? AND owner = ?")
       .bind(id, who.owner)
-      .run();
-    if ((meta?.changes ?? 0) === 0) {
+      .first();
+    if (runner === null) {
       throw new HttpError(404, "No such runner");
     }
+    await db.batch([
+      db.prepare("DELETE FROM runners WHERE id = ? AND owner = ?").bind(id, who.owner),
+      // Its API token goes with it.
+      db
+        .prepare(
+          "UPDATE tokens SET revoked_at = ? WHERE id = ? AND owner = ? AND kind = 'runner' AND revoked_at IS NULL"
+        )
+        .bind(now(), runner.token_id, who.owner),
+    ]);
     return json({ id, deleted: true });
   };
 
@@ -694,8 +756,23 @@ const createRunners = ({ env, db, now, HttpError, json, readJson, dispatchers = 
     return json(jobSummary({ ...job, state: ok ? "done" : "failed", error, updated_at: now() }));
   };
 
+  /** A CI runner's token only runs the jobs of its own runner. */
+  const requireRunnerJob = async (who, id, route) => {
+    if (!["GET :id", "POST :id claim", "POST :id heartbeat", "POST :id finish"].includes(route)) {
+      throw new HttpError(403, "A runner token only runs its runner's jobs");
+    }
+    const row = await db
+      .prepare(
+        "SELECT jobs.id FROM jobs JOIN runners ON runners.id = jobs.runner_id WHERE jobs.id = ? AND jobs.owner = ? AND runners.token_id = ?"
+      )
+      .bind(id, who.owner, who.tokenId)
+      .first();
+    if (row === null) {
+      throw new HttpError(404, `No job ${id}`);
+    }
+  };
+
   const jobsApi = async (who, request, url) => {
-    requirePerson(who);
     const [, , id, action, ...rest] = url.pathname
       .split("/")
       .filter(Boolean)
@@ -704,6 +781,11 @@ const createRunners = ({ env, db, now, HttpError, json, readJson, dispatchers = 
       throw new HttpError(404, "Not found");
     }
     const route = `${request.method} ${id === undefined ? "" : ":id"}${action === undefined ? "" : ` ${action}`}`;
+    if (who.kind === "runner") {
+      await requireRunnerJob(who, id, route);
+    } else {
+      requirePerson(who);
+    }
     if (route === "GET ") {
       await sweep();
       return listJobs(who, url);
@@ -822,12 +904,14 @@ const createRunners = ({ env, db, now, HttpError, json, readJson, dispatchers = 
 };
 
 export {
+  CI_KINDS,
   HEARTBEAT_SECONDS,
   JOB_STATES,
   LEASE_TTL_MS,
   PRESENCE_HEARTBEAT_SECONDS,
   PRESENCE_TTL_MS,
   RUNNER_KINDS,
+  RUNNER_TOKEN_SECRET,
   createRunners,
   decryptSecret,
   normalizeRemote,

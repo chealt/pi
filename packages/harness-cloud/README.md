@@ -47,7 +47,7 @@ The sync endpoints implement the protocol in
 | `POST /v1/presence`                                                                                            | a device's daemon: see [Device presence](#device-presence)                                                                                                                                         |
 | `POST /v1/sessions/:id/continue` `{ runnerId, prompt? }`                                                       | see [Runners and jobs](#runners-and-jobs)                                                                                                                                                          |
 | `GET /v1/jobs[?sessionId=&runnerId=&state=]`, `GET /v1/jobs/:id`, `POST /v1/jobs/:id/claim\|heartbeat\|finish` | see [Runners and jobs](#runners-and-jobs)                                                                                                                                                          |
-| `GET /v1/prekeys/:userId`                                                                                      | any signed-in caller: one bundle per device, each consuming a one-time prekey                                                                                                                      |
+| `GET /v1/prekeys/:userId`                                                                                      | any signed-in user or device: one bundle per device, each consuming a one-time prekey                                                                                                              |
 
 A signed-in user creates a sync token for a machine without a browser with
 `POST /v1/tokens` `{ label }`, which returns the token once;
@@ -56,7 +56,10 @@ token pushes sessions but gets `403` from `/sessions`, `/v1/tokens`, the
 prekey endpoints and reader-key writes. On `/v1/sync/sessions`, it can check
 the status of and push only sessions it pushed itself: other session ids
 answer `404`, and `GET .../entries` (resume) answers `403` even for its own,
-so a sync token never reads session entries.
+so a sync token never reads session entries. A CI runner's own token can
+pull and push its owner's sessions and claim, renew and finish its runner's
+jobs; it gets `403` from `/v1/runners`, `/v1/tokens`, the prekey endpoints
+and reader-key writes.
 
 The read API is read-only: `GET /sessions/:id` answers like
 `harness-server` (`id`, `cwd`, `config`, `running`, `needsResume`,
@@ -85,7 +88,22 @@ removes it with `DELETE /v1/runners/:id`; the user and their devices list
 them with `GET /v1/runners`. The secret is stored encrypted (AES-GCM, with
 a key derived from `RUNNER_SECRET_KEY`, or `SESSION_SECRET`) and never
 returned: runners answer `hasSecret`, and `available: false` with a
-`reason` when they can't run (see [Device presence](#device-presence)).
+`reason` when they can't run (a revoked runner token, or see
+[Device presence](#device-presence)). Signed-in devices may add and remove runners too, so
+`chealt-harness runner` and the TUI's `/runner` can; sync tokens can't.
+
+The Worker checks a `github` or `bitbucket` token against the provider
+before saving the runner (`400 token_refused` when it can't see the
+workflow or repository) and starts their jobs itself
+([`src/providers.js`](src/providers.js)): GitHub's `workflow_dispatch` of
+the workflow with a `job_id` input, or Bitbucket's custom pipeline with a
+`CHEALT_JOB_ID` variable, on `ref` or the repository's default branch.
+Adding one also issues the runner its own `runner` API token, answered
+once as `token` (with `tokenSecret: "CHEALT_SYNC_TOKEN"`, the CI secret to
+store it in): it pulls and pushes the owner's sessions and claims, renews
+and finishes only its runner's jobs, and removing the runner revokes it.
+The templates are in the harness-cli
+[README](../harness-cli/README.md#on-demand-runners).
 
 `POST /v1/sessions/:id/continue` `{ runnerId, prompt? }` creates a **job**
 for one of the user's sessions (`409 busy` while another job of the session
@@ -156,10 +174,12 @@ Every session belongs to an owner, and the Durable Object is named
   another machine without a browser. It pushes sessions owned by that user
   but cannot pull their entries, use the read API or change the reader key.
 - **CI** (GitHub Actions, Bitbucket Pipelines) signs in with a
-  `CHEALT_SYNC_TOKEN` secret, a sync token from the UI's `/tokens`; its
-  sessions belong to that user. There is no OIDC exchange. Sessions that
-  GitHub Actions synced before belong to `github:<repository owner>`;
-  `ORG_MEMBERS` (`org:username` pairs) lets users read them.
+  `CHEALT_SYNC_TOKEN` secret: a sync token from the UI's `/tokens` to push
+  sessions only, or an on-demand runner's own token from `POST /v1/runners`
+  to also pull and finish that runner's jobs. Its sessions belong to the
+  token's owner. There is no OIDC exchange. Sessions that GitHub Actions
+  synced before belong to `github:<repository owner>`; `ORG_MEMBERS`
+  (`org:username` pairs) lets users read them.
 
 ## Configuration
 
