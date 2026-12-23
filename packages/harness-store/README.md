@@ -73,6 +73,14 @@ repository's host when it isn't GitHub (e.g. `bitbucket.org`).
 
 They're also exported from `@chealt/harness-store/interface`, for Workers.
 
+## Session usage
+
+`usageFromEntries(entries)` sums the `usage` pi records on every assistant
+message: `{ input, output, cacheRead, cacheWrite, cost }`, with `cost` the
+sum of `usage.cost.total` (USD). It's undefined when no message has any.
+harness-sync puts it in the synced metadata and harness-server in its
+session list as `usage`.
+
 ## Contributing
 
 See [DEVELOPMENT.md](https://github.com/chealt/pi/blob/main/packages/harness-store/DEVELOPMENT.md).

@@ -169,7 +169,28 @@ describe("createHarnessHandler", () => {
     await handler.idle(id);
 
     const [item] = (await request(handler, "GET", "/sessions")).body;
-    expect(item.metadata).toEqual({ waitingForUser: true });
+    // Its metadata also has the reply's `usage`.
+    expect(item.metadata).toMatchObject({ waitingForUser: true });
+  });
+
+  test("lists each session's token use and cost", async () => {
+    const { handler, store } = await setup();
+    const id = (await request(handler, "POST", "/sessions", {})).body.id;
+    store.append(id, {
+      type: "message",
+      id: "r1",
+      parentId: null,
+      timestamp: new Date().toISOString(),
+      message: {
+        role: "assistant",
+        content: [],
+        usage: { input: 12, output: 3, cacheRead: 40, cacheWrite: 0, cost: { total: 0.02 } },
+      },
+    });
+    const list = (await request(handler, "GET", "/sessions")).body;
+    expect(list.find((item) => item.id === id).metadata).toEqual({
+      usage: { input: 12, output: 3, cacheRead: 40, cacheWrite: 0, cost: 0.02 },
+    });
   });
 
   test("creates a session with the id the caller picks", async () => {

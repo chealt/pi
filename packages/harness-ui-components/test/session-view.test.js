@@ -64,6 +64,39 @@ describe("session view", () => {
     ]);
   });
 
+  test("gives each assistant message its usage and each prompt its turn's", () => {
+    const usage = (input, output, total) => ({
+      input,
+      output,
+      cacheRead: 0,
+      cacheWrite: 0,
+      cost: { total },
+    });
+    const messages = messagesFromEntries([
+      message({ role: "user", content: "One" }),
+      message({
+        role: "assistant",
+        content: [{ type: "text", text: "a" }],
+        usage: usage(10, 1, 0.1),
+      }),
+      message({
+        role: "assistant",
+        content: [{ type: "text", text: "b" }],
+        usage: usage(20, 2, 0.2),
+      }),
+      message({ role: "user", content: "Two" }),
+      message({ role: "assistant", content: [{ type: "text", text: "c" }] }),
+    ]);
+    const turn = { input: 30, output: 3, cacheRead: 0, cacheWrite: 0 };
+    expect(messages.map((view) => view.usage)).toEqual([
+      { ...turn, cost: expect.closeTo(0.3) },
+      { input: 10, output: 1, cacheRead: 0, cacheWrite: 0, cost: 0.1 },
+      { input: 20, output: 2, cacheRead: 0, cacheWrite: 0, cost: 0.2 },
+      undefined,
+      undefined,
+    ]);
+  });
+
   test("times tool calls by their message and their result", () => {
     const [assistant] = messagesFromEntries([
       {

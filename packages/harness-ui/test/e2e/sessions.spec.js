@@ -9,7 +9,10 @@ import { captureUi, expect, test } from "./test.js";
 test.describe("sessions", () => {
   test("lists sessions, with no way to start one", { tag: "@ui" }, async ({ page }) => {
     await page.goto("/sessions");
-    await expect(page.getByRole("main").getByRole("link", { name: /Say hello/ })).toBeVisible();
+    const session = page.getByRole("main").getByRole("link", { name: /Say hello/ });
+    await expect(session).toBeVisible();
+    // Its four replies' token use and cost, from the session list's metadata.
+    await expect(session).toContainText("37k in · 1.4k out · $0.04");
     await expect(page.getByText("New session")).toHaveCount(0);
   });
 
@@ -64,6 +67,20 @@ test.describe("sessions", () => {
       await expect(
         artifacts.getByRole("link", { name: "commented #325 (tool call)" })
       ).toHaveAttribute("href", /#tool-/);
+      // Four replies of 9,200 tokens in (8,000 cached), 340 out and $0.0111 each.
+      const usage = page.getByRole("region", { name: "Usage" });
+      await expect(usage).toContainText("36,800 (32,000 cached)");
+      await expect(usage).toContainText("1,360");
+      await expect(usage).toContainText("$0.0444");
+      const transcript = page
+        .getByRole("list")
+        .filter({ hasText: "Hello! The fixture session is ready." });
+      await expect(
+        transcript.getByText("9.2k in · 340 out · $0.01", { exact: true }).first()
+      ).toBeVisible();
+      await expect(
+        transcript.getByText("37k in · 1.4k out · $0.04", { exact: true })
+      ).toBeVisible();
       await captureUi(page, testInfo, "the transcript");
     }
   );

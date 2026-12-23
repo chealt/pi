@@ -138,21 +138,23 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   the Worker, device. The filters are query parameters of a GET form, so
   they work without JavaScript and links keep them; the list and its filter
   options and counts follow new sessions live, keeping the selected filter,
-  submitted or not, even when it has no matches. A session whose last reply
-  asks its user something is "Waiting for you" (`metadata.waitingForUser`,
-  from the synced metadata or the local harness server's list), and the
-  dashboard lists it under Needs attention.
+  submitted or not, even when it has no matches. Each session shows its
+  tokens in, tokens out and cost when its metadata has `usage`. A session
+  whose last reply asks its user something is "Waiting for you"
+  (`metadata.waitingForUser`, from the synced metadata or the local harness
+  server's list), and the dashboard lists it under Needs attention.
 - `/sessions/running` lists only the sessions running right now, following
   new sessions live with the status filter fixed to `running`, and links to
   all sessions.
 - `/sessions/:id` renders the whole session on the server: the transcript
-  (tool calls tagged with the artifacts they produced) and, beside it, the
-  session's artifacts and tools used, and the tool picker (above it on
-  narrow screens), plus config and whether the last run needs resuming, so
-  a reload or a link needs no client fetch. An end-to-end encrypted
-  session's artifacts and tools used are decrypted in the browser after
-  render and shown then. The tools used card follows the log as calls
-  stream in.
+  (tool calls tagged with the artifacts they produced, and tokens in/out and
+  cost on each message and turn) and, beside it, the session's artifacts,
+  token use and cost and tools used, and the tool picker (above it on narrow
+  screens), plus config and whether the last run needs resuming, so a reload
+  or a link needs no client fetch. An end-to-end encrypted session's
+  artifacts, token use and tools used are decrypted in the browser after
+  render and shown then. The tools used and token use cards follow the log
+  as calls and replies arrive.
 - Prompting, aborting, resuming and changing the config are form posts to
   the page, so they work before JavaScript loads. Once it loads,
   `connectSession` from `@chealt/harness-ui-components/live` sends them through

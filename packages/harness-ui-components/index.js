@@ -26,3 +26,14 @@ export {
   toolCallAnchor,
   toolCallLinks,
 } from "./src/session-view.js";
+export {
+  addUsage,
+  formatCost,
+  formatTokens,
+  sessionUsage,
+  tokensIn,
+  usageDescription,
+  usageLabel,
+  usageOf,
+  usageRows,
+} from "./src/usage.js";

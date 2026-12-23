@@ -42,6 +42,16 @@ describe("listItems", () => {
     expect(item.status).toBe("waiting");
   });
 
+  test("keeps a session's token use and cost from its metadata", () => {
+    const usage = { input: 1, output: 2, cacheRead: 3, cacheWrite: 4, cost: 0.5 };
+    const [withUsage, without] = listItems([
+      { id: "a", timestamp: "2026-01-02T00:00:00.000Z", metadata: { usage } },
+      { id: "b", timestamp: "2026-01-01T00:00:00.000Z" },
+    ]);
+    expect(withUsage.usage).toEqual(usage);
+    expect(without).not.toHaveProperty("usage");
+  });
+
   test("titles sessions by date and time with the first prompt as subtitle", () => {
     const items = listItems([
       { id: "a", timestamp: "2026-01-02T03:04:00.000Z", prompt: "Fix the bug" },

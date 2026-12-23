@@ -1,4 +1,16 @@
 import { detailTags } from "../detail-tags.js";
+import { usageDescription, usageLabel } from "../usage.js";
+
+/** Shows a session's usage (`usage.js`) on its item, or hides it without one. */
+const showUsage = (item, usage) => {
+  const line = item.querySelector(".usage");
+  if (line === null) {
+    return;
+  }
+  line.textContent = usage === undefined ? "" : usageLabel(usage);
+  line.title = usage === undefined ? "" : usageDescription(usage);
+  line.hidden = usage === undefined;
+};
 import { define, PiElement, showStatus } from "./element.js";
 
 /**
@@ -33,7 +45,7 @@ class PiSessionList extends PiElement {
   }
 
   /** Adds a session at the top of the list and returns its item. */
-  addSession({ id, title, subtitle, detail, status = "running" }) {
+  addSession({ id, title, subtitle, detail, status = "running", usage }) {
     const item = this.cloneTemplate("session");
     item.dataset.sessionId = id;
     item.querySelector(".title").textContent = title ?? id;
@@ -63,6 +75,7 @@ class PiSessionList extends PiElement {
       link.href = `${this.dataset.basePath ?? ""}${encodeURIComponent(id)}`;
     }
     showStatus(item.querySelector(".status-label"), status);
+    showUsage(item, usage);
     this.querySelector("[data-session-list]").prepend(item);
     this.querySelector(".empty").hidden = true;
     return item;
@@ -71,7 +84,7 @@ class PiSessionList extends PiElement {
   /**
    * Brings the list in line with `sessions` (newest first, as
    * `SessionList.astro` takes them): adds the ones it doesn't show, updates
-   * the others' status, removes the ones no longer present (keeping the
+   * the others' status and usage, removes the ones no longer present (keeping the
    * selected one), and keeps at most `data-limit` items, never dropping the
    * selected one.
    */
@@ -80,8 +93,11 @@ class PiSessionList extends PiElement {
     for (const session of [...sessions].reverse()) {
       if (this.#item(session.id) === undefined) {
         this.addSession(session);
-      } else if (session.status !== undefined) {
-        this.setStatus(session.id, session.status);
+      } else {
+        if (session.status !== undefined) {
+          this.setStatus(session.id, session.status);
+        }
+        showUsage(this.#item(session.id), session.usage);
       }
     }
     const items = [...this.querySelectorAll("[data-session-list] > [data-session-id]")];

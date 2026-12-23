@@ -103,7 +103,8 @@ await harnessFetch(`/sessions/${session.id}/prompt`, {
 await handler.idle(session.id);
 // The messages re-timed: each reply a few seconds after the last message,
 // each tool call taking a planned time (ms), so the side panel's bars have
-// the same widths in every screenshot.
+// the same widths in every screenshot, and each reply the same token use
+// and cost.
 const DURATIONS = [2000, 6000, 1000];
 const REPLY_AFTER = 5000;
 {
@@ -113,6 +114,19 @@ const REPLY_AFTER = 5000;
     const role = entry?.type === "message" ? entry.message?.role : undefined;
     if (role === "assistant") {
       time += REPLY_AFTER;
+      const usage = {
+        input: 1200,
+        output: 340,
+        cacheRead: 8000,
+        cacheWrite: 0,
+        totalTokens: 9540,
+        cost: { input: 0.0036, output: 0.0051, cacheRead: 0.0024, cacheWrite: 0, total: 0.0111 },
+      };
+      return {
+        ...entry,
+        timestamp: new RealDate(time).toISOString(),
+        message: { ...entry.message, usage },
+      };
     } else if (role === "toolResult") {
       time += DURATIONS[calls] ?? 0;
       calls += 1;

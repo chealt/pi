@@ -10,7 +10,11 @@ import "./global.css";
 import "./Transcript.css";
 
 interface Props {
-  messages?: { role: "user" | "assistant"; blocks?: any[] }[];
+  messages?: {
+    role: "user" | "assistant";
+    blocks?: any[];
+    usage?: { input: number; output: number; cacheRead: number; cacheWrite: number; cost: number };
+  }[];
   streaming?: boolean;
 }
 const { messages = [], streaming = false } = Astro.props;

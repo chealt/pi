@@ -2,14 +2,22 @@ import { describe, expect, test } from "vitest";
 import "./dom.js";
 import PromptInput from "../src/components/PromptInput.astro";
 import SessionArtifacts from "../src/components/SessionArtifacts.astro";
+import SessionUsage from "../src/components/SessionUsage.astro";
 import SideLayout from "../src/components/SideLayout.astro";
 import ToolsUsed from "../src/components/ToolsUsed.astro";
 import SessionList from "../src/components/SessionList.astro";
 import Status from "../src/components/Status.astro";
 import Transcript from "../src/components/Transcript.astro";
 import { SESSION_STATUS } from "../src/labels.js";
-import { appendMessage, artifactsElement, connectSession, toolsUsedElement } from "../src/live.js";
+import {
+  appendMessage,
+  artifactsElement,
+  connectSession,
+  sessionUsageElement,
+  toolsUsedElement,
+} from "../src/live.js";
 import { messagesFromEntries } from "../src/session-view.js";
+import { sessionUsage } from "../src/usage.js";
 import { render } from "./render.js";
 
 await import("../src/elements/index.js");
@@ -494,5 +502,81 @@ describe("connectSession", () => {
     );
     expect(labels()).toEqual(["bash", "read"]);
     expect(links()).toEqual(["#tool-t0", "#tool-t2", "#tool-t1"]);
+  });
+
+  test("renders a session's usage card as the component does", async () => {
+    const usage = { input: 345, output: 456, cacheRead: 12000, cacheWrite: 0, cost: 0.0412 };
+    const normalize = (html) => html.replace(/\s+(?=<)|(?<=>)\s+/g, "");
+    document.body.innerHTML = await render(SessionUsage, { usage });
+    const expected = normalize(document.body.querySelector(".session-usage").outerHTML);
+    expect(normalize(sessionUsageElement(document, usage).outerHTML)).toBe(expected);
+    expect(sessionUsageElement(document, undefined)).toBeNull();
+    expect((await render(SessionUsage, {})).trim()).toBe("");
+  });
+
+  test("counts each message's tokens and cost in its turn and the session as it streams", async () => {
+    const piUsage = (input, output, total) => ({
+      input,
+      output,
+      cacheRead: 0,
+      cacheWrite: 0,
+      cost: { total },
+    });
+    const initial = [
+      entry({ role: "user", content: "Go" }),
+      entry({
+        role: "assistant",
+        content: [{ type: "text", text: "a" }],
+        usage: piUsage(1000, 10, 0.01),
+      }),
+    ];
+    document.body.innerHTML = await render(
+      SideLayout,
+      { label: "Session information" },
+      {
+        default: await render(Transcript, { messages: messagesFromEntries(initial) }),
+        aside: await render(SessionUsage, { usage: sessionUsage(initial) }),
+      }
+    );
+    const root = document.body;
+    const client = fakeClient();
+    connectSession({ root, client, sessionId: "s" });
+    const { stream } = client;
+    const lines = () =>
+      [...root.querySelectorAll(".messages > li > .usage")].map((line) =>
+        line.hidden ? "" : line.textContent.trim()
+      );
+    const card = () =>
+      [...root.querySelectorAll(".session-usage .value")].map((value) => value.textContent);
+
+    expect(lines()).toEqual(["1.0k in · 10 out · $0.01", "1.0k in · 10 out · $0.01"]);
+    expect(card()).toEqual(["1,000", "10", "$0.0100"]);
+
+    stream.onAgent({ type: "message_start", message: { role: "assistant" } });
+    expect(lines()).toEqual(["1.0k in · 10 out · $0.01", "1.0k in · 10 out · $0.01", ""]);
+    stream.onAgent({
+      type: "message_end",
+      message: { role: "assistant", usage: piUsage(2000, 20, 0.02) },
+    });
+    expect(lines()).toEqual([
+      "3.0k in · 30 out · $0.03",
+      "1.0k in · 10 out · $0.01",
+      "2.0k in · 20 out · $0.02",
+    ]);
+    expect(card()).toEqual(["3,000", "30", "$0.0300"]);
+
+    // The streamed message's entry doesn't count again; a new prompt starts a turn.
+    stream.onEntry(entry({ role: "assistant", content: [], usage: piUsage(2000, 20, 0.02) }), 3);
+    stream.onEntry(entry({ role: "user", content: "More" }), 4);
+    stream.onEntry(
+      entry({
+        role: "assistant",
+        content: [{ type: "text", text: "c" }],
+        usage: piUsage(500, 5, 0.005),
+      }),
+      5
+    );
+    expect(lines().slice(3)).toEqual(["500 in · 5 out · <$0.01", "500 in · 5 out · <$0.01"]);
+    expect(card()).toEqual(["3,500", "35", "$0.0350"]);
   });
 });

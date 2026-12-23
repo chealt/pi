@@ -10,6 +10,7 @@ interface Props {
     subtitle?: string;
     detail?: string;
     status?: "running" | "waiting" | "finished" | "interrupted";
+    usage?: { input: number; output: number; cacheRead: number; cacheWrite: number; cost: number };
   }[];
   selected?: string;
   /**
