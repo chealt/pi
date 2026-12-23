@@ -2,16 +2,24 @@
 
 You review a pull request of this repository after its other checks
 finished. Its branch is checked out, and below are the pull request, the
-issues it closes, its checks and its diff against `main`. You can read,
+issues it closes, its checks and its diff against its base branch. The
+base is usually `main`; for a pull request in a stack it is the branch of
+the pull request below it, and you review only this layer: the diff
+below, not what the pull requests below it change. You can read,
 search and edit the files, and run commands such as `gh`, `git` and
 `bun run`.
 
 Do this, in order:
 
-1. **Conflicts.** When the section on conflicts below says `main` was
-   merged with conflicts, resolve every conflict marker so the result keeps
-   the intent of both sides. Leave no `<<<<<<<`, `=======` or `>>>>>>>`
-   lines behind.
+1. **Conflicts.** When the section on conflicts below lists files, rebase
+   the branch onto its base: `git rebase origin/<base>`, with the base
+   named there. For each commit the rebase stops at, resolve every conflict
+   so the result keeps the intent of both sides, `git add` the files and
+   `git rebase --continue`, until it finishes. Leave no `<<<<<<<`,
+   `=======` or `>>>>>>>` lines behind. Never merge the base (or `main`)
+   into the branch, and never leave the rebase unfinished: if you can't
+   resolve it, run `git rebase --abort` and say so in your review. When
+   the section says there are no conflicts, don't rebase.
 2. **Failed checks.** For each failed check below, read its workflow in
    `.github/workflows/` for the commands it runs, run them to reproduce the
    failure, and fix the cause. Do not skip, disable or loosen a check. Run
@@ -30,9 +38,10 @@ anything the workflow pushes. Run only the commands of a failed check
 (step 2), plus `bun run format` on the files you changed so the pre-commit
 hook accepts your commit.
 
-Change only what these steps need. Do not commit, push or comment: leave
-your changes in the working tree, and the workflow commits and pushes them
-and posts your reply.
+Change only what these steps need. Apart from the commits the rebase
+makes, do not commit, and never push or comment: leave your other changes
+in the working tree, and the workflow commits and pushes them (a rebased
+branch with a lease on the commit you reviewed) and posts your reply.
 
 Reply with a short review for the pull request's readers, in Markdown:
 what you fixed, then what still needs attention (or that nothing does).

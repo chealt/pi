@@ -4,10 +4,14 @@ run-name: >-
   PR review: ${{ github.event.workflow_run.head_branch || inputs.pr }}
 
 # After the other checks of a pull request finish, the durable harness
-# reviews it with .github/pr-review.md: it resolves conflicts with main,
-# fixes failed checks, and checks that the pull request does what it and the
-# issues it closes ask for. This workflow commits and pushes its changes to
-# the pull request's branch and comments its review. Its result is a
+# reviews it with .github/pr-review.md: it rebases the branch onto its base
+# when they conflict (never merging the base in), fixes failed checks, and
+# checks that the pull request does what it and the issues it closes ask
+# for. Everything is against the pull request's base branch, which for a
+# pull request in a stack is the branch of the one below it, so it reviews
+# only that layer. This workflow commits and pushes its changes to the pull
+# request's branch (force-pushing a rebase, with a lease on the reviewed
+# commit) and comments its review. Its result is a
 # "PR review" commit status on the pull request's head commit: runs
 # triggered by workflow_run belong to main, so the run itself doesn't show
 # on the pull request.
@@ -73,6 +77,7 @@ jobs:
       MODEL: deepseek/deepseek-flash
       MAX_FIXES: "3"
       BOT_EMAIL: pi-pr-review@users.noreply.github.com
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
     steps:
       - name: Require the issue agent token
         run: |
@@ -95,11 +100,11 @@ jobs:
             exit 0
           }
           if [ -n "$INPUT_PR" ]; then
-            json=$(gh pr view "$INPUT_PR" --json number,headRefName,headRefOid,isDraft,state,isCrossRepository)
+            json=$(gh pr view "$INPUT_PR" --json number,baseRefName,headRefName,headRefOid,isDraft,state,isCrossRepository)
           else
             number=$(gh pr list --state open --head "$HEAD_BRANCH" --json number --jq '.[0].number // empty')
             [ -n "$number" ] || skip "No open pull request for $HEAD_BRANCH."
-            json=$(gh pr view "$number" --json number,headRefName,headRefOid,isDraft,state,isCrossRepository)
+            json=$(gh pr view "$number" --json number,baseRefName,headRefName,headRefOid,isDraft,state,isCrossRepository)
           fi
           number=$(jq -r .number <<<"$json")
           sha=$(jq -r .headRefOid <<<"$json")
@@ -124,6 +129,7 @@ jobs:
             echo "number=$number"
             echo "sha=$sha"
             echo "branch=$(jq -r .headRefName <<<"$json")"
+            echo "base=$(jq -r .baseRefName <<<"$json")"
             echo "marker=$marker"
           } >> "$GITHUB_OUTPUT"
 
@@ -197,24 +203,26 @@ jobs:
           chmod 600 "$HOME/.pi/agent/auth.json"
 
       # The pull request, the issues it closes, its checks with the failed
-      # log tails, the merge with main and the diff.
+      # log tails, whether it conflicts with its base and its diff against
+      # the base.
       - name: Describe the pull request
         if: steps.pr.outputs.skip == 'false'
         env:
           NUMBER: ${{ steps.pr.outputs.number }}
           SHA: ${{ steps.pr.outputs.sha }}
+          BASE: ${{ steps.pr.outputs.base }}
         run: |
           set -euo pipefail
           git config user.name "pi PR review"
           git config user.email "$BOT_EMAIL"
-          git fetch origin main
+          git fetch origin "$BASE"
+          # Whether the branch conflicts with its base, without merging
+          # anything: a branch that doesn't is left as it is (GitHub merges
+          # it cleanly), one that does is rebased by the review.
           conflicts=none
-          if ! git merge-base --is-ancestor origin/main HEAD; then
-            if git merge --no-edit origin/main >/dev/null 2>&1; then
-              # A clean merge isn't worth a push on its own.
-              git reset --hard "$SHA" >/dev/null
-            else
-              conflicts=$(git diff --name-only --diff-filter=U)
+          if ! git merge-base --is-ancestor "origin/$BASE" HEAD; then
+            if ! tree=$(git merge-tree --write-tree --name-only --no-messages "origin/$BASE" HEAD); then
+              conflicts=$(tail -n +2 <<<"$tree" | sed '/^$/d')
             fi
           fi
           echo "conflicts=$([ "$conflicts" = none ] && echo false || echo true)" >> "$GITHUB_ENV"
@@ -234,18 +242,24 @@ jobs:
               gh run view "$run" --log-failed 2>/dev/null | tail -n 100 | tail -c 15000 || true
               printf '\n```\n'
             done
-            printf '\n## Conflicts with main\n\n'
-            if [ "$conflicts" = none ]; then
-              echo "None: the branch is up to date with main or merges cleanly."
+            printf '\n## Base branch\n\n'
+            if [ "$BASE" = "$DEFAULT_BRANCH" ]; then
+              echo "\`$BASE\`."
             else
-              echo "\`main\` was merged and left conflicts in:"
+              echo "\`$BASE\`: this pull request is stacked on the one whose branch that is, so review only the diff below, this layer's."
+            fi
+            printf '\n## Conflicts with %s\n\n' "$BASE"
+            if [ "$conflicts" = none ]; then
+              echo "None: the branch is up to date with \`$BASE\` or merges into it cleanly."
+            else
+              echo "Rebasing onto \`origin/$BASE\` conflicts in:"
               echo
               printf -- '- %s\n' $conflicts
             fi
-            printf '\n## Diff against main\n\n```\n'
-            git diff --stat origin/main...HEAD
+            printf '\n## Diff against %s\n\n```\n' "$BASE"
+            git diff --stat "origin/$BASE...HEAD"
             printf '```\n\n```diff\n'
-            git diff --unified=2 origin/main...HEAD > "$RUNNER_TEMP/pr.diff"
+            git diff --unified=2 "origin/$BASE...HEAD" > "$RUNNER_TEMP/pr.diff"
             head -c 40000 "$RUNNER_TEMP/pr.diff"
             printf '\n```\n'
           } > "$RUNNER_TEMP/prompt.md"
@@ -270,26 +284,58 @@ jobs:
           NUMBER: ${{ steps.pr.outputs.number }}
           SHA: ${{ steps.pr.outputs.sha }}
           BRANCH: ${{ steps.pr.outputs.branch }}
+          BASE: ${{ steps.pr.outputs.base }}
           MARKER: ${{ steps.pr.outputs.marker }}
         run: |
           set -euo pipefail
           note=""
-          if [ -n "$(git status --porcelain)" ] || [ "$conflicts" = true ]; then
-            fixes=$(git log --format=%ae "origin/main..$SHA" | grep -cxF "$BOT_EMAIL" || true)
+          rebased=false
+          if [ -e "$(git rev-parse --git-path rebase-merge)" ] || [ -e "$(git rev-parse --git-path rebase-apply)" ]; then
+            git rebase --abort || true
+            note="The rebase onto \`$BASE\` wasn't finished, so nothing was pushed."
+          elif [ -n "$(git rev-list --merges "origin/$BASE..HEAD")" ]; then
+            # The branch is rebased, never merged into (AGENTS.md).
+            note="The branch has merge commits, so nothing was pushed."
+          elif ! git merge-base --is-ancestor "$SHA" HEAD; then
+            rebased=true
+          fi
+          if [ -z "$note" ] && { [ -n "$(git status --porcelain)" ] || [ "$rebased" = true ]; }; then
+            fixes=$(git log --format=%ae "origin/$BASE..$SHA" | grep -cxF "$BOT_EMAIL" || true)
             if git grep -nE '^(<<<<<<<|>>>>>>>) ' -- . >/dev/null; then
               note="Conflict markers are left, so nothing was pushed."
+            elif [ "$rebased" = true ] && ! git merge-base --is-ancestor "origin/$BASE" HEAD; then
+              note="The branch was rewritten but not onto \`$BASE\`, so nothing was pushed."
             elif [ "$fixes" -ge "$MAX_FIXES" ]; then
               note="This pull request already has $fixes review commits, so these changes weren't pushed."
             else
-              git add -A
-              if [ "$conflicts" = true ]; then
-                git commit --no-edit
-              else
+              if [ -n "$(git status --porcelain)" ]; then
+                git add -A
                 git commit -m "fix: address the PR review of #$NUMBER"
               fi
-              git push origin "HEAD:$BRANCH"
-              note="Pushed $(git rev-parse --short HEAD) with these changes."
+              # Only over the commit that was reviewed: a newer push wins, and
+              # gets its own review.
+              if [ "$rebased" = true ]; then
+                pushed=$(git push --force-with-lease="$BRANCH:$SHA" origin "HEAD:$BRANCH" 2>&1 && echo yes || true)
+                done_note="Rebased onto \`$BASE\` and pushed $(git rev-parse --short HEAD)."
+              else
+                pushed=$(git push origin "HEAD:$BRANCH" 2>&1 && echo yes || true)
+                done_note="Pushed $(git rev-parse --short HEAD) with these changes."
+              fi
+              if [ "${pushed##*$'\n'}" != yes ]; then
+                note="The branch moved on since $SHA, so nothing was pushed."
+              else
+                note="$done_note"
+                # Pull requests stacked on this branch now sit on its old
+                # commits until they are restacked.
+                above=$(gh pr list --state open --base "$BRANCH" --json number --jq '.[] | "#\(.number)"' | paste -sd ' ' -)
+                if [ -n "$above" ]; then
+                  note="$note The pull requests stacked on it need a restack (\`gh stack sync\`): $above."
+                fi
+              fi
             fi
+          elif [ -z "$note" ] && [ "$conflicts" = true ]; then
+            # Not rebased: the conflicts found before the review are still there.
+            note="The branch still conflicts with \`$BASE\`, so nothing was pushed."
           fi
           {
             echo "$MARKER"
