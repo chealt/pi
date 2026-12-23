@@ -27,6 +27,7 @@ export {
   sameEntry,
   sessionMetadata,
   sessionStatus,
+  uncommittedCodeWarning,
   validateFetchedPrekeyBundle,
   validatePrekeyBundle,
 } from "./src/protocol.js";

@@ -145,6 +145,7 @@ describe("jobs", () => {
     const runner = (await call("/v1/runners", { method: "POST", body: githubRunner })).body;
     const job = await continueOn(call, runner.id, { prompt: "Fix the tests" });
     expect(job.status).toBe(201);
+    expect(job.body).not.toHaveProperty("warning");
     expect(job.body).toMatchObject({
       sessionId: "s1",
       runnerId: runner.id,
@@ -279,6 +280,24 @@ describe("jobs", () => {
         })
       ).body
     ).toMatchObject({ state: "failed", error: "The model is unavailable" });
+  });
+
+  test("continuing warns about code left uncommitted", async () => {
+    const { call, laptop, clientFor } = await setup();
+    const runner = (await call("/v1/runners", { method: "POST", body: githubRunner })).body;
+    await clientFor(laptop.token).push("s1", [
+      ...log(1),
+      {
+        type: "custom",
+        id: "g1",
+        customType: "chealt-harness-git-state",
+        data: { remote: null, branch: "fix", head: "abc", uncommitted: 2 },
+      },
+    ]);
+    expect((await continueOn(call, runner.id)).body.warning).toMatchObject({
+      source: "git",
+      uncommitted: 2,
+    });
   });
 
   test("continue needs one of the user's sessions and runners", async () => {

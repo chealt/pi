@@ -16,6 +16,7 @@ import {
   deviceLogin,
   resolveSyncConfig,
   sessionMetadata,
+  uncommittedCodeWarning,
   startContinuousSync,
 } from "../index.js";
 
@@ -289,6 +290,24 @@ describe("metadata and origin", () => {
     expect(
       sessionMetadata([header(), state("abc", 2), state("def", 0)], { runtime: "local" }).git
     ).toEqual({ remote: "git@github.com:o/r.git", branch: "main", head: "def", uncommitted: 0 });
+  });
+
+  test("warns about uncommitted code from the git state, else from the transcript", () => {
+    const git = (uncommitted, branch = "main") => ({ git: { branch, head: "abc", uncommitted } });
+    expect(uncommittedCodeWarning(git(3))).toEqual({
+      source: "git",
+      uncommitted: 3,
+      message: "3 uncommitted files on main won't be carried over; commit and push them first.",
+    });
+    expect(uncommittedCodeWarning(git(1, null)).message).toBe(
+      "1 uncommitted file won't be carried over; commit and push them first."
+    );
+    const edits = { toolCalls: [{ name: "edit" }, { name: "bash" }, { name: "write" }] };
+    // A recorded clean tree wins over the transcript's edits.
+    expect(uncommittedCodeWarning({ ...git(0), ...edits })).toBeUndefined();
+    expect(uncommittedCodeWarning(edits)).toMatchObject({ source: "transcript", edits: 2 });
+    expect(uncommittedCodeWarning({ toolCalls: [{ name: "read" }] })).toBeUndefined();
+    expect(uncommittedCodeWarning(undefined)).toBeUndefined();
   });
 
   test("records tool calls in log order and artifact events", () => {

@@ -93,7 +93,12 @@ hasn't ended) and hands it to the runner kind's dispatcher
 (`createCloudHandler`'s `dispatchers` option, `{ [kind]: ({ job, runner,
 secret }) => Promise }`), which starts `chealt-harness continue --job <id>`
 there. A kind without a dispatcher leaves the job `queued`, for the runner
-to claim on its own; a dispatcher that throws fails the job.
+to claim on its own; a dispatcher that throws fails the job. Code isn't
+carried over, so the answer has a `warning` (`{ source, message }`, from
+`uncommittedCodeWarning` in `@chealt/harness-sync`) when the session may
+leave changes behind: `source: "git"` with `uncommitted`, the files its
+last recorded git state hadn't committed, or, without a recorded git
+state, `source: "transcript"` with `edits`, the file edits it made.
 
 A job is `queued`, `dispatched`, `claimed`, `running`, `done`, `failed` or
 `expired`. The runner claims it with `POST /v1/jobs/:id/claim` (an API

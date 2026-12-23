@@ -1,4 +1,5 @@
 import { SESSION_ID_PATTERN } from "@chealt/harness-store/interface";
+import { uncommittedCodeWarning } from "@chealt/harness-sync/protocol";
 import { randomToken } from "./auth.js";
 
 /** Where a session can continue (README: Runners and jobs). */
@@ -580,7 +581,13 @@ const createRunners = ({ env, db, now, HttpError, json, readJson, dispatchers = 
         { code: "busy", ...(open === null ? {} : { jobId: open.id }) }
       );
     }
-    return json(jobSummary(await dispatch(job, runner)), 201);
+    const warning = uncommittedCodeWarning(
+      session.metadata === null ? undefined : JSON.parse(session.metadata)
+    );
+    return json(
+      { ...jobSummary(await dispatch(job, runner)), ...(warning === undefined ? {} : { warning }) },
+      201
+    );
   };
 
   const listJobs = async (who, url) => {
