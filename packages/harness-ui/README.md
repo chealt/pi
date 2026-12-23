@@ -203,8 +203,9 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   unconfigured page have their own messages. With `?bucket=<id>` it lists
   every issue of that home page bucket instead.
 
-The app has no components of its own; anything reusable belongs in
-`@chealt/harness-ui-components`.
+The app keeps only the home dashboard's composition of its own
+(`src/components/HomeDashboard.astro`, shared by `/` and `/partials/dashboard`);
+anything reusable belongs in `@chealt/harness-ui-components`.
 
 ## Cloudflare
 

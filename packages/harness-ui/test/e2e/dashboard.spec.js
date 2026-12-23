@@ -256,6 +256,9 @@ test.describe("dashboard", () => {
     }
   );
 
+  // The unit tests cover the refresh timer, session-change coalescing and
+  // failed or redirected responses; this walks through a changed source
+  // reaching the dashboard without a reload.
   test("updates when a source changes, without a reload", async ({ page }) => {
     // GitHub only, through the live mock: PR 470's checks fail until the
     // test makes them pass.
