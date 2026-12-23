@@ -688,6 +688,35 @@ const addRunner = async (request, list) => {
   );
 };
 
+// Jobs continuing sessions (POST /v1/sessions/:id/continue), oldest first.
+// harness-cloud's dispatcher would start the runner; here the job stays
+// queued, holding the session.
+const jobs = [];
+
+const continueSession = async (sessionId, request) => {
+  const body = await request.json().catch(() => ({}));
+  const runner = runners.find((candidate) => candidate.id === body.runnerId);
+  if (runner === undefined) {
+    return Response.json({ error: "runnerId must be one of your runners" }, { status: 400 });
+  }
+  if (!runner.available) {
+    return Response.json(
+      { error: `${runner.label} is unavailable: ${runner.reason}`, code: "unavailable" },
+      { status: 409 }
+    );
+  }
+  const open = jobs.find((job) => job.sessionId === sessionId && job.state === "queued");
+  if (open !== undefined) {
+    return Response.json(
+      { error: `Session ${sessionId} already has job ${open.id} (queued)`, code: "busy" },
+      { status: 409 }
+    );
+  }
+  const job = { id: `job-${jobs.length + 1}`, sessionId, runnerId: runner.id, state: "queued" };
+  jobs.push(job);
+  return Response.json(job, { status: 201 });
+};
+
 const fetchCloud = (request) => {
   const url = new URL(request.url);
   if (url.pathname === "/v1/runners" && request.method === "GET") {
@@ -712,6 +741,14 @@ const fetchCloud = (request) => {
     }
     return Response.json(runner);
   }
+  if (url.pathname === "/v1/jobs" && request.method === "GET") {
+    const sessionId = url.searchParams.get("sessionId");
+    return Response.json(jobs.filter((job) => job.sessionId === sessionId).toReversed());
+  }
+  const continuing = url.pathname.match(/^\/v1\/sessions\/([^/]+)\/continue$/);
+  if (continuing && request.method === "POST") {
+    return continueSession(decodeURIComponent(continuing[1]), request);
+  }
   const removing = url.pathname.match(/^\/v1\/runners\/([^/]+)$/);
   if (removing && request.method === "DELETE") {
     const list = runnersFor(request);
@@ -725,11 +762,27 @@ const fetchCloud = (request) => {
   return undefined;
 };
 
+// The "seeded-docs" session as harness-cloud lists it: pushed by the "Work laptop"
+// device token, so its Continue button continues there.
+const withDevice = async (request) => {
+  const url = new URL(request.url);
+  const response = await handler.fetch(request);
+  if (request.method !== "GET" || url.pathname !== "/sessions" || !response.ok) {
+    return response;
+  }
+  const sessions = await response.json();
+  return Response.json(
+    sessions.map((listed) =>
+      listed.id === "seeded-docs" ? { ...listed, tokenId: "tok-laptop" } : listed
+    )
+  );
+};
+
 const server = Bun.serve({
   hostname: "127.0.0.1",
   port,
   fetch: async (request) =>
-    (await fetchCloud(request)) ?? (await fetchIssues(request)) ?? handler.fetch(request),
+    (await fetchCloud(request)) ?? (await fetchIssues(request)) ?? withDevice(request),
 });
 console.warn(`End-to-end harness on ${server.url.href}`);
 

@@ -1,5 +1,6 @@
 /**
- * Keeps the Runners page current without a reload: a device coming online
+ * Keeps the Runners page and a session's Continue control current without
+ * a reload: a device coming online
  * or going quiet, a runner becoming disabled with harness-cloud's reason,
  * and runners added or removed elsewhere. harness-cloud has no change
  * stream for runners, so it asks for the page again every `INTERVAL_MS`
@@ -103,19 +104,24 @@ const followRunners = ({ load, apply, doc = document, interval = INTERVAL_MS }) 
   };
 };
 
+/** A fresh render of `src`'s runners list, or undefined. */
+const loadList = async (src) => {
+  const response = await fetch(src, { headers: { accept: "text/html" } });
+  // A redirect goes to sign in: keep what is shown.
+  if (!response.ok || response.redirected) {
+    return undefined;
+  }
+  const html = await response.text();
+  return runnerList(new DOMParser().parseFromString(html, "text/html"));
+};
+
+// Each runners list on the page (the Runners page's, a session's Continue
+// control), from its `data-runners-src`, else this page.
 if (typeof document !== "undefined") {
-  const list = runnerList(document);
   const empty = document.querySelector("[data-runners-empty]");
-  if (list !== null) {
+  for (const list of document.querySelectorAll("[data-runner-list]")) {
     followRunners({
-      load: async () => {
-        const response = await fetch(location.pathname, { headers: { accept: "text/html" } });
-        if (!response.ok || response.redirected) {
-          return undefined;
-        }
-        const html = await response.text();
-        return runnerList(new DOMParser().parseFromString(html, "text/html"));
-      },
+      load: () => loadList(list.dataset.runnersSrc || location.pathname),
       apply: (fresh) => {
         syncRunners(list, fresh, {
           active: document.activeElement,

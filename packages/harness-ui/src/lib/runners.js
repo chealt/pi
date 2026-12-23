@@ -110,9 +110,70 @@ const runnerFromForm = (form) => {
   return { kind, label: value("label"), config, secret: value("secret") };
 };
 
+/**
+ * The runner a session came from, to continue it there: the device runner
+ * of the device token that pushed it (`tokenId`), or for a session from CI
+ * the GitHub or Bitbucket runner of its repository, or for one from a
+ * Cloudflare Worker the first Cloudflare runner. Undefined when none
+ * matches, as for a local harness's sessions.
+ *
+ * @template {{ kind: string, config?: Record<string, string> }} T
+ * @param {T[]} runners
+ * @param {{ origin?: { runtime?: string, repo?: string }, tokenId?: string | null }} session
+ * @returns {T | undefined}
+ */
+const originRunner = (runners, { origin, tokenId } = {}) => {
+  const runtime = origin?.runtime;
+  const repo = origin?.repo;
+  return runners.find(({ kind, config = {} }) => {
+    if (runtime === "github-actions") {
+      return kind === "github" && repo !== undefined && config.repository === repo;
+    }
+    if (runtime === "bitbucket-pipelines") {
+      return (
+        kind === "bitbucket" &&
+        repo !== undefined &&
+        `${config.workspace}/${config.repository}` === repo
+      );
+    }
+    if (runtime === "cloudflare") {
+      return kind === "cloudflare";
+    }
+    return kind === "device" && typeof tokenId === "string" && config.tokenId === tokenId;
+  });
+};
+
+/** Jobs that hold or wait for the session's lease (harness-cloud's OPEN_STATES). */
+const OPEN_JOB_STATES = Object.freeze(["queued", "dispatched", "claimed", "running"]);
+
+/**
+ * The session's continuation from its jobs (`GET /v1/jobs?sessionId=`,
+ * newest first): whether one is open, so the session can't continue
+ * elsewhere until it ends, and a sentence about the latest one. Undefined
+ * without jobs.
+ *
+ * @param {{ runnerId: string, state: string, error?: string }[]} jobs
+ * @param {{ id: string, label: string }[]} runners
+ * @returns {{ open: boolean, text: string } | undefined}
+ */
+const continuation = (jobs, runners) => {
+  const [job] = jobs;
+  if (job === undefined) {
+    return undefined;
+  }
+  const label = runners.find((runner) => runner.id === job.runnerId)?.label ?? "a removed runner";
+  if (OPEN_JOB_STATES.includes(job.state)) {
+    return { open: true, text: `Continuing on ${label}: ${job.state}.` };
+  }
+  const error = job.error === undefined ? "" : ` (${job.error})`;
+  return { open: false, text: `Last continued on ${label}: ${job.state}${error}.` };
+};
+
 export {
   RUNNER_KIND_LABELS,
   RUNNER_STATUS_LABELS,
+  continuation,
+  originRunner,
   runnerFromForm,
   runnerPresence,
   runnerStatus,

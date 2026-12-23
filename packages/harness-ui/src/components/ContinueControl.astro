@@ -1,0 +1,131 @@
+---
+/**
+ * The split Continue button of a session: the main button continues it on
+ * its origin (`originRunner`), and the disclosure beside it picks any of
+ * the user's runners, the unavailable ones disabled with harness-cloud's
+ * reason. Both post `intent=continue` with the `runnerId` to the session
+ * page. Below, the latest continuation (`continuation`); while it's open,
+ * the session holds its lease and can't continue elsewhere. Renders
+ * nothing without harness-cloud's runners API (a local harness).
+ *
+ * The list around it is a `data-runner-list` that live-runners.js keeps
+ * current from `src` (sessions/[id]/continue.astro), so presence,
+ * availability and the job's state follow without a reload.
+ */
+import Button from "@chealt/harness-ui-components/Button.astro";
+import Form from "@chealt/harness-ui-components/Form.astro";
+import { cloud } from "../lib/account.js";
+import {
+  RUNNER_KIND_LABELS,
+  continuation,
+  originRunner,
+  runnerTarget,
+  sortRunners,
+} from "../lib/runners.js";
+
+interface Props {
+  sessionId: string;
+  /** The session page, which handles the post. */
+  action: string;
+  /** Where live-runners.js asks for this control again. */
+  src: string;
+  origin?: { runtime?: string; repo?: string };
+  tokenId?: string | null;
+}
+
+type Runner = {
+  id: string;
+  kind: keyof typeof RUNNER_KIND_LABELS;
+  label: string;
+  config: Record<string, string>;
+  available: boolean;
+  reason?: string;
+  host?: string;
+};
+
+const { sessionId, action, src, origin, tokenId } = Astro.props;
+
+const optional404 = async <T,>(promise: Promise<T>) => {
+  try {
+    return await promise;
+  } catch (error: any) {
+    if (error.status === 404) {
+      return undefined;
+    }
+    throw error;
+  }
+};
+const [listed, jobs] = await Promise.all([
+  optional404(cloud(Astro.request, "/v1/runners")),
+  optional404(cloud(Astro.request, `/v1/jobs?sessionId=${encodeURIComponent(sessionId)}`)),
+]);
+const runners: Runner[] | undefined = listed === undefined ? undefined : sortRunners(listed);
+const home = runners === undefined ? undefined : originRunner(runners, { origin, tokenId });
+const latest = runners === undefined ? undefined : continuation(jobs ?? [], runners);
+const busy = latest?.open === true;
+const why = (runner: Runner) =>
+  runner.available ? (busy ? "Wait for the open continuation to end" : undefined) : runner.reason;
+const homeReason =
+  home === undefined ? "The session's origin isn't one of your runners" : why(home);
+const describe = (runner: Runner) => {
+  const target = runnerTarget(runner);
+  const kind = RUNNER_KIND_LABELS[runner.kind] ?? runner.kind;
+  return target === undefined ? kind : `${kind}: ${target}`;
+};
+---
+
+{runners !== undefined && (
+  <ul class="unstyled-list" aria-label="Continue" data-runner-list data-runners-src={src}>
+    <li class="stack tight" data-runner="continue">
+      <Form class="row wrap" method="post" action={action}>
+        <input type="hidden" name="intent" value="continue" />
+        <Button
+          name="runnerId"
+          value={home?.id ?? ""}
+          disabled={homeReason !== undefined}
+          aria-describedby={homeReason === undefined ? undefined : "continue-home-reason"}
+        >
+          {home === undefined ? "Continue on origin" : `Continue on ${home.label}`}
+        </Button>
+        <details class="card collapsible">
+          <summary class="unstyled-summary disclosure row hoverable">Continue elsewhere</summary>
+          <ul class="card-body unstyled-list stack tight" aria-label="Continue on">
+            {runners.length === 0 && (
+              <li class="caption">
+                No runners yet. Add one on the <a href="/runners">Runners</a> page.
+              </li>
+            )}
+            {runners.map((runner) => {
+              const reason = why(runner);
+              const reasonId = `continue-reason-${runner.id}`;
+              return (
+                <li class="stack tight">
+                  <Button
+                    name="runnerId"
+                    value={runner.id}
+                    disabled={reason !== undefined}
+                    aria-describedby={reason === undefined ? undefined : reasonId}
+                  >
+                    {runner.label}
+                  </Button>
+                  <span class="caption">{describe(runner)}</span>
+                  {reason !== undefined && (
+                    <span class="caption" id={reasonId}>
+                      {reason}.
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </details>
+      </Form>
+      {homeReason !== undefined && (
+        <p class="caption" id="continue-home-reason">
+          {homeReason}.
+        </p>
+      )}
+      {latest !== undefined && <p class="caption">{latest.text}</p>}
+    </li>
+  </ul>
+)}

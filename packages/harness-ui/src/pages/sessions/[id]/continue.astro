@@ -1,0 +1,26 @@
+---
+/**
+ * The session's Continue control alone, for live-runners.js to keep it
+ * current on the session page (ContinueControl.astro).
+ */
+import ContinueControl from "../../../components/ContinueControl.astro";
+import { harnessClient } from "../../../lib/harness.js";
+
+export const partial = true;
+
+const id = Astro.params.id ?? "";
+const path = `/sessions/${encodeURIComponent(id)}`;
+const sessions = await harnessClient(Astro.request).listSessions();
+const summary = sessions.find((session: { id: string }) => session.id === id);
+if (summary === undefined) {
+  return new Response("Not found", { status: 404 });
+}
+---
+
+<ContinueControl
+  sessionId={id}
+  action={path}
+  src={`${path}/continue`}
+  origin={summary.metadata?.origin}
+  tokenId={summary.tokenId}
+/>
