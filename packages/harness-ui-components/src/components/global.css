@@ -63,6 +63,8 @@
   --spacing-2xl: 2.5rem;
 
   --control-size: 2rem;
+  /* The app's page width; the session list's wide rows start at it. */
+  --page-width: 52rem;
   /*
    * SideLayout: its panel, the gap beside it, and the width from which the
    * panel sits beside the content: 48rem of content + 20rem + 1.5rem. The
@@ -525,6 +527,11 @@
 .pre-wrap {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* A link within a sentence: underlined at rest, not only on hover. */
+.underlined {
+  text-decoration: underline;
 }
 
 /* A rounded, tinted background. */

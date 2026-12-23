@@ -87,7 +87,7 @@ type Token = {
     ) : (
       <ul class="entries card unstyled-list">
         {tokens.map((token: Token) => (
-          <li class="entry row" data-token={token.id}>
+          <li class="item entry row" data-token={token.id}>
             <div class="stack tight shrink">
               <span class="name truncate">{token.label ?? "Token"}</span>
               <p class="caption">

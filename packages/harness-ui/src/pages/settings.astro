@@ -87,7 +87,13 @@ const status =
   >
     <div class="segmented" role="radiogroup" aria-labelledby="theme-heading">
       {themes.map(({ value, label }) => (
-        <Radio name="theme" value={value} data-theme-choice checked={value === "system"}>
+        <Radio
+          class="option"
+          name="theme"
+          value={value}
+          data-theme-choice
+          checked={value === "system"}
+        >
           {label}
         </Radio>
       ))}

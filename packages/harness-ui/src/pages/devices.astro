@@ -66,7 +66,7 @@ type Device = {
   ) : (
     <ul class="entries card unstyled-list">
       {devices.map((device: Device) => (
-        <li class="stack tight" data-device={device.id}>
+        <li class="item stack tight" data-device={device.id}>
           <div class="entry row">
             <span class="name truncate">{device.label ?? "Device"}</span>
             <Status labels={labels} status={deviceStatus(device)} />

@@ -20,7 +20,11 @@ const back = safeReturn(Astro.url.searchParams.get("return"));
     </div>
   </Form>
   <p class="caption">
-    No account yet? <a href="/register">Register</a> with your email.
+    No account yet?{" "}
+    <a class="underlined" href="/register">
+      Register
+    </a>{" "}
+    with your email.
   </p>
   <script src="../scripts/passkey.js"></script>
 </Layout>

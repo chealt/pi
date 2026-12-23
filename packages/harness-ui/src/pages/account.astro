@@ -34,7 +34,7 @@ const me = await cloud(Astro.request, "/v1/accounts/me");
     {me.passkeys.length > 0 && (
       <ul class="entries card unstyled-list">
         {me.passkeys.map((passkey: { id: string; createdAt: string; lastUsedAt?: string }) => (
-          <li class="stack tight">
+          <li class="item stack tight">
             <span class="name">Passkey</span>
             <p class="caption">
               Added <Ago date={passkey.createdAt} /> · last used <Ago date={passkey.lastUsedAt} />
