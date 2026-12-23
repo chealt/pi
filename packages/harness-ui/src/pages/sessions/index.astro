@@ -35,9 +35,48 @@ const items = listItems(sessions);
 const filter = sessionFilter(Astro.url.searchParams);
 const shown = filterSessions(items, filter, devices);
 const facets = sessionFacets(items);
-const deviceOptions = viaBinding() ? deviceTabs(items, devices).slice(1) : [];
 const statusLabel = (status: string) =>
   (SESSION_STATUS as Record<string, string>)[status] ?? status;
+type Option = { value: string; label: string; count: number };
+const withSelection = (
+  options: Option[],
+  selected: string | undefined,
+  label: (value: string) => string
+): Option[] =>
+  selected === undefined || options.some((option) => option.value === selected)
+    ? options
+    : [...options, { value: selected, label: label(selected), count: 0 }];
+const statusOptions = withSelection(
+  facets.status.map(({ value, count }) => ({ value, label: statusLabel(value), count })),
+  filter.status,
+  statusLabel
+);
+const sourceOptions = withSelection(
+  facets.source.map(({ value, count }) => ({ value, label: value, count })),
+  filter.source,
+  (value) => value
+);
+const repoOptions = withSelection(
+  facets.repo.map(({ value, count }) => ({ value, label: value, count })),
+  filter.repo,
+  (value) => value
+);
+const deviceLabel = (value: string) => {
+  const device = devices.find((candidate: any) => candidate.id === value);
+  if (device !== undefined) {
+    return device.label ?? `Device ${device.device_id}`;
+  }
+  return value === "unknown" ? "Unknown" : value;
+};
+const deviceOptions = viaBinding()
+  ? withSelection(
+      deviceTabs(items, devices)
+        .slice(1)
+        .map(({ id, label, count }) => ({ value: id, label, count })),
+      filter.device,
+      deviceLabel
+    )
+  : [];
 const filtered = Object.values(filter).some((value) => value !== undefined);
 const liveFilter = JSON.stringify({
   ...filter,
@@ -62,34 +101,34 @@ const liveFilter = JSON.stringify({
     />
     <Select label="Status" name="status" data-session-facet="status">
       <option value="">Any</option>
-      {facets.status.map(({ value, count }) => (
+      {statusOptions.map(({ value, label, count }) => (
         <option value={value} selected={filter.status === value}>
-          {statusLabel(value)} ({count})
+          {label} ({count})
         </option>
       ))}
     </Select>
     <Select label="Source" name="source" data-session-facet="source">
       <option value="">Any</option>
-      {facets.source.map(({ value, count }) => (
+      {sourceOptions.map(({ value, label, count }) => (
         <option value={value} selected={filter.source === value}>
-          {value} ({count})
+          {label} ({count})
         </option>
       ))}
     </Select>
     <Select label="Repository" name="repo" data-session-facet="repo">
       <option value="">Any</option>
-      {facets.repo.map(({ value, count }) => (
+      {repoOptions.map(({ value, label, count }) => (
         <option value={value} selected={filter.repo === value}>
-          {value} ({count})
+          {label} ({count})
         </option>
       ))}
     </Select>
     {deviceOptions.length > 0 && (
       <Select label="Device" name="device" data-session-facet="device">
         <option value="">Any</option>
-        {deviceOptions.map((tab) => (
-          <option value={tab.id} selected={filter.device === tab.id}>
-            {tab.label} ({tab.count})
+        {deviceOptions.map(({ value, label, count }) => (
+          <option value={value} selected={filter.device === value}>
+            {label} ({count})
           </option>
         ))}
       </Select>

@@ -1,4 +1,8 @@
-import { artifactEventsFromEntries, artifactsFromEntries } from "@chealt/harness-store/interface";
+import {
+  artifactEventsFromEntries,
+  artifactsFromEntries,
+  waitsForUser,
+} from "@chealt/harness-store/interface";
 
 /**
  * The sync protocol shared by `@chealt/harness-sync` (the client) and the
@@ -207,8 +211,10 @@ const toolCallsFromEntries = (entries) => {
  * directory, the effective model, thinking level and tools config, its
  * status and, if it recorded any, its `artifacts` (`{ commits, issues, prs }`
  * from its `session_artifacts` entries), `toolCalls` and `artifactEvents`
- * (from its `session_artifact_events` entries) and `git`, the last git
- * state it recorded (`HARNESS_GIT_STATE_ENTRY`). Those fields are left out
+ * (from its `session_artifact_events` entries), `git`, the last git state
+ * it recorded (`HARNESS_GIT_STATE_ENTRY`), and `waitingForUser: true` when
+ * its last reply asks the user something (`waitsForUser` in
+ * harness-store). Those fields are left out
  * when empty, so older clients and servers see the metadata they expect. A
  * session that `ended` is idle, even when its log stops mid-turn (it was
  * handed off or quit during a tool call).
@@ -234,6 +240,7 @@ const sessionMetadata = (entries, origin, { ended = false } = {}) => {
     thinkingLevel: thinking?.thinkingLevel,
     tools: config?.data?.tools,
     status: ended ? "idle" : sessionStatus(entries),
+    ...(waitsForUser(entries) ? { waitingForUser: true } : {}),
     ...(hasArtifacts ? { artifacts } : {}),
     ...(toolCalls.length > 0 ? { toolCalls } : {}),
     ...(artifactEvents.length > 0 ? { artifactEvents } : {}),

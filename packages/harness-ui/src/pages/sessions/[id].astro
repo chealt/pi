@@ -11,8 +11,11 @@ import {
   artifactEventsFromEntries,
   artifactsFromEntries,
   mergeArtifacts,
+  waitsForUser,
 } from "@chealt/harness-store/interface";
 import {
+  SESSION_STATUS,
+  sessionStatus,
   configUpdate,
   messagesFromEntries,
   originRepoHost,
@@ -22,6 +25,7 @@ import ModelPicker from "@chealt/harness-ui-components/ModelPicker.astro";
 import PromptInput from "@chealt/harness-ui-components/PromptInput.astro";
 import SessionArtifacts from "@chealt/harness-ui-components/SessionArtifacts.astro";
 import SideLayout from "@chealt/harness-ui-components/SideLayout.astro";
+import Status from "@chealt/harness-ui-components/Status.astro";
 import ThinkingPicker from "@chealt/harness-ui-components/ThinkingPicker.astro";
 import ToolPicker from "@chealt/harness-ui-components/ToolPicker.astro";
 import ToolsUsed from "@chealt/harness-ui-components/ToolsUsed.astro";
@@ -114,6 +118,15 @@ const running = session?.running === true;
 const items = listItems(sessions).map((item) =>
   item.id === id && session?.needsResume ? { ...item, status: "interrupted" as const } : item
 );
+// The session's status, as in the list: waiting when its last reply asks
+// the user something (the synced flag, or the entries of a local harness).
+const status = sessionStatus({
+  running,
+  needsResume: session?.needsResume,
+  waiting:
+    session?.metadata?.waitingForUser === true ||
+    (!encrypted && waitsForUser(session?.entries ?? [])),
+});
 ---
 
 <Layout
@@ -123,7 +136,11 @@ const items = listItems(sessions).map((item) =>
   {session === undefined ? (
     <p class="card raised">There is no session {id}.</p>
   ) : (
-    <div data-session-id={id} data-last-event-id={String(session.entries.length - 1)}>
+    <div
+      data-session-id={id}
+      data-last-event-id={String(session.entries.length - 1)}
+      data-status={status}
+    >
       <SideLayout label="Session information">
         <Form slot="aside" class="stack" method="post" action={path}>
           <ToolPicker tools={tools} value={values.tools} />
@@ -149,6 +166,9 @@ const items = listItems(sessions).map((item) =>
             entries={session.entries}
           />
         )}
+        <p class="row" data-session-status>
+          <Status labels={SESSION_STATUS} status={status} />
+        </p>
         <p class="notice" role="alert" hidden={notice === undefined}>
           {notice}
         </p>
@@ -206,6 +226,7 @@ const items = listItems(sessions).map((item) =>
     artifactEventsFromEntries,
     artifactsFromEntries,
     mergeArtifacts,
+    waitsForUser,
   } from "@chealt/harness-store/interface";
   import {
     appendMessage,
@@ -314,6 +335,8 @@ const items = listItems(sessions).map((item) =>
       sessionId: page.dataset.sessionId,
       lastEventId: page.dataset.lastEventId,
       decrypt: liveDecrypt(page),
+      initialStatus: page.dataset.status,
+      waitsForUser: (entry: unknown) => waitsForUser([entry]),
       onStatus: ({ running }: { running: boolean }) => {
         if (running && resume !== null) {
           resume.hidden = true;

@@ -1,8 +1,10 @@
 import { captureUi, expect, test } from "./test.js";
 
-// The harness (harness.js) seeds three sessions: "Say hello", answered by
-// the fake model, and two earlier ones with only a prompt ("Proofread the
-// README", "Add a test for the date parser"), each in its own directory.
+// The harness (harness.js) seeds four sessions: "Say hello", answered by
+// the fake model, two earlier ones with only a prompt ("Proofread the
+// README", "Add a test for the date parser") and one whose last reply asks
+// the user a question ("Support week dates in the parser"), each in its own
+// directory.
 
 test.describe("sessions", () => {
   test("lists sessions, with no way to start one", { tag: "@ui" }, async ({ page }) => {
@@ -150,6 +152,19 @@ test.describe("sessions", () => {
     }
   );
 
+  test(
+    "shows a session waiting for its user on its page",
+    { tag: "@ui" },
+    async ({ page }, testInfo) => {
+      await page.goto("/sessions/seeded-question");
+      await expect(page.getByText("Should it accept ISO weeks like 2026-W05 too?")).toBeVisible();
+      const status = page.locator("[data-session-status] .status-label");
+      await expect(status).toHaveAttribute("data-status", "waiting");
+      await expect(status.locator(":not([hidden])")).toHaveText("Waiting for you");
+      await captureUi(page, testInfo, "session waiting for its user");
+    }
+  );
+
   test("lists and filters all sessions", { tag: "@ui" }, async ({ page }, testInfo) => {
     const shot = (caption) => captureUi(page, testInfo, caption);
     await page.goto("/sessions");
@@ -164,15 +179,16 @@ test.describe("sessions", () => {
       /Say hello.*local.*\/tmp\/harness-ui-e2e.*Finished/,
       /Proofread the README.*local.*\/tmp\/harness-ui-e2e\/docs.*Finished/,
       /Add a test for the date parser.*local.*\/tmp\/harness-ui-e2e\/tests.*Finished/,
+      /Support week dates in the parser.*local.*\/tmp\/harness-ui-e2e\/parser.*Waiting for you/,
     ]);
-    await expect(page.getByRole("status")).toHaveText("3 of 3 sessions");
+    await expect(page.getByRole("status")).toHaveText("4 of 4 sessions");
     await shot("all sessions");
 
     const search = page.getByRole("searchbox", { name: "Search" });
     await search.fill("README");
     await page.getByRole("button", { name: "Filter" }).click();
     await expect(sessions).toHaveText([/Proofread the README/]);
-    await expect(page.getByRole("status")).toHaveText("1 of 3 sessions");
+    await expect(page.getByRole("status")).toHaveText("1 of 4 sessions");
 
     await search.fill("nothing like this");
     await page.getByRole("button", { name: "Filter" }).click();
@@ -200,7 +216,7 @@ test.describe("sessions", () => {
     await expect(nav.getByRole("link", { name: "All sessions", exact: true })).not.toHaveAttribute(
       "aria-current"
     );
-    // The fixture's sessions have all finished.
+    // None of the fixture's sessions is running.
     await expect(page.getByText("No sessions are running.")).toBeVisible();
     await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(0);
     await captureUi(page, testInfo, "no running sessions");

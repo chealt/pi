@@ -29,6 +29,14 @@
     }
   }
 
+  /*
+   * Its last reply asks the user something. The hover accent keeps 4.5:1
+   * on the pill's tint over the page background too, not only on cards.
+   */
+  &[data-status="waiting"] {
+    --status-color: var(--color-accent-hover);
+  }
+
   &[data-status="done"] {
     --status-color: var(--color-success);
   }

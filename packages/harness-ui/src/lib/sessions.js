@@ -44,7 +44,7 @@ const listItems = (sessions) =>
         title: formatTimestamp(session.timestamp),
         subtitle: shorten(session.prompt),
         detail: [source, repo, cwd].filter(Boolean).join(" · "),
-        status: sessionStatus(session),
+        status: sessionStatus({ ...session, waiting: session.metadata?.waitingForUser === true }),
         device: session.tokenId ?? null,
         prompt: session.prompt ?? undefined,
         cwd,
@@ -52,6 +52,27 @@ const listItems = (sessions) =>
         repo,
       };
     });
+
+/**
+ * The sessions waiting for their user's answer (`metadata.waitingForUser`,
+ * not running or interrupted), as the dashboard's attention items: `{ id,
+ * title, url, status: "waiting", updatedAt }`, titled by their first prompt.
+ */
+const waitingSessions = (sessions = []) => {
+  const byId = new Map(sessions.map((session) => [session.id, session]));
+  return listItems(sessions)
+    .filter((item) => item.status === "waiting")
+    .map((item) => {
+      const session = byId.get(item.id);
+      return {
+        id: item.id,
+        title: item.subtitle ?? item.title ?? item.id,
+        url: `/sessions/${encodeURIComponent(item.id)}`,
+        status: "waiting",
+        updatedAt: session?.updatedAt ?? session?.timestamp,
+      };
+    });
+};
 
 const ALL_DEVICES = "all";
 const UNKNOWN_DEVICE = "unknown";
@@ -171,6 +192,7 @@ const configFromForm = (form) => ({
 });
 
 export {
+  waitingSessions,
   configFromForm,
   deviceTabs,
   filterByDevice,

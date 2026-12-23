@@ -55,7 +55,10 @@ each left out when empty. So is `git`, `{ remote, branch, head,
 uncommitted }` from the session's last `chealt-harness-git-state` custom
 entry (`HARNESS_GIT_STATE_ENTRY`): the working tree's origin remote, branch
 (both `null` when there is none), HEAD and number of uncommitted files at
-the end of a turn.
+the end of a turn. And so is `waitingForUser: true`: the session's last
+reply asks its user something (`waitsForUser` in `@chealt/harness-store`:
+a final assistant reply whose text ends with a question), so the UI can
+show it waits for an answer. `status` stays `idle` or `active`.
 
 `agent-events` sends `{ events: [{ type, … }] }`: live agent events (the
 reply as it's written, tool calls and their results), which the server

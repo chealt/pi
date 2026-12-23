@@ -84,8 +84,12 @@ test.describe("dashboard", () => {
       const nav = page.getByRole("navigation", { name: "Main" });
       await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
 
+      // The seeded session whose agent asked a question.
       const attention = page.getByRole("region", { name: "Needs attention" });
-      await expect(attention.getByText("Nothing needs your attention.")).toBeVisible();
+      await expect(attention.getByText("Waiting for your answer")).toBeVisible();
+      await expect(
+        attention.getByRole("link", { name: "Support week dates in the parser" })
+      ).toHaveAttribute("href", "/sessions/seeded-question");
 
       const unassigned = page.getByRole("region", { name: "Unassigned (1)" });
       await expect(unassigned.getByRole("link", { name: "Tidy the docs" })).toHaveAttribute(
@@ -122,8 +126,12 @@ test.describe("dashboard", () => {
       try {
         await page.goto(url);
         await expect(page.getByText("No issue sources are configured.")).toBeVisible();
+        // Sessions come from the harness, not the issue sources: the seeded
+        // session waiting for an answer still needs attention.
         const attention = page.getByRole("region", { name: "Needs attention" });
-        await expect(attention.getByText("Nothing needs your attention.")).toBeVisible();
+        await expect(
+          attention.getByRole("link", { name: "Support week dates in the parser" })
+        ).toBeVisible();
         const issues = page.getByRole("region", { name: "Issues", exact: true });
         for (const [name, text] of [
           ["In progress (0)", "The harness isn't working on any issue."],

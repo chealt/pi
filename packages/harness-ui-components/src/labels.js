@@ -1,6 +1,11 @@
 /** Labels and value lists shared by the Astro components and the elements. */
 
-const SESSION_STATUS = { running: "Running", finished: "Finished", interrupted: "Interrupted" };
+const SESSION_STATUS = {
+  running: "Running",
+  waiting: "Waiting for you",
+  finished: "Finished",
+  interrupted: "Interrupted",
+};
 
 const TOOL_STATUS = { pending: "Running", done: "Done", error: "Failed" };
 

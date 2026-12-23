@@ -79,7 +79,7 @@ const statusOf = (session) => {
   if (session.needsResume) {
     return "interrupted";
   }
-  return session.metadata?.status === "waiting" ? "waiting" : "idle";
+  return session.metadata?.waitingForUser === true ? "waiting" : "idle";
 };
 
 /** The host of a session's origin repo: Bitbucket for Bitbucket Pipelines. */

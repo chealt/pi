@@ -165,15 +165,19 @@ const sessionTitle = (entries = [], length = 80) => {
 };
 
 /**
- * A session's `SessionList.astro` status from `running` and `needsResume`.
+ * A session's `SessionList.astro` status from `running`, `needsResume` and
+ * `waiting` (its last reply asks the user something).
  *
- * @returns {"running" | "finished" | "interrupted"}
+ * @returns {"running" | "waiting" | "finished" | "interrupted"}
  */
-const sessionStatus = ({ running, needsResume } = {}) => {
+const sessionStatus = ({ running, needsResume, waiting } = {}) => {
   if (running) {
     return "running";
   }
-  return needsResume ? "interrupted" : "finished";
+  if (needsResume) {
+    return "interrupted";
+  }
+  return waiting ? "waiting" : "finished";
 };
 
 /**

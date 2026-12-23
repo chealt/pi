@@ -58,9 +58,17 @@ const withSelection = (entries, selected, labelFor) =>
 const statusLabel = (value) => SESSION_STATUS[value] ?? value;
 
 /**
+ * What a filter dropdown has selected: the user's choice, which they may not
+ * have submitted yet, else the page's filter. `undefined` for "Any".
+ */
+const chosen = (select, fallback) =>
+  typeof select.value === "string" ? select.value || undefined : fallback;
+
+/**
  * Update the sessions page's filter dropdowns (status, source, repo and
  * device) with the current sessions: their options and counts follow the
- * sessions, keeping the selected filter even when its count drops to zero.
+ * sessions, keeping what is selected (submitted or not) even when its count
+ * drops to zero.
  */
 const updateFacets = (doc, items) => {
   const holder = doc.querySelector?.("[data-session-filter]");
@@ -80,7 +88,8 @@ const updateFacets = (doc, items) => {
       label: labelFor(value),
       count,
     }));
-    setOptions(select, withSelection(entries, filter[key], labelFor), filter[key]);
+    const selected = chosen(select, filter[key]);
+    setOptions(select, withSelection(entries, selected, labelFor), selected);
   }
   const deviceSelect = doc.querySelector?.('[data-session-facet="device"]');
   if (deviceSelect !== undefined && deviceSelect !== null) {
@@ -93,7 +102,8 @@ const updateFacets = (doc, items) => {
       const device = devices.find((device) => device.id === value);
       return device === undefined ? value : (device.label ?? `Device ${device.device_id}`);
     };
-    setOptions(deviceSelect, withSelection(entries, filter.device, labelFor), filter.device);
+    const selected = chosen(deviceSelect, filter.device);
+    setOptions(deviceSelect, withSelection(entries, selected, labelFor), selected);
   }
 };
 

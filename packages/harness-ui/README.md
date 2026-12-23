@@ -80,9 +80,8 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   render, and with no source configured it says which variables to set.
   For now it ranks the open issues of GitHub, Linear and Jira, as the user
   each source's token belongs to (see below), and puts first the ones the
-  harness worked on and hasn't finished; pull requests, CI and waiting
-  sessions follow (#463). Sessions are started from the TUI or CI; the UI
-  doesn't start them.
+  harness worked on and hasn't finished; pull requests and CI follow (#463).
+  Sessions are started from the TUI or CI; the UI doesn't start them.
 - What the harness worked on comes from the most recent 500 sessions
   (`src/lib/harness-work.js`): each session's `origin.repo` and the
   repositories of its artifacts are the repos the user works in, and the
@@ -96,8 +95,11 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   bitbucket-pipelines, …), repository and, on
   the Worker, device. The filters are query parameters of a GET form, so
   they work without JavaScript and links keep them; the list and its filter
-  options and counts follow new sessions live, keeping the selected filter
-  even when it has no matches.
+  options and counts follow new sessions live, keeping the selected filter,
+  submitted or not, even when it has no matches. A session whose last reply
+  asks its user something is "Waiting for you" (`metadata.waitingForUser`,
+  from the synced metadata or the local harness server's list), and the
+  dashboard lists it under Needs attention.
 - `/sessions/running` lists only the sessions running right now, following
   new sessions live with the status filter fixed to `running`, and links to
   all sessions.
