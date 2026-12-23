@@ -1,3 +1,11 @@
+# [@chealt/harness-ui-components-v1.18.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.17.0...harness-ui-components-v1.18.0) (2026-12-23)
+
+
+### Features
+
+* **harness-core, harness-ui-components:** detect and link Bitbucket artifacts ([#461](https://github.com/chealt/pi/issues/461)) ([4a055e2](https://github.com/chealt/pi/commit/4a055e2a879a7334a6d9bd27d132a5d3c5e30eed))
+* **harness-ui:** integrate Jira issues into the Issues page ([#456](https://github.com/chealt/pi/issues/456)) ([#458](https://github.com/chealt/pi/issues/458)) ([94d562e](https://github.com/chealt/pi/commit/94d562ec35672c0ead730240dc4cd6d8aee0b91a))
+
 # [@chealt/harness-ui-components-v1.17.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.16.1...harness-ui-components-v1.17.0) (2026-12-23)
 
 
