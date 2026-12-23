@@ -9,7 +9,10 @@ import { captureUi, expect, test } from "./test.js";
 test.describe("sessions", () => {
   test("lists sessions, with no way to start one", { tag: "@ui" }, async ({ page }) => {
     await page.goto("/sessions");
-    await expect(page.getByRole("main").getByRole("link", { name: /Say hello/ })).toBeVisible();
+    const session = page.getByRole("main").getByRole("link", { name: /Say hello/ });
+    await expect(session).toBeVisible();
+    // Its four replies' token use and cost, from the session list's metadata.
+    await expect(session).toContainText("37k in · 1.4k out · $0.04");
     await expect(page.getByText("New session")).toHaveCount(0);
   });
 

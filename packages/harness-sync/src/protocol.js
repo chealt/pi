@@ -2,6 +2,7 @@ import {
   artifactEventsFromEntries,
   artifactsFromEntries,
   waitsForUser,
+  usageFromEntries,
 } from "@chealt/harness-store/interface";
 
 /**
@@ -212,10 +213,10 @@ const toolCallsFromEntries = (entries) => {
  * status and, if it recorded any, its `artifacts` (`{ commits, issues, prs }`
  * from its `session_artifacts` entries), `toolCalls` and `artifactEvents`
  * (from its `session_artifact_events` entries), `git`, the last git state
- * it recorded (`HARNESS_GIT_STATE_ENTRY`), and `waitingForUser: true` when
- * its last reply asks the user something (`waitsForUser` in
- * harness-store). Those fields are left out
- * when empty, so older clients and servers see the metadata they expect. A
+ * it recorded (`HARNESS_GIT_STATE_ENTRY`), `waitingForUser: true` when its
+ * last reply asks the user something (`waitsForUser` in harness-store),
+ * and `usage`, its token use and cost (`usageFromEntries`). Those fields
+ * are left out when empty, so older clients and servers see the metadata they expect. A
  * session that `ended` is idle, even when its log stops mid-turn (it was
  * handed off or quit during a tool call).
  */
@@ -230,6 +231,7 @@ const sessionMetadata = (entries, origin, { ended = false } = {}) => {
   const hasArtifacts = Object.values(artifacts).some((list) => list.length > 0);
   const toolCalls = toolCallsFromEntries(entries);
   const artifactEvents = artifactEventsFromEntries(entries);
+  const usage = usageFromEntries(entries);
   const git = entries.findLast(
     (entry) => entry?.type === "custom" && entry.customType === HARNESS_GIT_STATE_ENTRY
   )?.data;
@@ -245,6 +247,7 @@ const sessionMetadata = (entries, origin, { ended = false } = {}) => {
     ...(toolCalls.length > 0 ? { toolCalls } : {}),
     ...(artifactEvents.length > 0 ? { artifactEvents } : {}),
     ...(git === undefined ? {} : { git }),
+    ...(usage === undefined ? {} : { usage }),
   };
 };
 

@@ -2,6 +2,7 @@
 /** One session in a session list. */
 import { detailTags } from "../detail-tags.js";
 import { SESSION_STATUS } from "../labels.js";
+import { usageDescription, usageLabel } from "../usage.js";
 import Status from "./Status.astro";
 import "./global.css";
 import "./Session.css";
@@ -17,6 +18,8 @@ interface Props {
      */
     detail?: string;
     status?: "running" | "waiting" | "finished" | "interrupted";
+    /** Its token use and cost (`usage.js`), from its metadata. */
+    usage?: { input: number; output: number; cacheRead: number; cacheWrite: number; cost: number };
   };
   selected?: boolean;
   /** When set, the item is a link to `href`. */
@@ -26,6 +29,7 @@ interface Props {
 }
 const { session, selected = false, href, details = false } = Astro.props;
 const tags = detailTags(session.detail);
+const { usage } = session;
 const status = session.status && SESSION_STATUS[session.status] ? session.status : "finished";
 ---
 
@@ -40,6 +44,13 @@ const status = session.status && SESSION_STATUS[session.status] ? session.status
         <span class="title truncate">{session.title ?? session.id}</span>
         <span class="subtitle caption truncate" hidden={session.subtitle === undefined}>
           {session.subtitle}
+        </span>
+        <span
+          class="usage caption truncate"
+          title={usage && usageDescription(usage)}
+          hidden={usage === undefined}
+        >
+          {usage && usageLabel(usage)}
         </span>
         <span class="detail row" hidden={!details || session.detail === undefined}>
           {tags.map(({ kind, text, className }) => (
@@ -61,6 +72,13 @@ const status = session.status && SESSION_STATUS[session.status] ? session.status
         <span class="title truncate">{session.title ?? session.id}</span>
         <span class="subtitle caption truncate" hidden={session.subtitle === undefined}>
           {session.subtitle}
+        </span>
+        <span
+          class="usage caption truncate"
+          title={usage && usageDescription(usage)}
+          hidden={usage === undefined}
+        >
+          {usage && usageLabel(usage)}
         </span>
         <span class="detail row" hidden={!details || session.detail === undefined}>
           {tags.map(({ kind, text, className }) => (

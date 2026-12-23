@@ -275,6 +275,27 @@ describe("metadata and origin", () => {
     );
   });
 
+  test("records the session's token use and cost, left out without any", () => {
+    const reply = (usage) => ({
+      type: "message",
+      id: `r${usage.input}`,
+      message: { role: "assistant", stopReason: "stop", usage },
+    });
+    const entries = [
+      header(),
+      reply({ input: 10, output: 2, cacheRead: 50, cacheWrite: 0, cost: { total: 0.1 } }),
+      reply({ input: 20, output: 3, cacheRead: 0, cacheWrite: 5, cost: { total: 0.2 } }),
+    ];
+    expect(sessionMetadata(entries, { runtime: "local" }).usage).toEqual({
+      input: 30,
+      output: 5,
+      cacheRead: 50,
+      cacheWrite: 5,
+      cost: expect.closeTo(0.3),
+    });
+    expect(sessionMetadata(log(1), { runtime: "local" })).not.toHaveProperty("usage");
+  });
+
   test("leaves artifacts out when the session recorded none", () => {
     expect(sessionMetadata(log(1), { runtime: "local" })).not.toHaveProperty("artifacts");
     expect(sessionMetadata(log(1), { runtime: "local" })).not.toHaveProperty("git");

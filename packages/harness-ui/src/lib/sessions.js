@@ -31,6 +31,7 @@ const sessionSource = (session) => {
  * The `SessionList.astro` items for `GET /sessions`, newest first. Besides
  * what the list shows, each keeps what the sessions page filters on: the
  * whole `prompt`, `cwd`, `source` (`sessionSource`), `repo` and `device`.
+ * A session whose metadata has its token use and cost has `usage`.
  */
 const listItems = (sessions) =>
   [...sessions]
@@ -50,6 +51,7 @@ const listItems = (sessions) =>
         cwd,
         source,
         repo,
+        ...(session.metadata?.usage ? { usage: session.metadata.usage } : {}),
       };
     });
 

@@ -65,6 +65,9 @@ edits (`edit` or `write` tool calls); `undefined` otherwise.
 user something (`waitsForUser` in `@chealt/harness-store`: a final
 assistant reply whose text ends with a question), so the UI can show it
 waits for an answer. `status` stays `idle` or `active`.
+`usage` is optional too, `{ input, output, cacheRead, cacheWrite, cost }`:
+the session's token use and cost (USD), summed over its assistant messages
+(`usageFromEntries` in `@chealt/harness-store`).
 
 `agent-events` sends `{ events: [{ type, … }] }`: live agent events (the
 reply as it's written, tool calls and their results), which the server

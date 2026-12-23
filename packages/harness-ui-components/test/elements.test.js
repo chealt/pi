@@ -95,6 +95,29 @@ describe("custom elements", () => {
     expect(element.querySelector('[data-session-id="d"] a').getAttribute("href")).toBe("/s/d");
   });
 
+  test("session list shows and updates each session's token use and cost", async () => {
+    const usage = (input, cost) => ({ input, output: 10, cacheRead: 0, cacheWrite: 0, cost });
+    const element = await mount(
+      SessionList,
+      { sessions: [{ id: "a", status: "running", usage: usage(1000, 0.01) }, { id: "b" }] },
+      "pi-session-list"
+    );
+    const line = (id) => element.querySelector(`[data-session-id="${id}"] .usage`);
+    expect(line("a").textContent.trim()).toBe("1.0k in · 10 out · $0.01");
+    expect(line("a").title).toBe("tokens in 1,000, tokens out 10, cost $0.0100");
+    expect(line("b").hidden).toBe(true);
+
+    element.sync([
+      { id: "c", status: "running", usage: usage(500, 0.5) },
+      { id: "a", status: "finished", usage: usage(3000, 0.03) },
+      { id: "b", status: "finished" },
+    ]);
+    expect(line("a").textContent).toBe("3.0k in · 10 out · $0.03");
+    expect(line("c").textContent).toBe("500 in · 10 out · $0.50");
+    expect(line("c").hidden).toBe(false);
+    expect(line("b").hidden).toBe(true);
+  });
+
   test("session list sync removes sessions that are no longer present", async () => {
     const element = await mount(
       SessionList,

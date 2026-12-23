@@ -3,6 +3,7 @@ import {
   artifactEventsFromEntries,
   artifactsFromEntries,
   waitsForUser,
+  usageFromEntries,
 } from "@chealt/harness-store";
 import { MemorySessionStore, SESSION_ID_PATTERN } from "@chealt/harness-store/interface";
 import { ObservableSessionStore } from "./observable-store.js";
@@ -294,19 +295,21 @@ const createHarnessHandler = (options = {}) => {
   };
 
   /**
-   * What a session recorded it produced, and whether it waits for its
-   * user's answer, as synced metadata carries them: `{ artifacts?,
-   * artifactEvents?, waitingForUser? }`, each left out when empty, or
-   * undefined when it has none.
+   * What a session recorded it produced and used, and whether it waits
+   * for its user's answer, as synced metadata carries them: `{ artifacts?,
+   * artifactEvents?, waitingForUser?, usage? }`, each left out when empty,
+   * or undefined when it has none.
    */
   const listMetadata = (id) => {
     const entries = store.read(id) ?? [];
     const artifacts = artifactsFromEntries(entries);
     const artifactEvents = artifactEventsFromEntries(entries);
+    const usage = usageFromEntries(entries);
     const metadata = {
       ...(Object.values(artifacts).some((list) => list.length > 0) ? { artifacts } : {}),
       ...(artifactEvents.length > 0 ? { artifactEvents } : {}),
       ...(!isRunning(id) && waitsForUser(entries) ? { waitingForUser: true } : {}),
+      ...(usage === undefined ? {} : { usage }),
     };
     return Object.keys(metadata).length > 0 ? metadata : undefined;
   };
