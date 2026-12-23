@@ -18,9 +18,9 @@ interface Props {
 const { href, label, icon, current = false, count } = Astro.props;
 ---
 
-<li>
+<li class:list={["item", { nested: icon === undefined }]}>
   <a
-    class:list={["link nav-row hoverable row", { nested: icon === undefined }]}
+    class="link nav-row hoverable row"
     href={href}
     title={label}
     aria-current={current ? "page" : undefined}

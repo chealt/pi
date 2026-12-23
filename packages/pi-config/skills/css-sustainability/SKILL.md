@@ -70,7 +70,7 @@ whole rule you edit, not only your new lines.
   style another component's children from your stylesheet; give it a hook
   of its own.
 - **Naming**: no BEM; block class + short children + modifiers styled only
-  in combination (`&.active`, `&.theme-switch` under `.switch`); a modifier
+  in combination (`&.tight` under `.stack`); a modifier
   must not share a name with another component's block or be styled alone.
 - **Dead CSS**: when markup loses a class, delete its rules in the same
   change; when rules are deleted, remove the dead class from the markup.

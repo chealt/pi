@@ -7,7 +7,7 @@
  * specificity.
  */
 :root {
-  --page-header-size: 3rem;
+  --page-header-size: calc(var(--control-size) + var(--spacing-lg));
 }
 
 .app {
@@ -58,9 +58,6 @@
 
 /* An overlay on small screens, opened by the toggle. */
 .sidebar {
-  /* The rest of the page dims behind the overlay. */
-  --scrim-size: 100vmax;
-
   display: none;
   position: fixed;
   inset-block: 0;
@@ -72,7 +69,7 @@
   overflow-y: auto;
   padding: var(--spacing-md) var(--spacing-sm);
   background: var(--color-surface);
-  box-shadow: 0 0 0 var(--scrim-size) var(--color-scrim);
+  box-shadow: 0 0 0 100vmax var(--color-scrim);
 
   :where(:root[data-overlay="open"]) & {
     display: grid;
@@ -111,9 +108,11 @@
     }
   }
 
-  /* Lined up with the labels of the pages that have an icon. */
-  .nested .label {
-    padding-inline-start: calc(var(--icon-size) + var(--spacing-sm));
+  .item {
+    /* Lined up with the labels of the pages that have an icon. */
+    &.nested .label {
+      padding-inline-start: calc(var(--icon-size) + var(--spacing-sm));
+    }
   }
 
   .count {
@@ -139,7 +138,6 @@
 }
 
 .panel {
-  min-inline-size: 0;
   background: var(--color-raised);
 }
 
@@ -205,7 +203,7 @@
     }
 
     :where(:root[data-sidebar="collapsed"]) & {
-      :is(.label, .nested) {
+      :is(.label, .item.nested) {
         display: none;
       }
     }
