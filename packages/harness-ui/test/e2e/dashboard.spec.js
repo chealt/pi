@@ -161,7 +161,7 @@ test.describe("dashboard", () => {
       );
       await expect(failing.getByText("Checks failing")).toBeVisible();
       await expect(failing.getByText("Review required")).toBeVisible();
-      await expect(failing.getByText("chealt/pi", { exact: true })).toBeVisible();
+      await expect(failing.getByText("chealt/pi#458", { exact: true })).toBeVisible();
       const open = prs.getByRole("region", { name: "Your open PRs (1)" });
       await expect(open.getByRole("link", { name: "Pull request 325" })).toHaveAttribute(
         "href",
@@ -177,10 +177,8 @@ test.describe("dashboard", () => {
           .getByRole("region", { name: "For your review (1)" })
           .getByRole("link", { name: "Pull request 460" })
       ).toHaveAttribute("href", "https://github.com/chealt/pi/pull/460");
-      // The seeded session's age grows with the real clock.
-      await captureUi(page, testInfo, "the dashboard", {
-        mask: [attention.getByText(/^Waiting for \d+ days$/)],
-      });
+      // Ages grow with the real clock.
+      await captureUi(page, testInfo, "the dashboard", { mask: [page.locator("time")] });
 
       await showAll.click();
       await expect(page).toHaveURL(/\/issues\?bucket=unassigned$/);
@@ -189,7 +187,9 @@ test.describe("dashboard", () => {
       ).toBeVisible();
       await expect(page.getByRole("status")).toHaveText("12 issues");
       await expect(page.getByRole("link", { name: "Backlog item 10" })).toBeVisible();
-      await captureUi(page, testInfo, "all unassigned issues");
+      await captureUi(page, testInfo, "all unassigned issues", {
+        mask: [page.locator("time")],
+      });
     }
   );
 
@@ -203,10 +203,28 @@ test.describe("dashboard", () => {
       "href",
       "https://github.com/chealt/pi/pull/458"
     );
-    await captureUi(page, testInfo, "all failing pull requests");
+    await captureUi(page, testInfo, "all failing pull requests", {
+      mask: [page.locator("time")],
+    });
 
     await page.goto("/pulls?bucket=nope");
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/pulls$/);
+  });
+
+  test("lists all of the user's pull requests", { tag: "@ui" }, async ({ page }, testInfo) => {
+    await page.goto("/");
+    await page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "Pull requests" })
+      .click();
+    await expect(page.getByRole("heading", { name: "Pull requests", level: 1 })).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText("3 pull requests");
+    await expect(
+      page
+        .getByRole("region", { name: "For your review (1)" })
+        .getByRole("link", { name: "Pull request 460" })
+    ).toBeVisible();
+    await captureUi(page, testInfo, "all pull requests", { mask: [page.locator("time")] });
   });
 
   test(

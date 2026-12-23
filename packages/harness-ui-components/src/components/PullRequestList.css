@@ -1,4 +1,4 @@
-/* A list of pull requests: a card per PR with its checks, review state and repo. */
+/* A list of pull requests: a row per PR with its checks and review state. */
 .pr-list {
   [data-checks="failing"],
   [data-review="changes_requested"] {

@@ -33,6 +33,15 @@
   font-size: var(--font-size-sm);
 }
 
+/* The errors above a flush page's rows. */
+.notices {
+  padding-block: var(--spacing-md);
+
+  &:not(:has(> *)) {
+    display: none;
+  }
+}
+
 /* A row of config fields, aligned at the end; the no-JS apply button keeps its size. */
 .config {
   --row-gap: var(--spacing-lg);
@@ -154,7 +163,11 @@
 }
 
 .content {
-  padding: var(--spacing-lg);
+  padding: var(--content-padding, var(--spacing-lg));
+
+  &.flush {
+    --content-padding: 0;
+  }
 }
 
 .page {
@@ -166,6 +179,10 @@
 
   &.wide {
     max-inline-size: var(--page-wide-width);
+  }
+
+  &.flush {
+    max-inline-size: none;
   }
 }
 
@@ -229,6 +246,6 @@
   }
 
   .content {
-    padding: var(--spacing-xl);
+    padding: var(--content-padding, var(--spacing-xl));
   }
 }

@@ -1,0 +1,70 @@
+/*
+ * The home page: what needs attention as cards in their kind's color, then
+ * issues beside pull requests where there's room for both.
+ */
+.dashboard {
+  container: dashboard / inline-size;
+
+  .attention {
+    --stack-gap: var(--spacing-md);
+
+    padding-block: var(--spacing-lg);
+    border-block-end: var(--border);
+  }
+
+  /* A lone alert keeps its card's width instead of filling the row. */
+  .alerts {
+    --grid-min-inline-size: calc(var(--aside-inline-size) * 0.8);
+    --grid-repeat: auto-fill;
+  }
+
+  /* A failing build or PR; a session waiting for its user is amber. */
+  .alert {
+    --alert-color: var(--color-error);
+    --card-padding: var(--spacing-md);
+    /* In oklab, so amber over the bluish surface doesn't turn purple. */
+    --card-background: color-mix(in oklab, var(--alert-color) 6%, var(--color-raised));
+
+    position: relative;
+    border-color: color-mix(in oklch, var(--alert-color) 30%, transparent);
+
+    &[data-kind="session"] {
+      --alert-color: var(--color-waiting);
+    }
+  }
+
+  .kind {
+    color: var(--alert-color);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .name {
+    color: var(--color-text);
+    font-weight: var(--font-weight-bold);
+
+    /* The whole card is the link's target. */
+    &[href]::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+  }
+
+  .section-head {
+    justify-content: space-between;
+    padding-block: var(--spacing-md);
+    border-block-end: var(--border);
+  }
+}
+
+@container dashboard (inline-size >= 50rem) {
+  .dashboard .columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    > :first-child {
+      border-inline-end: var(--border);
+    }
+  }
+}

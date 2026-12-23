@@ -1,0 +1,29 @@
+/* One row of an item list: icon, title and age, over a line of details. */
+.item-row {
+  border-block-end: var(--border);
+
+  .item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: var(--spacing-sm);
+    row-gap: var(--spacing-2xs);
+    align-items: center;
+    padding-block: var(--spacing-sm);
+  }
+
+  .icon {
+    color: var(--label-color, var(--color-text-muted));
+  }
+
+  .title {
+    color: var(--color-text);
+    font-weight: var(--font-weight-medium);
+  }
+
+  /* Under the title, whether or not there's an age beside it. */
+  .meta {
+    --row-gap: var(--spacing-xs) var(--spacing-sm);
+
+    grid-column: 2 / -1;
+  }
+}

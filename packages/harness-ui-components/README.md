@@ -60,22 +60,31 @@ element they render:
 
 `IssueList.astro` takes `issues` (the shared issue view model:
 `{ id, source, sourceLabel, identifier, title, url, state, stateType,
-assignee, labels, detail }`) and `empty`: it lists issues as cards linking to
-the tracker, with source and state labels and any assignee, team/project and
-tags. It has no custom element.
+assignee, labels, detail, updatedAt, sessions }`) and `empty`: it lists
+issues as rows linking to the tracker, with a state-coloured icon, the
+identifier, source and state labels, any assignee, team/project and tags,
+and its age. It leaves out a detail the identifier already names (a GitHub
+repo). It has no custom element.
 
 `PullRequestList.astro` takes `prs` (the dashboard PR view model:
 `{ id, identifier, title, url, draft, checks, review, waitingOnManualStep,
- detail, sessions }`) and `empty`: it lists pull requests as cards linking
-to the PR, with its checks state, review state, repo and any draft or
+ updatedAt, sessions }`) and `empty`: it lists pull requests as rows linking
+to the PR, with a checks-coloured icon, the identifier (which names the
+repo), checks and review labels when there are some, any draft or
 manual-step label, and links to the sessions that worked on it. It has no
 custom element.
 
-`IssueList` and `PullRequestList` are built from `CardList.astro` (`class`,
-`count` and `empty`: the list with its empty text, `ItemCard`s in its slot)
-and `ItemCard.astro` (`title`, `url` and `sessions`: a card with the title
-link, its `lead` and `meta` slots, and links to the sessions that worked on
-it). Use them for another list of cards.
+`IssueList` and `PullRequestList` are built from `ItemList.astro` (`class`,
+`count` and `empty`: the list with its empty text, `ItemRow`s in its slot)
+and `ItemRow.astro` (`title`, `url`, `updatedAt` and `sessions`: a row with
+its `icon` slot, the title link, its age (`shortAge`), and a line with its
+`meta` slot and links to the sessions that worked on it). Use them for
+another list of rows. `BucketList.astro` (`kind`, `buckets`, `limit`, `href`
+and `level`) shows a dashboard section's buckets. Rows and headings are
+`.inset` and reach their container's edges.
+
+`Icon.astro` takes a `name` and draws a line icon in its text's size and
+color.
 
 `IssueSourcesSetup.astro` is the card a page that lists issues shows when no
 tracker is connected: what connecting one gives, then a tile
@@ -93,12 +102,14 @@ card and harness-site's docs use it.
 `Dashboard.astro` takes `model`, `dashboard()`'s result (see
 [Dashboard](#dashboard)), and optionally `limit` (how many items a bucket
 shows), `issuesHref` and `prsHref` (the pages listing a whole bucket, given
-`?bucket=<id>`): a "Needs attention" card listing each item with its kind,
-a link, the failing workflows for a branch and how long it has been in its
-state ("Failing for 3 hours", from `durationSince`), or "Nothing needs your
-attention." when there are none, then the Issues and Pull requests sections,
-each bucket a heading with its count over an `IssueList` or
-`PullRequestList` with the bucket's empty text. It has no custom element.
+`?bucket=<id>`): "Needs attention" as a card per item in its kind's color,
+with an icon, the item's link over the whole card, the failing workflows for
+a branch and how long it has been in its state ("Failing for 3 hours", from
+`durationSince`), or "Nothing needs your attention." when there are none,
+then the Issues and Pull requests sections side by side where there's room,
+with a "View all" link and each bucket a heading with its count over an
+`IssueList` or `PullRequestList` with the bucket's empty text. It has no
+custom element.
 
 `SessionArtifacts.astro` takes `artifacts` (`{ commits, issues, prs }` from
 a session's metadata), `repo` (`owner/name`) and `host` (`github.com` by
@@ -278,6 +289,9 @@ page and the live updates agree:
 - `durationSince(since, now)`: how long ago an ISO date was from `now` (ms,
   default `Date.now()`), in its largest whole unit ("3 days", "1 hour",
   "less than a minute"); `undefined` for a missing or invalid date.
+- `shortAge(date, now)`: how long ago an ISO date was from `now`, short for a
+  list's age column ("now", "5m", "3h", "2d", "4mo", "1y"); `undefined`
+  for a missing or invalid date.
 
 `@chealt/harness-ui-components/live` wires a server-rendered page to a session:
 

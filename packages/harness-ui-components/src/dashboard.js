@@ -225,4 +225,26 @@ const durationSince = (since, now = Date.now()) => {
   return `${count} ${match[0]}${count === 1 ? "" : "s"}`;
 };
 
-export { ATTENTION_KINDS, dashboard, durationSince, ISSUE_BUCKETS, PR_BUCKETS };
+const SHORT_UNITS = [
+  ["y", 365 * 86_400_000],
+  ["mo", 30 * 86_400_000],
+  ["d", 86_400_000],
+  ["h", 3_600_000],
+  ["m", 60_000],
+];
+
+/**
+ * How long ago `date` (an ISO date) was, from `now`, for a list's column:
+ * "now", "5m", "3h", "2d", "4mo", "1y"; `undefined` without a valid date.
+ */
+const shortAge = (date, now = Date.now()) => {
+  const start = Date.parse(date ?? "");
+  if (Number.isNaN(start)) {
+    return undefined;
+  }
+  const elapsed = Math.max(0, now - start);
+  const match = SHORT_UNITS.find(([, size]) => elapsed >= size);
+  return match ? `${Math.floor(elapsed / match[1])}${match[0]}` : "now";
+};
+
+export { ATTENTION_KINDS, dashboard, durationSince, ISSUE_BUCKETS, PR_BUCKETS, shortAge };

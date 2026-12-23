@@ -64,15 +64,15 @@ describe("Astro components", () => {
         },
       ],
     });
-    const item = html.querySelector(".issue-list .item-card");
-    expect(item.querySelector(".source").textContent).toBe("Linear");
-    expect(item.querySelector(".identifier").textContent).toBe("ENG-42");
+    const item = html.querySelector(".issue-list .item-row");
+    expect(item.querySelector(".source").textContent.trim()).toBe("Linear");
+    expect(item.querySelector(".identifier").textContent.trim()).toBe("ENG-42");
     expect(item.querySelector("a.title").getAttribute("href")).toBe(
       "https://linear.app/chealt/issue/ENG-42"
     );
     expect(item.querySelector(".state").getAttribute("data-state")).toBe("started");
     expect(item.querySelector(".assignee").textContent).toContain("Ada");
-    expect(item.querySelector(".label").textContent).toBe("bug");
+    expect(item.querySelector(".label").textContent.trim()).toBe("bug");
     expect(html.querySelector(".empty").hidden).toBe(true);
 
     const empty = await parse(IssueList, { issues: [] });
@@ -99,14 +99,14 @@ describe("Astro components", () => {
         },
       ],
     });
-    const item = html.querySelector(".pr-list .item-card");
+    const item = html.querySelector(".pr-list .item-row");
     expect(item.querySelector("a.title").getAttribute("href")).toBe(
       "https://github.com/chealt/pi/pull/12"
     );
-    expect(item.querySelector("[data-checks]").textContent.trim()).toBe("Checks failing");
-    expect(item.querySelector("[data-review]").textContent.trim()).toBe("Changes requested");
+    expect(item.querySelector(".pill[data-checks]").textContent.trim()).toBe("Checks failing");
+    expect(item.querySelector(".pill[data-review]").textContent.trim()).toBe("Changes requested");
     expect(item.querySelector(".manual")).not.toBeNull();
-    expect(item.querySelector(".meta").textContent).toContain("chealt/pi");
+    expect(item.querySelector(".identifier").textContent.trim()).toBe("chealt/pi#12");
     const sessions = [...item.querySelectorAll(".sessions a")];
     expect(sessions.map((link) => link.getAttribute("href"))).toEqual(["/sessions/abcdef123456"]);
     expect(html.querySelector(".empty").hidden).toBe(true);
@@ -219,6 +219,11 @@ describe("Astro components", () => {
     expect(item.querySelector("time").textContent.trim()).toBe("Failing for 2 hours");
   });
 
+  test("pull request list leaves out checks and reviews there are none of", async () => {
+    const html = await parse(PullRequestList, { prs: [{ id: "p", title: "New", url: "/p" }] });
+    expect(html.querySelectorAll(".soft-label")).toHaveLength(0);
+  });
+
   test("dashboard shows an empty state in every section and bucket", async () => {
     const html = await parse(Dashboard, { model: dashboard() });
     expect(html.textContent).toContain("Nothing needs your attention.");
@@ -275,8 +280,8 @@ describe("Astro components", () => {
       }),
     });
     const item = html.querySelector("section li");
-    expect(item.querySelector(".pill").textContent).toBe("Failing default branch");
-    expect(item.querySelector("a").textContent).toBe("chealt/pi main");
+    expect(item.querySelector(".kind").textContent.trim()).toBe("Failing default branch");
+    expect(item.querySelector("a").textContent.trim()).toBe("chealt/pi main");
     expect(item.querySelector("a").getAttribute("href")).toBe("https://ci.example/1");
   });
 

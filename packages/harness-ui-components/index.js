@@ -7,6 +7,7 @@ export {
   durationSince,
   ISSUE_BUCKETS,
   PR_BUCKETS,
+  shortAge,
 } from "./src/dashboard.js";
 export {
   ARTIFACT_LABELS,

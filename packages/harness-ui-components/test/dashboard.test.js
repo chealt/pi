@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { dashboard, durationSince, ISSUE_BUCKETS, PR_BUCKETS } from "../index.js";
+import { dashboard, durationSince, shortAge, ISSUE_BUCKETS, PR_BUCKETS } from "../index.js";
 
 const user = { github: "me", linear: "u-me" };
 
@@ -185,5 +185,21 @@ describe("attention since", () => {
     expect(durationSince("2026-01-09T23:58:00Z", now)).toBe("2 minutes");
     expect(durationSince("2026-01-09T23:59:59Z", now)).toBe("less than a minute");
     expect(durationSince(undefined, now)).toBeUndefined();
+  });
+});
+
+describe("shortAge", () => {
+  test("is the largest whole unit since a date", () => {
+    const now = Date.parse("2026-06-15T12:00:00Z");
+    const age = (date) => shortAge(date, now);
+    expect(age("2026-06-15T11:59:30Z")).toBe("now");
+    expect(age("2026-06-15T11:55:00Z")).toBe("5m");
+    expect(age("2026-06-15T09:00:00Z")).toBe("3h");
+    expect(age("2026-06-13T11:00:00Z")).toBe("2d");
+    expect(age("2026-02-10T12:00:00Z")).toBe("4mo");
+    expect(age("2025-01-01T12:00:00Z")).toBe("1y");
+    expect(age("2026-06-16T12:00:00Z")).toBe("now");
+    expect(age(undefined)).toBeUndefined();
+    expect(age("soon")).toBeUndefined();
   });
 });

@@ -7,8 +7,8 @@
  * screens and collapses to icons on wider ones.
  */
 import Button from "@chealt/harness-ui-components/Button.astro";
+import Icon from "@chealt/harness-ui-components/Icon.astro";
 import "@chealt/harness-ui-components/global.css";
-import Icon from "../components/Icon.astro";
 import NavLink from "../components/NavLink.astro";
 import { cloud } from "../lib/account.js";
 import { SESSION_COOKIE, viaBinding } from "../lib/harness.js";
@@ -22,8 +22,10 @@ interface Props {
   heading?: string;
   /** A wider page, for content with a side panel. */
   wide?: boolean;
+  /** Content that reaches the panel's edges: rows, which inset themselves. */
+  flush?: boolean;
 }
-const { title, heading = title, wide = false } = Astro.props;
+const { title, heading = title, wide = false, flush = false } = Astro.props;
 // Accounts exist only on the Worker, in front of harness-cloud.
 const accounts = viaBinding();
 const path = Astro.url.pathname;
@@ -86,6 +88,7 @@ const SESSION_LIMIT = 500;
       <ul class="links unstyled-list stack">
         <NavLink href="/" label="Home" icon="home" current={path === "/"} />
         <NavLink href="/issues" label="Issues" icon="issue" current={path === "/issues"} />
+        <NavLink href="/pulls" label="Pull requests" icon="pr" current={path === "/pulls"} />
         <NavLink
           href="/sessions"
           label="Sessions"
@@ -149,8 +152,8 @@ const SESSION_LIMIT = 500;
         <h1 class="title truncate">{heading}</h1>
         <slot name="actions" />
       </header>
-      <main class="content">
-        <div class:list={["page stack", { wide }]}>
+      <main class:list={["content", { flush }]}>
+        <div class:list={["page", { stack: !flush, wide, flush }]}>
           <slot />
         </div>
       </main>

@@ -46,7 +46,7 @@ test.describe("issues", () => {
       await expect(page.getByText("OPS-7", { exact: true })).toBeVisible();
       await expect(page.getByText("Operations", { exact: true })).toBeVisible();
       await expect(page.getByText("A pull request, not an issue")).toHaveCount(0);
-      await captureUi(page, testInfo, "the issues list");
+      await captureUi(page, testInfo, "the issues list", { mask: [page.locator("time")] });
     }
   );
 });

@@ -1,0 +1,51 @@
+---
+/**
+ * One row of an `ItemList`: an icon in its state's color (the `icon` slot),
+ * its title linking to `url`, how long ago it changed, and a line of details
+ * (the `meta` slot) with the harness sessions that worked on it, those with
+ * a `url` linked.
+ */
+import { shortAge } from "../dashboard.js";
+import "./global.css";
+import "./ItemRow.css";
+
+interface Props {
+  title: string;
+  url?: string;
+  /** When it last changed, an ISO date. */
+  updatedAt?: string;
+  sessions?: { id: string; status?: string; url?: string }[];
+}
+const { title, url, updatedAt, sessions = [] } = Astro.props;
+const linked = sessions.filter((session) => session.url);
+const age = shortAge(updatedAt);
+---
+
+<li class="item-row">
+  <article class="item inset hoverable">
+    <slot name="icon" />
+    <a class="title truncate" href={url}>
+      {title}
+    </a>
+    {age && (
+      <time class="caption" datetime={updatedAt} title={updatedAt}>
+        {age}
+      </time>
+    )}
+    <div class="meta row wrap caption">
+      <slot name="meta" />
+      {linked.length > 0 && (
+        <ul class="sessions row wrap unstyled-list" aria-label="Sessions">
+          {linked.map((session) => (
+            <li>
+              <a href={session.url}>
+                Session {session.id.slice(0, 8)}
+                {session.status ? ` (${session.status})` : ""}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  </article>
+</li>

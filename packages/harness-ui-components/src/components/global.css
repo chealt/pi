@@ -405,14 +405,27 @@
 /*
  * Children in as many equal columns as fit, each at least
  * --grid-min-inline-size wide (or the whole width); --grid-gap spaces them.
+ * --grid-repeat: auto-fill keeps the empty columns, so few children don't
+ * stretch.
  */
 .auto-grid {
   display: grid;
   grid-template-columns: repeat(
-    auto-fit,
+    var(--grid-repeat, auto-fit),
     minmax(min(100%, var(--grid-min-inline-size, var(--aside-inline-size))), 1fr)
   );
   gap: var(--grid-gap, var(--spacing-md));
+}
+
+/* Content inset from the edges of a page's panel, whose rows and lines reach them. */
+.inset {
+  padding-inline: var(--spacing-lg);
+}
+
+/* A list's note (its empty state, a link to all its items): padded and divided, inset with .inset. */
+.list-note {
+  padding-block: var(--spacing-sm);
+  border-block-end: var(--border);
 }
 
 /* A grid or flex child that may shrink below its content's width. */

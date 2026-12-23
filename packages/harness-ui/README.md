@@ -235,6 +235,8 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   the ones waiting for you (`/sessions?status=waiting`), filled in by
   `live-sessions.js`. It collapses to icons, and opens over the page on small
   screens.
+- `/pulls` lists the user's pull requests by the home page's PR buckets; with
+  `?bucket=<id>`, only that bucket's.
 - `/issues` lists read-only issues from every configured source, normalized
   into one view model and ordered by update time: GitHub REST issues (open,
   across `GITHUB_REPOSITORY`), Linear GraphQL issues (optionally filtered by
