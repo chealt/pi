@@ -6,6 +6,12 @@
 # comment on the pull request, updated on every push; the check fails when
 # the pull request's CSS needs a change. The prompt:
 # .github/css-sustainability-check.md.
+#
+# When it finds problems (VERDICT: CHANGES NEEDED), the same job goes on to fix
+# them with .github/css-sustainability-fix.md and pushes the fix to the pull
+# request's branch, which runs this check again. The push comes last, since
+# the new run cancels this one. PR review waits for a commit's pending
+# checks, so it starts only once this is done.
 name: CSS sustainability check
 
 on:
@@ -23,7 +29,9 @@ jobs:
   check:
     name: Check the CSS sustainability
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    env:
+      MODEL: deepseek/deepseek-flash
     steps:
       - uses: actions/checkout@v7
         with:
@@ -141,10 +149,121 @@ jobs:
             gh pr comment "$PR" --body-file "$RUNNER_TEMP/comment.md"
           fi
 
-      - name: Fail when the CSS needs a change
+      - name: Read the verdict
+        id: verdict
         if: steps.changes.outputs.relevant == 'true'
         shell: bash
         run: |
           verdict=$(grep -oE 'VERDICT: (OK|CHANGES NEEDED)' "$RUNNER_TEMP/report.md" 2>/dev/null | tail -n 1 || true)
-          echo "$verdict"
-          [ "$verdict" = "VERDICT: OK" ]
+          echo "${verdict:-No verdict.}"
+          echo "verdict=${verdict#VERDICT: }" >> "$GITHUB_OUTPUT"
+
+      # Only for pull requests from this repository, whose branch it can push
+      # to, and at most MAX_FIXES times per pull request, so a finding the
+      # harness can't fix can't loop. The checkout is the pull request merged
+      # into its base; the fix starts from the branch itself.
+      - name: Prepare the fix
+        id: fix
+        if: >-
+          steps.verdict.outputs.verdict == 'CHANGES NEEDED' &&
+          !github.event.pull_request.draft &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        shell: bash
+        env:
+          BASE: origin/${{ github.base_ref }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+          MAX_FIXES: "3"
+          BOT_EMAIL: pi-css-fix@users.noreply.github.com
+        run: |
+          fixes=$(git log --format=%ae "$BASE..$SHA" | grep -cxF "$BOT_EMAIL" || true)
+          if [ "$fixes" -ge "$MAX_FIXES" ]; then
+            echo "The pull request already has $fixes CSS fix commits; not fixing again." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          {
+            cat .github/css-sustainability-fix.md
+            printf '\n## CSS sustainability report\n\n'
+            cat "$RUNNER_TEMP/report.md"
+            printf '\n\n## Pull request #%s: %s\n\n%s\n' "$NUMBER" "$TITLE" "$BODY"
+            # Only this pull request's changes, also when it's stacked on
+            # another one's branch. pr.diff is the check's.
+            printf '\n## Diff against %s\n\n```diff\n' "$BASE"
+            head -c 60000 "$RUNNER_TEMP/pr.diff"
+            printf '\n```\n'
+          } > "$RUNNER_TEMP/fix-prompt.md"
+          git config user.name "pi CSS fix"
+          git config user.email "$BOT_EMAIL"
+          git checkout --detach "$SHA"
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
+      - name: Fix the findings with the harness
+        if: steps.fix.outputs.run == 'true'
+        shell: bash
+        env:
+          CHEALT_SYNC_URL: ${{ vars.CHEALT_SYNC_URL }}
+          CHEALT_SYNC_TOKEN: ${{ secrets.CHEALT_SYNC_TOKEN }}
+        run: >-
+          bun packages/harness-cli/src/cli.js
+          --store "$RUNNER_TEMP/harness"
+          --model "$MODEL"
+          --thinking low
+          --output "$RUNNER_TEMP/fix.md"
+          < "$RUNNER_TEMP/fix-prompt.md"
+
+      # The push comes last: it starts a new run, which cancels this one. It
+      # uses the issue agent token, so the pull request's checks run on it, and
+      # never goes over a newer push. One comment, found by its marker and
+      # updated, as the check's.
+      - name: Comment and push the fix
+        if: steps.fix.outputs.run == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUSH_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          MARKER: <!-- css-sustainability-fix -->
+        run: |
+          comment() {
+            echo "$1" >> "$GITHUB_STEP_SUMMARY"
+            {
+              printf '%s\n### CSS sustainability fix\n\n' "$MARKER"
+              cat "$RUNNER_TEMP/fix.md"
+              printf '\n\n%s\n\n<sub>By chealt-harness (%s, low thinking) with .github/css-sustainability-fix.md, for %s.</sub>\n' "$1" "$MODEL" "$SHA"
+            } > "$RUNNER_TEMP/comment.md"
+            id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+              --jq ".[] | select(.body | startswith(\"$MARKER\")) | .id" | head -n 1)
+            if [ -n "$id" ]; then
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@"$RUNNER_TEMP/comment.md" >/dev/null
+            else
+              gh pr comment "$PR" --body-file "$RUNNER_TEMP/comment.md"
+            fi
+          }
+          if [ "$(git rev-parse HEAD)" != "$SHA" ]; then
+            comment "The harness committed by itself, so nothing was pushed."
+          elif [ -z "$(git status --porcelain)" ]; then
+            comment "The harness changed nothing."
+          elif ! { git add -A && git commit -m "fix: address the CSS sustainability check of #$PR"; }; then
+            comment "The pre-commit hook rejected these changes, so nothing was pushed; see [the run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+          else
+            comment "Pushed as $(git rev-parse --short HEAD); the check runs again on it."
+            # Without the checkout's own (read-only) credentials.
+            git -c "http.$GITHUB_SERVER_URL/.extraheader=" push \
+              "${GITHUB_SERVER_URL/:\/\//://x-access-token:$PUSH_TOKEN@}/$GITHUB_REPOSITORY" \
+              "HEAD:refs/heads/$BRANCH" ||
+              comment "Not pushed: the branch moved on since $SHA, or the push was refused."
+          fi
+
+      # Also after a fix: this commit still has the problems.
+      - name: Fail when the CSS needs a change
+        if: steps.changes.outputs.relevant == 'true'
+        shell: bash
+        env:
+          VERDICT: ${{ steps.verdict.outputs.verdict }}
+        run: |
+          echo "${VERDICT:-No verdict.}"
+          [ "$VERDICT" = OK ]
