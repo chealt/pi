@@ -17,33 +17,35 @@ const { sources, results, prResults, ciResults, identity, model } = await loadDa
 );
 ---
 
-{sources.length === 0 && (
-  <IssueSourcesSetup settingsHref={viaBinding() ? "/settings#issue-trackers" : undefined} />
-)}
-{results
-  .filter((result) => result.error)
-  .map((result) => (
+<div class="notices inset stack">
+  {sources.length === 0 && (
+    <IssueSourcesSetup settingsHref={viaBinding() ? "/settings#issue-trackers" : undefined} />
+  )}
+  {results
+    .filter((result) => result.error)
+    .map((result) => (
+      <p class="notice" role="alert">
+        Could not load {result.source.label} issues: {result.error}
+      </p>
+    ))}
+  {prResults
+    .filter((result) => result.error)
+    .map((result) => (
+      <p class="notice" role="alert">
+        Could not load {result.source.label} pull requests: {result.error}
+      </p>
+    ))}
+  {ciResults
+    .filter((result) => result.error)
+    .map((result) => (
+      <p class="notice" role="alert">
+        Could not load {result.source.label} default-branch CI: {result.error}
+      </p>
+    ))}
+  {identity.errors.map(({ source, error }) => (
     <p class="notice" role="alert">
-      Could not load {result.source.label} issues: {result.error}
+      Could not tell who you are on {source.label}: {error}
     </p>
   ))}
-{prResults
-  .filter((result) => result.error)
-  .map((result) => (
-    <p class="notice" role="alert">
-      Could not load {result.source.label} pull requests: {result.error}
-    </p>
-  ))}
-{ciResults
-  .filter((result) => result.error)
-  .map((result) => (
-    <p class="notice" role="alert">
-      Could not load {result.source.label} default-branch CI: {result.error}
-    </p>
-  ))}
-{identity.errors.map(({ source, error }) => (
-  <p class="notice" role="alert">
-    Could not tell who you are on {source.label}: {error}
-  </p>
-))}
+</div>
 <Dashboard model={model} limit={BUCKET_LIMIT} issuesHref="/issues" prsHref="/pulls" />

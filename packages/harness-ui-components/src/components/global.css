@@ -415,6 +415,11 @@
   gap: var(--grid-gap, var(--spacing-md));
 }
 
+/* Content inset from the edges of a page's panel, whose rows and lines reach them. */
+.inset {
+  padding-inline: var(--spacing-lg);
+}
+
 /* A grid or flex child that may shrink below its content's width. */
 .shrink {
   min-inline-size: 0;

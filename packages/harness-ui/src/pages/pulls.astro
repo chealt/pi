@@ -1,36 +1,56 @@
 ---
 /**
- * Every pull request of one of the home page's PR buckets (`?bucket=<id>`,
- * one of `PR_BUCKETS`), from the same data as the dashboard
- * (`loadDashboard`). Without a known bucket it redirects home.
+ * The user's pull requests by the home page's PR buckets, from the same data
+ * as the dashboard (`loadDashboard`); with `?bucket=<id>` (one of
+ * `PR_BUCKETS`) only that bucket's.
  */
 import { PR_BUCKETS } from "@chealt/harness-ui-components";
+import BucketList from "@chealt/harness-ui-components/BucketList.astro";
+import IssueSourcesSetup from "@chealt/harness-ui-components/IssueSourcesSetup.astro";
 import PullRequestList from "@chealt/harness-ui-components/PullRequestList.astro";
 import Layout from "../layouts/Layout.astro";
 import { loadDashboard } from "../lib/dashboard.js";
 
-const bucket = PR_BUCKETS.find((entry) => entry.id === Astro.url.searchParams.get("bucket"));
-if (!bucket) {
-  return Astro.redirect("/");
+const bucketId = Astro.url.searchParams.get("bucket");
+const bucket = PR_BUCKETS.find((entry) => entry.id === bucketId);
+if (bucketId !== null && !bucket) {
+  return Astro.redirect("/pulls");
 }
-const { model, prResults } = await loadDashboard(Astro.request);
-const prs = model.prs.find((entry: { id: string }) => entry.id === bucket.id)?.items ?? [];
-const title = `Pull requests: ${bucket.label}`;
+const { sources, model, prResults } = await loadDashboard(Astro.request);
+const buckets = model.prs.filter((entry: { id: string }) => !bucket || entry.id === bucket.id);
+const count = buckets.reduce(
+  (total: number, entry: { items: unknown[] }) => total + entry.items.length,
+  0
+);
 ---
 
-<Layout title={title}>
-  <p>
-    <a href="/">Home</a>
-  </p>
-  {prResults
-    .filter((result) => result.error)
-    .map((result) => (
-      <p class="notice" role="alert">
-        Could not load {result.source.label} pull requests: {result.error}
+<Layout title={bucket ? `Pull requests: ${bucket.label}` : "Pull requests"} flush>
+  <Fragment slot="actions">
+    {bucket && (
+      <a class="caption" href="/pulls">
+        All pull requests
+      </a>
+    )}
+    {sources.length > 0 && (
+      <p class="caption" role="status">
+        {count} {count === 1 ? "pull request" : "pull requests"}
       </p>
+    )}
+  </Fragment>
+  <div class="notices inset stack">
+    {sources.length === 0 && <IssueSourcesSetup />}
+    {prResults
+      .filter((result) => result.error)
+      .map((result) => (
+        <p class="notice" role="alert">
+          Could not load {result.source.label} pull requests: {result.error}
+        </p>
+      ))}
+  </div>
+  {sources.length > 0 &&
+    (bucket ? (
+      <PullRequestList prs={buckets[0].items} empty={bucket.empty} />
+    ) : (
+      <BucketList kind="prs" buckets={buckets} />
     ))}
-  <p class="caption" role="status">
-    {prs.length} {prs.length === 1 ? "pull request" : "pull requests"}
-  </p>
-  <PullRequestList prs={prs} empty={bucket.empty} />
 </Layout>

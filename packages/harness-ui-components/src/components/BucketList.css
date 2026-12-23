@@ -1,0 +1,15 @@
+/* A bucket of issues or pull requests: a tinted heading over its rows. */
+.bucket {
+  .heading {
+    padding-block: var(--spacing-xs);
+    border-block-end: var(--border);
+    background: var(--color-surface);
+    font-size: var(--font-size-sm);
+  }
+
+  .empty,
+  .more {
+    padding-block: var(--spacing-sm);
+    border-block-end: var(--border);
+  }
+}

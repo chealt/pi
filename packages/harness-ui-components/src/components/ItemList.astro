@@ -1,7 +1,7 @@
 ---
 /**
- * A list of cards (`ItemCard`s in its slot) with the text it shows when it has
- * none. `class` is the list's own block class, for its item styles.
+ * A list of `ItemRow`s (its slot) with the text it shows when it has none.
+ * `class` is the list's own block class, for its item styles.
  */
 import "./global.css";
 
@@ -15,10 +15,10 @@ const { class: className, count, empty } = Astro.props;
 ---
 
 <section class={className}>
-  <p class="empty caption" hidden={count > 0}>
+  <p class="empty inset caption" hidden={count > 0}>
     {empty}
   </p>
-  <ul class="unstyled-list stack loose">
+  <ul class="unstyled-list">
     <slot />
   </ul>
 </section>

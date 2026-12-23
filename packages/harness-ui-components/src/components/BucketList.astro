@@ -1,0 +1,54 @@
+---
+/**
+ * The buckets of a dashboard section (`dashboard()`'s `issues` or `prs`): a
+ * heading with its count over each bucket's items. With `limit`, a bucket
+ * shows that many and, when it has more, links to all of them at
+ * `${href}?bucket=<id>`.
+ */
+import IssueList from "./IssueList.astro";
+import PullRequestList from "./PullRequestList.astro";
+import "./global.css";
+import "./BucketList.css";
+
+interface Props {
+  kind: "issues" | "prs";
+  buckets: { id: string; label: string; empty: string; items: any[] }[];
+  limit?: number;
+  href?: string;
+  /** The buckets' heading level: 2 unless they sit under a section's own. */
+  level?: 2 | 3;
+}
+const { kind, buckets, limit, href, level = 2 } = Astro.props;
+const Heading = `h${level}` as const;
+const shown = (items: any[]) => items.slice(0, limit ?? items.length);
+---
+
+{buckets.map((bucket) => (
+  <section class="bucket" aria-labelledby={`dashboard-${kind}-${bucket.id}`}>
+    <Heading class="heading inset" id={`dashboard-${kind}-${bucket.id}`}>
+      {`${bucket.label} `}
+      <span class="caption">({bucket.items.length})</span>
+    </Heading>
+    {kind === "prs" ? (
+      <PullRequestList prs={shown(bucket.items)} empty={bucket.empty} />
+    ) : (
+      <IssueList
+        issues={shown(bucket.items).map((item) => ({
+          ...item,
+          identifier: item.identifier ?? item.id,
+          title: item.title ?? item.id,
+          url: item.url ?? "",
+          source: item.source ?? "",
+        }))}
+        empty={bucket.empty}
+      />
+    )}
+    {href && limit !== undefined && bucket.items.length > limit && (
+      <p class="more inset">
+        <a href={`${href}?bucket=${encodeURIComponent(bucket.id)}`}>
+          Show all {bucket.items.length} ({bucket.label})
+        </a>
+      </p>
+    )}
+  </section>
+))}

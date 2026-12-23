@@ -1,7 +1,8 @@
 ---
 /** A list of normalized issues from any configured source, each linking to its tracker. */
-import CardList from "./CardList.astro";
-import ItemCard from "./ItemCard.astro";
+import Icon from "./Icon.astro";
+import ItemList from "./ItemList.astro";
+import ItemRow from "./ItemRow.astro";
 import "./global.css";
 import "./IssueList.css";
 
@@ -18,6 +19,8 @@ interface Props {
     assignee?: string;
     labels?: string[];
     detail?: string;
+    /** When it last changed, an ISO date. */
+    updatedAt?: string;
     /** Harness sessions that worked on it; those with a `url` are linked. */
     sessions?: { id: string; status?: string; url?: string }[];
   }[];
@@ -27,26 +30,36 @@ interface Props {
 const { issues = [], empty = "No issues." } = Astro.props;
 ---
 
-<CardList class="issue-list" count={issues.length} empty={empty}>
+<ItemList class="issue-list" count={issues.length} empty={empty}>
   {issues.map((issue) => (
-    <ItemCard title={issue.title} url={issue.url} sessions={issue.sessions}>
-      <span slot="lead" class="source soft-label pill" data-source={issue.source}>
-        {issue.sourceLabel ?? issue.source}
+    <ItemRow
+      title={issue.title}
+      url={issue.url}
+      updatedAt={issue.updatedAt}
+      sessions={issue.sessions}
+    >
+      <span slot="icon" class="icon row" data-state={issue.stateType}>
+        <Icon name="issue" />
       </span>
-      <span slot="lead" class="identifier mono caption">
+      <span slot="meta" class="identifier">
         {issue.identifier}
       </span>
-      <span slot="meta" class="state soft-label pill" data-state={issue.stateType}>
-        {issue.state}
-      </span>
-      {issue.assignee && (
-        <span slot="meta" class="assignee">
-          Assignee: {issue.assignee}
+      {issue.state && (
+        <span slot="meta" class="state soft-label pill" data-state={issue.stateType}>
+          {issue.state}
         </span>
       )}
-      {issue.detail && (
+      <span slot="meta" class="source">
+        {issue.sourceLabel ?? issue.source}
+      </span>
+      {issue.detail && !issue.identifier.startsWith(issue.detail) && (
         <span slot="meta" class="detail">
           {issue.detail}
+        </span>
+      )}
+      {issue.assignee && (
+        <span slot="meta" class="assignee">
+          {issue.assignee}
         </span>
       )}
       {issue.labels?.map((label) => (
@@ -54,6 +67,6 @@ const { issues = [], empty = "No issues." } = Astro.props;
           {label}
         </span>
       ))}
-    </ItemCard>
+    </ItemRow>
   ))}
-</CardList>
+</ItemList>

@@ -71,11 +71,17 @@ to the PR, with its checks state, review state, repo and any draft or
 manual-step label, and links to the sessions that worked on it. It has no
 custom element.
 
-`IssueList` and `PullRequestList` are built from `CardList.astro` (`class`,
-`count` and `empty`: the list with its empty text, `ItemCard`s in its slot)
-and `ItemCard.astro` (`title`, `url` and `sessions`: a card with the title
-link, its `lead` and `meta` slots, and links to the sessions that worked on
-it). Use them for another list of cards.
+`IssueList` and `PullRequestList` are built from `ItemList.astro` (`class`,
+`count` and `empty`: the list with its empty text, `ItemRow`s in its slot)
+and `ItemRow.astro` (`title`, `url`, `updatedAt` and `sessions`: a row with
+its `icon` slot, the title link, its age (`shortAge`), and a line with its
+`meta` slot and links to the sessions that worked on it). Use them for
+another list of rows. `BucketList.astro` (`kind`, `buckets`, `limit`, `href`
+and `level`) shows a dashboard section's buckets. Rows and headings are
+`.inset` and reach their container's edges.
+
+`Icon.astro` takes a `name` and draws a line icon in its text's size and
+color.
 
 `IssueSourcesSetup.astro` is the card a page that lists issues shows when no
 tracker is connected: what connecting one gives, then a tile

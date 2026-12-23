@@ -1,13 +1,22 @@
-/* A list of issues from any source: a card per issue with its source, state and tags. */
+/* A list of issues from any source: a row per issue with its state, source and tags. */
 .issue-list {
-  .state {
+  .icon {
+    color: var(--color-text-muted);
+  }
+
+  /* Its icon and label in the color of an open issue's state. */
+  [data-state] {
     --label-color: var(--color-running);
 
-    &[data-state="closed"],
-    &[data-state="completed"],
-    &[data-state="done"],
-    &[data-state="canceled"] {
-      --label-color: var(--color-text-muted);
+    &.icon {
+      color: var(--label-color);
     }
+  }
+
+  [data-state="closed"],
+  [data-state="completed"],
+  [data-state="done"],
+  [data-state="canceled"] {
+    --label-color: var(--color-text-muted);
   }
 }

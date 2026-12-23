@@ -36,31 +36,36 @@ if (bucket) {
 }
 ---
 
-<Layout title={bucket ? `Issues: ${bucket.label}` : "Issues"}>
-  {bucket && (
-    <p>
-      <a href="/issues">All issues</a>
-    </p>
-  )}
-  {sources.length === 0 ? (
-    <IssueSourcesSetup settingsHref={viaBinding() ? "/settings#issue-trackers" : undefined} />
-  ) : (
-    <p class="caption" role="status">
-      {issues.length} issues
-    </p>
-  )}
-  {results
-    .filter((result) => result.error)
-    .map((result) => (
+<Layout title={bucket ? `Issues: ${bucket.label}` : "Issues"} flush>
+  <Fragment slot="actions">
+    {bucket && (
+      <a class="caption" href="/issues">
+        All issues
+      </a>
+    )}
+    {sources.length > 0 && (
+      <p class="caption" role="status">
+        {issues.length} {issues.length === 1 ? "issue" : "issues"}
+      </p>
+    )}
+  </Fragment>
+  <div class="notices inset stack">
+    {sources.length === 0 && (
+      <IssueSourcesSetup settingsHref={viaBinding() ? "/settings#issue-trackers" : undefined} />
+    )}
+    {results
+      .filter((result) => result.error)
+      .map((result) => (
+        <p class="notice" role="alert">
+          Could not load {result.source.label} issues: {result.error}
+        </p>
+      ))}
+    {errors.map(({ source, error }) => (
       <p class="notice" role="alert">
-        Could not load {result.source.label} issues: {result.error}
+        Could not tell who you are on {source.label}: {error}
       </p>
     ))}
-  {errors.map(({ source, error }) => (
-    <p class="notice" role="alert">
-      Could not tell who you are on {source.label}: {error}
-    </p>
-  ))}
+  </div>
   {sources.length > 0 && (
     <IssueList issues={issues} empty={bucket ? bucket.empty : "No issues found."} />
   )}
