@@ -1,0 +1,35 @@
+name: Merge PR
+
+on:
+  pull_request:
+    # Other branches have no required checks.
+    branches: [main]
+    types: [opened, reopened, ready_for_review, edited]
+
+permissions: {}
+
+jobs:
+  merge:
+    name: Squash-merge when required checks pass
+    # Ignore title and description edits.
+    if: >-
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action != 'edited' || github.event.changes.base)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      # GITHUB_TOKEN merges don't trigger push workflows.
+      GH_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - name: Require the issue agent token
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Set the ISSUE_AGENT_TOKEN repository secret."
+            exit 1
+          fi
+
+      - name: Merge, or turn on auto-merge
+        run: gh pr merge "$PR" --squash --auto

@@ -38,6 +38,7 @@ on:
       - Harness store DO
       - Harness sync
       - Issue agent package
+      - Merge PR
       - Pi config
       - UI app
       - UI components

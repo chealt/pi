@@ -32,6 +32,12 @@ deploy workflows:
   and log tail; it fixes the cause, and the workflow pushes the fix to
   `fix/main-<workflow>` and opens a pull request labelled `main:fix`. While that
   pull request is open, later failures of the same workflow are skipped
+- `.github/workflows/merge-pr.yml` — turns on auto-merge for every pull request
+  into `main` when it is opened, reopened, marked ready for review or
+  retargeted to `main`, so GitHub squash-merges it once all its required
+  checks pass. Skips drafts and forks, and doesn't update a branch that is
+  behind `main`. Uses `ISSUE_AGENT_TOKEN`. To keep a pull request open, make
+  it a draft or run `gh pr merge <number> --disable-auto`
 - `.github/workflows/pr-review.yml` — once every other check of a pull
   request from this repository finished, the durable harness reviews it
   ([prompt](../.github/pr-review.md)) against its base branch (for a
