@@ -80,9 +80,9 @@ deploy workflows:
   `packages/biome-plugin-css-units`
 - `.github/workflows/css-sustainability-check.yml` — reviews pull requests
   that change CSS against the [CSS guidelines](CSS_GUIDELINES.md). When it
-  finds problems (`VERDICT: CHANGES NEEDED`), its fix job runs the durable
-  harness with the report
+  finds problems (`VERDICT: CHANGES NEEDED`), the same job runs the
+  durable harness with the report
   ([prompt](../.github/css-sustainability-fix.md)) and pushes the fix to the
   pull request's branch, where the check runs again. A pull request gets at
   most three fix commits, so an unfixable finding doesn't loop, and PR review
-  waits for the fix job as for any other check
+  waits for it as for any other check
