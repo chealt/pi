@@ -2,20 +2,37 @@
  * Detect the commits, issues and pull requests a session produced.
  *
  * Scans the bash tool calls in a session's messages and the output of the
- * ones that create something: `git commit`, `git push`, `gh pr create` and
- * `gh issue create`. Other commands are ignored, so listing or viewing
+ * ones that create something: `git commit`, `git push`, `gh pr create`,
+ * `gh issue create` and, on Bitbucket Cloud, a POST to its pull request or
+ * issue API. Remotes and links on github.com and bitbucket.org are
+ * recognised; Bitbucket artifacts carry `host: "bitbucket.org"`. Other commands are ignored, so listing or viewing
  * issues doesn't count as producing them.
  */
 
 const GITHUB_URL = /https:\/\/github\.com\/([\w.-]+\/[\w.-]+?)\/(pull|issues)\/(\d+)\b/g;
+const BITBUCKET_URL =
+  /https:\/\/bitbucket\.org\/([\w.-]+\/[\w.-]+?)\/(pull-requests|issues)\/(\d+)\b/g;
+const GITHUB = "github.com";
+const BITBUCKET = "bitbucket.org";
+// The web paths of each supported host.
+const PATHS = {
+  [GITHUB]: { pr: "pull", issue: "issues", commit: "commit", branch: "tree" },
+  [BITBUCKET]: { pr: "pull-requests", issue: "issues", commit: "commits", branch: "branch" },
+};
+/** The web page of `id` (a number, SHA or branch) of `kind` in `host`'s `repo`. */
+const webUrl = (host, repo, kind, id) => `https://${host}/${repo}/${PATHS[host][kind]}/${id}`;
+// GitHub refs stay `owner/repo#n`; other hosts' carry the host, so the same
+// `owner/repo` on two hosts doesn't collide.
+const hostRef = (host, repo) => (host === GITHUB ? repo : `${host}/${repo}`);
 // `git commit` prints "[branch sha] subject", "[branch (root-commit) sha]" or,
 // on a detached HEAD, "[detached HEAD sha] subject".
 const COMMIT_LINE = /^\[(?:([^\]\s]+)(?: \([^)]*\))?|detached HEAD) ([0-9a-f]{7,40})\]/gm;
 // `git rebase` prints "Successfully rebased and updated refs/heads/<branch>."
 const REBASED = /Successfully rebased and updated refs\/heads\/(\S+?)\.?$/gm;
 // `git push` prints "To <remote>" then a line per updated ref.
+// The remote is https (optionally with a user), scp-like ssh or ssh://.
 const PUSH_REMOTE =
-  /^To (?:https:\/\/github\.com\/|(?:git@)?github\.com:|ssh:\/\/git@github\.com\/)([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/m;
+  /^To (?:https:\/\/(?:[^@/\s]+@)?(github\.com|bitbucket\.org)\/|(?:git@)?(github\.com|bitbucket\.org):|ssh:\/\/git@(github\.com|bitbucket\.org)\/)([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/m;
 const PUSH_REF =
   /^\s*[+*-]?\s*(?:[0-9a-f]{7,40}\.{2,3}[0-9a-f]{7,40}|\[new branch\])\s+\S+\s+->\s+(\S+)/gm;
 
@@ -74,30 +91,50 @@ const commitsIn = (output) =>
   [...output.matchAll(COMMIT_LINE)].map(([, branch, sha]) => ({ sha, branch }));
 
 const pushesIn = (output) => {
-  const repo = output.match(PUSH_REMOTE)?.[1];
+  const remote = output.match(PUSH_REMOTE);
+  const repo = remote?.[4];
+  const host = remote && (remote[1] ?? remote[2] ?? remote[3]);
   return [...output.matchAll(PUSH_REF)].map((match) => {
     const line = output.slice(match.index).split("\n")[0];
     // A forced update starts with "+" and ends with "(forced update)".
     return {
       branch: match[1],
       repo,
+      host,
       forced: /^\s*\+/.test(line) || line.endsWith("(forced update)"),
     };
   });
 };
 
-const linksIn = (output) =>
-  [...output.matchAll(GITHUB_URL)].map(([url, repo, kind, number]) => ({
+const linksIn = (output) => [
+  ...[...output.matchAll(GITHUB_URL)].map(([url, repo, kind, number]) => ({
     type: kind === "pull" ? "pr" : "issue",
     ref: `${repo}#${number}`,
     url,
-  }));
+  })),
+  ...[...output.matchAll(BITBUCKET_URL)].map(([url, repo, kind, number]) => ({
+    type: kind === "pull-requests" ? "pr" : "issue",
+    ref: `${hostRef(BITBUCKET, repo)}#${number}`,
+    url,
+    repo,
+    host: BITBUCKET,
+  })),
+];
+
+// Bitbucket has no `gh`: PRs and issues are created by POSTing to its API
+// (`.../repositories/<owner>/<repo>/pullrequests` or `/issues`), which
+// answers with the new one's `links.html.href`.
+const BITBUCKET_CREATE =
+  /\bapi\.bitbucket\.org\/2\.0\/repositories\/[\w.-]+\/[\w.-]+\/(?:pullrequests|issues)\/?(?=["'\s]|$)/;
+const isCreate = (command) =>
+  /\bgh\s+(?:pr|issue)\s+create\b/.test(command) ||
+  (BITBUCKET_CREATE.test(command) && /(?:\s-d\b|\s--data|\s--json\b|-X\s*POST\b)/.test(command));
 
 // GitHub only serves commit pages by full SHA, and `git commit` prints an
 // abbreviated one, so a link needs the SHA resolved first.
 const FULL_SHA = /^[0-9a-f]{40}$/;
 
-const commitArtifact = ({ sha, branch, repo }, resolveCommit) => {
+const commitArtifact = ({ sha, branch, repo, host = GITHUB }, resolveCommit) => {
   const full = repo ? (resolveCommit?.(sha) ?? sha) : undefined;
   return {
     type: "commit",
@@ -105,7 +142,11 @@ const commitArtifact = ({ sha, branch, repo }, resolveCommit) => {
     ...(branch && { branch }),
     ...(repo &&
       FULL_SHA.test(full ?? "") &&
-      full.startsWith(sha) && { repo, url: `https://github.com/${repo}/commit/${full}` }),
+      full.startsWith(sha) && {
+        repo,
+        ...(host !== GITHUB && { host }),
+        url: webUrl(host, repo, "commit", full),
+      }),
   };
 };
 
@@ -117,7 +158,8 @@ const commitArtifact = ({ sha, branch, repo }, resolveCommit) => {
  * no `url`. Returns a deduplicated list, in the order they were
  * produced, of `{ type: "commit" | "issue" | "pr", ref, url }`. Commits have
  * a `branch`, and a `repo` and `url` once a `git push` in the same command
- * or a later one names the GitHub remote for that branch.
+ * or a later one names the GitHub or Bitbucket remote for that branch
+ * (Bitbucket ones also get `host: "bitbucket.org"`).
  */
 const detectArtifacts = (items, { resolveCommit } = {}) => {
   const produced = [];
@@ -138,7 +180,7 @@ const detectArtifacts = (items, { resolveCommit } = {}) => {
     if (/\bgit\b[\s\S]*\brebase\b/.test(command)) {
       rewrites.push(...[...output.matchAll(REBASED)].map(([, branch]) => ({ branch, run })));
     }
-    if (/\bgh\s+(?:pr|issue)\s+create\b/.test(command)) {
+    if (isCreate(command)) {
       produced.push(...linksIn(output).map((link) => ({ link })));
     }
   }
@@ -157,7 +199,7 @@ const detectArtifacts = (items, { resolveCommit } = {}) => {
         rewrite.run > run &&
         (push === undefined || rewrite.run <= push.run)
     );
-    return rewritten ? undefined : push?.repo;
+    return rewritten ? undefined : push;
   };
 
   const artifacts = [];
@@ -171,7 +213,8 @@ const detectArtifacts = (items, { resolveCommit } = {}) => {
   };
   for (const { commit, link, run } of produced) {
     if (commit) {
-      add(commitArtifact({ ...commit, repo: repoOf(commit, run) }, resolveCommit));
+      const push = repoOf(commit, run);
+      add(commitArtifact({ ...commit, repo: push?.repo, host: push?.host }, resolveCommit));
     } else {
       add(link);
     }
@@ -211,8 +254,7 @@ const ACTION = {
 };
 
 const refOf = (repo, number) => (repo ? `${repo}#${number}` : `#${number}`);
-const urlOf = (kind, repo, number) =>
-  repo ? `https://github.com/${repo}/${kind === "pr" ? "pull" : "issues"}/${number}` : undefined;
+const urlOf = (kind, repo, number) => (repo ? webUrl(GITHUB, repo, kind, number) : undefined);
 
 /** The events one `{ command, output }` run produced, without its tool call. */
 const runEvents = ({ command, output }) => {
@@ -228,23 +270,28 @@ const runEvents = ({ command, output }) => {
     }
   }
   if (/\bgit\b[\s\S]*\bpush\b/.test(command)) {
-    for (const { branch, repo, forced } of pushesIn(output)) {
+    for (const { branch, repo, host, forced } of pushesIn(output)) {
       events.push({
         kind: "branch",
         action: forced ? "force-pushed" : "pushed",
         ref: branch,
-        ...(repo && { repo, url: `https://github.com/${repo}/tree/${branch}` }),
+        ...(repo && {
+          repo,
+          ...(host !== GITHUB && { host }),
+          url: webUrl(host, repo, "branch", branch),
+        }),
       });
     }
   }
-  if (/\bgh\s+(?:pr|issue)\s+create\b/.test(command)) {
+  if (isCreate(command)) {
     for (const link of linksIn(output)) {
       events.push({
         kind: link.type,
         action: "created",
         ref: link.ref,
         url: link.url,
-        repo: repoOfUrl(link.url),
+        repo: link.repo ?? repoOfUrl(link.url),
+        ...(link.host && { host: link.host }),
       });
     }
   }

@@ -39,12 +39,12 @@ const appendMessage = (transcript, message) => {
 /**
  * A session's artifacts (`{ commits, issues, prs }`) as the element
  * `SessionArtifacts.astro` renders, made in `doc`, for artifacts only the
- * browser can read (an end-to-end encrypted session's). `repo` links commit
- * SHAs and `#n` references to GitHub; `events` (its artifact events) link
+ * browser can read (an end-to-end encrypted session's). `repo` (on `host`,
+ * GitHub by default) links commit SHAs and `#n` references; `events` (its artifact events) link
  * artifacts to every tool call that touched them. Null when there are none.
  */
-const artifactsElement = (doc, artifacts, { repo, events } = {}) => {
-  const groups = artifactLinks(artifacts, { repo, events });
+const artifactsElement = (doc, artifacts, { repo, host, events } = {}) => {
+  const groups = artifactLinks(artifacts, { repo, host, events });
   if (groups.length === 0) {
     return null;
   }

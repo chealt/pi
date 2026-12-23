@@ -9,8 +9,10 @@ import "./global.css";
 interface Props {
   /** `{ commits, issues, prs }` from the session metadata. */
   artifacts?: { commits?: unknown[]; issues?: unknown[]; prs?: unknown[] };
-  /** `owner/name`, so commit SHAs and `#n` references link to GitHub. */
+  /** `owner/name`, so commit SHAs and `#n` references link to its host. */
   repo?: string;
+  /** `repo`'s host: `github.com` (the default) or `bitbucket.org`. */
+  host?: string;
   /**
    * The session's artifact events (synced metadata, else its
    * `session_artifact_events` entries), so each artifact links to every tool
@@ -18,8 +20,8 @@ interface Props {
    */
   events?: { kind: string; action: string; ref: string; toolCallId: string; url?: string }[];
 }
-const { artifacts, repo, events } = Astro.props;
-const groups = artifactLinks(artifacts, { repo, events });
+const { artifacts, repo, host, events } = Astro.props;
+const groups = artifactLinks(artifacts, { repo, host, events });
 ---
 
 {groups.length > 0 && (

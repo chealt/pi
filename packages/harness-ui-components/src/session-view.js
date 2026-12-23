@@ -212,8 +212,16 @@ const toolCallAnchor = (toolCallId) => `tool-${toolCallId}`;
 
 const SHORT_SHA = 7;
 const FULL_SHA_LENGTH = 40;
-const GITHUB_NUMBER = /\/(?:issues|pull)\/(\d+)(?:[/?#]|$)/;
-const GITHUB_COMMIT = /\/commit\/([0-9a-f]{7,40})(?:[/?#]|$)/i;
+// Issue and PR pages: GitHub's `/issues/n` and `/pull/n`, Bitbucket's
+// `/issues/n` and `/pull-requests/n`.
+const ISSUE_NUMBER = /\/(?:issues|pull|pull-requests)\/(\d+)(?:[/?#]|$)/;
+// Commit pages: GitHub's `/commit/sha`, Bitbucket's `/commits/sha`.
+const COMMIT_URL = /\/commits?\/([0-9a-f]{7,40})(?:[/?#]|$)/i;
+// The web paths of each host a repository can be on.
+const HOST_PATHS = {
+  "github.com": { commits: "commit", issues: "issues", prs: "pull" },
+  "bitbucket.org": { commits: "commits", issues: "issues", prs: "pull-requests" },
+};
 const SHA = /^[0-9a-f]{7,40}$/i;
 const REFERENCE = /^#(\d+)$/;
 const REPO = /^[\w.-]+\/[\w.-]+$/;
@@ -231,15 +239,31 @@ const safeUrl = (url) => {
   }
 };
 
+/**
+ * The web page base of an artifact's repository and its host's paths: the
+ * artifact's own `repo` and `host` when it has them, else the session's.
+ * `host` defaults to GitHub; an unknown one gets no links.
+ */
+const repoPages = (artifact, repo, host) => {
+  const own = typeof artifact === "object" && REPO.test(artifact?.repo ?? "");
+  const [name, server] = own
+    ? [artifact.repo, artifact.host ?? "github.com"]
+    : [repo, host ?? "github.com"];
+  const paths = Object.hasOwn(HOST_PATHS, server) ? HOST_PATHS[server] : undefined;
+  return REPO.test(name ?? "") && paths
+    ? { base: `https://${server}/${name}`, paths }
+    : { base: undefined, paths: HOST_PATHS["github.com"] };
+};
+
 /** One artifact as `{ label, href? }`, or undefined when it isn't one. */
-const artifactLink = (kind, artifact, repo) => {
+const artifactLink = (kind, artifact, repo, host) => {
   const value = typeof artifact === "string" ? artifact : artifact?.url;
   const href = safeUrl(value);
-  const github = REPO.test(repo ?? "") ? `https://github.com/${repo}` : undefined;
+  const { base, paths } = repoPages(artifact, repo, host);
   if (kind === "commits") {
     const sha =
       typeof artifact === "string" ? artifact : (artifact?.sha ?? artifact?.id ?? artifact?.ref);
-    const fromUrl = href?.match(GITHUB_COMMIT)?.[1];
+    const fromUrl = href?.match(COMMIT_URL)?.[1];
     const commit = fromUrl ?? (SHA.test(sha ?? "") ? sha : undefined);
     const label = artifact?.title ?? commit?.slice(0, SHORT_SHA) ?? href ?? value;
     // GitHub serves commit pages by full SHA only. A detected commit without
@@ -247,20 +271,18 @@ const artifactLink = (kind, artifact, repo) => {
     // GitHub may not have it: don't guess a link.
     const full = commit?.length === FULL_SHA_LENGTH ? commit : undefined;
     const unpushed = artifact?.type === "commit" && href === undefined;
-    const guessed = !unpushed && full && github && `${github}/commit/${full}`;
+    const guessed = !unpushed && full && base && `${base}/${paths.commits}/${full}`;
     return label === undefined
       ? undefined
       : { label, href: fromUrl === undefined || full ? (href ?? guessed) : undefined };
   }
-  const number =
-    artifact?.number ?? href?.match(GITHUB_NUMBER)?.[1] ?? value?.match(REFERENCE)?.[1];
+  const number = artifact?.number ?? href?.match(ISSUE_NUMBER)?.[1] ?? value?.match(REFERENCE)?.[1];
   const label = artifact?.title ?? (number === undefined ? (href ?? value) : `#${number}`);
-  const path = kind === "prs" ? "pull" : "issues";
   return label === undefined
     ? undefined
     : {
         label: String(label),
-        href: href ?? (number !== undefined && github && `${github}/${path}/${number}`),
+        href: href ?? (number !== undefined && base && `${base}/${paths[kind]}/${number}`),
       };
 };
 
@@ -281,7 +303,7 @@ const isAbout = (event, kind, artifact, link) => {
       typeof ref === "string" && SHA.test(ref)
         ? ref
         : (safeUrl(typeof artifact === "string" ? artifact : artifact?.url) ?? link.href)?.match(
-            GITHUB_COMMIT
+            COMMIT_URL
           )?.[1];
     return (
       typeof sha === "string" &&
@@ -324,7 +346,7 @@ const toolCallsFor = (events, kind, artifact, link) => {
 
 /** How good a detected commit's link is: none 0, abbreviated SHA 1, full SHA 2. */
 const commitLinkRank = (artifact) => {
-  const sha = safeUrl(artifact?.url)?.match(GITHUB_COMMIT)?.[1];
+  const sha = safeUrl(artifact?.url)?.match(COMMIT_URL)?.[1];
   return sha === undefined ? 0 : sha.length === FULL_SHA_LENGTH ? 2 : 1;
 };
 
@@ -347,14 +369,15 @@ const isSupersededCommit = (artifact, list) =>
 /**
  * A session's artifacts (`{ commits, issues, prs }` from its metadata) as
  * groups of links for `SessionArtifacts.astro`, leaving out empty kinds.
- * Commit SHAs and `#n` references link to GitHub when `repo`
- * (`owner/name`, e.g. the session origin's) is known; only http(s) URLs
+ * Commit SHAs and `#n` references link to the artifact's repository (its
+ * `repo` and `host`), else to `repo` (`owner/name`, e.g. the session
+ * origin's) on `host` (`github.com` by default, or `bitbucket.org`); only http(s) URLs
  * become links. With the session's artifact `events` (from its
  * `session_artifact_events` entries or synced metadata), an artifact also
  * gets `toolCalls`: a `{ action, anchor }` link to every tool call that did
  * something to it (created, commented, ...), in log order.
  */
-const artifactLinks = (artifacts, { repo, events = [] } = {}) =>
+const artifactLinks = (artifacts, { repo, host, events = [] } = {}) =>
   ["commits", "issues", "prs"]
     .map((kind) => ({
       kind,
@@ -362,7 +385,7 @@ const artifactLinks = (artifacts, { repo, events = [] } = {}) =>
       links: (Array.isArray(artifacts?.[kind]) ? artifacts[kind] : [])
         .filter((artifact, _, list) => !isSupersededCommit(artifact, list))
         .map((artifact) => {
-          const link = artifactLink(kind, artifact, repo);
+          const link = artifactLink(kind, artifact, repo, host);
           if (link === undefined) {
             return undefined;
           }

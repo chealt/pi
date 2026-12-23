@@ -13,11 +13,14 @@
  * @property {"commit" | "branch" | "issue" | "pr"} kind
  * @property {string} action e.g. `created`, `pushed`, `force-pushed`,
  *   `rebased`, `merged`, `closed`, `reopened`, `commented`
- * @property {string} ref A commit SHA, a branch name or `owner/repo#n`
+ * @property {string} ref A commit SHA, a branch name, `owner/repo#n` (GitHub)
+ *   or `<host>/owner/repo#n` (e.g. `bitbucket.org/owner/repo#n`)
  * @property {string} toolCallId The tool call that did it
  * @property {string} [timestamp] ISO time of the tool result
  * @property {string} [url]
- * @property {string} [repo]
+ * @property {string} [repo] `owner/repo`
+ * @property {string} [host] The repository's host when it isn't GitHub,
+ *   e.g. `bitbucket.org`
  * @property {string} [branch]
  */
 
