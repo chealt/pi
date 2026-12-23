@@ -1,6 +1,6 @@
 {
   "name": "@chealt/harness-server",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "description": "HTTP + server-sent events API for the pi durable harness, as a runtime-agnostic fetch handler",
   "keywords": [
     "coding-agent",
