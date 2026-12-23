@@ -1,3 +1,5 @@
+# [@chealt/harness-ui-components-v1.26.1](https://github.com/chealt/pi/compare/harness-ui-components-v1.26.0...harness-ui-components-v1.26.1) (2026-12-23)
+
 # [@chealt/harness-ui-components-v1.26.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.25.0...harness-ui-components-v1.26.0) (2026-12-23)
 
 
