@@ -2,7 +2,6 @@
 /** Sessions with their status; `<pi-session-list class="session-list" data-base-path={basePath} data-limit={limit}>` handles selection. */
 import Session from "./Session.astro";
 import "./global.css";
-import "./SessionList.css";
 
 interface Props {
   sessions?: {
@@ -47,7 +46,7 @@ const href = (id: string) =>
   <p class="empty caption" hidden={sessions.length > 0}>
     {empty}
   </p>
-  <ul class="list unstyled-list stack">
+  <ul class="unstyled-list stack loose" data-session-list>
     {sessions.map((session) => (
       <Session
         session={session}

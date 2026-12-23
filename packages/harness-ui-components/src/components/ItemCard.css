@@ -1,0 +1,13 @@
+/* One card of a card list: a bold title over a row of details. */
+.item-card {
+  --card-padding: var(--spacing-md);
+
+  .title {
+    flex: 1 1 100%;
+    font-weight: var(--font-weight-bold);
+  }
+
+  .meta {
+    --row-gap: var(--spacing-xs);
+  }
+}

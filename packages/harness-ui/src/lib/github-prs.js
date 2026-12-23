@@ -10,7 +10,7 @@
 import { GITHUB_API_URL } from "./github.js";
 
 const PR_FIELDS = `
-  number title url state updatedAt isDraft
+  number title url state updatedAt isDraft reviewDecision
   author { login }
   repository { nameWithOwner }
   reviewRequests(first: 20) { nodes { requestedReviewer { ... on User { login } } } }
@@ -69,6 +69,16 @@ const waitsOnManualStep = (suites) =>
       (suite?.workflowRun?.pendingDeploymentRequests?.totalCount ?? 0) > 0
   );
 
+/**
+ * A PR's `reviewDecision` as the view model's `review`: `approved`,
+ * `changes_requested`, `review_required`, or `none` when the repo requires
+ * no review (GitHub's `null`).
+ */
+const reviewOf = (decision) =>
+  ["APPROVED", "CHANGES_REQUESTED", "REVIEW_REQUIRED"].includes(decision)
+    ? decision.toLowerCase()
+    : "none";
+
 /** A GraphQL pull request as a dashboard work item (`kind: "pr"`). */
 const normalizeGithubPullRequest = (pr) => {
   const repo = pr.repository.nameWithOwner;
@@ -91,6 +101,7 @@ const normalizeGithubPullRequest = (pr) => {
     reviewRequestedFrom: (pr.reviewRequests?.nodes ?? [])
       .map((node) => node?.requestedReviewer?.login)
       .filter(Boolean),
+    review: reviewOf(pr.reviewDecision),
     checks: checksOf(commit?.statusCheckRollup),
     waitingOnManualStep: waitsOnManualStep(commit?.checkSuites?.nodes),
     headSha: commit?.oid,
@@ -211,5 +222,6 @@ export {
   fetchGithubPullRequests,
   graphqlUrl,
   normalizeGithubPullRequest,
+  reviewOf,
   waitsOnManualStep,
 };

@@ -86,7 +86,7 @@ describe("custom elements", () => {
       { id: "b", status: "finished" },
       { id: "a", status: "finished" },
     ]);
-    const ids = [...element.querySelectorAll(".list > [data-session-id]")].map(
+    const ids = [...element.querySelectorAll("[data-session-list] > [data-session-id]")].map(
       (item) => item.dataset.sessionId
     );
     // "a" falls past the limit; the selected "old" stays.
@@ -108,14 +108,14 @@ describe("custom elements", () => {
       "pi-session-list"
     );
     element.sync([{ id: "busy", status: "running" }]);
-    const ids = [...element.querySelectorAll(".list > [data-session-id]")].map(
+    const ids = [...element.querySelectorAll("[data-session-list] > [data-session-id]")].map(
       (item) => item.dataset.sessionId
     );
     expect(ids).toEqual(["busy"]);
     expect(element.querySelector(".empty").hidden).toBe(true);
 
     element.sync([]);
-    expect(element.querySelectorAll(".list > [data-session-id]")).toHaveLength(0);
+    expect(element.querySelectorAll("[data-session-list] > [data-session-id]")).toHaveLength(0);
     expect(element.querySelector(".empty").hidden).toBe(false);
   });
 

@@ -1,22 +1,5 @@
 /* A list of issues from any source: a card per issue with its source, state and tags. */
 .issue-list {
-  .list {
-    --stack-gap: var(--spacing-md);
-  }
-
-  .item {
-    --card-padding: var(--spacing-md);
-  }
-
-  .title {
-    flex: 1 1 100%;
-    font-weight: var(--font-weight-bold);
-  }
-
-  .meta {
-    --row-gap: var(--spacing-xs);
-  }
-
   .state {
     --label-color: var(--color-running);
 

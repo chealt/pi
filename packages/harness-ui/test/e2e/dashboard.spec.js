@@ -119,15 +119,30 @@ test.describe("dashboard", () => {
       ).toHaveAttribute("href", /^\/sessions\/[^/]+$/);
 
       // GitHub's pull requests (the GraphQL mock): the user's with failing
-      // checks, and one requesting their review.
+      // checks, the seeded session's (#325) and one requesting their review.
       const prs = page.getByRole("region", { name: "Pull requests" });
+      const failing = prs.getByRole("region", { name: "Your PRs with failing checks (1)" });
+      await expect(failing.getByRole("link", { name: "Pull request 458" })).toHaveAttribute(
+        "href",
+        "https://github.com/chealt/pi/pull/458"
+      );
+      await expect(failing.getByText("Checks failing")).toBeVisible();
+      await expect(failing.getByText("Review required")).toBeVisible();
+      await expect(failing.getByText("chealt/pi", { exact: true })).toBeVisible();
+      const open = prs.getByRole("region", { name: "Your open PRs (1)" });
+      await expect(open.getByRole("link", { name: "Pull request 325" })).toHaveAttribute(
+        "href",
+        "https://github.com/chealt/pi/pull/325"
+      );
+      await expect(open.getByText("Checks pending")).toBeVisible();
+      await expect(open.getByText("Approved")).toBeVisible();
+      await expect(
+        open.getByRole("list", { name: "Sessions" }).getByRole("link").first()
+      ).toHaveAttribute("href", /^\/sessions\/[^/]+$/);
       await expect(
         prs
-          .getByRole("region", { name: "Your PRs with failing checks (1)" })
-          .getByRole("link", { name: "Pull request 458" })
-      ).toHaveAttribute("href", "https://github.com/chealt/pi/pull/458");
-      await expect(
-        prs.getByRole("region", { name: /review/i }).getByRole("link", { name: "Pull request 460" })
+          .getByRole("region", { name: "For your review (1)" })
+          .getByRole("link", { name: "Pull request 460" })
       ).toHaveAttribute("href", "https://github.com/chealt/pi/pull/460");
       await captureUi(page, testInfo, "the dashboard");
 
@@ -141,6 +156,22 @@ test.describe("dashboard", () => {
       await captureUi(page, testInfo, "all unassigned issues");
     }
   );
+
+  test("lists every pull request of a bucket", { tag: "@ui" }, async ({ page }, testInfo) => {
+    await page.goto("/pulls?bucket=failing");
+    await expect(
+      page.getByRole("heading", { name: "Pull requests: Your PRs with failing checks", level: 1 })
+    ).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText("1 pull request");
+    await expect(page.getByRole("link", { name: "Pull request 458" })).toHaveAttribute(
+      "href",
+      "https://github.com/chealt/pi/pull/458"
+    );
+    await captureUi(page, testInfo, "all failing pull requests");
+
+    await page.goto("/pulls?bucket=nope");
+    await expect(page).toHaveURL(/\/$/);
+  });
 
   test(
     "shows the empty dashboard and how to connect an issue tracker",

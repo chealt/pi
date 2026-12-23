@@ -68,6 +68,7 @@ describe("GitHub pull requests", () => {
       pr({
         number: 12,
         rollup: "FAILURE",
+        reviewDecision: "CHANGES_REQUESTED",
         reviewRequests: {
           nodes: [{ requestedReviewer: { login: "bob" } }, { requestedReviewer: {} }],
         },
@@ -82,6 +83,7 @@ describe("GitHub pull requests", () => {
       stateType: "open",
       author: "ada",
       reviewRequestedFrom: ["bob"],
+      review: "changes_requested",
       checks: "failing",
       waitingOnManualStep: false,
       headSha: "sha12",
@@ -139,7 +141,9 @@ describe("GitHub pull requests", () => {
       stateType: "merged",
       waitingOnManualStep: true,
       checks: "none",
+      review: "none",
     });
+    expect(query).toContain("reviewDecision");
   });
 
   test("asks nothing without a user, repos or harness PRs", async () => {

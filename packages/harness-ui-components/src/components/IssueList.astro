@@ -1,5 +1,7 @@
 ---
 /** A list of normalized issues from any configured source, each linking to its tracker. */
+import CardList from "./CardList.astro";
+import ItemCard from "./ItemCard.astro";
 import "./global.css";
 import "./IssueList.css";
 
@@ -25,49 +27,33 @@ interface Props {
 const { issues = [], empty = "No issues." } = Astro.props;
 ---
 
-<section class="issue-list">
-  <p class="empty caption" hidden={issues.length > 0}>
-    {empty}
-  </p>
-  <ul class="list unstyled-list stack">
-    {issues.map((issue) => (
-      <li class="issue">
-        <article class="item card stack">
-          <div class="row wrap">
-            <span class="source soft-label pill" data-source={issue.source}>
-              {issue.sourceLabel ?? issue.source}
-            </span>
-            <span class="identifier mono caption">{issue.identifier}</span>
-            <a class="title" href={issue.url}>
-              {issue.title}
-            </a>
-          </div>
-          <div class="meta row wrap caption">
-            <span class="state soft-label pill" data-state={issue.stateType}>
-              {issue.state}
-            </span>
-            {issue.assignee && <span class="assignee">Assignee: {issue.assignee}</span>}
-            {issue.detail && <span class="detail">{issue.detail}</span>}
-            {issue.labels?.map((label) => (
-              <span class="chip label">{label}</span>
-            ))}
-          </div>
-          {issue.sessions?.some((session) => session.url) && (
-            <ul class="sessions row wrap caption unstyled-list" aria-label="Sessions">
-              {issue.sessions
-                .filter((session) => session.url)
-                .map((session) => (
-                  <li>
-                    <a href={session.url}>
-                      Session {session.id.slice(0, 8)}
-                      {session.status ? ` (${session.status})` : ""}
-                    </a>
-                  </li>
-                ))}
-            </ul>
-          )}
-        </article>
-      </li>
-    ))}
-  </ul>
-</section>
+<CardList class="issue-list" count={issues.length} empty={empty}>
+  {issues.map((issue) => (
+    <ItemCard title={issue.title} url={issue.url} sessions={issue.sessions}>
+      <span slot="lead" class="source soft-label pill" data-source={issue.source}>
+        {issue.sourceLabel ?? issue.source}
+      </span>
+      <span slot="lead" class="identifier mono caption">
+        {issue.identifier}
+      </span>
+      <span slot="meta" class="state soft-label pill" data-state={issue.stateType}>
+        {issue.state}
+      </span>
+      {issue.assignee && (
+        <span slot="meta" class="assignee">
+          Assignee: {issue.assignee}
+        </span>
+      )}
+      {issue.detail && (
+        <span slot="meta" class="detail">
+          {issue.detail}
+        </span>
+      )}
+      {issue.labels?.map((label) => (
+        <span slot="meta" class="chip label">
+          {label}
+        </span>
+      ))}
+    </ItemCard>
+  ))}
+</CardList>

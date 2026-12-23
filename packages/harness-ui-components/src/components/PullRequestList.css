@@ -1,0 +1,18 @@
+/* A list of pull requests: a card per PR with its checks, review state and repo. */
+.pr-list {
+  [data-checks="failing"],
+  [data-review="changes_requested"] {
+    --label-color: var(--color-error);
+  }
+
+  [data-checks="pending"],
+  [data-review="review_required"],
+  .soft-label.manual {
+    --label-color: var(--color-running);
+  }
+
+  [data-checks="passing"],
+  [data-review="approved"] {
+    --label-color: var(--color-success);
+  }
+}

@@ -1,0 +1,74 @@
+---
+/**
+ * A list of normalized pull requests (`kind: "pr"`, see harness-ui's
+ * github-prs.js), each linking to the PR with its checks state, review state
+ * and repo, and to the harness sessions that worked on it.
+ */
+import CardList from "./CardList.astro";
+import ItemCard from "./ItemCard.astro";
+import "./global.css";
+import "./PullRequestList.css";
+
+type Checks = "failing" | "pending" | "passing" | "none";
+type Review = "approved" | "changes_requested" | "review_required" | "none";
+
+interface Props {
+  prs?: {
+    id: string;
+    identifier?: string;
+    title?: string;
+    url?: string;
+    draft?: boolean;
+    checks?: Checks;
+    review?: Review;
+    waitingOnManualStep?: boolean;
+    /** The repo, `owner/name`. */
+    detail?: string;
+    /** Harness sessions that worked on it; those with a `url` are linked. */
+    sessions?: { id: string; status?: string; url?: string }[];
+  }[];
+  /** What it says when it has no pull requests. */
+  empty?: string;
+}
+const { prs = [], empty = "No pull requests." } = Astro.props;
+
+const CHECKS: Record<Checks, string> = {
+  failing: "Checks failing",
+  pending: "Checks pending",
+  passing: "Checks passing",
+  none: "No checks",
+};
+const REVIEWS: Record<Review, string> = {
+  approved: "Approved",
+  changes_requested: "Changes requested",
+  review_required: "Review required",
+  none: "No review required",
+};
+---
+
+<CardList class="pr-list" count={prs.length} empty={empty}>
+  {prs.map((pr) => (
+    <ItemCard title={pr.title ?? pr.id} url={pr.url} sessions={pr.sessions}>
+      <span slot="lead" class="identifier mono caption">
+        {pr.identifier ?? pr.id}
+      </span>
+      <span slot="meta" class="soft-label pill" data-checks={pr.checks ?? "none"}>
+        {CHECKS[pr.checks ?? "none"]}
+      </span>
+      <span slot="meta" class="soft-label pill" data-review={pr.review ?? "none"}>
+        {REVIEWS[pr.review ?? "none"]}
+      </span>
+      {pr.waitingOnManualStep && (
+        <span slot="meta" class="manual soft-label pill">
+          Waiting for a manual step
+        </span>
+      )}
+      {pr.draft && (
+        <span slot="meta" class="chip">
+          Draft
+        </span>
+      )}
+      {pr.detail && <span slot="meta">{pr.detail}</span>}
+    </ItemCard>
+  ))}
+</CardList>

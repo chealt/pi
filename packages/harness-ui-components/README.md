@@ -61,16 +61,31 @@ assignee, labels, detail }`) and `empty`: it lists issues as cards linking to
 the tracker, with source and state labels and any assignee, team/project and
 tags. It has no custom element.
 
+`PullRequestList.astro` takes `prs` (the dashboard PR view model:
+`{ id, identifier, title, url, draft, checks, review, waitingOnManualStep,
+ detail, sessions }`) and `empty`: it lists pull requests as cards linking
+to the PR, with its checks state, review state, repo and any draft or
+manual-step label, and links to the sessions that worked on it. It has no
+custom element.
+
+`IssueList` and `PullRequestList` are built from `CardList.astro` (`class`,
+`count` and `empty`: the list with its empty text, `ItemCard`s in its slot)
+and `ItemCard.astro` (`title`, `url` and `sessions`: a card with the title
+link, its `lead` and `meta` slots, and links to the sessions that worked on
+it). Use them for another list of cards.
+
 `IssueSourcesSetup.astro` takes no props: the card a page that lists issues
 shows when no tracker is connected, with GitHub, Linear and Jira, the
 server variables each needs, and links to the setup docs on
 harness.chealt.com. It has no custom element.
 
 `Dashboard.astro` takes `model`, `dashboard()`'s result (see
-[Dashboard](#dashboard)): a "Needs attention" card listing each item with
-its kind and a link, then the Issues and Pull requests sections, each
-bucket a heading with its count over an `IssueList` with the bucket's
-empty text. It has no custom element.
+[Dashboard](#dashboard)), and optionally `limit` (how many items a bucket
+shows), `issuesHref` and `prsHref` (the pages listing a whole bucket, given
+`?bucket=<id>`): a "Needs attention" card listing each item with its kind
+and a link, then the Issues and Pull requests sections, each bucket a
+heading with its count over an `IssueList` or `PullRequestList` with the
+bucket's empty text. It has no custom element.
 
 `SessionArtifacts.astro` takes `artifacts` (`{ commits, issues, prs }` from
 a session's metadata), `repo` (`owner/name`) and `host` (`github.com` by
@@ -277,10 +292,11 @@ dashboard from normalized sources, without fetching anything. Its items
 extend the issue view model (`id`, `source`, `identifier`, `title`, `url`,
 `stateType`, `updatedAt`) with `kind` (`issue` or `pr`), `assignees`,
 `author` and `reviewRequestedFrom` (user ids in that source), `inReview`
-(an issue in its tracker's review state), `checks` (`failing`, `pending`,
-`passing` or `none`), `waitingOnManualStep`, and `sessions`, the harness
-sessions that worked on it (`{ id, status, finished }`). `user` maps each
-source to the user's id in it, e.g. `{ github: "octocat", linear: "u1" }`.
+(an issue in its tracker's review state), `draft`, `checks` (`failing`,
+`pending`, `passing` or `none`), `review` (`approved`, `changes_requested`,
+`review_required` or `none`), `waitingOnManualStep`, and `sessions`, the
+harness sessions that worked on it (`{ id, status, finished }`). `user` maps
+each source to the user's id in it, e.g. `{ github: "octocat", linear: "u1" }`.
 
 It returns `{ attention, issues, prs }`:
 
