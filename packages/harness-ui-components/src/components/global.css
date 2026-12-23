@@ -63,7 +63,11 @@
   --spacing-2xl: 2.5rem;
 
   --control-size: 2rem;
-  /* The app's page width; the session list's wide rows start at it. */
+  /*
+   * The app's page width. The session list's rows go on one line from it: the
+   * @container condition in Session.css repeats that number (conditions can't
+   * read var()); change both together.
+   */
   --page-width: 52rem;
   /*
    * SideLayout: its panel, the gap beside it, and the width from which the
@@ -466,7 +470,7 @@
 }
 
 /* A submit button that isn't the page's main action: outlined, as other buttons. */
-:where(button).secondary {
+.secondary {
   --button-background: var(--color-raised);
   --button-background-hover: var(--color-hover);
   --button-color: var(--color-text);
