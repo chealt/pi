@@ -383,6 +383,45 @@ const fetchIssues = async (request) => {
     if (request.headers.get("authorization") !== "Bearer github-e2e") {
       return Response.json({ message: "Bad credentials" }, { status: 401 });
     }
+    const body = await request
+      .clone()
+      .json()
+      .catch(() => ({}));
+    // Relative to the real clock, so the durations read the same in every
+    // screenshot ("for 3 hours").
+    const hoursAgo = (hours) => new RealDate(RealDate.now() - hours * 3_600_000).toISOString();
+    // The default branches' CI (src/lib/github-ci.js): chealt/pi's CI
+    // workflow failing twice in a row after a pass, its Docs passing.
+    if (String(body.query ?? "").includes("DefaultBranchCi")) {
+      const suite = (workflow, run, conclusion, at) => ({
+        status: "COMPLETED",
+        conclusion,
+        workflowRun: {
+          url: `https://github.com/chealt/pi/actions/runs/${run}`,
+          createdAt: at,
+          updatedAt: at,
+          workflow: { name: workflow },
+        },
+      });
+      const commits = [
+        [suite("CI", 903, "FAILURE", hoursAgo(1)), suite("Docs", 904, "SUCCESS", hoursAgo(1))],
+        [suite("CI", 902, "FAILURE", hoursAgo(3))],
+        [suite("CI", 901, "SUCCESS", hoursAgo(5))],
+      ];
+      return Response.json({
+        data: {
+          repo0: {
+            nameWithOwner: "chealt/pi",
+            defaultBranchRef: {
+              name: "main",
+              target: {
+                history: { nodes: commits.map((nodes) => ({ checkSuites: { nodes } })) },
+              },
+            },
+          },
+        },
+      });
+    }
     const pr = (number, author, state, reviewer, reviewDecision = "REVIEW_REQUIRED") => ({
       number,
       title: `Pull request ${number}`,
@@ -399,6 +438,7 @@ const fetchIssues = async (request) => {
           {
             commit: {
               oid: `sha${number}`,
+              committedDate: hoursAgo(2),
               statusCheckRollup: { state },
               checkSuites: { nodes: [] },
             },

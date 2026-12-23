@@ -18,6 +18,7 @@ const PR_FIELDS = `
     nodes {
       commit {
         oid
+        committedDate
         statusCheckRollup { state }
         checkSuites(first: 30) {
           nodes {
@@ -105,6 +106,8 @@ const normalizeGithubPullRequest = (pr) => {
     checks: checksOf(commit?.statusCheckRollup),
     waitingOnManualStep: waitsOnManualStep(commit?.checkSuites?.nodes),
     headSha: commit?.oid,
+    // When the head commit's checks started: how long they have failed.
+    checksSince: commit?.committedDate ?? undefined,
     detail: repo,
     updatedAt: pr.updatedAt,
   };

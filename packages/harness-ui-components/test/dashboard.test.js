@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { dashboard, ISSUE_BUCKETS, PR_BUCKETS } from "../index.js";
+import { dashboard, durationSince, ISSUE_BUCKETS, PR_BUCKETS } from "../index.js";
 
 const user = { github: "me", linear: "u-me" };
 
@@ -152,5 +152,38 @@ describe("dashboard attention", () => {
       ["pr", "Failing pull request", "mine-failing"],
       ["session", "Waiting for your answer", "s-waiting"],
     ]);
+  });
+});
+
+describe("attention since", () => {
+  test("takes a branch's since, a PR's checksSince, else updatedAt", () => {
+    const { attention } = dashboard({
+      user,
+      ci: [
+        {
+          id: "ci",
+          repo: "o/a",
+          branch: "main",
+          updatedAt: "2026-01-03T00:00:00Z",
+          since: "2026-01-01T00:00:00Z",
+        },
+      ],
+      prs: [pr("mine", { author: "me", checks: "failing", checksSince: "2026-01-02T00:00:00Z" })],
+      sessions: [{ id: "s", status: "waiting", updatedAt: "2026-01-04T00:00:00Z" }],
+    });
+    expect(attention.map((entry) => entry.since)).toEqual([
+      "2026-01-01T00:00:00Z",
+      "2026-01-02T00:00:00Z",
+      "2026-01-04T00:00:00Z",
+    ]);
+  });
+
+  test("durationSince says the largest whole unit", () => {
+    const now = Date.parse("2026-01-10T00:00:00Z");
+    expect(durationSince("2026-01-07T00:00:00Z", now)).toBe("3 days");
+    expect(durationSince("2026-01-09T23:00:00Z", now)).toBe("1 hour");
+    expect(durationSince("2026-01-09T23:58:00Z", now)).toBe("2 minutes");
+    expect(durationSince("2026-01-09T23:59:59Z", now)).toBe("less than a minute");
+    expect(durationSince(undefined, now)).toBeUndefined();
   });
 });

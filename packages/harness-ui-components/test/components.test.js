@@ -182,6 +182,31 @@ describe("Astro components", () => {
     expect(empties).not.toContain("No open issues without an assignee.");
   });
 
+  test("dashboard links each attention item and says how long it has been so", async () => {
+    const since = new Date(Date.now() - 2 * 3_600_000).toISOString();
+    const html = await parse(Dashboard, {
+      model: dashboard({
+        ci: [
+          {
+            id: "github:ci:o/a",
+            repo: "o/a",
+            branch: "main",
+            url: "https://github.com/o/a/actions/runs/1",
+            detail: "CI",
+            updatedAt: since,
+            since,
+          },
+        ],
+      }),
+    });
+    const item = html.querySelector("[aria-labelledby=dashboard-attention] li");
+    expect(item.querySelector("a").textContent).toBe("o/a main");
+    expect(item.querySelector("a").getAttribute("href")).toBe(
+      "https://github.com/o/a/actions/runs/1"
+    );
+    expect(item.querySelector("time").textContent.trim()).toBe("Failing for 2 hours");
+  });
+
   test("dashboard shows an empty state in every section and bucket", async () => {
     const html = await parse(Dashboard, { model: dashboard() });
     expect(html.textContent).toContain("Nothing needs your attention.");

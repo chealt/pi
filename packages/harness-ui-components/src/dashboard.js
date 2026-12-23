@@ -162,15 +162,16 @@ const bucketize = (buckets, items) =>
 /**
  * The dashboard's sections from normalized `issues`, `prs`, `sessions`
  * (`{ id, title, url, status, updatedAt }`), failing default-branch `ci`
- * runs (`{ id, repo, branch, url, updatedAt }`) and the `user`'s id per
- * source.
+ * branches (`{ id, repo, branch, url, updatedAt, since }`) and the `user`'s
+ * id per source.
  *
  * Returns `{ attention, issues, prs }`: `issues` and `prs` are every bucket
  * in rank order, `{ id, label, empty, items }`, empty ones included, each open item
  * in its highest bucket only; items that fit no bucket are left out.
  * `attention` is a flat list in rank order (failing default branches, the
  * user's failing PRs, sessions waiting for the user), each `{ kind, label,
- * item }`.
+ * item, since }`: `since` is when the item got into that state (a branch's
+ * `since`, a PR's `checksSince`, else its `updatedAt`).
  *
  * @param {{ issues?: any[], prs?: any[], sessions?: any[], ci?: any[], user?: Record<string, any> }} [options]
  */
@@ -191,8 +192,37 @@ const dashboard = ({ issues = [], prs = [], sessions = [], ci = [], user = {} } 
       .filter((session) => session?.status === "waiting")
       .sort(byRecency)
       .map((item) => ({ kind: "session", item })),
-  ].map((entry) => ({ ...entry, label: label(entry.kind) }));
+  ].map((entry) => ({
+    ...entry,
+    label: label(entry.kind),
+    since: entry.item.since ?? entry.item.checksSince ?? entry.item.updatedAt,
+  }));
   return { attention, issues: bucketize(ISSUE_BUCKETS, issueItems), prs: prSections };
 };
 
-export { ATTENTION_KINDS, dashboard, ISSUE_BUCKETS, PR_BUCKETS };
+const UNITS = [
+  ["day", 86_400_000],
+  ["hour", 3_600_000],
+  ["minute", 60_000],
+];
+
+/**
+ * How long ago `since` (an ISO date) was, from `now`, in its largest whole
+ * unit: "3 days", "1 hour", "less than a minute"; `undefined` without a
+ * valid date.
+ */
+const durationSince = (since, now = Date.now()) => {
+  const start = Date.parse(since ?? "");
+  if (Number.isNaN(start)) {
+    return undefined;
+  }
+  const elapsed = Math.max(0, now - start);
+  const match = UNITS.find(([, size]) => elapsed >= size);
+  if (!match) {
+    return "less than a minute";
+  }
+  const count = Math.floor(elapsed / match[1]);
+  return `${count} ${match[0]}${count === 1 ? "" : "s"}`;
+};
+
+export { ATTENTION_KINDS, dashboard, durationSince, ISSUE_BUCKETS, PR_BUCKETS };
