@@ -86,7 +86,6 @@ const createTestCloud = ({ env = {}, pageSize = 3, ...options } = {}) => {
     ACCOUNTS: accountNamespace(),
     DB: d1(),
     SESSION_SECRET: "test-secret",
-    ALLOWED_REPOSITORIES: "chealt/pi",
     ...env,
   };
   const fetch = createCloudHandler(bindings, options);

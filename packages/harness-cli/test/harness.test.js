@@ -487,7 +487,7 @@ describe("sync", () => {
         })
       ).toEqual({ url: "https://sync.test", token: "t" });
 
-      // The default server, once signed in; CI needs an explicit server.
+      // The default server, once signed in; CI needs CHEALT_SYNC_TOKEN.
       saveSyncCredentials(project.agentDir, { url: DEFAULT_SYNC_URL, token: "stored" });
       expect(resolveSyncConfig({ agentDir: project.agentDir, env: {} })).toEqual({
         url: DEFAULT_SYNC_URL,
@@ -496,7 +496,7 @@ describe("sync", () => {
       expect(
         resolveSyncConfig({
           agentDir: join(project.cwd, "elsewhere"),
-          env: { GITHUB_ACTIONS: "true", ACTIONS_ID_TOKEN_REQUEST_URL: "https://oidc.test" },
+          env: { GITHUB_ACTIONS: "true", CHEALT_SYNC_URL: "https://sync.test" },
         })
       ).toBeUndefined();
     } finally {

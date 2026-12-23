@@ -112,16 +112,14 @@ run's first events may be dropped, until its first push finishes. The
 closing push marks the session idle, even when it stopped mid-turn.
 The server is `CHEALT_SYNC_URL`, the one `login` stored, or the deployed
 harness-cloud (`DEFAULT_SYNC_URL`). Until the machine is signed in, or
-`CHEALT_SYNC_TOKEN` is set, nothing is sent. On GitHub Actions the token
-signs in as its owner; without it the workflow's OIDC token signs in
-(`permissions: id-token: write`), but only to a server set with
-`CHEALT_SYNC_URL`. Sync failures are logged and never fail the run.
+`CHEALT_SYNC_TOKEN` is set, nothing is sent. In CI, set
+`CHEALT_SYNC_TOKEN` to a sync token from the UI's `/tokens`; it signs in
+as its owner. Sync failures are logged and never fail the run.
 
-The first harness a process opens takes `CHEALT_SYNC_TOKEN` and GitHub's
-OIDC variables (`ACTIONS_ID_TOKEN_REQUEST_URL` and `_TOKEN`) out of
+The first harness a process opens takes `CHEALT_SYNC_TOKEN` out of
 `process.env` ([`src/sync-env.js`](src/sync-env.js)): only its sync uses
 them. The agent's tools, and whatever they run (tests, a pull request's
-scripts), never see them, so they can't sync or act as the token's user.
+scripts), never see it, so they can't sync or act as the token's user.
 
 Each session records the commits, issues and pull requests its `bash`
 calls produced (`git commit`, `git push`, `gh pr create`, `gh issue

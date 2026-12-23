@@ -21,8 +21,6 @@ permissions:
   contents: read
   # The digest reads the failed runs and their logs.
   actions: read
-  # The sync server exchanges it when CHEALT_SYNC_TOKEN is unset.
-  id-token: write
 
 concurrency:
   group: ai-waste

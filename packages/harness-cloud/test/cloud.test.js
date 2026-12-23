@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { MemorySessionStore } from "@chealt/harness-store/interface";
-import { createSyncClient, deviceLogin, githubActionsToken } from "@chealt/harness-sync";
-import { COOKIE_NAME, base64url, sha256, sign } from "../src/auth.js";
+import { createSyncClient, deviceLogin } from "@chealt/harness-sync";
+import { COOKIE_NAME, sign } from "../src/auth.js";
 import { createTestCloud } from "./fakes.js";
 
 const BASE = "https://cloud.test";
@@ -408,148 +408,17 @@ describe("auth", () => {
     expect(await (await login()).json()).toMatchObject({ userId: "alice", deviceId: 1 });
   });
 
-  test("has no GitHub sign-in", async () => {
+  test("has no GitHub sign-in or OIDC exchange", async () => {
     const cloud = createTestCloud();
     for (const path of ["/auth/github/login", "/auth/github/callback", "/device"]) {
       expect((await cloud.fetch(new Request(`${BASE}${path}`))).status).toBe(404);
     }
-  });
-});
-
-describe("GitHub Actions", () => {
-  const issuer = "https://token.actions.githubusercontent.com";
-  const keyPair = crypto.subtle.generateKey(
-    {
-      name: "RSASSA-PKCS1-v1_5",
-      modulusLength: 2048,
-      publicExponent: new Uint8Array([1, 0, 1]),
-      hash: "SHA-256",
-    },
-    true,
-    ["sign", "verify"]
-  );
-  const encode = (value) => base64url(new TextEncoder().encode(JSON.stringify(value)));
-  const jwt = async (claims, { kid = "k1", key } = {}) => {
-    const { privateKey } = key ?? (await keyPair);
-    const body = `${encode({ alg: "RS256", kid })}.${encode({
-      iss: issuer,
-      aud: "chealt-harness-sync",
-      exp: Math.floor(Date.now() / 1000) + 300,
-      repository: "chealt/pi",
-      repository_owner: "chealt",
-      run_id: "42",
-      ...claims,
-    })}`;
-    const signature = await crypto.subtle.sign(
-      "RSASSA-PKCS1-v1_5",
-      privateKey,
-      new TextEncoder().encode(body)
-    );
-    return `${body}.${base64url(signature)}`;
-  };
-  const github = async (url) => {
-    if (String(url).endsWith("/.well-known/openid-configuration")) {
-      return Response.json({ jwks_uri: `${issuer}/.well-known/jwks` });
+    for (const path of ["/v1/auth/github-actions", "/v1/auth/bitbucket-pipelines"]) {
+      const response = await cloud.fetch(
+        new Request(`${BASE}${path}`, { method: "POST", body: JSON.stringify({ token: "x" }) })
+      );
+      expect(response.status).toBe(404);
     }
-    const jwk = await crypto.subtle.exportKey("jwk", (await keyPair).publicKey);
-    return Response.json({ keys: [{ ...jwk, kid: "k1" }] });
-  };
-  const exchange = (cloud, token) =>
-    cloud.fetch(
-      new Request(`${BASE}/v1/auth/github-actions`, {
-        method: "POST",
-        body: JSON.stringify({ token }),
-      })
-    );
-
-  test("exchanges an OIDC token and syncs as the repository owner", async () => {
-    const cloud = createTestCloud({ fetch: github, env: { ORG_MEMBERS: "chealt:alice" } });
-    const env = {
-      ACTIONS_ID_TOKEN_REQUEST_URL: "https://oidc.test/t",
-      ACTIONS_ID_TOKEN_REQUEST_TOKEN: "request",
-    };
-    const oidc = await jwt({});
-    const fetch = (url, init) =>
-      String(url).startsWith("https://oidc.test")
-        ? Response.json({ value: oidc })
-        : cloud.fetch(new Request(url, init));
-    const client = createSyncClient({
-      url: BASE,
-      token: githubActionsToken({ url: BASE, env, fetch }),
-      origin: { runtime: "github-actions", repo: "chealt/pi", runId: "42" },
-      fetch,
-    });
-    await client.push("run1", log(1, "run1"));
-
-    const alice = await loginToken(cloud, "alice");
-    const listed = await (await get(cloud, "/sessions", alice)).json();
-    expect(listed).toMatchObject([
-      {
-        id: "run1",
-        owner: "github:chealt",
-        tokenId: expect.any(String),
-        metadata: { origin: { runtime: "github-actions" } },
-      },
-    ]);
-    const bob = await loginToken(cloud, "bob");
-    expect(await (await get(cloud, "/sessions", bob)).json()).toEqual([]);
-  });
-
-  test("rejects other repositories, bad signatures and wrong audiences", async () => {
-    const cloud = createTestCloud({ fetch: github });
-    expect((await exchange(cloud, await jwt({ repository: "evil/pi" }))).status).toBe(403);
-    expect((await exchange(cloud, await jwt({ aud: "other" }))).status).toBe(401);
-    expect((await exchange(cloud, await jwt({ exp: 1 }))).status).toBe(401);
-    const other = await crypto.subtle.generateKey(
-      {
-        name: "RSASSA-PKCS1-v1_5",
-        modulusLength: 2048,
-        publicExponent: new Uint8Array([1, 0, 1]),
-        hash: "SHA-256",
-      },
-      true,
-      ["sign", "verify"]
-    );
-    expect((await exchange(cloud, await jwt({}, { key: other }))).status).toBe(401);
-    expect((await exchange(cloud, "not-a-jwt")).status).toBe(401);
-    const ok = await exchange(cloud, await jwt({}));
-    expect(ok.status).toBe(200);
-    expect(Date.parse((await ok.json()).expiresAt)).toBeGreaterThan(Date.now());
-  });
-
-  test("maps repositories to configured owners", async () => {
-    const cloud = createTestCloud({
-      fetch: github,
-      env: {
-        ALLOWED_REPOSITORIES: "chealt/*, other/x",
-        REPOSITORY_OWNERS: "chealt/pi@7=github:alice, chealt/*=github:team",
-      },
-    });
-    const ownerOf = async (claims) => {
-      const response = await exchange(cloud, await jwt(claims));
-      if (response.status !== 200) {
-        return response.status;
-      }
-      const { token } = await response.json();
-      const row = await cloud.env.DB.prepare("SELECT owner FROM tokens WHERE hash = ?")
-        .bind(await sha256(token))
-        .first();
-      return row.owner;
-    };
-    expect(await ownerOf({ repository_owner_id: "7" })).toBe("github:alice");
-    expect(await ownerOf({ repository_owner_id: 8 })).toBe("github:team");
-    expect(await ownerOf({ repository: "chealt/web" })).toBe("github:team");
-    expect(await ownerOf({ repository: "other/x", repository_owner: "other" })).toBe(403);
-    expect(await ownerOf({ repository: "evil/pi" })).toBe(403);
-  });
-
-  test("short-lived tokens expire", async () => {
-    let now = Date.now();
-    const cloud = createTestCloud({ fetch: github, now: () => now });
-    const { token } = await (await exchange(cloud, await jwt({}))).json();
-    expect((await get(cloud, "/v1/sync/sessions/s1", token)).status).toBe(404);
-    now += 2 * 60 * 60 * 1000;
-    expect((await get(cloud, "/v1/sync/sessions/s1", token)).status).toBe(401);
   });
 });
 

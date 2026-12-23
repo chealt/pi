@@ -32,8 +32,6 @@ import { artifactEventsFromEntries, artifactsFromEntries } from "@chealt/harness
  *   group. `ciphertext` is an opaque non-empty string (e.g. base64); the
  *   server stores and returns it verbatim and never sees plaintext keys.
  *   Other fields in the body are ignored and not stored.
- * - `POST /v1/auth/github-actions` with `{ token }` (a GitHub Actions OIDC
- *   token) → `200 { token, expiresAt }`, a short-lived sync token.
  * - `PUT  /v1/prekeys/:userId/devices/:deviceId` with a prekey bundle
  *   `{ deviceId, identityKey, signedPrekey: { id, key, signature },
  *   oneTimePrekeys: [{ id, key }], registrationId?, kyberPrekey? }` →

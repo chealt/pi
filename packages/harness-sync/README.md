@@ -25,7 +25,6 @@ log; `sequence` is that prefix's length. All requests are JSON and carry
 | `POST /v1/sync/sessions/:id/entries`             | `{ sequence }`                                          |
 | `GET /v1/sync/sessions/:id/entries?from=<n>`     | `{ from, entries, sequence, metadata }` (a page)        |
 | `POST /v1/sync/sessions/:id/agent-events`        | `{ forwarded }`                                         |
-| `POST /v1/auth/github-actions` with `{token}`    | `{ token, expiresAt }`                                  |
 | `POST /v1/auth/device` with `{label}`            | `{ deviceCode, userCode, verificationUri, … }`          |
 | `POST /v1/auth/device/token` with `{deviceCode}` | `{ token }`, or `400 { code: "authorization_pending" }` |
 
@@ -134,9 +133,8 @@ it pushes sessions but cannot pull their entries or use the read API.
 this device's keys (Node and Bun only: it needs `@signalapp/libsignal-client`,
 so Workers never import it).
 
-On GitHub Actions without a token, the CLI exchanges the workflow's OIDC
-token for a sync token (`githubActionsToken`); give the job
-`permissions: id-token: write` and allow the repository on the server.
+In CI (GitHub Actions, Bitbucket Pipelines), set `CHEALT_SYNC_TOKEN` to a
+sync token created on the UI's `/tokens`, stored as a secret.
 
 ## Automatic sync
 
@@ -144,9 +142,8 @@ token for a sync token (`githubActionsToken`); give the job
 pushes its session during every turn (before each model request), after
 every prompt and before closing, and streams the run's agent events,
 whenever `resolveSyncClient()` finds a server: `CHEALT_SYNC_URL` or the URL
-`login` stored, with `CHEALT_SYNC_TOKEN`, the stored token or the GitHub
-Actions OIDC token. `CHEALT_SYNC=off` (or `chealt-harness --no-sync`) turns
-it off.
+`login` stored, with `CHEALT_SYNC_TOKEN` or the stored token.
+`CHEALT_SYNC=off` (or `chealt-harness --no-sync`) turns it off.
 
 `CHEALT_HARNESS_SYNC_E2E=1` (or
 `resolveEncryptedSyncClient({ encrypt: true })` from

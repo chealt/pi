@@ -23,13 +23,10 @@ ${SHARE_USAGE}
                        the deployed harness-cloud)
   --database <path>    SQLite store (default: <agentDir>/harness/harness.sqlite)
   --sessions <dir>     JSONL store directory instead of SQLite
-  --auth github-oidc   Send the workflow's GitHub OIDC ID token as the Bearer
-                       token (same as $CHEALT_SYNC_AUTH=github-oidc)
   -h, --help           Show this help
 
 The token comes from $CHEALT_SYNC_TOKEN, the one \`login\` stored in
-<agentDir>/harness/sync.json, or on GitHub Actions from the workflow's OIDC
-token (the job needs "permissions: id-token: write"). Sharing needs sessions
+<agentDir>/harness/sync.json (create one for CI on the UI's token page). Sharing needs sessions
 pushed with end-to-end encryption (CHEALT_HARNESS_SYNC_E2E=1) and the device
 id \`login\` stored.`;
 
@@ -39,7 +36,6 @@ const { values, positionals } = parseArgs({
     url: { type: "string" },
     database: { type: "string" },
     sessions: { type: "string" },
-    auth: { type: "string" },
     group: { type: "string" },
     help: { type: "boolean", short: "h" },
   },
@@ -94,7 +90,6 @@ if (sharing) {
     const env = {
       ...process.env,
       CHEALT_SYNC: undefined,
-      ...(values.auth === undefined ? {} : { CHEALT_SYNC_AUTH: values.auth }),
     };
     for (const line of await runShareCommand(positionals, {
       group: values.group,
@@ -116,7 +111,6 @@ const { token, userId, deviceId } = resolveSyncConfig({
   env: {
     ...process.env,
     CHEALT_SYNC: undefined,
-    ...(values.auth === undefined ? {} : { CHEALT_SYNC_AUTH: values.auth }),
   },
   url,
 }) ?? { token: undefined };

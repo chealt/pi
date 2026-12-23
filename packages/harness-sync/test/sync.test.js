@@ -1,4 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { ObservableSessionStore } from "@chealt/harness-server";
 import {
   MemorySessionStore,
@@ -11,7 +14,7 @@ import {
   createSyncClient,
   detectOrigin,
   deviceLogin,
-  githubActionsToken,
+  resolveSyncConfig,
   sessionMetadata,
   startContinuousSync,
 } from "../index.js";
@@ -384,34 +387,14 @@ describe("metadata and origin", () => {
     });
   });
 
-  test("exchanges the GitHub OIDC token for a cached sync token", async () => {
-    const calls = [];
-    const fetch = async (url, init) => {
-      calls.push(String(url));
-      if (String(url).startsWith("https://oidc.test")) {
-        expect(init.headers.authorization).toBe("Bearer request-token");
-        return Response.json({ value: "oidc" });
-      }
-      expect(JSON.parse(init.body)).toEqual({ token: "oidc" });
-      return Response.json({
-        token: "sync",
-        expiresAt: new Date(Date.now() + 600_000).toISOString(),
-      });
-    };
-    const token = githubActionsToken({
+  test("GitHub Actions syncs only with CHEALT_SYNC_TOKEN", () => {
+    const env = { GITHUB_ACTIONS: "true", CHEALT_SYNC_URL: URL_BASE };
+    const agentDir = mkdtempSync(join(tmpdir(), "sync-ci-"));
+    expect(resolveSyncConfig({ agentDir, env })).toBeUndefined();
+    expect(resolveSyncConfig({ agentDir, env: { ...env, CHEALT_SYNC_TOKEN: "chs_ci" } })).toEqual({
       url: URL_BASE,
-      env: {
-        ACTIONS_ID_TOKEN_REQUEST_URL: "https://oidc.test/t?x=1",
-        ACTIONS_ID_TOKEN_REQUEST_TOKEN: "request-token",
-      },
-      fetch,
+      token: "chs_ci",
     });
-    expect(await token()).toBe("sync");
-    expect(await token()).toBe("sync");
-    expect(calls).toEqual([
-      "https://oidc.test/t?x=1&audience=chealt-harness-sync",
-      `${URL_BASE}/v1/auth/github-actions`,
-    ]);
   });
 });
 
