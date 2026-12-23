@@ -9,10 +9,7 @@
   --row-gap: var(--spacing-sm);
 
   flex-shrink: 0;
-  padding-inline: var(--spacing-sm) var(--spacing-md);
-  border-radius: var(--radius-full);
-  font-weight: var(--font-weight-bold);
-  white-space: nowrap;
+  padding-inline-end: var(--spacing-md);
 
   &::before {
     content: "";

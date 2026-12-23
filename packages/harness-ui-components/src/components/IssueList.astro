@@ -31,17 +31,17 @@ const { issues = [], empty = "No issues." } = Astro.props;
     {issues.map((issue) => (
       <li class="issue">
         <article class="item card stack">
-          <div class="top row wrap">
-            <span class="source soft-label" data-source={issue.source}>
+          <div class="row wrap">
+            <span class="source soft-label pill" data-source={issue.source}>
               {issue.sourceLabel ?? issue.source}
             </span>
-            <span class="identifier mono">{issue.identifier}</span>
+            <span class="identifier mono caption">{issue.identifier}</span>
             <a class="title" href={issue.url}>
               {issue.title}
             </a>
           </div>
-          <div class="meta row wrap">
-            <span class="state soft-label" data-state={issue.stateType}>
+          <div class="meta row wrap caption">
+            <span class="state soft-label pill" data-state={issue.stateType}>
               {issue.state}
             </span>
             {issue.assignee && <span class="assignee">Assignee: {issue.assignee}</span>}

@@ -6,24 +6,6 @@
 
   .item {
     --card-padding: var(--spacing-md);
-    --stack-gap: var(--spacing-sm);
-  }
-
-  .top {
-    --row-gap: var(--spacing-sm);
-  }
-
-  .source,
-  .state {
-    padding-inline: var(--spacing-sm);
-    border-radius: var(--radius-full);
-    font-weight: var(--font-weight-bold);
-    white-space: nowrap;
-  }
-
-  .identifier {
-    color: var(--color-text-muted);
-    font-size: var(--font-size-sm);
   }
 
   .title {
@@ -33,9 +15,6 @@
 
   .meta {
     --row-gap: var(--spacing-xs);
-
-    color: var(--color-text-muted);
-    font-size: var(--font-size-sm);
   }
 
   .state {
