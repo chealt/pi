@@ -21,6 +21,17 @@ Bring a branch up to date with `main` or resolve pull request conflicts by
 rebasing (`git rebase origin/main`, then `git push --force-with-lease`).
 Never merge `main` into a branch.
 
+## Dependent pull requests
+
+When a change needs another pull request that isn't merged yet, put them in
+a GitHub stack instead of hand-chaining branches: `gh stack add <branch>` on
+top of the one it needs and `gh stack submit --auto`, or `gh stack link
+<pr>...` (bottom to top) for pull requests that already exist. Follow the
+`gh-stack` skill: always use its non-interactive forms. When a pull request
+below merges, GitHub rebases the rest; bring your local branches along with
+`gh stack sync`, and resolve conflicts by rebasing, as above. Don't stack
+what doesn't depend on unmerged work: branch it from `main`.
+
 ## Before pushing
 
 Run `bun run format` and `bun run lint` (the pre-commit hook rejects

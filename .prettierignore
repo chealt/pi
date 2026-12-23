@@ -1,2 +1,4 @@
 # semantic-release writes the changelogs.
 **/CHANGELOG.md
+# A vendored skill (github/gh-stack), kept as its authors wrote it.
+packages/pi-config/skills/gh-stack/
