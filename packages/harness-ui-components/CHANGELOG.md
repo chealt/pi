@@ -1,3 +1,10 @@
+# [@chealt/harness-ui-components-v1.17.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.16.1...harness-ui-components-v1.17.0) (2026-12-23)
+
+
+### Features
+
+* **harness-ui:** integrate Linear issues into the Issues page ([#455](https://github.com/chealt/pi/issues/455)) ([#457](https://github.com/chealt/pi/issues/457)) ([2e5a0c7](https://github.com/chealt/pi/commit/2e5a0c7ff6586c876d074623470ddb3abab16205))
+
 # [@chealt/harness-ui-components-v1.16.1](https://github.com/chealt/pi/compare/harness-ui-components-v1.16.0...harness-ui-components-v1.16.1) (2026-12-22)
 
 
