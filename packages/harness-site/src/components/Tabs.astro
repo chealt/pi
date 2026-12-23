@@ -37,7 +37,7 @@ const panels = await Promise.all(tabs.map(({ id }) => Astro.slots.render(id)));
     ))}
   </div>
   {tabs.map(({ id }, index) => (
-    <div class="panel" id={id}>
+    <div id={id}>
       <Fragment set:html={panels[index]} />
     </div>
   ))}

@@ -12,12 +12,12 @@
     border-block-start: var(--border);
   }
 
-  .required {
+  .soft-label.required {
     --label-color: var(--color-accent);
   }
 
   .description {
-    margin: 0;
+    margin-inline-start: 0;
     overflow-wrap: anywhere;
   }
 }

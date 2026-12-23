@@ -7,7 +7,7 @@
   --contents-inline-size: calc(var(--aside-inline-size) * 0.6);
 
   /* "Docs / Page": a slash between the items. */
-  .breadcrumb .crumb + .crumb::before {
+  .crumb + .crumb::before {
     content: "/";
     padding-inline-end: var(--spacing-sm);
   }

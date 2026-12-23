@@ -2,7 +2,7 @@
 .docs-section {
   --stack-gap: var(--spacing-md);
 
-  > :not(.tabs) {
+  > :where(:not(.tabs)) {
     max-inline-size: var(--site-text-max-inline-size);
   }
 
