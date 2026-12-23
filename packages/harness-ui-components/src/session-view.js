@@ -223,6 +223,9 @@ const HOST_PATHS = {
   "bitbucket.org": { commits: "commits", issues: "issues", prs: "pull-requests" },
 };
 const SHA = /^[0-9a-f]{7,40}$/i;
+// Jira work item keys (`PROJ-12`), and their `<site>/browse/<key>` pages.
+const JIRA_KEY = /^[A-Z][A-Z0-9_]+-\d+$/;
+const JIRA_PAGE = /\/browse\/([A-Z][A-Z0-9_]+-\d+)(?:[/?#]|$)/;
 const REFERENCE = /^#(\d+)$/;
 const REPO = /^[\w.-]+\/[\w.-]+$/;
 
@@ -277,7 +280,11 @@ const artifactLink = (kind, artifact, repo, host) => {
       : { label, href: fromUrl === undefined || full ? (href ?? guessed) : undefined };
   }
   const number = artifact?.number ?? href?.match(ISSUE_NUMBER)?.[1] ?? value?.match(REFERENCE)?.[1];
-  const label = artifact?.title ?? (number === undefined ? (href ?? value) : `#${number}`);
+  const ref = typeof artifact === "object" ? artifact?.ref : undefined;
+  const key =
+    href?.match(JIRA_PAGE)?.[1] ??
+    (typeof ref === "string" && JIRA_KEY.test(ref) ? ref : undefined);
+  const label = artifact?.title ?? (number === undefined ? (key ?? href ?? value) : `#${number}`);
   return label === undefined
     ? undefined
     : {

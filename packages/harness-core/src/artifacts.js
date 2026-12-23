@@ -3,8 +3,9 @@
  *
  * Scans the bash tool calls in a session's messages and the output of the
  * ones that create something: `git commit`, `git push`, `gh pr create`,
- * `gh issue create` and, on Bitbucket Cloud, a POST to its pull request or
- * issue API. Remotes and links on github.com and bitbucket.org are
+ * `gh issue create`, `twg bb prs create`, `twg|acli jira workitem create`
+ * and, on Bitbucket Cloud, a POST to its pull request or issue API. Jira
+ * work items are issues whose `ref` is their key (`PROJ-12`). Remotes and links on github.com and bitbucket.org are
  * recognised; Bitbucket artifacts carry `host: "bitbucket.org"`. Other commands are ignored, so listing or viewing
  * issues doesn't count as producing them.
  */
@@ -126,9 +127,44 @@ const linksIn = (output) => [
 // answers with the new one's `links.html.href`.
 const BITBUCKET_CREATE =
   /\bapi\.bitbucket\.org\/2\.0\/repositories\/[\w.-]+\/[\w.-]+\/(?:pullrequests|issues)\/?(?=["'\s]|$)/;
+// Atlassian's Teamwork Graph CLI opens Bitbucket PRs and prints their
+// `links.html.href`.
+const TWG_PR_CREATE = /\btwg\s+(?:bitbucket|bb)\s+(?:pull-requests|prs)\s+create\b/;
 const isCreate = (command) =>
   /\bgh\s+(?:pr|issue)\s+create\b/.test(command) ||
+  TWG_PR_CREATE.test(command) ||
   (BITBUCKET_CREATE.test(command) && /(?:\s-d\b|\s--data|\s--json\b|-X\s*POST\b)/.test(command));
+
+// Jira work items, created with `twg jira workitem create` or `acli jira
+// workitem create[-bulk]`. They print the new item's key, with its
+// `<site>/browse/<key>` page or the REST `self` URL (`<site>/rest/api/...`)
+// the page's site comes from.
+const JIRA_CREATE = /\b(?:twg|acli)\s+jira\s+workitem\s+create(?:-bulk)?\b/;
+const JIRA_KEY = /\b[A-Z][A-Z0-9_]+-\d+\b/g;
+const JIRA_BROWSE = /https:\/\/([\w.-]+)\/browse\/([A-Z][A-Z0-9_]+-\d+)\b/g;
+// OAuth `self` URLs go through api.atlassian.com, which serves no pages.
+const JIRA_SELF = /(https:\/\/(?!api\.atlassian\.com\/)[\w.-]+)\/rest\/api\//g;
+
+/**
+ * The work items a Jira create command printed, as issues `{ ref: key,
+ * url?, host? }`. Keys the command itself names (e.g. `--parent`) aren't new.
+ */
+const jiraIssuesIn = (command, output) => {
+  const named = new Set(command.match(JIRA_KEY) ?? []);
+  const pages = new Map(
+    [...output.matchAll(JIRA_BROWSE)].map(([url, host, key]) => [key, { url, host }])
+  );
+  const sites = [...new Set([...output.matchAll(JIRA_SELF)].map(([, site]) => site))];
+  const keys = [...new Set(output.match(JIRA_KEY) ?? [])].filter((key) => !named.has(key));
+  return keys.map((key) => {
+    const page =
+      pages.get(key) ??
+      (sites.length === 1
+        ? { url: `${sites[0]}/browse/${key}`, host: new URL(sites[0]).host }
+        : undefined);
+    return { type: "issue", ref: key, ...(page && { url: page.url, host: page.host }) };
+  });
+};
 
 // GitHub only serves commit pages by full SHA, and `git commit` prints an
 // abbreviated one, so a link needs the SHA resolved first.
@@ -182,6 +218,9 @@ const detectArtifacts = (items, { resolveCommit } = {}) => {
     }
     if (isCreate(command)) {
       produced.push(...linksIn(output).map((link) => ({ link })));
+    }
+    if (JIRA_CREATE.test(command)) {
+      produced.push(...jiraIssuesIn(command, output).map((link) => ({ link })));
     }
   }
 
@@ -295,6 +334,16 @@ const runEvents = ({ command, output }) => {
       });
     }
   }
+  if (JIRA_CREATE.test(command)) {
+    for (const issue of jiraIssuesIn(command, output)) {
+      events.push({
+        kind: "issue",
+        action: "created",
+        ref: issue.ref,
+        ...(issue.url && { url: issue.url, host: issue.host }),
+      });
+    }
+  }
   const state = command.match(GH_STATE_COMMAND);
   if (state) {
     const kind = state[1];
@@ -337,7 +386,8 @@ const runEvents = ({ command, output }) => {
  * - commits: `created` (`git commit`)
  * - branches: `pushed`, `force-pushed` (`git push`), `rebased` (`git rebase`)
  * - issues and PRs: `created`, `merged`, `closed`, `reopened`, `commented`
- *   (`gh pr|issue create|merge|close|reopen|comment`)
+ *   (`gh pr|issue create|merge|close|reopen|comment`); `created` also from
+ *   `twg bb prs create`, `twg|acli jira workitem create` and Bitbucket's API
  *
  * @returns {import("@chealt/harness-store").ArtifactEvent[]}
  */
