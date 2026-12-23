@@ -1,3 +1,10 @@
+# [@chealt/harness-sync-v1.16.0](https://github.com/chealt/pi/compare/harness-sync-v1.15.0...harness-sync-v1.16.0) (2026-12-23)
+
+
+### Features
+
+* **harness-cloud:** warn about uncommitted code when continuing a session ([#522](https://github.com/chealt/pi/issues/522)) ([140403a](https://github.com/chealt/pi/commit/140403a37f92cd80789543922d976f8dbca74ff9))
+
 # [@chealt/harness-sync-v1.15.0](https://github.com/chealt/pi/compare/harness-sync-v1.14.0...harness-sync-v1.15.0) (2026-12-23)
 
 
