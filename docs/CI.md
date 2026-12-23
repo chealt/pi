@@ -43,7 +43,15 @@ deploy workflows:
   and nothing when the branch has merge commits, conflict markers or an
   unfinished rebase), names the stacked pull requests that need a restack,
   and comments the review. Each head commit is reviewed once, and a pull
-  request gets at most three review commits
+  request gets at most three review commits. When it doesn't push a new
+  commit, it dispatches the Visual review workflow for the commit it
+  reviewed, so visual changes are compared and approved only after review
+- `.github/workflows/visual-review.yml` — dispatched after PR review; takes
+  the reviewed commit's Playwright report from its UI app run, compares its
+  screenshots with `main`'s, sets the **Visual review** status and comments
+  the changes on the pull request. When screenshots changed, its **Visual
+  approval** job waits on the `harness-ui-visual-review` environment for a
+  reviewer and then turns the status green
 - `.github/workflows/security.yml` — weekly and on demand, the durable
   harness reviews `main` for security issues and fixes them in place. It
   never opens issues; when it changes something, the workflow pushes

@@ -340,32 +340,37 @@ A pull request from this repository compares its screenshots with `main`'s
   test: `captureUi` marks it with a `visual-change` annotation, with the
   expected, actual and diff images attached.
 - After the e2e job, the workflow's `report` job turns its blob report into
-  the HTML report and publishes it (below). Then
-  [`scripts/visual-review.js`](scripts/visual-review.js) reads the published
-  report's tests ([`scripts/html-report.js`](scripts/html-report.js)) and
-  sets the **Visual review** commit status: green when nothing changed,
-  pending (linking to the run where the changes are approved) when something
-  did. It also comments the changes on the pull request, each linked to its
-  test in the report, `main`'s screenshot and the pull request's side by
-  side with the diff. It copies the images into the report's `ui/` folder,
+  the HTML report, uploads it as the `harness-ui-playwright-report` artifact
+  and publishes it (below). Once PR review is done without pushing a new
+  commit (a push gets its own checks and review first), it dispatches the
+  `Visual review` workflow (`.github/workflows/visual-review.yml`, #538) for
+  the reviewed commit. That workflow downloads the commit's HTML report and
+  [`scripts/visual-review.js`](scripts/visual-review.js) reads its tests
+  ([`scripts/html-report.js`](scripts/html-report.js)) to set the **Visual
+  review** commit status: green when nothing changed, pending (linking to
+  the run where the changes are approved) when something did. It also
+  comments the changes on the pull request, each linked to its test in the
+  report, `main`'s screenshot and the pull request's side by side with the
+  diff. It copies the images into the report's `ui/` folder,
   `reports/{run}-{attempt}/ui/`, which the Worker serves to everyone, so
   the comment shows them as long as the report is kept (14 days). A later
   run without changes updates the comment to say so.
 - To approve intended changes, a reviewer of the
-  `harness-ui-visual-review` environment approves the run's **Visual
-  approval** job (**Review deployments**). That job runs only when
-  screenshots changed, waits for the environment's required reviewer, then
-  sets **Visual review** green ("N visual changes approved by <reviewer>").
-  Until then, **Visual review** is pending and links to the run. The
-  comment's **Review and approve the visual changes** link starts at the
-  run; the **Link visual approval** job points it at the waiting job. A new
-  push runs the review again and needs a new approval. After the merge,
-  the `main` run takes the screenshots again and uploads them as the new
-  baselines, so the approved changes become the reference for later pull
-  requests.
-- When no harness-ui files changed, the job sets **Visual review** green
-  ("nothing to compare"). Pull requests from forks get no secrets, so they
-  aren't compared.
+  `harness-ui-visual-review` environment approves the `Visual review`
+  workflow run's **Visual approval** job (**Review deployments**). That job
+  runs only when screenshots changed, waits for the environment's required
+  reviewer, then sets **Visual review** green ("N visual changes approved
+  by <reviewer>"). Until then, **Visual review** is pending and links to
+  the run. The comment's **Review and approve the visual changes** link
+  starts at the run; the **Link visual approval** job points it at the
+  waiting job. A new commit runs its checks and PR review first, then a new
+  visual comparison cancels an older waiting approval, so changes are
+  approved only once, after PR review. After the merge, the `main` run
+  takes the screenshots again and uploads them as the new baselines, so the
+  approved changes become the reference for later pull requests.
+- When no harness-ui files changed, the `Visual review` workflow sets
+  **Visual review** green ("nothing to compare") after PR review. Pull
+  requests from forks get no secrets, so they aren't compared.
 
 ### Playwright report in CI
 
