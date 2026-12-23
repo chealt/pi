@@ -20,7 +20,9 @@ run-name: >-
 # only once no check of the head commit is still pending, so the last one
 # to finish does the review. Each head commit is reviewed once, and a pull
 # request gets at most MAX_FIXES review commits, so the review's own pushes
-# can't loop.
+# can't loop. Once the review is done without pushing a new commit, it
+# dispatches the Visual review workflow (visual-review.yml, #538) for that
+# commit, so visual changes are compared and approved only after PR review.
 on:
   workflow_run:
     workflows:
@@ -279,6 +281,7 @@ jobs:
           < "$RUNNER_TEMP/prompt.md"
 
       - name: Push the fixes and comment the review
+        id: push
         if: steps.pr.outputs.skip == 'false'
         env:
           NUMBER: ${{ steps.pr.outputs.number }}
@@ -290,6 +293,7 @@ jobs:
           set -euo pipefail
           note=""
           rebased=false
+          did_push=false
           if [ -e "$(git rev-parse --git-path rebase-merge)" ] || [ -e "$(git rev-parse --git-path rebase-apply)" ]; then
             git rebase --abort || true
             note="The rebase onto \`$BASE\` wasn't finished, so nothing was pushed."
@@ -328,6 +332,7 @@ jobs:
               if [ "${pushed##*$'\n'}" != yes ]; then
                 note="The branch moved on since $SHA, so nothing was pushed."
               else
+                did_push=true
                 note="$done_note"
                 # Pull requests stacked on this branch now sit on its old
                 # commits until they are restacked.
@@ -345,6 +350,7 @@ jobs:
             printf '\n<sub>By chealt-harness (%s) with .github/pr-review.md, at %s.</sub>\n' "$MODEL" "$SHA"
           } > "$RUNNER_TEMP/comment.md"
           gh pr comment "$NUMBER" --body-file "$RUNNER_TEMP/comment.md"
+          echo "pushed=$did_push" >> "$GITHUB_OUTPUT"
           echo "Reviewed #$NUMBER. $note" >> "$GITHUB_STEP_SUMMARY"
 
       # READY passes; CHANGES NEEDED, or a failed run, fails.
@@ -369,3 +375,23 @@ jobs:
           gh api "repos/$GH_REPO/statuses/$SHA" \
             -f state="$state" -f context="PR review" -f description="$description" \
             -f target_url="$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID"
+
+      # After the review, on the commit it reviewed (unless it pushed a new
+      # one, whose own checks will review it first): compare its screenshots
+      # with main's and ask for approval there (#538).
+      - name: Trigger the visual review
+        if: ${{ success() && steps.pr.outputs.skip == 'false' && steps.push.outputs.pushed != 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
+          NUMBER: ${{ steps.pr.outputs.number }}
+          SHA: ${{ steps.pr.outputs.sha }}
+        run: |
+          set -euo pipefail
+          head=$(gh pr view "$NUMBER" --json headRefOid --jq .headRefOid)
+          if [ "$head" != "$SHA" ]; then
+            echo "The pull request moved on to $head; not comparing $SHA." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          jq -n --argjson pr "$NUMBER" --arg sha "$SHA" \
+            '{event_type: "visual-review", client_payload: {pr: $pr, sha: $sha}}' |
+            gh api "repos/$GITHUB_REPOSITORY/dispatches" --input -
