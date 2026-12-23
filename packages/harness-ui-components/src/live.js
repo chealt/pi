@@ -220,7 +220,7 @@ const connectSession = ({
   sessionId,
   lastEventId,
   onStatus,
-  waitsForUser = () => false,
+  waitsForUser = (/** @type {unknown} */ _entry) => false,
   initialStatus = "finished",
   onError,
   onNextSession = (id) => location.assign(`/sessions/${encodeURIComponent(id)}`),
