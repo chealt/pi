@@ -24,7 +24,8 @@ const syncRunners = (list, fresh, { active, adopt = (node) => node } = {}) => {
   const current = new Map([...list.children].map((item) => [item.dataset.runner, item]));
   let changed = false;
   const kept = new Set();
-  for (const item of [...fresh.children]) {
+  // A copy: `children` is live, and appending a node moves it out of `fresh`.
+  for (const item of Array.from(fresh.children)) {
     const id = item.dataset.runner;
     const existing = current.get(id);
     const keep =
