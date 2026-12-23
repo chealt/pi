@@ -18,6 +18,12 @@ const OPEN_STATES = Object.freeze(["queued", "dispatched", "claimed", "running"]
 const LEASE_TTL_MS = 90 * 1000;
 /** How often runners renew their lease, well within `LEASE_TTL_MS`. */
 const HEARTBEAT_SECONDS = 30;
+/** How often a device daemon reports its presence (README: Device presence). */
+const PRESENCE_HEARTBEAT_SECONDS = 15;
+/** A device whose daemon hasn't reported within this is offline (asleep, unreachable). */
+const PRESENCE_TTL_MS = 45 * 1000;
+const MAX_REPOSITORIES = 200;
+const MAX_PATH_LENGTH = 1000;
 const MAX_LABEL_LENGTH = 99;
 const MAX_PROMPT_LENGTH = 100_000;
 
@@ -71,6 +77,57 @@ const decryptSecret = async (key, runnerId, sealed) => {
 };
 
 const text = (value) => (typeof value === "string" ? value.trim() : "");
+
+/**
+ * A git remote as `host/path`, so `git@github.com:a/b.git` and
+ * `https://github.com/a/b` match; `undefined` for an empty one.
+ */
+const normalizeRemote = (remote) => {
+  const value = text(remote);
+  if (value === "") {
+    return undefined;
+  }
+  const scp = /^(?:[^@/]+@)?([^:/]+):(?!\/)(.+)$/.exec(value);
+  let host;
+  let path;
+  if (scp !== null && !value.includes("://")) {
+    [, host, path] = scp;
+  } else {
+    try {
+      const url = new URL(value);
+      host = url.hostname;
+      path = url.pathname;
+    } catch {
+      return value.replace(/\.git$/, "").replace(/\/+$/, "");
+    }
+  }
+  const trimmed = path.replace(/^\/+|\/+$/g, "").replace(/\.git$/, "");
+  return `${host.toLowerCase()}/${trimmed}`;
+};
+
+/** The repository of a session's index row: `{ cwd, remote }`. */
+const sessionRepository = (row) => {
+  let metadata;
+  try {
+    metadata = row.metadata === null ? undefined : JSON.parse(row.metadata);
+  } catch {
+    metadata = undefined;
+  }
+  return {
+    cwd: row.cwd ?? undefined,
+    remote: normalizeRemote(metadata?.git?.remote),
+  };
+};
+
+/**
+ * The repository of the device's `repositories` that `session` (`{ cwd,
+ * remote }`) belongs to: the one with its remote, or else its directory.
+ */
+const matchRepository = (repositories, session) =>
+  repositories.find(
+    (repository) => session.remote !== undefined && repository.remote === session.remote
+  ) ??
+  repositories.find((repository) => session.cwd !== undefined && repository.path === session.cwd);
 
 /**
  * The runners, jobs and session leases API (README: Runners and jobs), for
@@ -146,9 +203,49 @@ const createRunners = ({ env, db, now, HttpError, json, readJson, dispatchers = 
     },
   };
 
-  const runnerSummary = (row, revokedTokens = new Set()) => {
+  /**
+   * Whether a device runner can run now, and why not: `{ reason?,
+   * lastSeenAt?, host? }`. `presence` is its `device_presence` row, and
+   * `session` (`{ cwd, remote }`) the session to continue, if any.
+   */
+  const deviceAvailability = (config, { revokedTokens, presence, session }) => {
+    if (revokedTokens.has(config.tokenId)) {
+      return { reason: "The device was signed out" };
+    }
+    const row = presence.get(config.tokenId);
+    if (row === undefined) {
+      return { reason: "The device isn't running chealt-harness daemon" };
+    }
+    const seen = {
+      lastSeenAt: new Date(row.seen_at).toISOString(),
+      ...(row.host === null ? {} : { host: row.host }),
+    };
+    if (row.stopped_at !== null) {
+      return { ...seen, reason: "The device's daemon stopped" };
+    }
+    if (now() - row.seen_at > PRESENCE_TTL_MS) {
+      return { ...seen, reason: "The device is offline or asleep" };
+    }
+    if (session !== undefined && (session.remote !== undefined || session.cwd !== undefined)) {
+      const repositories = JSON.parse(row.repositories);
+      if (matchRepository(repositories, session) === undefined) {
+        return { ...seen, reason: "The repository is not on this device" };
+      }
+    }
+    return seen;
+  };
+
+  const runnerSummary = (row, context = {}) => {
     const config = JSON.parse(row.config);
-    const signedOut = row.kind === "device" && revokedTokens.has(config.tokenId);
+    const availability =
+      row.kind === "device"
+        ? deviceAvailability(config, {
+            revokedTokens: context.revokedTokens ?? new Set(),
+            presence: context.presence ?? new Map(),
+            session: context.session,
+          })
+        : {};
+    const { reason, ...details } = availability;
     return {
       id: row.id,
       kind: row.kind,
@@ -156,10 +253,35 @@ const createRunners = ({ env, db, now, HttpError, json, readJson, dispatchers = 
       config,
       hasSecret: row.secret !== null,
       createdAt: new Date(row.created_at).toISOString(),
-      available: !signedOut,
-      ...(signedOut ? { reason: "The device was signed out" } : {}),
+      available: reason === undefined,
+      ...(reason === undefined ? {} : { reason }),
+      ...details,
     };
   };
+
+  /** What `runnerSummary` needs to tell whether `owner`'s devices are available. */
+  const availabilityContext = async (owner, session) => {
+    const [{ results: revoked }, { results: presence }] = await Promise.all([
+      db
+        .prepare(
+          "SELECT id FROM tokens WHERE owner = ? AND kind = 'device' AND revoked_at IS NOT NULL"
+        )
+        .bind(owner)
+        .all(),
+      db.prepare("SELECT * FROM device_presence WHERE owner = ?").bind(owner).all(),
+    ]);
+    return {
+      revokedTokens: new Set(revoked.map((row) => row.id)),
+      presence: new Map(presence.map((row) => [row.token_id, row])),
+      session,
+    };
+  };
+
+  const findSession = (owner, sessionId) =>
+    db
+      .prepare("SELECT id, cwd, metadata FROM sessions WHERE owner = ? AND id = ?")
+      .bind(owner, sessionId)
+      .first();
 
   const jobSummary = (row, lease) => ({
     id: row.id,
@@ -223,19 +345,23 @@ const createRunners = ({ env, db, now, HttpError, json, readJson, dispatchers = 
 
   // Runners.
 
-  const listRunners = async (who) => {
+  /** `GET /v1/runners[?sessionId=]`: with a session, availability is for continuing it. */
+  const listRunners = async (who, url) => {
+    const sessionId = url.searchParams.get("sessionId");
+    let session;
+    if (sessionId !== null) {
+      const row = await findSession(who.owner, sessionId);
+      if (row === null) {
+        throw new HttpError(404, `No session ${sessionId}`);
+      }
+      session = sessionRepository(row);
+    }
     const { results } = await db
       .prepare("SELECT * FROM runners WHERE owner = ? ORDER BY created_at")
       .bind(who.owner)
       .all();
-    const { results: revoked } = await db
-      .prepare(
-        "SELECT id FROM tokens WHERE owner = ? AND kind = 'device' AND revoked_at IS NOT NULL"
-      )
-      .bind(who.owner)
-      .all();
-    const revokedTokens = new Set(revoked.map((row) => row.id));
-    return json(results.map((row) => runnerSummary(row, revokedTokens)));
+    const context = await availabilityContext(who.owner, session);
+    return json(results.map((row) => runnerSummary(row, context)));
   };
 
   const createRunner = async (who, request) => {
@@ -297,7 +423,7 @@ const createRunners = ({ env, db, now, HttpError, json, readJson, dispatchers = 
       throw new HttpError(404, "Not found");
     }
     if (id === undefined && request.method === "GET") {
-      return listRunners(who);
+      return listRunners(who, url);
     }
     if (id === undefined && request.method === "POST") {
       return createRunner(who, request);
@@ -368,10 +494,7 @@ const createRunners = ({ env, db, now, HttpError, json, readJson, dispatchers = 
       throw new HttpError(404, `No session ${sessionId}`);
     }
     const body = await readJson(request);
-    const session = await db
-      .prepare("SELECT id FROM sessions WHERE owner = ? AND id = ?")
-      .bind(who.owner, sessionId)
-      .first();
+    const session = await findSession(who.owner, sessionId);
     if (session === null) {
       throw new HttpError(404, `No session ${sessionId}`);
     }
@@ -381,6 +504,16 @@ const createRunners = ({ env, db, now, HttpError, json, readJson, dispatchers = 
       .first();
     if (runner === null) {
       throw new HttpError(400, "runnerId must be one of your runners");
+    }
+    const target = runnerSummary(
+      runner,
+      await availabilityContext(who.owner, sessionRepository(session))
+    );
+    if (!target.available) {
+      throw new HttpError(409, `${runner.label} is unavailable: ${target.reason}`, {
+        code: "unavailable",
+        reason: target.reason,
+      });
     }
     const prompt = body.prompt === undefined || body.prompt === null ? "" : body.prompt;
     if (typeof prompt !== "string" || prompt.length > MAX_PROMPT_LENGTH) {
@@ -587,7 +720,110 @@ const createRunners = ({ env, db, now, HttpError, json, readJson, dispatchers = 
     throw new HttpError(id === undefined || action === undefined ? 405 : 404, "Not found");
   };
 
-  return { assertWriter, continueSession, jobsApi, runnersApi };
+  // Device presence.
+
+  const parseRepositories = (value) => {
+    if (!Array.isArray(value) || value.length > MAX_REPOSITORIES) {
+      throw new HttpError(
+        400,
+        `repositories must be a list of at most ${MAX_REPOSITORIES} { path, remote? }`
+      );
+    }
+    return value.map((item) => {
+      const path = text(item?.path);
+      if (path === "" || path.length > MAX_PATH_LENGTH) {
+        throw new HttpError(400, "every repository needs a path");
+      }
+      const remote = normalizeRemote(item?.remote);
+      return remote === undefined ? { path } : { path, remote };
+    });
+  };
+
+  /**
+   * The queued jobs of the runners on device token `tokenId`, each with
+   * `cwd`: the device's directory of the session's repository.
+   */
+  const deviceJobs = async (owner, tokenId, repositories) => {
+    const { results } = await db
+      .prepare(
+        `SELECT jobs.*, sessions.cwd AS session_cwd, sessions.metadata AS session_metadata
+         FROM jobs
+         JOIN runners ON runners.id = jobs.runner_id AND runners.owner = jobs.owner
+         LEFT JOIN sessions ON sessions.owner = jobs.owner AND sessions.id = jobs.session_id
+         WHERE jobs.owner = ? AND jobs.state = 'queued' AND runners.kind = 'device'
+           AND json_extract(runners.config, '$.tokenId') = ?
+         ORDER BY jobs.created_at`
+      )
+      .bind(owner, tokenId)
+      .all();
+    return results.map((row) => {
+      const repository = matchRepository(
+        repositories,
+        sessionRepository({ cwd: row.session_cwd, metadata: row.session_metadata })
+      );
+      return {
+        ...jobSummary(row),
+        ...(repository === undefined ? {} : { cwd: repository.path }),
+      };
+    });
+  };
+
+  /**
+   * `POST /v1/presence` `{ state?: "online" | "stopped", host?,
+   * repositories: [{ path, remote? }] }`, from a device's daemon every
+   * `PRESENCE_HEARTBEAT_SECONDS`. Answers the queued jobs for it to run.
+   */
+  const presenceApi = async (who, request) => {
+    if (request.method !== "POST") {
+      throw new HttpError(405, "method not allowed");
+    }
+    if (who.kind !== "device" || who.tokenId === undefined) {
+      throw new HttpError(403, "Only signed-in devices report presence");
+    }
+    const body = await readJson(request);
+    const state = body?.state ?? "online";
+    if (state !== "online" && state !== "stopped") {
+      throw new HttpError(400, "state must be online or stopped");
+    }
+    const repositories = parseRepositories(body?.repositories ?? []);
+    const host = text(body?.host).slice(0, MAX_LABEL_LENGTH) || null;
+    const at = now();
+    await db
+      .prepare(
+        `INSERT INTO device_presence (token_id, owner, host, repositories, seen_at, stopped_at)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT (token_id) DO UPDATE SET owner = excluded.owner, host = excluded.host,
+           repositories = excluded.repositories, seen_at = excluded.seen_at,
+           stopped_at = excluded.stopped_at`
+      )
+      .bind(
+        who.tokenId,
+        who.owner,
+        host,
+        JSON.stringify(repositories),
+        at,
+        state === "stopped" ? at : null
+      )
+      .run();
+    return json({
+      state,
+      heartbeatSeconds: PRESENCE_HEARTBEAT_SECONDS,
+      ttlSeconds: PRESENCE_TTL_MS / 1000,
+      jobs: state === "stopped" ? [] : await deviceJobs(who.owner, who.tokenId, repositories),
+    });
+  };
+
+  return { assertWriter, continueSession, jobsApi, presenceApi, runnersApi };
 };
 
-export { HEARTBEAT_SECONDS, JOB_STATES, LEASE_TTL_MS, RUNNER_KINDS, createRunners, decryptSecret };
+export {
+  HEARTBEAT_SECONDS,
+  JOB_STATES,
+  LEASE_TTL_MS,
+  PRESENCE_HEARTBEAT_SECONDS,
+  PRESENCE_TTL_MS,
+  RUNNER_KINDS,
+  createRunners,
+  decryptSecret,
+  normalizeRemote,
+};

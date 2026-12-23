@@ -1152,6 +1152,9 @@ const createCloudHandler = (env, options = {}) => {
     if (pathname === "/v1/runners" || pathname.startsWith("/v1/runners/")) {
       return requirePrincipal(request, url).then((who) => runners.runnersApi(who, request, url));
     }
+    if (pathname === "/v1/presence") {
+      return requirePrincipal(request, url).then((who) => runners.presenceApi(who, request));
+    }
     if (pathname === "/v1/jobs" || pathname.startsWith("/v1/jobs/")) {
       return requirePrincipal(request, url).then((who) => runners.jobsApi(who, request, url));
     }

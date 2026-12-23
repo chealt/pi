@@ -1,5 +1,7 @@
 #!/usr/bin/env node
+import { spawn } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
+import { hostname } from "node:os";
 import { resolve } from "node:path";
 import { forgetSyncCredentials, resolveSyncConfig } from "@chealt/harness-sync";
 import { SqliteSessionStore, JsonlSessionStore } from "@chealt/harness-store";
@@ -10,6 +12,7 @@ import { createHarnessLogger, openDurableHarness, openDurableRuntime } from "../
 import { createAutosuggestExtension, createPromptHistory } from "./autosuggest.js";
 import { createBrandingExtension } from "./branding.js";
 import { continueJob } from "./continue.js";
+import { describeRepositories, runDaemon } from "./daemon.js";
 import { DEFAULT_DATABASE_PATH } from "./harness.js";
 import { createFooterExtension } from "./footer.js";
 import { ShiftEnterTerminal } from "./shift-enter.js";
@@ -20,6 +23,7 @@ const USAGE = `Usage: chealt-harness [options] [prompt]
        chealt-harness login [--url <url>]
        chealt-harness logout
        chealt-harness continue --job <id>
+       chealt-harness daemon [--repo <dir,dir>]
 
 Runs the pi coding agent on a durable session store: pi's own TUI when
 interactive, print mode with a prompt.
@@ -34,6 +38,14 @@ interactive, print mode with a prompt.
                       job's prompt while renewing the lease, push it and
                       finish the job. Needs a signed-in machine or
                       CHEALT_SYNC_TOKEN.
+  daemon              Keep this device available to continue sessions on:
+                      report its presence to the sync server every 15 s
+                      (a device that stops, sleeps or goes offline shows as
+                      unavailable within 45 s) and run the jobs queued for
+                      it with continue --job, in the clone of the session's
+                      repository. Needs a device signed in with login.
+  --repo <dir,dir>    The repositories the daemon offers (default: the
+                      current directory)
 
 Options:
   --db <path>         SQLite database
@@ -96,6 +108,7 @@ const VALUE_FLAGS = new Set([
   "--output",
   "--url",
   "--job",
+  "--repo",
 ]);
 
 const parseArguments = (argv) => {
@@ -262,6 +275,43 @@ const runContinue = async (parsed, agentDir) => {
   process.stderr.write(`job ${job.id} ${job.state}\n`);
 };
 
+/** `chealt-harness daemon` (see `daemon.js`). */
+const runDaemonCommand = async (parsed, agentDir) => {
+  const config = resolveSyncConfig({ agentDir });
+  if (config === undefined) {
+    throw new Error("Sign this device in first: chealt-harness login");
+  }
+  const directories = splitList(parsed.repo) ?? [parsed.cwd ?? process.cwd()];
+  const repositories = await describeRepositories(directories);
+  const passed = ["agent-dir", "db", "store", "model", "thinking", "config"].flatMap((flag) =>
+    parsed[flag] === undefined ? [] : [`--${flag}`, parsed[flag]]
+  );
+  const controller = new AbortController();
+  for (const name of ["SIGINT", "SIGTERM"]) {
+    process.once(name, () => controller.abort());
+  }
+  await runDaemon({
+    url: config.url,
+    token: config.token,
+    host: hostname(),
+    repositories,
+    signal: controller.signal,
+    runJob: (job) =>
+      new Promise((done, fail) => {
+        const child = spawn(
+          process.execPath,
+          [process.argv[1], "continue", "--job", job.id, "--cwd", job.cwd, ...passed],
+          { cwd: job.cwd, stdio: "inherit" }
+        );
+        child.on("error", fail);
+        child.on("exit", (code) =>
+          code === 0 ? done() : fail(new Error(`continue exited with ${code}`))
+        );
+      }),
+    log: (line) => process.stderr.write(`${line}\n`),
+  });
+};
+
 const main = async () => {
   const parsed = parseArguments(process.argv.slice(2));
   if (parsed.help === true) {
@@ -282,6 +332,10 @@ const main = async () => {
   }
   if (parsed.prompt === "continue") {
     await runContinue(parsed, agentDir);
+    return;
+  }
+  if (parsed.prompt === "daemon") {
+    await runDaemonCommand(parsed, agentDir);
     return;
   }
   const prompt = readPrompt(parsed);

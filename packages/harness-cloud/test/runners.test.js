@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { createSyncClient } from "@chealt/harness-sync";
 import { COOKIE_NAME, sign } from "../src/auth.js";
-import { LEASE_TTL_MS } from "../src/runners.js";
+import { LEASE_TTL_MS, PRESENCE_TTL_MS, normalizeRemote } from "../src/runners.js";
 import { createTestCloud } from "./fakes.js";
 
 const BASE = "https://cloud.test";
@@ -294,5 +294,138 @@ describe("jobs", () => {
     ).toBe(404);
     expect((await continueOn(call, "nope")).status).toBe(400);
     expect((await continueOn(call, runner.id, { prompt: 42 })).status).toBe(400);
+  });
+});
+
+describe("device presence", () => {
+  const addLaptop = async (call, laptop) =>
+    (
+      await call("/v1/runners", {
+        method: "POST",
+        body: { kind: "device", label: "Laptop", config: { tokenId: laptop.id } },
+      })
+    ).body;
+  const report = (call, laptop, body = {}) =>
+    call("/v1/presence", {
+      method: "POST",
+      token: laptop.token,
+      body: { host: "mac", repositories: [{ path: "/project" }], ...body },
+    });
+
+  test("a device without a daemon is unavailable until it reports", async () => {
+    const { call, laptop } = await setup();
+    const runner = await addLaptop(call, laptop);
+    expect(runner).toMatchObject({
+      available: false,
+      reason: "The device isn't running chealt-harness daemon",
+    });
+    const reported = await report(call, laptop);
+    expect(reported.status).toBe(200);
+    expect(reported.body).toMatchObject({ heartbeatSeconds: 15, ttlSeconds: 45, jobs: [] });
+    expect((await call("/v1/runners")).body[0]).toMatchObject({
+      available: true,
+      host: "mac",
+      lastSeenAt: "2026-01-01T00:00:00.000Z",
+    });
+  });
+
+  test("a device that stops heartbeating is offline once the presence expires", async () => {
+    const { call, laptop, advance } = await setup();
+    await addLaptop(call, laptop);
+    await report(call, laptop);
+    advance(PRESENCE_TTL_MS);
+    expect((await call("/v1/runners")).body[0].available).toBe(true);
+    advance(1);
+    expect((await call("/v1/runners")).body[0]).toMatchObject({
+      available: false,
+      reason: "The device is offline or asleep",
+      lastSeenAt: "2026-01-01T00:00:00.000Z",
+    });
+    await report(call, laptop);
+    expect((await call("/v1/runners")).body[0].available).toBe(true);
+  });
+
+  test("a daemon that shuts down marks the device unavailable at once", async () => {
+    const { call, laptop } = await setup();
+    await addLaptop(call, laptop);
+    await report(call, laptop);
+    expect((await report(call, laptop, { state: "stopped" })).body.jobs).toEqual([]);
+    expect((await call("/v1/runners")).body[0]).toMatchObject({
+      available: false,
+      reason: "The device's daemon stopped",
+    });
+  });
+
+  test("a session's repository must be on the device to continue there", async () => {
+    const { call, laptop } = await setup();
+    const runner = await addLaptop(call, laptop);
+    await report(call, laptop, { repositories: [{ path: "/elsewhere" }] });
+    expect((await call("/v1/runners")).body[0].available).toBe(true);
+    expect((await call("/v1/runners?sessionId=s1")).body[0]).toMatchObject({
+      available: false,
+      reason: "The repository is not on this device",
+    });
+    const refused = await call("/v1/sessions/s1/continue", {
+      method: "POST",
+      body: { runnerId: runner.id },
+    });
+    expect(refused.status).toBe(409);
+    expect(refused.body).toMatchObject({
+      code: "unavailable",
+      reason: "The repository is not on this device",
+    });
+    expect((await call("/v1/runners?sessionId=nope")).status).toBe(404);
+
+    await report(call, laptop);
+    expect((await call("/v1/runners?sessionId=s1")).body[0].available).toBe(true);
+  });
+
+  test("matches a session's git remote to the device's clone, wherever it is", async () => {
+    const { call, laptop, clientFor } = await setup();
+    const runner = await addLaptop(call, laptop);
+    await clientFor(laptop.token).push("s1", [
+      ...log(1),
+      {
+        type: "custom",
+        id: "g1",
+        customType: "chealt-harness-git-state",
+        data: { remote: "git@github.com:chealt/pi.git", branch: "main", uncommitted: 0 },
+      },
+    ]);
+    await report(call, laptop, {
+      repositories: [{ path: "/Users/me/pi", remote: "https://github.com/chealt/pi" }],
+    });
+    expect((await call("/v1/runners?sessionId=s1")).body[0].available).toBe(true);
+
+    const job = await call("/v1/sessions/s1/continue", {
+      method: "POST",
+      body: { runnerId: runner.id, prompt: "Go on" },
+    });
+    expect(job.body.state).toBe("queued");
+    const { body } = await report(call, laptop, {
+      repositories: [{ path: "/Users/me/pi", remote: "https://github.com/chealt/pi" }],
+    });
+    expect(body.jobs).toEqual([
+      expect.objectContaining({ id: job.body.id, sessionId: "s1", cwd: "/Users/me/pi" }),
+    ]);
+  });
+
+  test("only devices report presence, with valid repositories", async () => {
+    const { call, laptop } = await setup();
+    expect(
+      (await call("/v1/presence", { method: "POST", body: { repositories: [] } })).status
+    ).toBe(403);
+    expect((await report(call, laptop, { repositories: "x" })).status).toBe(400);
+    expect((await report(call, laptop, { repositories: [{}] })).status).toBe(400);
+    expect((await report(call, laptop, { state: "asleep" })).status).toBe(400);
+  });
+
+  test("normalizes git remotes", () => {
+    expect(normalizeRemote("git@github.com:chealt/pi.git")).toBe("github.com/chealt/pi");
+    expect(normalizeRemote("https://GitHub.com/chealt/pi.git/")).toBe("github.com/chealt/pi");
+    expect(normalizeRemote("ssh://git@bitbucket.org/team/repo.git")).toBe(
+      "bitbucket.org/team/repo"
+    );
+    expect(normalizeRemote("")).toBeUndefined();
   });
 });

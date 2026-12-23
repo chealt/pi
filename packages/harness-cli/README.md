@@ -196,6 +196,17 @@ runs in `--cwd` (the current directory by default), and needs a signed-in
 machine or `CHEALT_SYNC_TOKEN` set to a device token: a sync token can't
 pull. See [`src/continue.js`](src/continue.js).
 
+A device runs `chealt-harness daemon [--repo <dir,dir>]` to stay available
+for continuing sessions: it reports its presence and the repositories it
+offers (each `--repo` directory with its `origin` remote; the current
+directory by default) to the sync server every 15 seconds, and runs the
+jobs queued for its device runner with `continue --job` in the clone of the
+session's repository. A device that stops reporting (asleep, offline)
+shows as unavailable within 45 seconds, and one whose daemon exits (Ctrl-C,
+`SIGTERM`) at once; a session whose repository isn't among its `--repo`
+directories can't continue on it. It needs the device signed in with
+`chealt-harness login`. See [`src/daemon.js`](src/daemon.js).
+
 Switching it off:
 
 - at startup: `--no-sync` (`sync: false`), or `CHEALT_SYNC=off`;
