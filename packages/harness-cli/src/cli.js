@@ -8,6 +8,7 @@ import { createHarnessLogger, openDurableHarness, openDurableRuntime } from "../
 import { createAutosuggestExtension, createPromptHistory } from "./autosuggest.js";
 import { createBrandingExtension } from "./branding.js";
 import { createFooterExtension } from "./footer.js";
+import { ShiftEnterTerminal } from "./shift-enter.js";
 import { createUpdateBannerExtension } from "./update-banner.js";
 import { createUpgradeAction, createUpgradeExtension } from "./upgrade.js";
 
@@ -204,7 +205,7 @@ const runInteractive = async (parsed, agentDir) => {
     ],
   });
   getSession = () => runtime.session;
-  const mode = new InteractiveMode(runtime, {});
+  const mode = new InteractiveMode(runtime, { terminal: new ShiftEnterTerminal() });
   if (parsed.resume === true) {
     // Continue the interrupted run on screen, once the TUI shows its events.
     await mode.init();
