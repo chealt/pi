@@ -134,7 +134,11 @@ const applyArtifactEvents = (messages, events) => {
  * user message the sum of its turn's: every assistant message until the
  * next prompt.
  *
- * @returns {{ role: "user" | "assistant", blocks: any[], usage?: object }[]}
+ * @returns {{
+ *   role: "user" | "assistant",
+ *   blocks: any[],
+ *   usage?: { input: number, output: number, cacheRead: number, cacheWrite: number, cost: number },
+ * }[]}
  */
 const messagesFromEntries = (entries = []) => {
   const messages = [];
