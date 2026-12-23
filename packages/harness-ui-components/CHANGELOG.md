@@ -1,3 +1,11 @@
+# [@chealt/harness-ui-components-v1.26.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.25.0...harness-ui-components-v1.26.0) (2026-12-23)
+
+
+### Features
+
+* **harness-ui:** show failing default-branch CI, failing PRs and waiting sessions under Needs attention ([#519](https://github.com/chealt/pi/issues/519)) ([3c7704d](https://github.com/chealt/pi/commit/3c7704da5da1349ab588b425045e0f05f5992eb5))
+* show tokens in, tokens out and cost for every session, turn and message ([#525](https://github.com/chealt/pi/issues/525)) ([972f41a](https://github.com/chealt/pi/commit/972f41a315033c89195656809ce32c21a8beeb8b))
+
 # [@chealt/harness-ui-components-v1.25.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.24.0...harness-ui-components-v1.25.0) (2026-12-23)
 
 
