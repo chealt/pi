@@ -34,11 +34,16 @@ deploy workflows:
   pull request is open, later failures of the same workflow are skipped
 - `.github/workflows/pr-review.yml` — once every other check of a pull
   request from this repository finished, the durable harness reviews it
-  ([prompt](../.github/pr-review.md)): it resolves conflicts with `main`,
-  fixes failed checks, and checks that the pull request implements what it
-  and the issues it closes ask for. The workflow pushes its changes to the
-  branch and comments the review. Each head commit is reviewed once, and a
-  pull request gets at most three review commits
+  ([prompt](../.github/pr-review.md)) against its base branch (for a
+  pull request in a stack, the branch below it, so only that layer): it
+  rebases the branch onto the base when they conflict, never merging the
+  base in, fixes failed checks, and checks that the pull request implements
+  what it and the issues it closes ask for. The workflow pushes its changes
+  to the branch (a rebase with `--force-with-lease` on the reviewed commit,
+  and nothing when the branch has merge commits, conflict markers or an
+  unfinished rebase), names the stacked pull requests that need a restack,
+  and comments the review. Each head commit is reviewed once, and a pull
+  request gets at most three review commits
 - `.github/workflows/security.yml` — weekly and on demand, the durable
   harness reviews `main` for security issues and fixes them in place. It
   never opens issues; when it changes something, the workflow pushes
