@@ -250,6 +250,36 @@ calls in its `<pi-transcript>` (timed by their `data-started-at` and
 `data-ended-at`), adding it or removing it as needed, as `connectSession`
 does when calls stream in and finish.
 
+## Dashboard
+
+`dashboard({ issues, prs, sessions, ci, user })` builds the home page
+dashboard from normalized sources, without fetching anything. Its items
+extend the issue view model (`id`, `source`, `identifier`, `title`, `url`,
+`stateType`, `updatedAt`) with `kind` (`issue` or `pr`), `assignees`,
+`author` and `reviewRequestedFrom` (user ids in that source), `inReview`
+(an issue in its tracker's review state), `checks` (`failing`, `pending`,
+`passing` or `none`), `waitingOnManualStep`, and `sessions`, the harness
+sessions that worked on it (`{ id, status, finished }`). `user` maps each
+source to the user's id in it, e.g. `{ github: "octocat", linear: "u1" }`.
+
+It returns `{ attention, issues, prs }`:
+
+- `issues`: the `ISSUE_BUCKETS` in rank order, each `{ id, label, items }`:
+  `in-progress` (a harness session hasn't finished it), `review` (review
+  requested from the user, or in review and assigned to them), `assigned`
+  and `unassigned`.
+- `prs`: the `PR_BUCKETS`: the user's PRs with `failing` checks, the user's
+  other `open` PRs, PRs requesting the user's `review`, and PRs waiting for
+  a `manual` step.
+- `attention`: `{ kind, label, item }` in rank order (`ATTENTION_KINDS`):
+  failing default branches (`ci`, `{ id, repo, branch, url, updatedAt }`),
+  the user's failing PRs, then sessions whose `status` is `waiting`.
+
+Only open items are ranked; an item found through several queries (the
+same `id`) is merged and appears once, in its highest bucket, and items
+that fit no bucket (e.g. assigned to someone else) are left out. Buckets
+are ordered by most recent activity, and empty ones are kept.
+
 ## Contributing
 
 See [DEVELOPMENT.md](https://github.com/chealt/pi/blob/main/packages/harness-ui-components/DEVELOPMENT.md).
