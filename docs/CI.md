@@ -55,7 +55,10 @@ deploy workflows:
   the pull request and its diff, and turns the status green only for clearly
   intentional changes; otherwise its **Visual approval** job waits on the
   `harness-ui-visual-review` environment for a person and turns the status
-  green
+  green. Merging into `main` requires that status, so a run that can't
+  compare (no successful UI app run, an expired report or a crash) sets it to
+  failure; fix the cause, then compare the head commit again with
+  `gh workflow run visual-review.yml -f pr=<number>`
 - `.github/workflows/security.yml` — weekly and on demand, the durable
   harness reviews `main` for security issues and fixes them in place. It
   never opens issues; when it changes something, the workflow pushes
