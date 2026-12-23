@@ -72,10 +72,15 @@ test.describe("sessions", () => {
       await expect(usage).toContainText("36,800 (32,000 cached)");
       await expect(usage).toContainText("1,360");
       await expect(usage).toContainText("$0.0444");
-      await expect(page.locator(".message.assistant .usage").first()).toHaveText(
-        "9.2k in · 340 out · $0.01"
-      );
-      await expect(page.locator(".message.user .usage")).toHaveText("37k in · 1.4k out · $0.04");
+      const transcript = page
+        .getByRole("list")
+        .filter({ hasText: "Hello! The fixture session is ready." });
+      await expect(
+        transcript.getByText("9.2k in · 340 out · $0.01", { exact: true }).first()
+      ).toBeVisible();
+      await expect(
+        transcript.getByText("37k in · 1.4k out · $0.04", { exact: true })
+      ).toBeVisible();
       await captureUi(page, testInfo, "the transcript");
     }
   );
