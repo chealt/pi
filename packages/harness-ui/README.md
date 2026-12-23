@@ -367,9 +367,17 @@ A pull request from this repository compares its screenshots with `main`'s
   `reports/{run}-{attempt}/ui/`, which the Worker serves to everyone, so
   the comment shows them as long as the report is kept (14 days). A later
   run without changes updates the comment to say so.
-- To approve intended changes, a reviewer of the
-  `harness-ui-visual-review` environment approves the `Visual review`
-  workflow run's **Visual approval** job (**Review deployments**). That job
+- To approve intended changes, the workflow's **AI visual approval** job
+  runs the durable harness with
+  [`scripts/visual-approval.js`](scripts/visual-approval.js) and
+  [`.github/visual-approval.md`](../../.github/visual-approval.md): it looks
+  at main's, the pull request's and the diff screenshots together with the
+  pull request and its diff, and only approves clearly intentional changes,
+  setting **Visual review** green ("N visual changes approved by
+  chealt-harness"). Anything unclear, unrelated or regressive stays pending
+  for a person. A reviewer of the `harness-ui-visual-review` environment
+  approves the `Visual review` workflow run's **Visual approval** job
+  (**Review deployments**) to turn it green. That job
   runs only when screenshots changed, waits for the environment's required
   reviewer, then sets **Visual review** green ("N visual changes approved
   by <reviewer>"). Until then, **Visual review** is pending and links to

@@ -7,8 +7,10 @@ name: Visual review
 # UI app run and runs scripts/visual-review.js: it compares the @ui
 # screenshots with main's, sets the "Visual review" status and comments the
 # changes (after ev-maps' app.yml report job, #230, #303). When screenshots
-# changed, the Visual approval job waits on the harness-ui-visual-review
-# environment and turns the status green once a reviewer approves (#302).
+# changed, the AI visual approval job runs the durable harness to approve
+# clearly intentional changes (#548), and the Visual approval job waits on
+# the harness-ui-visual-review environment for a person for anything else
+# (#302).
 #
 # Dispatched with repository_dispatch (types: [visual-review]) and
 # client_payload { pr, sha }, rather than workflow_run, so a review's push
@@ -39,6 +41,7 @@ jobs:
       sha: ${{ steps.target.outputs.sha }}
       visual-changes: ${{ steps.report.outputs.visual-changes || steps.visual.outputs.visual-changes }}
       visual-report-url: ${{ steps.visual.outputs.visual-report-url }}
+      ui-run-id: ${{ steps.report.outputs.ui-run-id }}
     steps:
       - uses: actions/checkout@v7
 
@@ -92,6 +95,7 @@ jobs:
             gh run download "$id" --repo "$GITHUB_REPOSITORY" \
               --name harness-ui-playwright-report --dir packages/harness-ui/playwright-report
             echo "report-id=$id-$attempt" >> "$GITHUB_OUTPUT"
+            echo "ui-run-id=$id" >> "$GITHUB_OUTPUT"
           else
             gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" \
               -f state=success -f context="Visual review" \
@@ -115,14 +119,155 @@ jobs:
           SITE_URL: https://app.harness.chealt.com
         run: bun scripts/visual-review.js
 
+  # The durable harness looks at the changed screenshots (main's, the pull
+  # request's and the diff) and the pull request's diff and issues, and
+  # approves only clearly intentional changes (#548). Anything else stays
+  # pending for a person in the Visual approval job below.
+  ai-approval:
+    name: AI visual approval
+    needs: prepare
+    if: ${{ !cancelled() && needs.prepare.outputs.visual-changes != '' && needs.prepare.outputs.visual-changes != '0' && needs.prepare.outputs.ui-run-id != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      statuses: write
+      pull-requests: write
+    outputs:
+      approved: ${{ steps.verdict.outputs.approved }}
+    steps:
+      - name: Require the pi credentials
+        env:
+          PI_AUTH_JSON: ${{ secrets.PI_AUTH_JSON }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          RADIUS_API_KEY: ${{ secrets.RADIUS_API_KEY }}
+        run: |
+          if [ -z "$PI_AUTH_JSON" ] && [ -z "$DEEPSEEK_API_KEY" ] && [ -z "$RADIUS_API_KEY" ]; then
+            echo "::warning::No pi credentials; leaving the visual changes for a person."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Download the UI app report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ needs.prepare.outputs.ui-run-id }}
+        run: gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name harness-ui-playwright-report --dir packages/harness-ui/playwright-report
+
+      - name: Write pi credentials
+        env:
+          PI_AUTH_JSON: ${{ secrets.PI_AUTH_JSON }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          RADIUS_API_KEY: ${{ secrets.RADIUS_API_KEY }}
+        run: |
+          mkdir -p "$HOME/.pi/agent"
+          if [ -n "$PI_AUTH_JSON" ]; then
+            printf '%s' "$PI_AUTH_JSON" > "$HOME/.pi/agent/auth.json"
+          else
+            node -e '
+              const fs = require("node:fs");
+              fs.writeFileSync(process.env.HOME + "/.pi/agent/auth.json", JSON.stringify({
+                ...(process.env.DEEPSEEK_API_KEY ? { deepseek: { type: "api_key", key: process.env.DEEPSEEK_API_KEY } } : {}),
+                ...(process.env.RADIUS_API_KEY ? { radius: { type: "api_key", key: process.env.RADIUS_API_KEY } } : {})
+              }));
+            '
+          fi
+          chmod 600 "$HOME/.pi/agent/auth.json"
+
+      - name: Describe the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.client_payload.pr }}
+        run: |
+          set -euo pipefail
+          gh pr view "$PR" --json title,body,baseRefName,closingIssuesReferences > "$RUNNER_TEMP/pr.json"
+          {
+            jq -r '"\(.title)\n\n\(.body)\n"' "$RUNNER_TEMP/pr.json"
+            for issue in $(jq -r '.closingIssuesReferences[].number' "$RUNNER_TEMP/pr.json"); do
+              gh issue view "$issue" --json number,title,body \
+                --jq '"\n## Closes #\(.number): \(.title)\n\n\(.body)\n"'
+            done
+          } > "$RUNNER_TEMP/pr.md"
+          base=$(jq -r .baseRefName "$RUNNER_TEMP/pr.json")
+          git fetch origin "$base"
+          git diff --unified=2 "origin/$base...HEAD" > "$RUNNER_TEMP/pr.diff"
+          head -c 60000 "$RUNNER_TEMP/pr.diff" > "$RUNNER_TEMP/pr.diff.head"
+          mv "$RUNNER_TEMP/pr.diff.head" "$RUNNER_TEMP/pr.diff"
+
+      - name: Build the approval prompt
+        run: bun scripts/visual-approval.js build ../../.github/visual-approval.md "$RUNNER_TEMP/pr.md" "$RUNNER_TEMP/pr.diff" > "$RUNNER_TEMP/prompt.md"
+        working-directory: packages/harness-ui
+
+      - name: Decide with the harness
+        env:
+          CHEALT_SYNC_URL: ${{ vars.CHEALT_SYNC_URL }}
+          CHEALT_SYNC_TOKEN: ${{ secrets.CHEALT_SYNC_TOKEN }}
+        run: >-
+          bun packages/harness-cli/src/cli.js
+          --store "$RUNNER_TEMP/harness"
+          --model "deepseek/deepseek-flash"
+          --thinking low
+          --tools read,grep,find,ls
+          --output "$RUNNER_TEMP/verdict.md"
+          < "$RUNNER_TEMP/prompt.md"
+
+      - name: Record the decision
+        id: verdict
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHANGES: ${{ needs.prepare.outputs.visual-changes }}
+          REPORT_URL: ${{ needs.prepare.outputs.visual-report-url }}
+          SHA: ${{ needs.prepare.outputs.sha }}
+          PR: ${{ github.event.client_payload.pr }}
+          MARKER: <!-- visual-approval -->
+        run: |
+          set -euo pipefail
+          verdict=$(cd packages/harness-ui && bun scripts/visual-approval.js parse "$RUNNER_TEMP/verdict.md")
+          if [ "$verdict" = approved ]; then
+            echo "approved=true" >> "$GITHUB_OUTPUT"
+            gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" \
+              -f state=success -f context="Visual review" -f target_url="$REPORT_URL" \
+              -f description="$CHANGES visual changes approved by chealt-harness" >/dev/null
+          else
+            echo "approved=false" >> "$GITHUB_OUTPUT"
+          fi
+          {
+            printf '%s\n### AI visual approval\n\n' "$MARKER"
+            cat "$RUNNER_TEMP/verdict.md"
+            printf '\n\n<sub>By chealt-harness (deepseek/deepseek-flash, low thinking) with .github/visual-approval.md.</sub>\n'
+          } > "$RUNNER_TEMP/comment.md"
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq ".[] | select(.body | startswith(\"$MARKER\")) | .id" | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@"$RUNNER_TEMP/comment.md" >/dev/null
+          else
+            gh pr comment "$PR" --body-file "$RUNNER_TEMP/comment.md"
+          fi
+
   # A pull request whose UI screenshots changed waits here for a person to
   # look at the changes and approve them: the harness-ui-visual-review
   # environment requires a reviewer. Approved, the "Visual review" status
   # turns green, which merging requires.
   visual-approval:
     name: Visual approval
-    needs: prepare
-    if: ${{ !cancelled() && needs.prepare.outputs.visual-changes != '' && needs.prepare.outputs.visual-changes != '0' }}
+    needs: [prepare, ai-approval]
+    if: ${{ !cancelled() && needs.prepare.outputs.visual-changes != '' && needs.prepare.outputs.visual-changes != '0' && needs.ai-approval.outputs.approved != 'true' }}
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -149,8 +294,8 @@ jobs:
   # job, next to the waiting job (inside it would be too late).
   link-visual-approval:
     name: Link visual approval
-    needs: prepare
-    if: ${{ !cancelled() && needs.prepare.outputs.visual-changes != '' && needs.prepare.outputs.visual-changes != '0' }}
+    needs: [prepare, ai-approval]
+    if: ${{ !cancelled() && needs.prepare.outputs.visual-changes != '' && needs.prepare.outputs.visual-changes != '0' && needs.ai-approval.outputs.approved != 'true' }}
     runs-on: ubuntu-latest
     permissions:
       actions: read
