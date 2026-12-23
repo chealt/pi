@@ -31,22 +31,22 @@ HARNESS_URL=http://127.0.0.1:4317 bun packages/harness-ui/dist/server/entry.mjs
 
 Runtime env, read on the server only:
 
-| Variable            | Default                          | Does                                                          |
-| ------------------- | -------------------------------- | ------------------------------------------------------------- |
-| `HARNESS_URL`       | `http://127.0.0.1:4317`          | The harness server                                            |
-| `HARNESS_TOKEN`     |                                  | The server's token (`CHEALT_HARNESS_TOKEN` there)             |
-| `GITHUB_TOKEN`      |                                  | GitHub token for the read-only issues on `/issues`            |
-| `GITHUB_REPOSITORY` |                                  | Comma-separated `owner/repo` lists whose open issues to show  |
-| `GITHUB_API_URL`    | `https://api.github.com`         | Override for tests or GitHub Enterprise                       |
-| `LINEAR_API_KEY`    |                                  | Linear personal API key for the read-only issues on `/issues` |
-| `LINEAR_TEAM`       |                                  | Optional Linear team key or id filter                         |
-| `LINEAR_PROJECT`    |                                  | Optional Linear project id or name filter                     |
-| `LINEAR_API_URL`    | `https://api.linear.app/graphql` | Override for tests or a compatible GraphQL endpoint           |
-| `JIRA_BASE_URL`     |                                  | Jira site base URL, e.g. `https://site.atlassian.net`         |
-| `JIRA_EMAIL`        |                                  | Jira account email for Basic auth                             |
-| `JIRA_API_TOKEN`    |                                  | Jira API token for the read-only issues on `/issues`          |
-| `JIRA_JQL`          |                                  | Optional JQL filter for the issues                            |
-| `JIRA_PROJECT`      |                                  | Optional Jira project key filter (combined with `JIRA_JQL`)   |
+| Variable            | Default                          | Does                                                                  |
+| ------------------- | -------------------------------- | --------------------------------------------------------------------- |
+| `HARNESS_URL`       | `http://127.0.0.1:4317`          | The harness server                                                    |
+| `HARNESS_TOKEN`     |                                  | The server's token (`CHEALT_HARNESS_TOKEN` there)                     |
+| `GITHUB_TOKEN`      |                                  | GitHub token for the read-only issues on `/` and `/issues`            |
+| `GITHUB_REPOSITORY` |                                  | Comma-separated `owner/repo` lists whose open issues to show          |
+| `GITHUB_API_URL`    | `https://api.github.com`         | Override for tests or GitHub Enterprise                               |
+| `LINEAR_API_KEY`    |                                  | Linear personal API key for the read-only issues on `/` and `/issues` |
+| `LINEAR_TEAM`       |                                  | Optional Linear team key or id filter                                 |
+| `LINEAR_PROJECT`    |                                  | Optional Linear project id or name filter                             |
+| `LINEAR_API_URL`    | `https://api.linear.app/graphql` | Override for tests or a compatible GraphQL endpoint                   |
+| `JIRA_BASE_URL`     |                                  | Jira site base URL, e.g. `https://site.atlassian.net`                 |
+| `JIRA_EMAIL`        |                                  | Jira account email for Basic auth                                     |
+| `JIRA_API_TOKEN`    |                                  | Jira API token for the read-only issues on `/` and `/issues`          |
+| `JIRA_JQL`          |                                  | Optional JQL filter for the issues                                    |
+| `JIRA_PROJECT`      |                                  | Optional Jira project key filter (combined with `JIRA_JQL`)           |
 
 The issue-source variables are server-only: tokens are sent only to their
 tracker and never rendered into the page. A source is shown when it is
