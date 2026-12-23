@@ -1,6 +1,0 @@
-/* A list of sessions (see Session.css). */
-.session-list {
-  .list {
-    --stack-gap: var(--spacing-md);
-  }
-}

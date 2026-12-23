@@ -358,13 +358,17 @@
   white-space: nowrap;
 }
 
-/* Children in a column; .tight for the small gap. */
+/* Children in a column; .tight for the small gap, .loose for a list of cards. */
 .stack {
   display: grid;
   gap: var(--stack-gap, var(--spacing-sm));
 
   &.tight {
     --stack-gap: var(--spacing-xs);
+  }
+
+  &.loose {
+    --stack-gap: var(--spacing-md);
   }
 }
 

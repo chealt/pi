@@ -1,6 +1,0 @@
-/* A list of cards, such as issues or pull requests. */
-.card-list {
-  .list {
-    --stack-gap: var(--spacing-md);
-  }
-}

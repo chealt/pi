@@ -20,7 +20,7 @@ request that changes CSS against these guidelines.
 ## Where Styles Go
 
 - **Component styles** live next to the component, in its own `.css` file
-  (co-located, e.g. `SessionList.astro` and `SessionList.css`), and style
+  (co-located, e.g. `PromptInput.astro` and `PromptInput.css`), and style
   only that component's classes. The component imports its CSS in its
   frontmatter.
 - **`packages/harness-ui-components/src/components/global.css`** holds only

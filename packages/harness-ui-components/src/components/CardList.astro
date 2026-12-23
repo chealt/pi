@@ -4,7 +4,6 @@
  * none. `class` is the list's own block class, for its item styles.
  */
 import "./global.css";
-import "./CardList.css";
 
 interface Props {
   class?: string;
@@ -19,7 +18,7 @@ const { class: className, count, empty } = Astro.props;
   <p class="empty caption" hidden={count > 0}>
     {empty}
   </p>
-  <ul class="list unstyled-list stack">
+  <ul class="list unstyled-list stack loose">
     <slot />
   </ul>
 </section>
