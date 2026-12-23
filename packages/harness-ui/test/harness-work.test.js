@@ -1,0 +1,205 @@
+import { describe, expect, test } from "bun:test";
+import { harnessWork, withSessions, workItem } from "../src/lib/harness-work.js";
+
+describe("workItem", () => {
+  test.each([
+    [
+      "https://github.com/chealt/pi/issues/7",
+      { source: "github", identifier: "chealt/pi#7", url: "https://github.com/chealt/pi/issues/7" },
+    ],
+    [
+      "https://github.com/chealt/pi/pull/8#issuecomment-1",
+      { source: "github", identifier: "chealt/pi#8", url: "https://github.com/chealt/pi/pull/8" },
+    ],
+    [
+      { ref: "bitbucket.org/acme/app#9", url: "https://bitbucket.org/acme/app/pull-requests/9" },
+      {
+        source: "bitbucket",
+        identifier: "acme/app#9",
+        url: "https://bitbucket.org/acme/app/pull-requests/9",
+      },
+    ],
+    [
+      { ref: "TEAM-12", url: "https://acme.atlassian.net/browse/TEAM-12" },
+      { source: "jira", identifier: "TEAM-12", url: "https://acme.atlassian.net/browse/TEAM-12" },
+    ],
+    [
+      "https://linear.app/chealt/issue/ENG-42/fix-the-build",
+      {
+        source: "linear",
+        identifier: "ENG-42",
+        url: "https://linear.app/chealt/issue/ENG-42",
+      },
+    ],
+    [{ ref: "chealt/pi#5" }, { source: "github", identifier: "chealt/pi#5" }],
+    [{ ref: "bitbucket.org/acme/app#6" }, { source: "bitbucket", identifier: "acme/app#6" }],
+    [{ ref: "TEAM-14" }, { source: "jira", identifier: "TEAM-14" }],
+  ])("reads %o", (artifact, expected) => {
+    expect(workItem("issue", artifact)).toEqual({ kind: "issue", ...expected });
+  });
+
+  test("ignores what names no issue or PR", () => {
+    expect(workItem("issue", "#7")).toBeUndefined();
+    expect(workItem("issue", "https://example.com/x")).toBeUndefined();
+    expect(workItem("issue", { ref: "main" })).toBeUndefined();
+  });
+});
+
+describe("harnessWork", () => {
+  const sessions = [
+    {
+      id: "old",
+      timestamp: "2026-01-01T00:00:00Z",
+      metadata: {
+        origin: { runtime: "github-actions", repo: "chealt/pi" },
+        artifacts: { issues: ["https://github.com/chealt/pi/issues/7"] },
+        artifactEvents: [
+          { kind: "pr", action: "merged", ref: "chealt/pi#8", toolCallId: "c1" },
+          { kind: "commit", action: "created", ref: "abc1234", toolCallId: "c1" },
+        ],
+      },
+    },
+    {
+      id: "new",
+      timestamp: "2026-01-02T00:00:00Z",
+      running: true,
+      metadata: {
+        origin: { runtime: "bitbucket-pipelines", repo: "acme/app" },
+        artifactEvents: [
+          {
+            kind: "issue",
+            action: "commented",
+            ref: "chealt/pi#7",
+            url: "https://github.com/chealt/pi/issues/7#issuecomment-2",
+            toolCallId: "c2",
+          },
+          { kind: "issue", action: "created", ref: "TEAM-12", toolCallId: "c3" },
+        ],
+      },
+    },
+    { id: "bare", timestamp: "2025-12-31T00:00:00Z", needsResume: true },
+  ];
+
+  test("collects repos, most recent first, and every session per item", () => {
+    expect(harnessWork(sessions)).toEqual({
+      repos: [
+        { host: "bitbucket.org", repo: "acme/app" },
+        { host: "github.com", repo: "chealt/pi" },
+      ],
+      items: [
+        {
+          source: "github",
+          kind: "issue",
+          identifier: "chealt/pi#7",
+          url: "https://github.com/chealt/pi/issues/7",
+          sessions: [
+            { id: "new", status: "running", done: false },
+            { id: "old", status: "idle", done: false },
+          ],
+        },
+        {
+          source: "jira",
+          kind: "issue",
+          identifier: "TEAM-12",
+          sessions: [{ id: "new", status: "running", done: false }],
+        },
+        {
+          source: "github",
+          kind: "pr",
+          identifier: "chealt/pi#8",
+          sessions: [{ id: "old", status: "idle", done: true }],
+        },
+      ],
+    });
+  });
+
+  test("collects repositories from commit artifacts", () => {
+    expect(
+      harnessWork([
+        {
+          id: "commits",
+          timestamp: "2026-01-01T00:00:00Z",
+          metadata: {
+            artifacts: {
+              commits: [
+                "https://github.com/chealt/other/commit/0123456789abcdef0123456789abcdef01234567",
+                { ref: "abc1234", repo: "acme/app", host: "bitbucket.org" },
+              ],
+            },
+          },
+        },
+      ]).repos
+    ).toEqual([
+      { host: "github.com", repo: "chealt/other" },
+      { host: "bitbucket.org", repo: "acme/app" },
+    ]);
+  });
+
+  test("clears done when a session reopens the item", () => {
+    const [item] = harnessWork([
+      {
+        id: "reopen",
+        timestamp: "2026-01-01T00:00:00Z",
+        metadata: {
+          artifactEvents: [
+            { kind: "issue", action: "closed", ref: "chealt/pi#7", toolCallId: "c1" },
+            { kind: "issue", action: "reopened", ref: "chealt/pi#7", toolCallId: "c2" },
+          ],
+        },
+      },
+    ]).items;
+    expect(item.sessions).toEqual([{ id: "reopen", status: "idle", done: false }]);
+  });
+
+  test("reads only the most recent sessions", () => {
+    expect(harnessWork(sessions, { limit: 1 }).items.map((item) => item.identifier)).toEqual([
+      "chealt/pi#7",
+      "TEAM-12",
+    ]);
+  });
+
+  test("is empty without sessions", () => {
+    expect(harnessWork(undefined)).toEqual({ repos: [], items: [] });
+  });
+});
+
+describe("withSessions", () => {
+  const work = {
+    items: [
+      {
+        source: "github",
+        kind: "issue",
+        identifier: "chealt/pi#7",
+        sessions: [
+          { id: "idle", status: "idle", done: false },
+          { id: "closed-it", status: "idle", done: true },
+          { id: "waiting", status: "waiting", done: true },
+        ],
+      },
+    ],
+  };
+
+  test("marks a session unfinished until it is idle and merged or closed the issue", () => {
+    const [worked, other] = withSessions(
+      [
+        { id: "github:chealt/pi#7", source: "github", kind: "issue", identifier: "chealt/pi#7" },
+        { id: "github:chealt/pi#9", source: "github", kind: "issue", identifier: "chealt/pi#9" },
+      ],
+      work
+    );
+    expect(worked.sessions).toEqual([
+      { id: "idle", status: "idle", finished: false },
+      { id: "closed-it", status: "idle", finished: true },
+      { id: "waiting", status: "waiting", finished: false },
+    ]);
+    expect(other).not.toHaveProperty("sessions");
+  });
+
+  test("matches by source too", () => {
+    const [issue] = withSessions(
+      [{ id: "jira:1", source: "jira", kind: "issue", identifier: "chealt/pi#7" }],
+      work
+    );
+    expect(issue).not.toHaveProperty("sessions");
+  });
+});

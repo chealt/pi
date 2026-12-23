@@ -224,6 +224,15 @@ const jiraIssues = [
 ];
 
 const githubIssues = [
+  // The issue the seeded session recorded (issueUrl): the harness worked on it.
+  {
+    number: 301,
+    title: "Detect session artifacts",
+    html_url: "https://github.com/chealt/pi/issues/301",
+    state: "open",
+    labels: [],
+    updated_at: "2026-01-01T08:00:00Z",
+  },
   {
     number: 455,
     title: "Integrate Linear issues into the Issues page",
