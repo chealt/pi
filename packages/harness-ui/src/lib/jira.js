@@ -47,10 +47,36 @@ const normalizeJiraIssue = (issue, baseUrl) => {
     state: fields.status?.name ?? "Unknown",
     stateType: stateType(fields.status),
     assignee: fields.assignee?.displayName ?? undefined,
+    // Account ids, for matching the signed-in user (fetchJiraUser).
+    assignees: fields.assignee?.accountId ? [fields.assignee.accountId] : [],
+    author: fields.reporter?.accountId ?? undefined,
     labels: (fields.labels ?? []).filter(Boolean),
     detail: fields.project?.name ?? undefined,
     updatedAt: fields.updated,
   };
+};
+
+const jiraHeaders = (email, apiToken) => ({
+  accept: "application/json",
+  authorization: `Basic ${btoa(`${email}:${apiToken}`)}`,
+});
+
+/** The account id of the user the API token belongs to (`GET /myself`). */
+const fetchJiraUser = async ({ baseUrl, email, apiToken, fetch: fetchImpl = fetch }) => {
+  if (!baseUrl || !email || !apiToken) {
+    throw new Error("Jira base URL, email and API token are not configured");
+  }
+  const response = await fetchImpl(`${String(baseUrl).replace(/\/$/, "")}/rest/api/3/myself`, {
+    headers: jiraHeaders(email, apiToken),
+  });
+  if (!response.ok) {
+    throw new Error(`Jira answered ${response.status} for the user`);
+  }
+  const { accountId } = await response.json();
+  if (typeof accountId !== "string" || accountId === "") {
+    throw new Error("Jira returned no account id");
+  }
+  return accountId;
 };
 
 /**
@@ -75,13 +101,8 @@ const fetchJiraIssues = async ({
     url.searchParams.set("jql", query);
   }
   url.searchParams.set("maxResults", String(limit));
-  url.searchParams.set("fields", "summary,status,assignee,labels,updated,project");
-  const response = await fetchImpl(url, {
-    headers: {
-      accept: "application/json",
-      authorization: `Basic ${btoa(`${email}:${apiToken}`)}`,
-    },
-  });
+  url.searchParams.set("fields", "summary,status,assignee,reporter,labels,updated,project");
+  const response = await fetchImpl(url, { headers: jiraHeaders(email, apiToken) });
   if (!response.ok) {
     const body = await response.text().catch(() => "");
     throw new Error(`Jira answered ${response.status}${body ? `: ${body.slice(0, 200)}` : ""}`);
@@ -93,4 +114,4 @@ const fetchJiraIssues = async ({
   return data.issues.map((issue) => normalizeJiraIssue(issue, baseUrl));
 };
 
-export { buildJql, fetchJiraIssues, JIRA_API_PATH, normalizeJiraIssue };
+export { buildJql, fetchJiraIssues, fetchJiraUser, JIRA_API_PATH, normalizeJiraIssue };

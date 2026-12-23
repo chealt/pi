@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { fetchGithubIssues, normalizeGithubIssue } from "../src/lib/github.js";
-import { dashboardIssues, loadIssueSources, sortIssues } from "../src/lib/issues.js";
+import { fetchGithubIssues, fetchGithubUser, normalizeGithubIssue } from "../src/lib/github.js";
+import { dashboardIssues, loadIssueSources, loadUser, sortIssues } from "../src/lib/issues.js";
 
 describe("GitHub issues", () => {
   test("normalizes issues and ignores pull requests", async () => {
@@ -55,6 +55,7 @@ describe("GitHub issues", () => {
       identifier: "chealt/pi#7",
       state: "Open",
       detail: "chealt/pi",
+      assignees: ["ada"],
     });
   });
 
@@ -102,12 +103,63 @@ describe("dashboardIssues", () => {
   test("turns issues into dashboard work items", () => {
     expect(
       dashboardIssues([
-        { id: "a", assignee: "ada" },
-        { id: "b", assignee: undefined },
+        { id: "a", assignee: "Ada", assignees: ["u-ada"] },
+        { id: "b", assignee: "Grace" },
       ])
     ).toEqual([
-      { id: "a", assignee: "ada", kind: "issue", assignees: ["ada"] },
-      { id: "b", assignee: undefined, kind: "issue", assignees: [] },
+      { id: "a", assignee: "Ada", kind: "issue", assignees: ["u-ada"] },
+      // A display name isn't an id: without ids it's nobody's to match.
+      { id: "b", assignee: "Grace", kind: "issue", assignees: [] },
+    ]);
+  });
+});
+
+describe("who the user is", () => {
+  test("GitHub: the token's login, with all assignees and the author on issues", async () => {
+    let url;
+    const fetch = async (request) => {
+      url = String(request);
+      return Response.json({ login: "ada" });
+    };
+    await expect(
+      fetchGithubUser({ token: "t", apiUrl: "https://github.example/", fetch })
+    ).resolves.toBe("ada");
+    expect(url).toBe("https://github.example/user");
+    await expect(
+      fetchGithubUser({ token: "t", fetch: async () => new Response("", { status: 401 }) })
+    ).rejects.toThrow("GitHub answered 401 for the user");
+    expect(
+      normalizeGithubIssue(
+        {
+          number: 1,
+          state: "open",
+          user: { login: "grace" },
+          assignee: { login: "ada" },
+          assignees: [{ login: "ada" }, { login: "linus" }],
+        },
+        "o/r"
+      )
+    ).toMatchObject({ assignee: "ada", assignees: ["ada", "linus"], author: "grace" });
+  });
+
+  test("asks each source once and keeps the ones that fail apart", async () => {
+    let asked = 0;
+    const { user, errors } = await loadUser([
+      {
+        id: "github",
+        label: "GitHub",
+        user: async () => {
+          asked += 1;
+          return "ada";
+        },
+      },
+      { id: "linear", label: "Linear", user: async () => Promise.reject(new Error("Bad key")) },
+      { id: "other", label: "Other" },
+    ]);
+    expect(asked).toBe(1);
+    expect(user).toEqual({ github: "ada" });
+    expect(errors).toEqual([
+      { source: expect.objectContaining({ id: "linear" }), error: "Bad key" },
     ]);
   });
 });

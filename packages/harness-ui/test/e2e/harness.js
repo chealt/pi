@@ -175,8 +175,10 @@ for (const [index, { id, cwd: directory, prompt }] of [
   ]);
 }
 globalThis.Date = RealDate;
-// Mock issue trackers for /issues: Linear GraphQL, GitHub REST and Jira REST
-// endpoints, so the page renders deterministic issues without calling out.
+// Mock issue trackers for /issues and /: Linear GraphQL, GitHub REST and Jira
+// REST endpoints, so the pages render deterministic issues without calling
+// out. The tokens belong to "atikenny" on GitHub and Ada on Linear and Jira.
+const viewers = { github: "atikenny", linear: "user-ada", jira: "acc-ada" };
 const linearIssues = [
   {
     id: "lin-1",
@@ -186,7 +188,7 @@ const linearIssues = [
     priorityLabel: "Urgent",
     updatedAt: "2026-01-03T09:00:00Z",
     state: { name: "In Progress", type: "started" },
-    assignee: { name: "Ada" },
+    assignee: { id: "user-ada", name: "Ada" },
     team: { key: "ENG", name: "Engineering" },
     project: { name: "Harness" },
     labels: { nodes: [{ name: "bug" }, { name: "ui" }] },
@@ -213,7 +215,7 @@ const jiraIssues = [
     fields: {
       summary: "Rotate the API keys",
       status: { name: "In Progress", statusCategory: { key: "indeterminate" } },
-      assignee: { displayName: "Grace" },
+      assignee: { displayName: "Grace", accountId: "acc-grace" },
       labels: ["security"],
       project: { name: "Operations" },
       updated: "2026-01-02T12:00:00Z",
@@ -248,10 +250,19 @@ const fetchIssues = async (request) => {
     if (request.headers.get("authorization") !== "linear-e2e") {
       return Response.json({ errors: [{ message: "Unauthorized" }] }, { status: 401 });
     }
+    if (body.query?.includes("viewer")) {
+      return Response.json({ data: { viewer: { id: viewers.linear } } });
+    }
     if (!body.query?.includes("issues(")) {
       return Response.json({ errors: [{ message: "Unexpected query" }] });
     }
     return Response.json({ data: { issues: { nodes: linearIssues } } });
+  }
+  if (url.pathname === "/mock/jira/rest/api/3/myself") {
+    return Response.json({ accountId: viewers.jira });
+  }
+  if (url.pathname === "/mock/github/user") {
+    return Response.json({ login: viewers.github });
   }
   if (url.pathname === "/mock/jira/rest/api/3/search/jql") {
     const expected = `Basic ${btoa("ada@example.com:jira-e2e")}`;

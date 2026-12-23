@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   fetchLinearIssues,
+  fetchLinearViewer,
   ISSUES_QUERY,
   linearFilter,
   normalizeLinearIssue,
@@ -14,7 +15,8 @@ const node = {
   priorityLabel: "Urgent",
   updatedAt: "2026-01-02T03:04:00.000Z",
   state: { name: "In Progress", type: "started" },
-  assignee: { name: "Ada" },
+  assignee: { id: "user-ada", name: "Ada" },
+  creator: { id: "user-grace" },
   team: { key: "ENG", name: "Engineering" },
   project: { name: "Harness" },
   labels: { nodes: [{ name: "bug" }, { name: "ui" }] },
@@ -32,6 +34,8 @@ describe("Linear issues", () => {
       state: "In Progress",
       stateType: "started",
       assignee: "Ada",
+      assignees: ["user-ada"],
+      author: "user-grace",
       labels: ["bug", "ui"],
       detail: "Engineering · Harness",
       updatedAt: "2026-01-02T03:04:00.000Z",
@@ -51,6 +55,8 @@ describe("Linear issues", () => {
       state: "Unknown",
       stateType: "unstarted",
       assignee: undefined,
+      assignees: [],
+      author: undefined,
       labels: [],
       detail: undefined,
     });
@@ -121,5 +127,22 @@ describe("Linear issues", () => {
     await expect(fetchLinearIssues({ apiKey: "" })).rejects.toThrow(
       "Linear API key is not configured"
     );
+  });
+
+  test("tells who the API key's user is", async () => {
+    let body;
+    const fetch = async (_url, init) => {
+      body = JSON.parse(init.body);
+      return Response.json({ data: { viewer: { id: "user-ada" } } });
+    };
+    await expect(fetchLinearViewer({ apiKey: "k", fetch })).resolves.toBe("user-ada");
+    expect(body.query).toContain("viewer");
+    await expect(
+      fetchLinearViewer({
+        apiKey: "k",
+        fetch: async () => Response.json({ errors: [{ message: "Bad key" }] }),
+      })
+    ).rejects.toThrow("Linear API error: Bad key");
+    await expect(fetchLinearViewer({})).rejects.toThrow("not configured");
   });
 });

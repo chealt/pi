@@ -3,19 +3,20 @@
  * The home page: a dashboard of what needs the user's attention, then their
  * issues and pull requests in the order to work on them (`dashboard()` from
  * harness-ui-components). It reads the configured issue sources (GitHub, Linear
- * and Jira) on the server; one failing source shows its error while the
- * others still render. Sessions are started from the TUI or CI, not here.
+ * and Jira), and who the user is in each, on the server; one failing source
+ * shows its error while the others still render. Sessions are started from the TUI or CI, not here.
  */
 import Dashboard from "@chealt/harness-ui-components/Dashboard.astro";
 import { dashboard } from "@chealt/harness-ui-components";
 import Layout from "../layouts/Layout.astro";
 import { issueSources } from "../lib/issue-config.js";
-import { dashboardIssues, loadIssueSources } from "../lib/issues.js";
+import { dashboardIssues, loadIssueSources, loadUser } from "../lib/issues.js";
 
 const sources = issueSources().filter((source) => source.configured);
-const results = await loadIssueSources(sources);
+const [results, identity] = await Promise.all([loadIssueSources(sources), loadUser(sources)]);
 const model = dashboard({
   issues: dashboardIssues(results.flatMap((result) => result.issues)),
+  user: identity.user,
 });
 ---
 
@@ -36,5 +37,10 @@ const model = dashboard({
         Could not load {result.source.label} issues: {result.error}
       </p>
     ))}
+  {identity.errors.map(({ source, error }) => (
+    <p class="notice" role="alert">
+      Could not tell who you are on {source.label}: {error}
+    </p>
+  ))}
   <Dashboard model={model} />
 </Layout>
