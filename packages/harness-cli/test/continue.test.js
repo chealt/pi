@@ -79,6 +79,7 @@ describe("continueJob", () => {
     const api = jobsApi({ claim, heartbeat: [409, { error: "gone", code: "lease_lost" }] });
     const events = [];
     await expect(run({ api, events })).rejects.toThrow("heartbeat of job j1 failed: gone");
+    expect(events).toEqual([]);
     expect(api.calls.map(({ action }) => action)).toEqual(["claim", "heartbeat"]);
   });
 });

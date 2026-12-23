@@ -62,14 +62,22 @@ const continueJob = async ({
     }
   };
   let timer;
-  const store = openStore();
+  let store;
+  let finishing = false;
   try {
+    store = openStore();
     await heartbeat();
+    if (leaseLost !== undefined) {
+      throw leaseLost;
+    }
     timer = setInterval(() => void heartbeat(), (job.heartbeatSeconds ?? 30) * 1000);
     await client.pull(job.sessionId, store);
     const harness = await openHarness({ store, sessionId: job.sessionId });
     try {
       await harness.resume();
+      if (leaseLost !== undefined) {
+        throw leaseLost;
+      }
       if (typeof job.prompt === "string" && job.prompt !== "") {
         await harness.prompt(job.prompt);
       }
@@ -81,20 +89,21 @@ const continueJob = async ({
     if (leaseLost !== undefined) {
       throw leaseLost;
     }
+    finishing = true;
     return await call("finish", { ok: true });
   } catch (error) {
     if (timer !== undefined) {
       clearInterval(timer);
     }
     const message = error instanceof Error ? error.message : String(error);
-    if (error?.code !== "lease_lost") {
+    if (!finishing && error?.code !== "lease_lost") {
       await call("finish", { ok: false, error: message }).catch((finishError) =>
         log(finishError.message)
       );
     }
     throw error;
   } finally {
-    store.close?.();
+    store?.close?.();
   }
 };
 

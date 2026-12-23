@@ -324,9 +324,14 @@ const createRunners = ({ env, db, now, HttpError, json, readJson, dispatchers = 
   const leaseOf = (jobId) =>
     db.prepare("SELECT * FROM session_leases WHERE job_id = ?").bind(jobId).first();
 
-  const setState = (id, state, error = null) =>
+  const readJob = (id) => db.prepare("SELECT * FROM jobs WHERE id = ?").bind(id).first();
+
+  /** Move a queued job to `state`; a runner may have claimed it meanwhile. */
+  const transitionQueued = (id, state, error = null) =>
     db
-      .prepare("UPDATE jobs SET state = ?, error = ?, updated_at = ? WHERE id = ?")
+      .prepare(
+        "UPDATE jobs SET state = ?, error = ?, updated_at = ? WHERE id = ? AND state = 'queued'"
+      )
       .bind(state, error, now(), id)
       .run();
 
@@ -346,13 +351,13 @@ const createRunners = ({ env, db, now, HttpError, json, readJson, dispatchers = 
         runner: runnerSummary(runner),
         secret,
       });
-      await setState(job.id, "dispatched");
-      return { ...job, state: "dispatched", updated_at: now() };
+      await transitionQueued(job.id, "dispatched");
+      return await readJob(job.id);
     } catch (error) {
       onError?.(error);
       const message = `Dispatch failed: ${error instanceof Error ? error.message : String(error)}`;
-      await setState(job.id, "failed", message);
-      return { ...job, state: "failed", error: message, updated_at: now() };
+      await transitionQueued(job.id, "failed", message);
+      return await readJob(job.id);
     }
   };
 
@@ -385,19 +390,6 @@ const createRunners = ({ env, db, now, HttpError, json, readJson, dispatchers = 
       );
     }
     await sweep();
-    const open = await db
-      .prepare(
-        `SELECT id, state FROM jobs WHERE owner = ? AND session_id = ?
-         AND state IN (${OPEN_STATES.map(() => "?").join(", ")}) LIMIT 1`
-      )
-      .bind(who.owner, sessionId, ...OPEN_STATES)
-      .first();
-    if (open !== null) {
-      throw new HttpError(409, `Session ${sessionId} already has job ${open.id} (${open.state})`, {
-        code: "busy",
-        jobId: open.id,
-      });
-    }
     const at = now();
     const job = {
       id: randomToken(9),
@@ -411,12 +403,45 @@ const createRunners = ({ env, db, now, HttpError, json, readJson, dispatchers = 
       created_at: at,
       updated_at: at,
     };
-    await db
+    // Only insert when no other job of the session is open, atomically.
+    const { meta } = await db
       .prepare(
-        "INSERT INTO jobs (id, owner, session_id, runner_id, prompt, state, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'queued', ?, ?)"
+        `INSERT INTO jobs (id, owner, session_id, runner_id, prompt, state, created_at, updated_at)
+         SELECT ?, ?, ?, ?, ?, 'queued', ?, ?
+         WHERE NOT EXISTS (
+           SELECT 1 FROM jobs WHERE owner = ? AND session_id = ?
+           AND state IN (${OPEN_STATES.map(() => "?").join(", ")})
+         )`
       )
-      .bind(job.id, job.owner, job.session_id, job.runner_id, job.prompt, at, at)
+      .bind(
+        job.id,
+        job.owner,
+        job.session_id,
+        job.runner_id,
+        job.prompt,
+        at,
+        at,
+        who.owner,
+        sessionId,
+        ...OPEN_STATES
+      )
       .run();
+    if ((meta?.changes ?? 0) === 0) {
+      const open = await db
+        .prepare(
+          `SELECT id, state FROM jobs WHERE owner = ? AND session_id = ?
+           AND state IN (${OPEN_STATES.map(() => "?").join(", ")}) LIMIT 1`
+        )
+        .bind(who.owner, sessionId, ...OPEN_STATES)
+        .first();
+      throw new HttpError(
+        409,
+        open === null
+          ? `Session ${sessionId} already has an open job`
+          : `Session ${sessionId} already has job ${open.id} (${open.state})`,
+        { code: "busy", ...(open === null ? {} : { jobId: open.id }) }
+      );
+    }
     return json(jobSummary(await dispatch(job, runner)), 201);
   };
 
