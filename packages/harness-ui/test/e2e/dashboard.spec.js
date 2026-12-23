@@ -217,20 +217,30 @@ test.describe("dashboard", () => {
       try {
         await page.goto(url);
         const setup = page.getByRole("region", { name: "Connect an issue tracker" });
-        for (const [name, id] of [
-          ["GitHub", "github"],
-          ["Linear", "linear"],
-          ["Jira", "jira"],
-        ]) {
-          const tile = setup
-            .getByRole("listitem")
-            .filter({ has: page.getByRole("heading", { name }) });
-          await expect(tile.getByText("Not connected")).toBeVisible();
-          await expect(tile.getByRole("link", { name: `Set up ${name}` })).toHaveAttribute(
-            "href",
-            `https://harness.chealt.com/docs/issue-sources#${id}`
-          );
-        }
+        const githubTile = setup
+          .getByRole("listitem")
+          .filter({ has: page.getByRole("heading", { name: "GitHub" }) });
+        await expect(githubTile.getByText("Not connected")).toBeVisible();
+        await expect(githubTile.getByRole("link", { name: "Set up GitHub" })).toHaveAttribute(
+          "href",
+          "https://harness.chealt.com/docs/issue-sources#github"
+        );
+        const linearTile = setup
+          .getByRole("listitem")
+          .filter({ has: page.getByRole("heading", { name: "Linear" }) });
+        await expect(linearTile.getByText("Not connected")).toBeVisible();
+        await expect(linearTile.getByRole("link", { name: "Set up Linear" })).toHaveAttribute(
+          "href",
+          "https://harness.chealt.com/docs/issue-sources#linear"
+        );
+        const jiraTile = setup
+          .getByRole("listitem")
+          .filter({ has: page.getByRole("heading", { name: "Jira" }) });
+        await expect(jiraTile.getByText("Not connected")).toBeVisible();
+        await expect(jiraTile.getByRole("link", { name: "Set up Jira" })).toHaveAttribute(
+          "href",
+          "https://harness.chealt.com/docs/issue-sources#jira"
+        );
         // The variables are secondary: revealed per tracker.
         const variable = setup.getByText("GITHUB_REPOSITORY");
         await expect(variable).toBeHidden();
