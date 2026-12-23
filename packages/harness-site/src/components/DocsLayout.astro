@@ -32,8 +32,10 @@ const { title, description, heading, intro, contents } = Astro.props;
     <header class="section-head stack">
       <nav aria-label="Breadcrumb">
         <ol class="breadcrumb unstyled-list row wrap caption">
-          <li>Docs</li>
-          <li aria-current="page">{heading}</li>
+          <li class="crumb">Docs</li>
+          <li class="crumb" aria-current="page">
+            {heading}
+          </li>
         </ol>
       </nav>
       <h1 class="heading">{heading}</h1>
