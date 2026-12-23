@@ -1,3 +1,10 @@
+# [@chealt/harness-store-v1.3.0](https://github.com/chealt/pi/compare/harness-store-v1.2.0...harness-store-v1.3.0) (2026-12-23)
+
+
+### Features
+
+* **harness-core, harness-ui-components:** detect and link Bitbucket artifacts ([#461](https://github.com/chealt/pi/issues/461)) ([4a055e2](https://github.com/chealt/pi/commit/4a055e2a879a7334a6d9bd27d132a5d3c5e30eed))
+
 # [@chealt/harness-store-v1.2.0](https://github.com/chealt/pi/compare/harness-store-v1.1.1...harness-store-v1.2.0) (2026-12-21)
 
 
