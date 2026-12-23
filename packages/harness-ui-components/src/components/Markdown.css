@@ -23,10 +23,6 @@
     margin-block-start: var(--spacing-xs);
   }
 
-  :where(a) {
-    text-decoration: underline;
-  }
-
   :where(blockquote) {
     margin: 0;
     padding-inline-start: var(--spacing-md);

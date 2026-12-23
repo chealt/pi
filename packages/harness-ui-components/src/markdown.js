@@ -54,6 +54,7 @@ const { rules } = markdown.renderer;
 
 rules.link_open = (tokens, index, options, _env, renderer) => {
   tokens[index].attrSet("rel", "noreferrer");
+  tokens[index].attrSet("class", "underlined");
   return renderer.renderToken(tokens, index, options);
 };
 
