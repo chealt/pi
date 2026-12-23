@@ -96,7 +96,7 @@ const continueJob = async ({
       clearInterval(timer);
     }
     const message = error instanceof Error ? error.message : String(error);
-    if (!finishing && error?.code !== "lease_lost") {
+    if (!finishing && leaseLost === undefined && error?.code !== "lease_lost") {
       await call("finish", { ok: false, error: message }).catch((finishError) =>
         log(finishError.message)
       );

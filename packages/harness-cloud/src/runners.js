@@ -83,7 +83,7 @@ const text = (value) => (typeof value === "string" ? value.trim() : "");
 const createRunners = ({ env, db, now, HttpError, json, readJson, dispatchers = {}, onError }) => {
   let keyPromise;
   const key = () => {
-    const secret = env.RUNNER_SECRET_KEY ?? env.SESSION_SECRET;
+    const secret = env.RUNNER_SECRET_KEY || env.SESSION_SECRET;
     if (typeof secret !== "string" || secret === "") {
       throw new HttpError(501, "Runner secrets are not configured");
     }
