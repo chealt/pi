@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { buildJql, fetchJiraIssues, JIRA_API_PATH, normalizeJiraIssue } from "../src/lib/jira.js";
+import {
+  buildJql,
+  fetchJiraIssues,
+  fetchJiraUser,
+  JIRA_API_PATH,
+  normalizeJiraIssue,
+} from "../src/lib/jira.js";
 
 const issue = {
   id: "10001",
@@ -7,7 +13,8 @@ const issue = {
   fields: {
     summary: "Fix the build",
     status: { name: "In Progress", statusCategory: { key: "indeterminate" } },
-    assignee: { displayName: "Ada" },
+    assignee: { displayName: "Ada", accountId: "acc-ada" },
+    reporter: { accountId: "acc-grace" },
     labels: ["bug", "ui"],
     project: { name: "Harness" },
     updated: "2026-01-02T03:04:00.000Z",
@@ -26,6 +33,8 @@ describe("Jira issues", () => {
       state: "In Progress",
       stateType: "started",
       assignee: "Ada",
+      assignees: ["acc-ada"],
+      author: "acc-grace",
       labels: ["bug", "ui"],
       detail: "Harness",
       updatedAt: "2026-01-02T03:04:00.000Z",
@@ -42,6 +51,8 @@ describe("Jira issues", () => {
       state: "Unknown",
       stateType: "unstarted",
       assignee: undefined,
+      assignees: [],
+      author: undefined,
       labels: [],
       detail: undefined,
     });
@@ -77,7 +88,9 @@ describe("Jira issues", () => {
     expect(url.origin + url.pathname).toBe(`https://jira.example${JIRA_API_PATH}`);
     expect(url.searchParams.get("jql")).toBe('(resolution = Unresolved) AND project = "ENG"');
     expect(url.searchParams.get("maxResults")).toBe("100");
-    expect(url.searchParams.get("fields")).toBe("summary,status,assignee,labels,updated,project");
+    expect(url.searchParams.get("fields")).toBe(
+      "summary,status,assignee,reporter,labels,updated,project"
+    );
     expect(request.init.headers.authorization).toBe(`Basic ${btoa("ada@example.com:jira-secret")}`);
     expect(issues).toHaveLength(1);
     expect(issues[0].identifier).toBe("ENG-42");
@@ -117,6 +130,32 @@ describe("Jira issues", () => {
     ).rejects.toThrow("Jira returned no issues list");
     await expect(fetchJiraIssues({ baseUrl: "https://jira.example" })).rejects.toThrow(
       "Jira base URL, email and API token are not configured"
+    );
+  });
+
+  test("tells who the API token's user is", async () => {
+    let request;
+    const fetch = async (url, init) => {
+      request = { url: String(url), authorization: init.headers.authorization };
+      return Response.json({ accountId: "acc-ada", displayName: "Ada" });
+    };
+    await expect(
+      fetchJiraUser({ baseUrl: "https://jira.example/", email: "a@x", apiToken: "t", fetch })
+    ).resolves.toBe("acc-ada");
+    expect(request).toEqual({
+      url: "https://jira.example/rest/api/3/myself",
+      authorization: `Basic ${btoa("a@x:t")}`,
+    });
+    await expect(
+      fetchJiraUser({
+        baseUrl: "https://jira.example",
+        email: "a@x",
+        apiToken: "t",
+        fetch: async () => new Response("no", { status: 401 }),
+      })
+    ).rejects.toThrow("Jira answered 401 for the user");
+    await expect(fetchJiraUser({ baseUrl: "https://jira.example" })).rejects.toThrow(
+      "not configured"
     );
   });
 });

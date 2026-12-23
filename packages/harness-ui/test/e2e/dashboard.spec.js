@@ -4,8 +4,10 @@ import { join } from "node:path";
 import { captureUi, expect, test } from "./test.js";
 
 // The fixture harness (harness.js) mocks GitHub, Linear and Jira with four
-// open issues; only ENG-43 has no assignee. Which bucket each item goes to is
-// covered by harness-ui-components' dashboard unit tests.
+// open issues. The tokens belong to "atikenny" on GitHub and Ada on Linear
+// and Jira: #455 and ENG-42 are assigned to them, ENG-43 to nobody, OPS-7 to
+// Grace. Which bucket each item goes to is covered by harness-ui-components'
+// dashboard unit tests.
 
 const ISSUE_ENV = [
   "GITHUB_TOKEN",
@@ -89,8 +91,13 @@ test.describe("dashboard", () => {
         "href",
         "https://linear.app/chealt/issue/ENG-43/tidy-the-docs"
       );
+      const assigned = page.getByRole("region", { name: "Assigned to you (2)" });
+      await expect(assigned.getByRole("link")).toHaveText([
+        "Fix the build",
+        "Integrate Linear issues into the Issues page",
+      ]);
       // Assigned to someone else: not the user's to pick up.
-      await expect(page.getByRole("link", { name: "Fix the build" })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "Rotate the API keys" })).toHaveCount(0);
       await expect(
         page
           .getByRole("region", { name: "In progress (0)" })

@@ -15,6 +15,11 @@ const normalizeGithubIssue = (issue, repo) => ({
   state: issue.state === "open" ? "Open" : "Closed",
   stateType: issue.state,
   assignee: issue.assignee?.login ?? undefined,
+  // Logins, for matching the signed-in user (fetchGithubUser).
+  assignees: (issue.assignees ?? (issue.assignee ? [issue.assignee] : []))
+    .map((user) => user?.login)
+    .filter(Boolean),
+  author: issue.user?.login ?? undefined,
   labels: (issue.labels ?? [])
     .map((label) => (typeof label === "string" ? label : label.name))
     .filter(Boolean),
@@ -58,4 +63,19 @@ const fetchGithubIssues = async ({
   return issues;
 };
 
-export { fetchGithubIssues, GITHUB_API_URL, normalizeGithubIssue };
+/** The login of the user the token belongs to (`GET /user`). */
+const fetchGithubUser = async ({ token, apiUrl = GITHUB_API_URL, fetch: fetchImpl = fetch }) => {
+  const response = await fetchImpl(`${apiUrl.replace(/\/$/, "")}/user`, {
+    headers: githubHeaders(token),
+  });
+  if (!response.ok) {
+    throw new Error(`GitHub answered ${response.status} for the user`);
+  }
+  const { login } = await response.json();
+  if (typeof login !== "string" || login === "") {
+    throw new Error("GitHub returned no login");
+  }
+  return login;
+};
+
+export { fetchGithubIssues, fetchGithubUser, GITHUB_API_URL, normalizeGithubIssue };

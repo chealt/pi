@@ -24,14 +24,44 @@ const loadIssueSources = async (sources) =>
 
 /**
  * Normalized issues as dashboard work items (`dashboard()` in
- * harness-ui-components): `kind: "issue"`, and the single `assignee` as
- * `assignees`.
+ * harness-ui-components): `kind: "issue"`, with the source's `assignees`
+ * (user ids) or, for an issue without them, none.
  */
 const dashboardIssues = (issues) =>
   issues.map((issue) => ({
     ...issue,
     kind: "issue",
-    assignees: issue.assignee ? [issue.assignee] : [],
+    assignees: Array.isArray(issue.assignees) ? issue.assignees : [],
   }));
 
-export { dashboardIssues, loadIssueSources, sortIssues };
+/**
+ * Who the user is in each source, for `dashboard()`'s `user`: `{ user,
+ * errors }`, with `user` mapping a source's id to the user's id in it
+ * (`{ github: "octocat", linear: "…" }`) and `errors` the sources that
+ * couldn't tell, `{ source, error }`. Each source is asked once.
+ */
+const loadUser = async (sources) => {
+  const results = await Promise.all(
+    sources
+      .filter((source) => typeof source.user === "function")
+      .map(async (source) => {
+        try {
+          return { source, id: await source.user() };
+        } catch (error) {
+          return { source, error: error instanceof Error ? error.message : "Unknown error" };
+        }
+      })
+  );
+  return {
+    user: Object.fromEntries(
+      results
+        .filter((result) => result.id !== undefined)
+        .map((result) => [result.source.id, result.id])
+    ),
+    errors: results
+      .filter((result) => result.error !== undefined)
+      .map(({ source, error }) => ({ source, error })),
+  };
+};
+
+export { dashboardIssues, loadIssueSources, loadUser, sortIssues };
