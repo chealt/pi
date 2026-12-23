@@ -1,7 +1,0 @@
-/* A list of item rows, with the row shown when it has none. */
-.item-list {
-  .empty {
-    padding-block: var(--spacing-sm);
-    border-block-end: var(--border);
-  }
-}

@@ -44,7 +44,7 @@ const shown = (items: any[]) => items.slice(0, limit ?? items.length);
       />
     )}
     {href && limit !== undefined && bucket.items.length > limit && (
-      <p class="more inset">
+      <p class="more inset list-note">
         <a href={`${href}?bucket=${encodeURIComponent(bucket.id)}`}>
           Show all {bucket.items.length} ({bucket.label})
         </a>

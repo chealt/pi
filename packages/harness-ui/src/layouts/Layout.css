@@ -182,8 +182,6 @@
   }
 
   &.flush {
-    gap: 0;
-
     max-inline-size: none;
   }
 }

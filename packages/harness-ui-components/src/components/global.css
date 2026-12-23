@@ -420,6 +420,12 @@
   padding-inline: var(--spacing-lg);
 }
 
+/* A list's note (its empty state, a link to all its items): padded and divided, inset with .inset. */
+.list-note {
+  padding-block: var(--spacing-sm);
+  border-block-end: var(--border);
+}
+
 /* A grid or flex child that may shrink below its content's width. */
 .shrink {
   min-inline-size: 0;

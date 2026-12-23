@@ -6,9 +6,4 @@
     background: var(--color-surface);
     font-size: var(--font-size-sm);
   }
-
-  .more {
-    padding-block: var(--spacing-sm);
-    border-block-end: var(--border);
-  }
 }
