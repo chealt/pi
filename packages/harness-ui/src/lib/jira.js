@@ -46,6 +46,8 @@ const normalizeJiraIssue = (issue, baseUrl) => {
     url: `${base}/browse/${issue.key}`,
     state: fields.status?.name ?? "Unknown",
     stateType: stateType(fields.status),
+    // In progress, with a status named like "In Review".
+    inReview: stateType(fields.status) === "started" && /review/i.test(fields.status?.name ?? ""),
     assignee: fields.assignee?.displayName ?? undefined,
     // Account ids, for matching the signed-in user (fetchJiraUser).
     assignees: fields.assignee?.accountId ? [fields.assignee.accountId] : [],
@@ -79,6 +81,28 @@ const fetchJiraUser = async ({ baseUrl, email, apiToken, fetch: fetchImpl = fetc
   return accountId;
 };
 
+const JIRA_KEY = /^[A-Z][A-Z0-9_]+-\d+$/;
+
+/**
+ * The JQL for the home page dashboard: open issues (status category not
+ * Done) in the configured JQL and project, assigned to the API token's user,
+ * or one of `keys` (the issues the harness worked on).
+ */
+const buildDashboardJql = ({ jql, project, keys = [] } = {}) => {
+  const scope = buildJql({ jql, project });
+  const open = "statusCategory != Done";
+  if (!scope) {
+    return open;
+  }
+  const worked = keys.filter((key) => JIRA_KEY.test(key));
+  const any = [
+    `(${scope})`,
+    "assignee = currentUser()",
+    ...(worked.length > 0 ? [`key in (${worked.join(", ")})`] : []),
+  ];
+  return `${open} AND (${any.join(" OR ")})`;
+};
+
 /**
  * Fetch issues from Jira as normalized issue view models. Rejects on an
  * HTTP error so the page can show that source's error state.
@@ -89,6 +113,7 @@ const fetchJiraIssues = async ({
   apiToken,
   jql,
   project,
+  query: rawQuery,
   fetch: fetchImpl = fetch,
   limit = 100,
 }) => {
@@ -96,7 +121,7 @@ const fetchJiraIssues = async ({
     throw new Error("Jira base URL, email and API token are not configured");
   }
   const url = new URL(`${String(baseUrl).replace(/\/$/, "")}${JIRA_API_PATH}`);
-  const query = buildJql({ jql, project });
+  const query = rawQuery ?? buildJql({ jql, project });
   if (query) {
     url.searchParams.set("jql", query);
   }
@@ -114,4 +139,25 @@ const fetchJiraIssues = async ({
   return data.issues.map((issue) => normalizeJiraIssue(issue, baseUrl));
 };
 
-export { buildJql, fetchJiraIssues, fetchJiraUser, JIRA_API_PATH, normalizeJiraIssue };
+/** The home page dashboard's Jira issues: see `buildDashboardJql`. */
+const fetchJiraDashboardIssues = ({ work, jql, project, ...options }) =>
+  fetchJiraIssues({
+    ...options,
+    query: buildDashboardJql({
+      jql,
+      project,
+      keys: (work?.items ?? [])
+        .filter((item) => item?.source === "jira" && item.kind === "issue")
+        .map((item) => item.identifier),
+    }),
+  });
+
+export {
+  buildDashboardJql,
+  fetchJiraDashboardIssues,
+  buildJql,
+  fetchJiraIssues,
+  fetchJiraUser,
+  JIRA_API_PATH,
+  normalizeJiraIssue,
+};

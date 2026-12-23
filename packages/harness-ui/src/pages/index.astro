@@ -1,40 +1,20 @@
 ---
 /**
  * The home page: a dashboard of what needs the user's attention, then their
- * issues and pull requests in the order to work on them (`dashboard()` from
- * harness-ui-components). It reads the configured issue sources (GitHub, Linear
- * and Jira), who the user is in each and what the harness worked on (its
- * synced sessions, harness-work.js), on the server; one failing source
- * shows its error while the others still render. Sessions are started from
- * the TUI or CI, not here.
+ * issues and pull requests in the order to work on them (`loadDashboard`,
+ * dashboard.js). Each issue bucket shows up to `BUCKET_LIMIT` issues and
+ * links to all of them on `/issues?bucket=…`. One failing source shows its
+ * error while the others still render. Sessions are started from the TUI or
+ * CI, not here.
  */
 import Dashboard from "@chealt/harness-ui-components/Dashboard.astro";
 import IssueSourcesSetup from "@chealt/harness-ui-components/IssueSourcesSetup.astro";
-import { dashboard } from "@chealt/harness-ui-components";
 import Layout from "../layouts/Layout.astro";
-import { harnessClient } from "../lib/harness.js";
-import { harnessWork, withSessions } from "../lib/harness-work.js";
-import { issueSources } from "../lib/issue-config.js";
-import { dashboardIssues, loadIssueSources, loadUser } from "../lib/issues.js";
-import { waitingSessions } from "../lib/sessions.js";
+import { loadDashboard } from "../lib/dashboard.js";
 
-const sources = issueSources().filter((source) => source.configured);
-/** harness-cloud's most per request. */
-const LIMIT = 500;
+const BUCKET_LIMIT = 10;
 
-const client = harnessClient(Astro.request);
-const [results, identity, sessions] = await Promise.all([
-  loadIssueSources(sources),
-  loadUser(sources),
-  // Without its sessions the dashboard still shows the sources' issues.
-  client.listSessions({ limit: LIMIT }).catch(() => []),
-]);
-const work = harnessWork(sessions, { limit: LIMIT });
-const model = dashboard({
-  issues: withSessions(dashboardIssues(results.flatMap((result) => result.issues)), work),
-  user: identity.user,
-  sessions: waitingSessions(sessions),
-});
+const { sources, results, identity, model } = await loadDashboard(Astro.request);
 ---
 
 <Layout title="Home">
@@ -52,5 +32,5 @@ const model = dashboard({
       Could not tell who you are on {source.label}: {error}
     </p>
   ))}
-  <Dashboard model={model} />
+  <Dashboard model={model} limit={BUCKET_LIMIT} issuesHref="/issues" />
 </Layout>

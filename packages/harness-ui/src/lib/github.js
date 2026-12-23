@@ -78,4 +78,103 @@ const fetchGithubUser = async ({ token, apiUrl = GITHUB_API_URL, fetch: fetchImp
   return login;
 };
 
-export { fetchGithubIssues, fetchGithubUser, GITHUB_API_URL, normalizeGithubIssue };
+// "Closes #12", "fixes owner/repo#12", ...: the issues a PR body links.
+const LINKED_ISSUE =
+  /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+(?:([\w.-]+\/[\w.-]+))?#(\d+)\b/gi;
+
+/** The `owner/repo#n` issues a PR's body closes, `repo` being the PR's own. */
+const linkedIssues = (body, repo) =>
+  [...String(body ?? "").matchAll(LINKED_ISSUE)].map(
+    ([, other, number]) => `${other ?? repo}#${number}`
+  );
+
+const githubJson = async (url, { token, fetchImpl, what }) => {
+  const response = await fetchImpl(url, { headers: githubHeaders(token) });
+  if (!response.ok) {
+    throw new Error(`GitHub answered ${response.status} for ${what}`);
+  }
+  return response.json();
+};
+
+/**
+ * The home page dashboard's GitHub issues: the open issues of the configured
+ * `repositories` and of the repos the user works in (`work.repos` on
+ * github.com, from harness-work.js), the most recent first, up to `maxRepos`
+ * repos; plus the open issues assigned to the token's user in any repo
+ * (`GET /issues?filter=assigned`). An issue that an open PR requesting
+ * the user's review closes ("Closes #n" in its body, `GET /search/issues`
+ * with `review-requested:<login>`) gets the user in `reviewRequestedFrom`.
+ */
+const fetchGithubDashboardIssues = async ({
+  token,
+  repositories,
+  work,
+  user,
+  apiUrl = GITHUB_API_URL,
+  fetch: fetchImpl = fetch,
+  limit = 100,
+  maxRepos = 10,
+}) => {
+  const base = apiUrl.replace(/\/$/, "");
+  const workRepos = (work?.repos ?? [])
+    .filter((entry) => entry?.host === "github.com")
+    .map((entry) => entry.repo);
+  const repos = [...new Set([...(repositories ?? []).map((repo) => repo.trim()), ...workRepos])]
+    .filter(Boolean)
+    .slice(0, maxRepos);
+  const byId = new Map();
+  for (const issue of await fetchGithubIssues({
+    token,
+    repositories: repos,
+    apiUrl,
+    fetch: fetchImpl,
+    limit,
+  })) {
+    byId.set(issue.id, issue);
+  }
+  const assignedUrl = new URL(`${base}/issues`);
+  assignedUrl.searchParams.set("filter", "assigned");
+  assignedUrl.searchParams.set("state", "open");
+  assignedUrl.searchParams.set("per_page", String(limit));
+  const assigned = await githubJson(assignedUrl, {
+    token,
+    fetchImpl,
+    what: "your assigned issues",
+  });
+  for (const issue of Array.isArray(assigned) ? assigned : []) {
+    const repo = issue.repository?.full_name;
+    if (!issue.pull_request && typeof repo === "string") {
+      const normalized = normalizeGithubIssue(issue, repo);
+      byId.set(normalized.id, normalized);
+    }
+  }
+  if (typeof user === "string" && user !== "") {
+    const searchUrl = new URL(`${base}/search/issues`);
+    searchUrl.searchParams.set("q", `is:pr is:open review-requested:${user}`);
+    searchUrl.searchParams.set("per_page", String(limit));
+    const search = await githubJson(searchUrl, {
+      token,
+      fetchImpl,
+      what: "PRs requesting your review",
+    });
+    for (const pr of search?.items ?? []) {
+      const repo = String(pr.repository_url ?? "").match(/\/repos\/([^/]+\/[^/]+)$/)?.[1];
+      for (const identifier of linkedIssues(pr.body, repo)) {
+        const issue = byId.get(`github:${identifier}`);
+        if (issue) {
+          issue.reviewRequestedFrom = [...new Set([...(issue.reviewRequestedFrom ?? []), user])];
+        }
+      }
+    }
+  }
+  return [...byId.values()];
+};
+
+export {
+  fetchGithubDashboardIssues,
+  fetchGithubIssues,
+  fetchGithubUser,
+  GITHUB_API_URL,
+  linkedIssues,
+  normalizeGithubIssue,
+};

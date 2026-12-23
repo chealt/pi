@@ -169,7 +169,8 @@ const harnessWork = (sessions, { limit = 500 } = {}) => {
 
 /**
  * `issues` (dashboard work items) with the sessions that worked on each, as
- * `dashboard()` reads them: `{ id, status, finished }`. A session hasn't
+ * `dashboard()` reads them: `{ id, status, finished, url }`, `url` being
+ * the session's page. A session hasn't
  * finished an open issue while it is running, interrupted or waiting for the
  * user, or until it merged or closed it.
  */
@@ -188,6 +189,7 @@ const withSessions = (issues, work) => {
         id,
         status,
         finished: !WORKING.has(status) && done,
+        url: `/sessions/${encodeURIComponent(id)}`,
       })),
     };
   });

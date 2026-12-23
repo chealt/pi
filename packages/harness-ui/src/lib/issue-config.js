@@ -16,9 +16,9 @@ import {
   JIRA_JQL,
   JIRA_PROJECT,
 } from "astro:env/server";
-import { fetchGithubIssues, fetchGithubUser } from "./github.js";
-import { fetchJiraIssues, fetchJiraUser } from "./jira.js";
-import { fetchLinearIssues, fetchLinearViewer } from "./linear.js";
+import { fetchGithubDashboardIssues, fetchGithubIssues, fetchGithubUser } from "./github.js";
+import { fetchJiraDashboardIssues, fetchJiraIssues, fetchJiraUser } from "./jira.js";
+import { fetchLinearDashboardIssues, fetchLinearIssues, fetchLinearViewer } from "./linear.js";
 
 const list = (value) =>
   String(value ?? "")
@@ -27,8 +27,11 @@ const list = (value) =>
     .filter(Boolean);
 
 /**
- * The configured issue sources, each with its own `load` function and a
- * `user` function that resolves the token's user id in that source.
+ * The configured issue sources, each with its own `load` function (for
+ * `/issues`), a `dashboard({ user, work })` function (the home page's
+ * candidates: also the issues assigned to `user`, the source's user id, and
+ * the ones in `work`, harness-work.js's) and a `user` function that
+ * resolves the token's user id in that source.
  */
 const issueSources = () => {
   const repositories = list(GITHUB_REPOSITORY);
@@ -41,6 +44,14 @@ const issueSources = () => {
         fetchGithubIssues({
           token: GITHUB_TOKEN,
           repositories,
+          apiUrl: GITHUB_API_URL,
+        }),
+      dashboard: ({ user, work }) =>
+        fetchGithubDashboardIssues({
+          token: GITHUB_TOKEN,
+          repositories,
+          work,
+          user,
           apiUrl: GITHUB_API_URL,
         }),
       user: () => fetchGithubUser({ token: GITHUB_TOKEN, apiUrl: GITHUB_API_URL }),
@@ -56,6 +67,14 @@ const issueSources = () => {
           project: LINEAR_PROJECT || undefined,
           apiUrl: LINEAR_API_URL,
         }),
+      dashboard: ({ work }) =>
+        fetchLinearDashboardIssues({
+          apiKey: LINEAR_API_KEY,
+          team: LINEAR_TEAM || undefined,
+          project: LINEAR_PROJECT || undefined,
+          work,
+          apiUrl: LINEAR_API_URL,
+        }),
       user: () => fetchLinearViewer({ apiKey: LINEAR_API_KEY, apiUrl: LINEAR_API_URL }),
     },
     {
@@ -69,6 +88,15 @@ const issueSources = () => {
           apiToken: JIRA_API_TOKEN,
           jql: JIRA_JQL || undefined,
           project: JIRA_PROJECT || undefined,
+        }),
+      dashboard: ({ work }) =>
+        fetchJiraDashboardIssues({
+          baseUrl: JIRA_BASE_URL,
+          email: JIRA_EMAIL,
+          apiToken: JIRA_API_TOKEN,
+          jql: JIRA_JQL || undefined,
+          project: JIRA_PROJECT || undefined,
+          work,
         }),
       user: () =>
         fetchJiraUser({ baseUrl: JIRA_BASE_URL, email: JIRA_EMAIL, apiToken: JIRA_API_TOKEN }),

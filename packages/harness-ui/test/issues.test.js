@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { fetchGithubIssues, fetchGithubUser, normalizeGithubIssue } from "../src/lib/github.js";
+import {
+  fetchGithubDashboardIssues,
+  fetchGithubIssues,
+  fetchGithubUser,
+  linkedIssues,
+  normalizeGithubIssue,
+} from "../src/lib/github.js";
 import { dashboardIssues, loadIssueSources, loadUser, sortIssues } from "../src/lib/issues.js";
 
 describe("GitHub issues", () => {
@@ -161,5 +167,127 @@ describe("who the user is", () => {
     expect(errors).toEqual([
       { source: expect.objectContaining({ id: "linear" }), error: "Bad key" },
     ]);
+  });
+});
+
+describe("GitHub dashboard issues", () => {
+  const issue = (number, extra = {}) => ({
+    number,
+    title: `Issue ${number}`,
+    html_url: `https://github.com/chealt/pi/issues/${number}`,
+    state: "open",
+    labels: [],
+    updated_at: "2026-01-01T00:00:00Z",
+    ...extra,
+  });
+
+  test("loads the configured and worked-in repos, assigned issues and review links", async () => {
+    const urls = [];
+    const fetch = async (request) => {
+      const url = new URL(request);
+      urls.push(`${url.pathname}${url.search}`);
+      if (url.pathname === "/repos/chealt/pi/issues") {
+        return Response.json([issue(1), issue(2)]);
+      }
+      if (url.pathname === "/repos/chealt/site/issues") {
+        return Response.json([]);
+      }
+      if (url.pathname === "/issues") {
+        return Response.json([
+          issue(9, { repository: { full_name: "other/repo" }, assignee: { login: "ada" } }),
+          issue(10, { repository: { full_name: "other/repo" }, pull_request: {} }),
+        ]);
+      }
+      if (url.pathname === "/search/issues") {
+        return Response.json({
+          items: [
+            {
+              repository_url: "https://api.github.com/repos/chealt/pi",
+              body: "Closes #2 and fixes other/repo#9",
+            },
+          ],
+        });
+      }
+      return new Response("not found", { status: 404 });
+    };
+    const issues = await fetchGithubDashboardIssues({
+      token: "t",
+      repositories: ["chealt/pi"],
+      work: {
+        repos: [
+          { host: "github.com", repo: "chealt/pi" },
+          { host: "github.com", repo: "chealt/site" },
+          { host: "bitbucket.org", repo: "team/repo" },
+        ],
+      },
+      user: "ada",
+      apiUrl: "https://github.example",
+      fetch,
+    });
+    expect(urls).toEqual([
+      "/repos/chealt/pi/issues?state=open&per_page=100",
+      "/repos/chealt/site/issues?state=open&per_page=100",
+      "/issues?filter=assigned&state=open&per_page=100",
+      "/search/issues?q=is%3Apr+is%3Aopen+review-requested%3Aada&per_page=100",
+    ]);
+    expect(issues.map((entry) => [entry.identifier, entry.reviewRequestedFrom])).toEqual([
+      ["chealt/pi#1", undefined],
+      ["chealt/pi#2", ["ada"]],
+      ["other/repo#9", ["ada"]],
+    ]);
+  });
+
+  test("skips the review search without the user, and rejects a failed request", async () => {
+    const seen = [];
+    const issues = await fetchGithubDashboardIssues({
+      token: "t",
+      repositories: [],
+      apiUrl: "https://github.example",
+      fetch: async (request) => {
+        seen.push(new URL(request).pathname);
+        return Response.json([]);
+      },
+    });
+    expect(issues).toEqual([]);
+    expect(seen).toEqual(["/issues"]);
+    await expect(
+      fetchGithubDashboardIssues({
+        token: "t",
+        repositories: [],
+        apiUrl: "https://github.example",
+        fetch: async () => new Response("no", { status: 403 }),
+      })
+    ).rejects.toThrow("GitHub answered 403 for your assigned issues");
+  });
+
+  test("reads the issues a PR body closes", () => {
+    expect(linkedIssues("Closes #4, resolves: #5\nFixes a/b#6, see #7", "chealt/pi")).toEqual([
+      "chealt/pi#4",
+      "chealt/pi#5",
+      "a/b#6",
+    ]);
+  });
+});
+
+describe("loadIssueSources for the dashboard", () => {
+  test("loads each source's dashboard candidates with its user id and the work", async () => {
+    const seen = [];
+    const work = { repos: [], items: [] };
+    const results = await loadIssueSources(
+      [
+        {
+          id: "github",
+          load: async () => ["load"],
+          dashboard: async (context) => {
+            seen.push(context);
+            return ["dashboard"];
+          },
+        },
+        { id: "other", load: async () => ["load"] },
+      ],
+      { user: { github: "ada" }, work }
+    );
+    expect(results.map((result) => result.issues)).toEqual([["dashboard"], ["load"]]);
+    expect(seen).toEqual([{ user: "ada", work }]);
   });
 });

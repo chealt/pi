@@ -239,6 +239,22 @@ const linearIssues = [
   },
 ];
 
+// Ten more unassigned Linear issues, only in the dashboard's query (its
+// filter leaves out completed and canceled states), so a bucket has more than the home page shows.
+const moreLinearIssues = Array.from({ length: 10 }, (_, index) => ({
+  id: `lin-more-${index}`,
+  identifier: `ENG-${50 + index}`,
+  title: `Backlog item ${index + 1}`,
+  url: `https://linear.app/chealt/issue/ENG-${50 + index}`,
+  priorityLabel: "Low",
+  updatedAt: `2025-12-${String(10 + index).padStart(2, "0")}T09:00:00Z`,
+  state: { name: "Backlog", type: "backlog" },
+  assignee: null,
+  team: { key: "ENG", name: "Engineering" },
+  project: null,
+  labels: { nodes: [] },
+}));
+
 const jiraIssues = [
   {
     id: "10001",
@@ -296,7 +312,12 @@ const fetchIssues = async (request) => {
     if (!body.query?.includes("issues(")) {
       return Response.json({ errors: [{ message: "Unexpected query" }] });
     }
-    return Response.json({ data: { issues: { nodes: linearIssues } } });
+    const dashboard = JSON.stringify(body.variables?.filter ?? {}).includes('"nin"');
+    return Response.json({
+      data: {
+        issues: { nodes: dashboard ? [...linearIssues, ...moreLinearIssues] : linearIssues },
+      },
+    });
   }
   if (url.pathname === "/mock/jira/rest/api/3/myself") {
     return Response.json({ accountId: viewers.jira });
@@ -309,10 +330,34 @@ const fetchIssues = async (request) => {
     if (request.headers.get("authorization") !== expected) {
       return Response.json({ errorMessages: ["Unauthorized"] }, { status: 401 });
     }
-    if (url.searchParams.get("jql") !== 'project = "OPS"') {
+    const jql = url.searchParams.get("jql");
+    if (
+      jql !== 'project = "OPS"' &&
+      jql !== 'statusCategory != Done AND ((project = "OPS") OR assignee = currentUser())'
+    ) {
       return Response.json({ errorMessages: ["Unexpected JQL"] }, { status: 400 });
     }
     return Response.json({ issues: jiraIssues });
+  }
+  // The user's assigned issues across repos: #455, already in chealt/pi.
+  if (url.pathname === "/mock/github/issues") {
+    return Response.json(
+      githubIssues
+        .filter((issue) => issue.assignee?.login === viewers.github)
+        .map((issue) => ({ ...issue, repository: { full_name: "chealt/pi" } }))
+    );
+  }
+  // A PR requesting the user's review that closes #455: for their review.
+  if (url.pathname === "/mock/github/search/issues") {
+    return Response.json({
+      items: [
+        {
+          number: 460,
+          repository_url: "https://api.github.com/repos/chealt/pi",
+          body: "Closes #455",
+        },
+      ],
+    });
   }
   if (url.pathname === "/mock/github/repos/chealt/pi/issues") {
     if (request.headers.get("authorization") !== "Bearer github-e2e") {

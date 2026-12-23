@@ -80,10 +80,30 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   an empty state when it has nothing. It reads the configured issue sources
   on the server; one failing source shows its error while the others still
   render, and with no source configured it says which variables to set.
-  For now it ranks the open issues of GitHub, Linear and Jira, as the user
-  each source's token belongs to (see below), and puts first the ones the
-  harness worked on and hasn't finished; pull requests and CI follow (#463).
-  Sessions are started from the TUI or CI; the UI doesn't start them.
+  Pull requests and CI follow (#463). Sessions are started from the TUI or
+  CI; the UI doesn't start them.
+- The dashboard's Issues section (`src/lib/dashboard.js`, shared with
+  `/issues?bucket=…`) asks each source, as the user its token belongs to
+  (see below), for:
+  - **GitHub:** the open issues of `GITHUB_REPOSITORY` and of the repos the
+    user works in (from the sessions, see below), up to 10 repos, plus the
+    open issues assigned to the user in any repo (`GET /issues?filter=assigned`);
+  - **Linear:** the open issues (not completed or canceled) in `LINEAR_TEAM`
+    and `LINEAR_PROJECT`, assigned to the user, or that the harness worked on;
+  - **Jira:** `statusCategory != Done` issues in `JIRA_JQL` and `JIRA_PROJECT`,
+    assigned to `currentUser()`, or whose key the harness worked on.
+- The Issues section ranks them into four buckets, each issue in its highest
+  one only: **In progress** (a harness session worked on it and hasn't
+  finished), **For your review**, **Assigned to you** and **Unassigned**. An
+  issue is for the user's review when an open PR that requests their review
+  closes it ("Closes #n", "Fixes owner/repo#n" or "Resolves #n" in the PR
+  body, found with GitHub's `review-requested:<login>` search), or when it is
+  assigned to them and in a review state: a Linear `started` state or a Jira
+  "In Progress" status category whose name contains "review" (e.g. "In
+  Review", "Code Review"). Each issue links to its tracker and to the sessions
+  that worked on it. A bucket shows its 10 most recently updated issues and
+  links to `/issues?bucket=<id>` (`in-progress`, `review`, `assigned`,
+  `unassigned`) for all of them.
 - What the harness worked on comes from the most recent 500 sessions
   (`src/lib/harness-work.js`): each session's `origin.repo` and the
   repositories of its artifacts are the repos the user works in, and the
@@ -132,7 +152,8 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   project). Each item links to its tracker and shows its source,
   state, assignee, project/team and labels. A source that fails shows its own
   error while the other sources still render; an empty list and an
-  unconfigured page have their own messages.
+  unconfigured page have their own messages. With `?bucket=<id>` it lists
+  every issue of that home page bucket instead.
 
 The app has no components of its own; anything reusable belongs in
 `@chealt/harness-ui-components`.

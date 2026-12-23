@@ -16,6 +16,8 @@ interface Props {
     assignee?: string;
     labels?: string[];
     detail?: string;
+    /** Harness sessions that worked on it; those with a `url` are linked. */
+    sessions?: { id: string; status?: string; url?: string }[];
   }[];
   /** What it says when it has no issues. */
   empty?: string;
@@ -50,6 +52,20 @@ const { issues = [], empty = "No issues." } = Astro.props;
               <span class="chip label">{label}</span>
             ))}
           </div>
+          {issue.sessions?.some((session) => session.url) && (
+            <ul class="sessions row wrap caption unstyled-list" aria-label="Sessions">
+              {issue.sessions
+                .filter((session) => session.url)
+                .map((session) => (
+                  <li>
+                    <a href={session.url}>
+                      Session {session.id.slice(0, 8)}
+                      {session.status ? ` (${session.status})` : ""}
+                    </a>
+                  </li>
+                ))}
+            </ul>
+          )}
         </article>
       </li>
     ))}
