@@ -86,6 +86,10 @@ test.describe("runners", () => {
     page,
     request,
   }) => {
+    // Start from an online device: an earlier attempt (a retry, or a reused
+    // local server) may have stopped its daemon.
+    const started = await request.post("http://127.0.0.1:4417/mock/runners/run-buildbox/start");
+    expect(started.ok()).toBe(true);
     await page.goto("/runners");
     const buildBox = page
       .getByRole("list", { name: "Runners" })
@@ -102,5 +106,8 @@ test.describe("runners", () => {
     await expect(buildBox.getByText("Disabled", { exact: true })).toBeVisible();
     await expect(buildBox).toContainText("The device is offline or asleep.");
     await expect(buildBox.getByRole("button", { name: "Remove Build box" })).toBeVisible();
+
+    // Leave the fixture online for the other tests.
+    await request.post("http://127.0.0.1:4417/mock/runners/run-buildbox/start");
   });
 });

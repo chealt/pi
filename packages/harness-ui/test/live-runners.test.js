@@ -17,10 +17,20 @@ const item = (id, html = id) => ({
 const list = (...items) => {
   const self = {
     children: [],
-    append(node) {
+    moves: [],
+    insertBefore(node, before) {
+      self.moves.push(node.dataset.runner);
       node.list?.drop(node);
       node.list = self;
-      self.children.push(node);
+      const index = before === undefined || before === null ? -1 : self.children.indexOf(before);
+      if (index === -1) {
+        self.children.push(node);
+      } else {
+        self.children.splice(index, 0, node);
+      }
+    },
+    append(node) {
+      self.insertBefore(node, null);
     },
     drop(node) {
       self.children = self.children.filter((child) => child !== node);
@@ -30,6 +40,7 @@ const list = (...items) => {
   for (const node of items) {
     self.append(node);
   }
+  self.moves.length = 0;
   return self;
 };
 
@@ -50,6 +61,7 @@ describe("syncRunners", () => {
   test("changes nothing when nothing changed", () => {
     const page = list(item("a"), item("b"));
     expect(syncRunners(page, list(item("a"), item("b")))).toBe(false);
+    expect(page.moves).toEqual([]);
   });
 
   test("leaves the runner holding the focus for the next refresh", () => {
@@ -58,6 +70,7 @@ describe("syncRunners", () => {
     const page = list(focused);
     syncRunners(page, list(item("a", "a: disabled")), { active: button });
     expect(page.children[0]).toBe(focused);
+    expect(page.moves).toEqual([]);
     syncRunners(page, list(item("a", "a: disabled")));
     expect(html(page)).toEqual(["a: disabled"]);
   });

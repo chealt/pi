@@ -696,15 +696,20 @@ const fetchCloud = (request) => {
   if (url.pathname === "/v1/runners" && request.method === "POST") {
     return addRunner(request, runnersFor(request));
   }
-  // A device's heartbeat lapsing: harness-cloud then lists it disabled
-  // with the reason (#489).
-  const stopping = url.pathname.match(/^\/mock\/runners\/([^/]+)\/stop$/);
-  if (stopping && request.method === "POST") {
-    const runner = runners.find((candidate) => candidate.id === stopping[1]);
+  // A device's heartbeat lapsing or reporting again: harness-cloud then
+  // lists it disabled with the reason (#489), or available.
+  const heartbeat = url.pathname.match(/^\/mock\/runners\/([^/]+)\/(stop|start)$/);
+  if (heartbeat && request.method === "POST") {
+    const runner = runners.find((candidate) => candidate.id === heartbeat[1]);
     if (runner === undefined) {
       return Response.json({ error: "No such runner" }, { status: 404 });
     }
-    Object.assign(runner, { available: false, reason: "The device is offline or asleep" });
+    if (heartbeat[2] === "stop") {
+      Object.assign(runner, { available: false, reason: "The device is offline or asleep" });
+    } else {
+      runner.available = true;
+      delete runner.reason;
+    }
     return Response.json(runner);
   }
   const removing = url.pathname.match(/^\/v1\/runners\/([^/]+)$/);

@@ -23,9 +23,17 @@ const runnerList = (root) => root.querySelector("[data-runner-list]");
 const syncRunners = (list, fresh, { active, adopt = (node) => node } = {}) => {
   const current = new Map([...list.children].map((item) => [item.dataset.runner, item]));
   let changed = false;
-  const kept = new Set();
-  // A copy: `children` is live, and appending a node moves it out of `fresh`.
-  for (const item of Array.from(fresh.children)) {
+  // A copy: `children` is live, and inserting a node moves it out of `fresh`.
+  const items = Array.from(fresh.children);
+  const freshIds = new Set(items.map((item) => item.dataset.runner));
+  for (const [id, item] of current) {
+    if (!freshIds.has(id)) {
+      item.remove();
+      changed = true;
+    }
+  }
+  for (let index = 0; index < items.length; index += 1) {
+    const item = items[index];
     const id = item.dataset.runner;
     const existing = current.get(id);
     const keep =
@@ -34,15 +42,16 @@ const syncRunners = (list, fresh, { active, adopt = (node) => node } = {}) => {
         (active !== undefined && active !== null && existing.contains(active)));
     if (existing !== undefined && !keep) {
       existing.remove();
+      changed = true;
     }
     const node = keep ? existing : adopt(item);
-    changed ||= !keep;
-    kept.add(id);
-    list.append(node);
-  }
-  for (const [id, item] of current) {
-    if (!kept.has(id)) {
-      item.remove();
+    if (existing === undefined) {
+      changed = true;
+    }
+    // Leave unchanged nodes in place: moving one holding the focus would
+    // blur it.
+    if (list.children[index] !== node) {
+      list.insertBefore(node, list.children[index] ?? null);
       changed = true;
     }
   }
@@ -101,7 +110,7 @@ if (typeof document !== "undefined") {
     followRunners({
       load: async () => {
         const response = await fetch(location.pathname, { headers: { accept: "text/html" } });
-        if (!response.ok) {
+        if (!response.ok || response.redirected) {
           return undefined;
         }
         const html = await response.text();
