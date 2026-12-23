@@ -114,8 +114,16 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   the `statusCheckRollup` of its check runs and commit statuses, reduced to
   `failing`, `pending`, `passing` or `none`. It waits on a manual step when a
   workflow run for it is `waiting`, needs approval (`action_required`, e.g. a
-  first-time contributor's) or has a pending deployment review. A failing
-  PR source doesn't hide the issues.
+  first-time contributor's) or has a pending deployment review. Its review
+  state is GitHub's `reviewDecision`: approved, changes requested, review
+  required, or none when the repo requires no review. A failing PR source
+  doesn't hide the issues.
+- The Pull requests section ranks them into four buckets: **Your PRs with
+  failing checks**, **Your open PRs**, **For your review** and **Waiting for
+  a manual step**. Each PR shows its checks state, review state and repo,
+  and links to the PR and to the sessions that worked on it. A bucket shows
+  its 10 most recently updated PRs and links to `/pulls?bucket=<id>`
+  (`failing`, `open`, `review`, `manual`) for all of them.
 - What the harness worked on comes from the most recent 500 sessions
   (`src/lib/harness-work.js`): each session's `origin.repo` and the
   repositories of its artifacts are the repos the user works in, and the

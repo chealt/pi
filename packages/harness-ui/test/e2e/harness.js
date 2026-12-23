@@ -363,18 +363,20 @@ const fetchIssues = async (request) => {
     });
   }
   // The dashboard's pull requests (src/lib/github-prs.js): one of the
-  // user's with failing checks and one requesting their review.
+  // user's with failing checks, one requesting their review and the one the
+  // seeded session created.
   if (url.pathname === "/mock/github/graphql") {
     if (request.headers.get("authorization") !== "Bearer github-e2e") {
       return Response.json({ message: "Bad credentials" }, { status: 401 });
     }
-    const pr = (number, author, state, reviewer) => ({
+    const pr = (number, author, state, reviewer, reviewDecision = "REVIEW_REQUIRED") => ({
       number,
       title: `Pull request ${number}`,
       url: `https://github.com/chealt/pi/pull/${number}`,
       state: "OPEN",
       updatedAt: "2026-01-03T00:00:00Z",
       isDraft: false,
+      reviewDecision,
       author: { login: author },
       repository: { nameWithOwner: "chealt/pi" },
       reviewRequests: { nodes: reviewer ? [{ requestedReviewer: { login: reviewer } }] : [] },
@@ -395,6 +397,8 @@ const fetchIssues = async (request) => {
         mine: { nodes: [pr(458, viewers.github, "FAILURE")] },
         review: { nodes: [pr(460, "ada", "SUCCESS", viewers.github)] },
         repos: { nodes: [] },
+        // The seeded session's PR (#325): the user's, approved, checks pending.
+        harness0: { pullRequest: pr(325, viewers.github, "PENDING", undefined, "APPROVED") },
       },
     });
   }

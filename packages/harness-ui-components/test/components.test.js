@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { dashboard } from "../index.js";
 import Dashboard from "../src/components/Dashboard.astro";
 import IssueList from "../src/components/IssueList.astro";
+import PullRequestList from "../src/components/PullRequestList.astro";
 import IssueSourcesSetup from "../src/components/IssueSourcesSetup.astro";
 import ModelPicker from "../src/components/ModelPicker.astro";
 import PromptInput from "../src/components/PromptInput.astro";
@@ -77,6 +78,42 @@ describe("Astro components", () => {
     const empty = await parse(IssueList, { issues: [] });
     expect(empty.querySelector(".empty").hidden).toBe(false);
     expect(empty.querySelector(".empty").textContent).toBe("No issues.");
+  });
+
+  test("pull request list shows each PR's checks, review state, repo and sessions", async () => {
+    const html = await parse(PullRequestList, {
+      prs: [
+        {
+          id: "github:pr:chealt/pi#12",
+          identifier: "chealt/pi#12",
+          title: "Fix the build",
+          url: "https://github.com/chealt/pi/pull/12",
+          checks: "failing",
+          review: "changes_requested",
+          waitingOnManualStep: true,
+          detail: "chealt/pi",
+          sessions: [
+            { id: "abcdef123456", status: "done", url: "/sessions/abcdef123456" },
+            { id: "x" },
+          ],
+        },
+      ],
+    });
+    const item = html.querySelector(".pr");
+    expect(item.querySelector("a.title").getAttribute("href")).toBe(
+      "https://github.com/chealt/pi/pull/12"
+    );
+    expect(item.querySelector(".checks").textContent.trim()).toBe("Checks failing");
+    expect(item.querySelector(".review").textContent.trim()).toBe("Changes requested");
+    expect(item.querySelector(".manual")).not.toBeNull();
+    expect(item.querySelector(".repo").textContent).toBe("chealt/pi");
+    const sessions = [...item.querySelectorAll(".sessions a")];
+    expect(sessions.map((link) => link.getAttribute("href"))).toEqual(["/sessions/abcdef123456"]);
+    expect(html.querySelector(".empty").hidden).toBe(true);
+
+    const empty = await parse(PullRequestList, { prs: [] });
+    expect(empty.querySelector(".empty").hidden).toBe(false);
+    expect(empty.querySelector(".empty").textContent.trim()).toBe("No pull requests.");
   });
 
   test("issue sources setup lists each tracker's variables and links to the docs", async () => {

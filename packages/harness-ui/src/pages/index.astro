@@ -3,7 +3,8 @@
  * The home page: a dashboard of what needs the user's attention, then their
  * issues and pull requests in the order to work on them (`loadDashboard`,
  * dashboard.js). Each issue bucket shows up to `BUCKET_LIMIT` issues and
- * links to all of them on `/issues?bucket=…`. One failing source shows its
+ * links to all of them on `/issues?bucket=…`, each PR bucket likewise on
+ * `/pulls?bucket=…`. One failing source shows its
  * error while the others still render. Sessions are started from the TUI or
  * CI, not here.
  */
@@ -39,5 +40,5 @@ const { sources, results, prResults, identity, model } = await loadDashboard(Ast
       Could not tell who you are on {source.label}: {error}
     </p>
   ))}
-  <Dashboard model={model} limit={BUCKET_LIMIT} issuesHref="/issues" />
+  <Dashboard model={model} limit={BUCKET_LIMIT} issuesHref="/issues" prsHref="/pulls" />
 </Layout>
