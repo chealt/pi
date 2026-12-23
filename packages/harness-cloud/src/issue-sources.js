@@ -67,11 +67,24 @@ const createIssueSources = ({ env, db, now, HttpError, json, readJson }) => {
       return { ...(team === "" ? {} : { team }), ...(project === "" ? {} : { project }) };
     },
     jira: (config) => {
-      const baseUrl = field(config, "baseUrl", {
-        required: true,
-        pattern: /^https:\/\/[^\s/]+/,
-        hint: "baseUrl must be your Jira site's https URL",
-      });
+      const rawBaseUrl = field(config, "baseUrl", { required: true });
+      let site;
+      try {
+        site = new URL(rawBaseUrl);
+      } catch {
+        site = undefined;
+      }
+      if (
+        site?.protocol !== "https:" ||
+        site.username !== "" ||
+        site.password !== "" ||
+        site.search !== "" ||
+        site.hash !== "" ||
+        /\s/.test(rawBaseUrl)
+      ) {
+        throw new HttpError(400, "baseUrl must be your Jira site's https URL");
+      }
+      const baseUrl = rawBaseUrl.replace(/\/+$/, "");
       const email = field(config, "email", {
         required: true,
         pattern: /^[^\s@]+@[^\s@]+$/,
@@ -80,7 +93,7 @@ const createIssueSources = ({ env, db, now, HttpError, json, readJson }) => {
       const project = field(config, "project");
       const jql = field(config, "jql");
       return {
-        baseUrl: baseUrl.replace(/\/+$/, ""),
+        baseUrl,
         email,
         ...(project === "" ? {} : { project }),
         ...(jql === "" ? {} : { jql }),

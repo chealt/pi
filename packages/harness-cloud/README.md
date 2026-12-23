@@ -214,7 +214,7 @@ Every session belongs to an owner, and the Durable Object is named
 Bindings and variables are in [`wrangler.jsonc`](wrangler.jsonc). The
 Worker's one secret is `SESSION_SECRET`, which signs session cookies and,
 unless the optional `RUNNER_SECRET_KEY` secret is set, encrypts runners'
-provider tokens.
+provider tokens and issue tracker tokens.
 `UI_ORIGIN` is the UI Worker's origin,
 `https://app.harness.chealt.com`: people sign in there, and CLI logins
 are approved there. Passkeys belong to `PASSKEY_RP_ID`, the UI's first

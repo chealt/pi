@@ -78,10 +78,11 @@ describe("issue sources", () => {
     const put = (source, body) => call(`/v1/issue-sources/${source}`, { method: "PUT", body });
     expect((await put("linear", { config: {} })).body.error).toBe("Add the tracker's token");
     expect((await put("github", { config: { repositories: "pi" }, secret: "t" })).status).toBe(400);
-    expect(
-      (await put("jira", { config: { baseUrl: "http://x", email: "a@b.c" }, secret: "t" })).body
-        .error
-    ).toBe("baseUrl must be your Jira site's https URL");
+    for (const baseUrl of ["http://x", "https://acme.atlassian.net extra", "https://a:b@x"]) {
+      expect(
+        (await put("jira", { config: { baseUrl, email: "a@b.c" }, secret: "t" })).body.error
+      ).toBe("baseUrl must be your Jira site's https URL");
+    }
     const jira = await put("jira", {
       config: { baseUrl: "https://acme.atlassian.net/", email: "ada@acme.dev", project: "" },
       secret: "jira-token",

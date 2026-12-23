@@ -438,8 +438,15 @@ describe("the harness-ui Worker", () => {
 
   test("never proxies the saved tracker tokens to the browser", async () => {
     const before = seen.length;
-    for (const path of ["credentials", "cred%65ntials", "", "github"]) {
-      const response = await mf.dispatchFetch(`${UI}/api/v1/issue-sources/${path}`, {
+    for (const path of [
+      "/api/v1/issue-sources/credentials",
+      "/api/v1/issue-sources/cred%65ntials",
+      "/api/v1/%69ssue-sources/credentials",
+      "/api/v1/./issue-sources/credentials",
+      "/api/v1/issue-sources/",
+      "/api/v1/issue-sources/github",
+    ]) {
+      const response = await mf.dispatchFetch(`${UI}${path}`, {
         headers: { cookie: SESSION },
       });
       expect(response.status).toBe(404);

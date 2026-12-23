@@ -86,8 +86,8 @@ const parseMembers = (value) => {
  *   owned by `github:<org>` (synced by GitHub Actions before sync used
  *   API tokens only).
  *
- * - `env.RUNNER_SECRET_KEY`: encrypts runners' provider tokens; without
- *   it, `SESSION_SECRET` does.
+ * - `env.RUNNER_SECRET_KEY`: encrypts runners' provider tokens and issue
+ *   tracker tokens; without it, `SESSION_SECRET` does.
  *
  * `options` replaces `now` and `webauthn` in tests; `dispatchers` starts
  * jobs on runners and `verifiers` checks a runner's provider token before

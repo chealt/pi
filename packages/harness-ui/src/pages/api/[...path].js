@@ -12,7 +12,15 @@ const FORWARDED_HEADERS = ["content-type", "last-event-id", "accept"];
  * whose credentials route answers the tokens (only the UI's server reads
  * them, issue-config.js).
  */
-const isPrivate = (url) => /\/v1\/+issue-sources(\/|$)/i.test(url.pathname);
+const isPrivate = (url) => {
+  let path = url.pathname;
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    // Malformed escapes can't name the route upstream either.
+  }
+  return /\/v1\/+issue-sources(\/|$)/i.test(path);
+};
 
 const proxy = async ({ params, request, url }) => {
   const { baseUrl, token } = harnessConfig();

@@ -62,7 +62,8 @@ token). harness-cloud keeps them, the token encrypted
 browser: the UI's server reads it (`savedIssueSources` in
 `src/lib/issue-config.js`), and the `/api` proxy refuses every
 `/v1/issue-sources` path. A tracker the user saved replaces the
-environment's settings for it; the others keep the environment's.
+environment's settings for it; the others keep the environment's. The
+configuration lists below name those server variables.
 
 The dashboard treats the user as whoever each source's token belongs to:
 GitHub's `GET /user` (`login`), Linear's `viewer` (`id`) and Jira's
@@ -127,9 +128,10 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   links to `/issues?bucket=<id>` (`in-progress`, `review`, `assigned`,
   `unassigned`) for all of them.
 - The dashboard's pull requests (`src/lib/github-prs.js`) come from one
-  GitHub GraphQL request per dashboard render with `GITHUB_TOKEN` (GitHub
-  Enterprise's `/api/graphql` when `GITHUB_API_URL` ends in `/api/v3`): the
-  user's open PRs (`author:<login>`), the open PRs requesting their review
+  GitHub GraphQL request per dashboard render with the GitHub token (the
+  user's saved one, else `GITHUB_TOKEN`; GitHub Enterprise's `/api/graphql`
+  when `GITHUB_API_URL` ends in `/api/v3`): the user's open PRs
+  (`author:<login>`), the open PRs requesting their review
   (`review-requested:<login>`), the open PRs in `GITHUB_REPOSITORY` and the
   repos the user works in (up to 10), and the PRs the harness's sessions
   created or touched (up to 20). Each PR's head commit gives its `checks`:
