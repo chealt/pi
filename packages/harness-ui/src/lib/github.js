@@ -88,6 +88,16 @@ const linkedIssues = (body, repo) =>
     ([, other, number]) => `${other ?? repo}#${number}`
   );
 
+/** The `owner/repo` an issue or search result belongs to. */
+const issueRepo = (issue) => {
+  const fullName = issue.repository?.full_name;
+  if (typeof fullName === "string") {
+    return fullName;
+  }
+  const match = String(issue.repository_url ?? "").match(/\/repos\/([^/]+)\/([^/?#]+)/);
+  return match ? `${match[1]}/${match[2]}` : undefined;
+};
+
 const githubJson = async (url, { token, fetchImpl, what }) => {
   const response = await fetchImpl(url, { headers: githubHeaders(token) });
   if (!response.ok) {
@@ -142,7 +152,7 @@ const fetchGithubDashboardIssues = async ({
     what: "your assigned issues",
   });
   for (const issue of Array.isArray(assigned) ? assigned : []) {
-    const repo = issue.repository?.full_name;
+    const repo = issueRepo(issue);
     if (!issue.pull_request && typeof repo === "string") {
       const normalized = normalizeGithubIssue(issue, repo);
       byId.set(normalized.id, normalized);
@@ -158,7 +168,7 @@ const fetchGithubDashboardIssues = async ({
       what: "PRs requesting your review",
     });
     for (const pr of search?.items ?? []) {
-      const repo = String(pr.repository_url ?? "").match(/\/repos\/([^/]+\/[^/]+)$/)?.[1];
+      const repo = issueRepo(pr);
       for (const identifier of linkedIssues(pr.body, repo)) {
         const issue = byId.get(`github:${identifier}`);
         if (issue) {

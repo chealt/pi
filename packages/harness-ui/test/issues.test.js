@@ -194,8 +194,14 @@ describe("GitHub dashboard issues", () => {
       }
       if (url.pathname === "/issues") {
         return Response.json([
-          issue(9, { repository: { full_name: "other/repo" }, assignee: { login: "ada" } }),
-          issue(10, { repository: { full_name: "other/repo" }, pull_request: {} }),
+          issue(9, {
+            repository_url: "https://api.github.com/repos/other/repo",
+            assignee: { login: "ada" },
+          }),
+          issue(10, {
+            repository_url: "https://api.github.com/repos/other/repo",
+            pull_request: {},
+          }),
         ]);
       }
       if (url.pathname === "/search/issues") {

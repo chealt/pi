@@ -344,7 +344,10 @@ const fetchIssues = async (request) => {
     return Response.json(
       githubIssues
         .filter((issue) => issue.assignee?.login === viewers.github)
-        .map((issue) => ({ ...issue, repository: { full_name: "chealt/pi" } }))
+        .map((issue) => ({
+          ...issue,
+          repository_url: "https://api.github.com/repos/chealt/pi",
+        }))
     );
   }
   // A PR requesting the user's review that closes #455: for their review.
