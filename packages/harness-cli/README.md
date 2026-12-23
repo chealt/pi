@@ -89,6 +89,10 @@ harness adds pi extensions:
 `--resume` continues an interrupted run on screen. pi's update notice is
 off, since the harness pins its pi version.
 
+On macOS, `Shift+Enter` inserts a newline even in terminals that send a plain
+Return or `Alt+Enter` for it, by checking the local Shift key state, as pi
+does in Apple Terminal.
+
 ## Sync
 
 Sync is on by default. Sign the machine in once:
