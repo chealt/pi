@@ -172,6 +172,12 @@ instead:
   utility's variable hook (e.g. `--stack-gap`, `--row-align`, `--chip-border`)
   or lower the shared rule's specificity.
 
+- Don't style all children from a wrapper with `> *` when that also catches
+  a shared block that sets the same property or variable: `.docs > *`
+  overrides `.section-head`'s `--stack-gap` and `max-inline-size` at equal
+  specificity. Scope the rule to your own child classes, exclude shared
+  blocks, or lower its specificity with `:where()`.
+
 - Keep state rules winning where users expect: a hover rule must not
   out-specify `[aria-current="page"]`, and a component `box-shadow` must not
   hide the shared `:focus-visible` ring. Extend the shared `:focus-visible`,

@@ -53,9 +53,12 @@ whole rule you edit, not only your new lines.
   override a shared rule or utility at equal specificity (`.index-card
   .group` vs `.session-tools .group`, `.chip` vs `.status-label`): it depends
   on stylesheet order. Use the utility's hook or `:where()` on the shared
-  rule. Make state rules win as expected: hover must not out-specify
-  `[aria-current="page"]`, and a component `box-shadow` must not hide the
-  shared `:focus-visible` ring.
+  rule. Don't style all children with a wrapper rule like `.docs > *`: it
+  also catches shared blocks such as `.section-head`, overriding their
+  `--stack-gap` or sizes at equal specificity; scope it to your own child
+  classes, exclude them, or use `:where()`. Make state rules win as
+  expected: hover must not out-specify `[aria-current="page"]`, and a
+  component `box-shadow` must not hide the shared `:focus-visible` ring.
 - **Values**: colors, spacing, sizes, radii, durations, z-index from
   `var(--…)`; `px` only inside a custom property; colors as
   `oklch()`/`light-dark()` tokens in `global.css`. Local variables take
@@ -86,8 +89,9 @@ whole rule you edit, not only your new lines.
    `bun run --cwd packages/harness-ui test:e2e`: axe catches WCAG contrast
    failures in both themes.
 
-2. Run the check locally, the same way CI does (needs Radius credentials in
-   `~/.pi/agent/auth.json`), from the repository root:
+2. Run the check locally, the same way CI does (uses Radius credentials in
+   `~/.pi/agent/auth.json`; set `CSS_CHECK_MODEL` to use another model), from
+   the repository root:
 
    ```sh
    packages/pi-config/skills/css-sustainability/scripts/check.sh

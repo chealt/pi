@@ -38,4 +38,4 @@ introduces first, then existing ones nearby worth a follow-up (these don't
 fail the check). If the CSS is fine, say so in a sentence. Make the last
 line of your report exactly `VERDICT: OK` when the pull request's CSS
 follows the guidelines, or `VERDICT: CHANGES NEEDED` when what it adds or
-changes should be fixed.
+changes should be fixed (no backticks or code fence around it).
