@@ -202,6 +202,16 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   every 10 seconds while it's visible and when it shows again, and swaps in
   the runners whose rendering changed (not one holding the focus). A harness
   without harness-cloud has no runners API, and the page says so.
+- On a session's page, a split Continue button (`src/components/ContinueControl.astro`)
+  continues it through harness-cloud (`POST /v1/sessions/:id/continue`). The
+  main button continues on the session's origin: the device runner of the
+  device that pushed it, or the GitHub, Bitbucket or Cloudflare runner of
+  its CI origin (`originRunner`). "Continue elsewhere" picks any runner,
+  with unavailable ones disabled and their reason. Below it is the latest
+  continuation; while that job is open, the session holds its lease, and
+  the buttons wait for it to end. The control follows runner availability
+  and the job's state live, from `/sessions/:id/continue`
+  (`live-runners.js`). Without harness-cloud it isn't shown.
 - `/settings` holds the interface language (saved in the `harness-lang`
   cookie and rendered as `<html lang>`; English is the only language so far)
   and the color theme (System, Light or Dark). The header gear links here on
