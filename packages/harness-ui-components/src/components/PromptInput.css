@@ -1,5 +1,7 @@
 /* A composer: one raised box holding the textarea and its actions. */
 .prompt-input {
+  --option-inline-size: 11rem;
+
   &.sticky {
     position: sticky;
     inset-block-end: var(--spacing-lg);
@@ -22,7 +24,7 @@
   }
 
   .textarea {
-    min-block-size: calc(var(--control-size) * 2);
+    min-block-size: calc(var(--control-size) * 1.5);
     max-block-size: var(--scroll-max-block-size);
     padding: var(--spacing-sm);
     resize: vertical;
@@ -34,8 +36,14 @@
     }
   }
 
-  .actions {
-    justify-content: flex-end;
+  /* The pickers fill the row, up to the buttons at its end. */
+  .options {
+    flex: 1;
+
+    > * {
+      flex: 0 1 var(--option-inline-size);
+      min-inline-size: 0;
+    }
   }
 
   .abort {

@@ -3,6 +3,13 @@
     border-color: var(--color-error);
   }
 
+  /* Done is what most calls are: plain text, so running and failed stand out. */
+  [data-status="done"] {
+    --status-color: var(--color-text-muted);
+
+    background: none;
+  }
+
   .name {
     font-weight: var(--font-weight-bold);
   }
@@ -11,11 +18,6 @@
   .args {
     flex: 1;
     color: var(--color-text-muted);
-  }
-
-  /* The expanded call shows the full result instead. */
-  .details[open] + .preview {
-    display: none;
   }
 
   /* What the call did to commits, branches, issues and PRs. */

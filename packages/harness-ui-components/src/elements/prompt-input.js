@@ -62,7 +62,7 @@ class PiPromptInput extends PiElement {
   }
 
   #sync() {
-    this.querySelector('[type="submit"]').disabled = this.running || this.disabled;
+    this.querySelector(".send").disabled = this.running || this.disabled;
   }
 }
 

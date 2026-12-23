@@ -1,5 +1,10 @@
 /* A chat's messages, one under the other (see Message.css). */
 .transcript {
+  .follow {
+    justify-content: flex-end;
+    padding-block-start: var(--spacing-md);
+  }
+
   .messages {
     --stack-gap: var(--spacing-xl);
   }

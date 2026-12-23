@@ -35,7 +35,8 @@
     --status-color: var(--color-waiting);
   }
 
-  &[data-status="done"] {
+  /* Low, so a tool call, where done is the resting state, can mute it. */
+  &:where([data-status="done"]) {
     --status-color: var(--color-success);
   }
 

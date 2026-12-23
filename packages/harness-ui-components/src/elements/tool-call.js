@@ -1,4 +1,4 @@
-import { formatValue, previewText, toolSummary } from "../labels.js";
+import { formatValue, toolSummary } from "../labels.js";
 import { toolCallAnchor } from "../session-view.js";
 import { define, PiElement, showStatus } from "./element.js";
 
@@ -79,12 +79,8 @@ class PiToolCall extends PiElement {
     const output = this.querySelector(".output");
     output.dataset.kind = failed ? "error" : "result";
     output.textContent = value === undefined ? "" : formatValue(value);
-    const preview = this.querySelector(".preview");
-    preview.textContent = value === undefined ? "" : previewText(value);
-    for (const element of [output, preview]) {
-      element.classList.toggle("error", failed);
-      element.hidden = false;
-    }
+    output.classList.toggle("error", failed);
+    output.hidden = false;
     if (failed) {
       this.querySelector("details").open = true;
     }

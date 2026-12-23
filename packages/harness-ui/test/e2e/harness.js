@@ -193,6 +193,13 @@ for (const [index, { id, cwd: directory, prompt }] of [
 // listed as waiting for them, and on the dashboard's attention list.
 {
   const timestamp = new RealDate(SEEDED_AT - 3 * 3_600_000).toISOString();
+  const QUESTION = [
+    "The parser reads `YYYY-MM-DD` only, in **src/parse.js**. Week dates need:",
+    "- a pattern for the week and its day\n- the first week's Monday, from the 4th of January",
+    "```js\n// 2026-W05-1 is the Monday of week 5.\nconst WEEK = /^(\\d{4})-W(\\d{2})-([1-7])$/;\nconst monday = (year, week) => addDays(firstMonday(year), 7 * (week - 1));\n```",
+    "```diff\n-  return parseDay(text);\n+  return parseWeek(text) ?? parseDay(text);\n```",
+    "Should it accept ISO weeks like 2026-W05 too?",
+  ].join("\n\n");
   store.write("seeded-question", [
     { ...seededHeader, id: "seeded-question", cwd: join(cwd, "parser"), timestamp },
     {
@@ -213,7 +220,8 @@ for (const [index, { id, cwd: directory, prompt }] of [
       timestamp,
       message: {
         role: "assistant",
-        content: [{ type: "text", text: "Should it accept ISO weeks like 2026-W05 too?" }],
+        // Formatted, so the screenshots and the contrast check cover Markdown.
+        content: [{ type: "text", text: QUESTION }],
         stopReason: "stop",
         timestamp: 0,
       },

@@ -1,16 +1,27 @@
 ---
-/** One transcript block: text, collapsible thinking, or a tool call. */
+/**
+ * One transcript block: text (an assistant's as `markdown`), collapsible
+ * thinking, or a tool call.
+ */
+import { renderMarkdown } from "../markdown.js";
 import ToolCall from "./ToolCall.astro";
 import "./global.css";
 import "./Block.css";
+import "./Markdown.css";
 
 interface Props {
   block: { type: "text" | "thinking"; text: string } | ({ type: "tool" } & Record<string, any>);
+  markdown?: boolean;
 }
-const { block } = Astro.props;
+const { block, markdown = false } = Astro.props;
 ---
 
-{block.type === "text" && <p class="text pre-wrap mono">{block.text}</p>}
+{block.type === "text" &&
+  (markdown ? (
+    <div class="text markdown stack" set:html={renderMarkdown(block.text)} />
+  ) : (
+    <p class="text pre-wrap">{block.text}</p>
+  ))}
 {block.type === "thinking" && (
   <details class="thinking card collapsible">
     <summary class="summary unstyled-summary disclosure row hoverable">
@@ -31,7 +42,7 @@ const { block } = Astro.props;
         {block.text}
       </span>
     </summary>
-    <p class="body card-body pre-wrap mono">{block.text}</p>
+    <p class="body card-body pre-wrap">{block.text}</p>
   </details>
 )}
 {block.type === "tool" && <ToolCall {...block} />}

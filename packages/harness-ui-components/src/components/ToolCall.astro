@@ -1,10 +1,10 @@
 ---
 /**
  * A tool call, laid out like the harness TUI's log line: the tool name, its
- * arguments on one line and its status, then the first lines of the result.
- * Expanding it shows the full arguments and result.
+ * arguments on one line and its status. Expanding it shows the full
+ * arguments and result; a failed one starts expanded.
  */
-import { formatValue, previewText, TOOL_STATUS, toolSummary } from "../labels.js";
+import { formatValue, TOOL_STATUS, toolSummary } from "../labels.js";
 import { toolCallAnchor } from "../session-view.js";
 import Status from "./Status.astro";
 import "./global.css";
@@ -54,12 +54,6 @@ const output = status === "pending" ? undefined : failed ? (error ?? result) : r
       hidden={status === "pending"}
     >{output === undefined ? "" : formatValue(output)}</pre>
   </details>
-  <pre
-    class={
-      failed ? "code card-body preview pre-wrap mono error" : "code card-body preview pre-wrap mono"
-    }
-    hidden={status === "pending"}
-  >{output === undefined ? "" : previewText(output)}</pre>
   <ul class="events unstyled-list row wrap" aria-label="Artifacts" hidden={events.length === 0}>
     {events.map((event) => (
       <li class="chip mono">

@@ -55,8 +55,8 @@ const mountPage = async () => {
 };
 
 const texts = (root) =>
-  [...root.querySelectorAll(".messages > li")].map(
-    (item) => item.querySelector(".blocks").textContent
+  [...root.querySelectorAll(".messages > li")].map((item) =>
+    item.querySelector(".blocks").textContent.trim()
   );
 
 const entry = (message) => ({ type: "message", message });

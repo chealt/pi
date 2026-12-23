@@ -1,5 +1,8 @@
 ---
-/** Tool choice from `GET /tools`; without a `value`, the default tools are checked. */
+/**
+ * Tool choice from `GET /tools`, collapsed to how many are on; without a
+ * `value`, the default tools are checked. A tool's name opens what it does.
+ */
 import "./global.css";
 import "./ToolPicker.css";
 
@@ -13,29 +16,41 @@ const active = new Set(value ?? tools.filter((tool) => tool.default).map((tool) 
 ---
 
 <pi-tool-picker class="tool-picker">
-  <fieldset class="field stack tight" disabled={disabled}>
-    <legend class="caption">Tools</legend>
-    <ul class="unstyled-list stack tight">
-      {tools.map((tool) => (
-        <li>
-          <label class="option row">
-            <span class="text stack">
-              <span class="mono">{tool.name}</span>
-              {tool.description && <span class="caption">{tool.description}</span>}
-            </span>
+  <details class="card collapsible">
+    <summary class="summary unstyled-summary disclosure row hoverable">
+      <span class="heading">Tools</span>
+      <span class="caption">
+        <span data-tool-count>{tools.filter((tool) => active.has(tool.name)).length}</span>
+        {` of ${tools.length} on`}
+      </span>
+    </summary>
+    <fieldset class="field card-body" disabled={disabled}>
+      <legend class="visually-hidden">Tools</legend>
+      <ul class="unstyled-list stack tight">
+        {tools.map((tool) => (
+          <li class="option row">
+            {tool.description ? (
+              <details class="about shrink">
+                <summary class="mono">{tool.name}</summary>
+                <p class="caption">{tool.description}</p>
+              </details>
+            ) : (
+              <span class="about mono">{tool.name}</span>
+            )}
             <input
               type="checkbox"
               role="switch"
               class="switch"
               name="tools"
               value={tool.name}
+              aria-label={tool.name}
               checked={active.has(tool.name)}
             />
-          </label>
-        </li>
-      ))}
-    </ul>
-  </fieldset>
+          </li>
+        ))}
+      </ul>
+    </fieldset>
+  </details>
 </pi-tool-picker>
 
 <script>

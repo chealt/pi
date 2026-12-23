@@ -18,7 +18,7 @@ const { usage } = Astro.props;
     {usageRows(usage).map((row) => (
       <div class="group row">
         <h2 class="label caption">{row.label}</h2>
-        <span class="value mono">{row.value}</span>
+        <span class="value">{row.value}</span>
       </div>
     ))}
   </section>

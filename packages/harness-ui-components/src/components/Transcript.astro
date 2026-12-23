@@ -26,7 +26,7 @@ const { messages = [], streaming = false } = Astro.props;
       <Message message={message} streaming={streaming && index === messages.length - 1} />
     ))}
   </ol>
-  <label class="row" data-follow hidden>
+  <label class="follow caption row" data-follow hidden>
     <input type="checkbox" checked />
     Follow output
   </label>
@@ -38,6 +38,9 @@ const { messages = [], streaming = false } = Astro.props;
   </template>
   <template data-template="text">
     <Block block={{ type: "text", text: "" }} />
+  </template>
+  <template data-template="markdown">
+    <Block block={{ type: "text", text: "" }} markdown />
   </template>
   <template data-template="thinking">
     <Block block={{ type: "thinking", text: "" }} />

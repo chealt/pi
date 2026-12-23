@@ -146,6 +146,34 @@ const transcriptToolCalls = (transcript) =>
     };
   });
 
+/** The side panel's cards, in order; anything else in it comes after them. */
+const CARDS = ["session-usage", "session-artifacts", "session-tools"];
+
+const cardRank = (element) => CARDS.findIndex((name) => element.classList.contains(name));
+
+/**
+ * Puts `card` (a `sessionUsageElement`, `artifactsElement` or
+ * `toolsUsedElement`) in its place in the page's side panel, instead of the
+ * one it shows already; null removes that one (`name`, a card's class). Does
+ * nothing on a page without a side panel.
+ */
+const placeCard = (root, name, card) => {
+  const aside = root.querySelector(".side-layout .aside");
+  if (aside === null) {
+    return;
+  }
+  aside.querySelector(`.${name}`)?.remove();
+  if (card === null) {
+    return;
+  }
+  const rank = CARDS.indexOf(name);
+  const next = [...aside.children].find((element) => {
+    const other = cardRank(element);
+    return other === -1 || other > rank;
+  });
+  aside.insertBefore(card, next ?? null);
+};
+
 /**
  * Re-renders the page's "Tools used" card from the tool calls in its
  * transcript, so a streamed call shows up as soon as it arrives, or removes
@@ -153,26 +181,11 @@ const transcriptToolCalls = (transcript) =>
  */
 const refreshToolsUsed = (root) => {
   const transcript = root.querySelector("pi-transcript");
-  const aside = root.querySelector(".side-layout .aside");
-  if (transcript === null || aside === null) {
+  if (transcript === null) {
     return;
   }
-  const card = aside.querySelector(".session-tools");
-  const element = toolsUsedElement(transcript.ownerDocument, transcriptToolCalls(transcript));
-  if (element === null) {
-    card?.remove();
-    return;
-  }
-  if (card !== null) {
-    card.replaceWith(element);
-    return;
-  }
-  const notice = aside.querySelector(".notice");
-  if (notice === null) {
-    aside.append(element);
-  } else {
-    aside.insertBefore(element, notice);
-  }
+  const calls = transcriptToolCalls(transcript);
+  placeCard(root, "session-tools", toolsUsedElement(transcript.ownerDocument, calls));
 };
 
 /**
@@ -193,7 +206,7 @@ const sessionUsageElement = (doc, usage) => {
     heading.className = "label caption";
     heading.textContent = row.label;
     const value = doc.createElement("span");
-    value.className = "value mono";
+    value.className = "value";
     value.textContent = row.value;
     group.append(heading, value);
     section.append(group);
@@ -203,25 +216,15 @@ const sessionUsageElement = (doc, usage) => {
 
 /**
  * Re-renders the page's usage card from the usage in its transcript, so a
- * streamed message's tokens and cost count as soon as it ends. It goes
- * before the "Tools used" card. Does nothing on a page without a side panel.
+ * streamed message's tokens and cost count as soon as it ends. Does nothing on a page without a side panel.
  */
 const refreshSessionUsage = (root) => {
   const transcript = root.querySelector("pi-transcript");
-  const aside = root.querySelector(".side-layout .aside");
-  if (transcript === null || aside === null) {
+  if (transcript === null) {
     return;
   }
-  const card = aside.querySelector(".session-usage");
-  const element = sessionUsageElement(transcript.ownerDocument, transcript.usage);
-  if (element === null) {
-    card?.remove();
-  } else if (card !== null) {
-    card.replaceWith(element);
-  } else {
-    const before = aside.querySelector(".session-tools") ?? aside.querySelector(".notice");
-    aside.insertBefore(element, before);
-  }
+  const { ownerDocument, usage } = transcript;
+  placeCard(root, "session-usage", sessionUsageElement(ownerDocument, usage));
 };
 
 const finishToolCall = (transcript, id, isError, value, endedAt) => {
@@ -474,6 +477,7 @@ export {
   appendMessage,
   artifactsElement,
   connectSession,
+  placeCard,
   refreshSessionUsage,
   refreshToolsUsed,
   sessionUsageElement,

@@ -1,5 +1,8 @@
 /* A chat message: the user's as a bubble on the right, pi's in the open. */
 .message {
+  /* Pulls a turn's messages together in the transcript's gap. */
+  --message-overlap: calc(var(--spacing-md) - var(--spacing-xl));
+
   &.user {
     justify-self: end;
     max-inline-size: 85%;
@@ -7,7 +10,7 @@
     border-radius: var(--radius-lg);
     /* The tail sits at the inline end, the side the bubble aligns to. */
     border-end-end-radius: var(--radius-sm);
-    background: var(--color-accent-soft);
+    background: var(--color-surface);
 
     .role {
       display: none;
@@ -23,8 +26,21 @@
     --stack-gap: var(--spacing-md);
   }
 
+  > .usage {
+    font-size: var(--font-size-xs);
+  }
+
+  /* One turn: the messages between two prompts are a single reply. */
+  &.assistant + &.assistant {
+    margin-block-start: var(--message-overlap);
+
+    .role {
+      display: none;
+    }
+  }
+
   /* While it's being written, a cursor after its last text. */
-  &[aria-busy="true"] .text:last-child::after {
+  &[aria-busy="true"] .text:last-child > :last-child::after {
     content: "▍";
     color: var(--color-accent);
     animation: pi-blink var(--duration-blink) steps(2) infinite var(--animation-play-state);

@@ -141,8 +141,16 @@ nothing without any, and has no custom element.
 456 out · $0.04", in full in its `title`): an assistant message's own, a
 user message's the sum of its turn.
 
+An assistant's text is untrusted Markdown, rendered by `markdown.js` on the
+server and as it streams: raw HTML is escaped, links only go to http(s),
+mailto or relative URLs, images stay links, headings start at `h3`, and code
+in a known language is highlighted. A user's text shows as it is.
+
+`PromptInput.astro` has an `options` slot beside its buttons, for pickers
+with `hideLabel`, whose choices then name themselves ("Thinking: low").
+
 `SideLayout.astro` puts its content beside a side panel: whatever goes in
-the `aside` slot (named by `label` for assistive technology) sits above
+the `aside` slot (named by `label`) sits above
 the content while the layout is narrow and, once the layout itself is
 `--side-layout-min-inline-size` (`69.5rem`) wide (a container query, so
 the nav beside the page counts), in a sticky `--aside-inline-size`
@@ -163,11 +171,12 @@ The elements update the server-rendered markup in place. New content is
 cloned from `<template>`s that the Astro components render inside the
 element, so even streamed content comes from Astro markup:
 
-- `<pi-transcript>`: `addMessage(role)`, `appendText(delta)`,
-  `appendThinking(delta)`, `addToolCall({ id, name, arguments })`,
-  `toolCall(id)`, `setStreaming(streaming)`, `addUsage(usage)`, which adds
-  a usage to the last message and its turn (the last user message), and
-  `usage`, the sum of its assistant messages'.
+- `<pi-transcript>`: `addMessage(role)`, `appendText(delta)` (an
+  assistant's as Markdown), `appendThinking(delta)`,
+  `addToolCall({ id, name, arguments })`, `toolCall(id)`,
+  `setStreaming(streaming)`, `addUsage(usage)`, which adds a usage to the
+  last message and its turn (the last user message), and `usage`, the sum of
+  its assistant messages'.
 - `<pi-tool-call>`: `setCall({ id, name, arguments })`, `setResult(result)`,
   `setError(error)` and `addEvents(tags)`, which adds artifact event tags
   (`{ label, href? }`, see `artifactEventTag`) without repeating any.
@@ -332,6 +341,10 @@ element `SessionArtifacts.astro` renders (or `null` when there are none), for
 artifacts only the browser can read, such as an end-to-end encrypted
 session's once it's decrypted. As there, `events` adds each artifact's tool
 call links.
+
+`placeCard(root, name, card)` puts one of these cards in its place in the
+page's side panel (usage, artifacts, tools used, then anything else), or
+removes the one named by its class when `card` is null.
 
 `toolsUsedElement(document, toolCalls, entries)` builds the element
 `ToolsUsed.astro` renders (or `null` when there are none), for tool calls

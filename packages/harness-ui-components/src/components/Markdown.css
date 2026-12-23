@@ -1,0 +1,96 @@
+/* A reply's rendered Markdown (markdown.js), whose elements have no classes. */
+.markdown {
+  --stack-gap: var(--spacing-md);
+
+  overflow-wrap: anywhere;
+  line-height: var(--line-height-reading);
+
+  :where(ul, ol) {
+    margin: 0;
+    padding-inline-start: var(--spacing-xl);
+  }
+
+  /* Solid, though the transcript is a list around them. */
+  :where(ul) {
+    list-style: disc;
+  }
+
+  :where(li + li) {
+    margin-block-start: var(--spacing-xs);
+  }
+
+  :where(a) {
+    text-decoration: underline;
+  }
+
+  :where(blockquote) {
+    margin: 0;
+    padding-inline-start: var(--spacing-md);
+    border-inline-start: var(--border-width-thick) solid var(--color-border-strong);
+    color: var(--color-text-muted);
+  }
+
+  :where(hr) {
+    inline-size: 100%;
+    margin: 0;
+    border: none;
+    border-block-start: var(--border);
+  }
+
+  :where(code) {
+    padding: var(--spacing-2xs) var(--spacing-xs);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-sm);
+  }
+
+  .code-block {
+    overflow-x: auto;
+    padding: var(--spacing-md);
+    border: var(--border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    line-height: var(--line-height-code);
+
+    > code {
+      padding: 0;
+      overflow-wrap: normal;
+    }
+  }
+
+  .table-box {
+    overflow-x: auto;
+  }
+
+  :where(table) {
+    border-collapse: collapse;
+  }
+
+  :where(th, td) {
+    padding: var(--spacing-xs) var(--spacing-md);
+    border: var(--border);
+    text-align: start;
+  }
+
+  /* highlight.js's classes, in the palette's status colors. */
+  :is(.hljs-comment, .hljs-quote, .hljs-meta) {
+    color: var(--color-text-muted);
+  }
+
+  :is(.hljs-keyword, .hljs-literal, .hljs-type, .hljs-selector-tag, .hljs-name) {
+    color: var(--color-accent-hover);
+  }
+
+  :is(.hljs-string, .hljs-regexp, .hljs-addition) {
+    color: var(--color-success);
+  }
+
+  :is(.hljs-number, .hljs-attr, .hljs-attribute, .hljs-title, .hljs-built_in) {
+    color: var(--color-running);
+  }
+
+  .hljs-deletion {
+    color: var(--color-error);
+  }
+}

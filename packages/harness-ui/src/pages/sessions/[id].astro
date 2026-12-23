@@ -146,6 +146,11 @@ const status = sessionStatus({
   title={session === undefined ? "Not found" : pageTitle(items.find((item) => item.id === id))}
   wide={hasPanel}
 >
+  {session !== undefined && (
+    <span slot="actions" data-session-status>
+      <Status labels={SESSION_STATUS} status={status} />
+    </span>
+  )}
   {session === undefined ? (
     <p class="card raised">There is no session {id}.</p>
   ) : (
@@ -155,34 +160,23 @@ const status = sessionStatus({
       data-status={status}
     >
       <SideLayout label="Session information">
-        <Form slot="aside" class="stack" method="post" action={path}>
-          <ToolPicker tools={tools} value={values.tools} />
-          {values.model && <input type="hidden" name="model" value={values.model} />}
-          {values.thinking && <input type="hidden" name="thinking" value={values.thinking} />}
-          <noscript class="apply">
-            <Button name="intent" value="config">
-              Apply
-            </Button>
-          </noscript>
-        </Form>
-        <SessionArtifacts
-          slot="aside"
-          artifacts={artifacts}
-          repo={repo}
-          host={host}
-          events={events}
-        />
-        {!encrypted && <SessionUsage slot="aside" usage={sessionUsage(session.entries)} />}
-        {!encrypted && (
-          <ToolsUsed
-            slot="aside"
-            toolCalls={session.metadata?.toolCalls}
-            entries={session.entries}
-          />
-        )}
-        <p class="row" data-session-status>
-          <Status labels={SESSION_STATUS} status={status} />
-        </p>
+        <Fragment slot="aside">
+          {!encrypted && <SessionUsage usage={sessionUsage(session.entries)} />}
+          <SessionArtifacts artifacts={artifacts} repo={repo} host={host} events={events} />
+          {!encrypted && (
+            <ToolsUsed toolCalls={session.metadata?.toolCalls} entries={session.entries} />
+          )}
+          <Form class="stack" method="post" action={path}>
+            <ToolPicker tools={tools} value={values.tools} />
+            {values.model && <input type="hidden" name="model" value={values.model} />}
+            {values.thinking && <input type="hidden" name="thinking" value={values.thinking} />}
+            <noscript class="apply">
+              <Button name="intent" value="config">
+                Apply
+              </Button>
+            </noscript>
+          </Form>
+        </Fragment>
         <ContinueControl
           sessionId={id}
           action={path}
@@ -220,21 +214,21 @@ const status = sessionStatus({
             Resume
           </Button>
         </Form>
-        <PromptInput running={running} action={path} sticky />
-        <Form class="stack" method="post" action={path}>
-          <div class="config row wrap">
-            <ModelPicker models={models} value={values.model} />
-            <ThinkingPicker value={values.thinking} />
-            <noscript class="apply">
+        <PromptInput running={running} action={path} sticky>
+          <ModelPicker slot="options" models={models} value={values.model} hideLabel />
+          <ThinkingPicker slot="options" value={values.thinking} hideLabel />
+          <Fragment slot="options">
+            {/* Without JavaScript a config post replaces the tools too, so it sends them. */}
+            {currentTools.map((tool) => (
+              <input type="hidden" name="tools" value={tool} />
+            ))}
+            <noscript>
               <Button name="intent" value="config">
                 Apply
               </Button>
             </noscript>
-          </div>
-          {currentTools.map((tool) => (
-            <input type="hidden" name="tools" value={tool} />
-          ))}
-        </Form>
+          </Fragment>
+        </PromptInput>
       </SideLayout>
     </div>
   )}
@@ -253,6 +247,7 @@ const status = sessionStatus({
     appendMessage,
     artifactsElement,
     connectSession,
+    placeCard,
     refreshSessionUsage,
     refreshToolsUsed,
     toolsUsedElement,
@@ -328,15 +323,12 @@ const status = sessionStatus({
               : artifactEventsFromEntries(session.entries),
           }
         );
-        if (artifacts !== null) {
-          page.querySelector(".session-artifacts")?.remove();
-          page.querySelector(".side-layout .aside")?.append(artifacts);
-        }
-        const tools = toolsUsedElement(document, session.metadata?.toolCalls, session.entries);
-        if (tools !== null) {
-          page.querySelector(".session-tools")?.remove();
-          page.querySelector(".side-layout .aside")?.append(tools);
-        }
+        placeCard(page, "session-artifacts", artifacts);
+        placeCard(
+          page,
+          "session-tools",
+          toolsUsedElement(document, session.metadata?.toolCalls, session.entries)
+        );
         // Also picks up calls the stream added while it decrypted.
         refreshToolsUsed(page);
         refreshSessionUsage(page);

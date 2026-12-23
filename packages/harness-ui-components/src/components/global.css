@@ -22,6 +22,7 @@
   --font-weight-bold: 600;
   --font-weight-heavy: 700;
   --line-height: 1.5;
+  --line-height-reading: 1.65;
   --line-height-tight: 1.25;
   --line-height-code: 1.5;
   --line-height-none: 1;
@@ -685,7 +686,10 @@
  */
 .index-card {
   --card-padding: var(--spacing-md);
-  --label-min-inline-size: 7rem;
+  --label-min-inline-size: 6rem;
+
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
 
   /* Lowered with :where(), so a component's own .group alignment wins. */
   :where(.group) {

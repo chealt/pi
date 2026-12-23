@@ -45,9 +45,15 @@ class PiToolPicker extends PiElement {
     for (const input of this.querySelectorAll('input[name="tools"]')) {
       input.checked = tools.includes(input.value);
     }
+    this.#count();
+  }
+
+  #count() {
+    this.querySelector("[data-tool-count]").textContent = String(this.value.length);
   }
 
   onChange() {
+    this.#count();
     this.emit("pi-config-change", { tools: this.value });
   }
 }

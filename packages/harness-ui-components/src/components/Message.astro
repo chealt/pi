@@ -32,7 +32,7 @@ const { usage } = message;
   </span>
   <div class="blocks stack">
     {(message.blocks ?? []).map((block) => (
-      <Block block={block} />
+      <Block block={block} markdown={message.role === "assistant"} />
     ))}
   </div>
   <p
