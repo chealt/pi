@@ -1,3 +1,10 @@
+# [@chealt/harness-ui-components-v1.21.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.20.0...harness-ui-components-v1.21.0) (2026-12-23)
+
+
+### Features
+
+* **harness-ui:** home page dashboard shell ([#502](https://github.com/chealt/pi/issues/502)) ([62fd856](https://github.com/chealt/pi/commit/62fd856fcb519e1a0996abc39cf60f16513fe7f8))
+
 # [@chealt/harness-ui-components-v1.20.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.19.0...harness-ui-components-v1.20.0) (2026-12-23)
 
 
