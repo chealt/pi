@@ -17,6 +17,7 @@ describe("waitingSessions", () => {
         {
           id: "asks",
           timestamp: "2026-01-02T00:00:00Z",
+          updatedAt: "2026-01-02T00:05:00Z",
           prompt: "Fix it",
           metadata: { waitingForUser: true },
         },
@@ -29,7 +30,7 @@ describe("waitingSessions", () => {
         title: "Fix it",
         url: "/sessions/asks",
         status: "waiting",
-        updatedAt: "2026-01-02T00:00:00Z",
+        updatedAt: "2026-01-02T00:05:00Z",
       },
     ]);
   });

@@ -144,6 +144,50 @@ describe("followSessions", () => {
     follow.stop();
   });
 
+  test("keeps a filter choice the user hasn't submitted yet", async () => {
+    const status = {
+      value: "running",
+      options: [],
+      ownerDocument: {
+        createElement: () => ({ value: "", textContent: "", selected: false }),
+      },
+      replaceChildren(...options) {
+        status.options = options;
+      },
+    };
+    const filter = { devices: [] };
+    const holder = { dataset: { sessionFilter: JSON.stringify(filter) } };
+    const doc = {
+      ...fakeDocument(),
+      querySelector: (selector) => {
+        if (selector === "[data-session-limit]") {
+          return { dataset: { sessionLimit: "500" } };
+        }
+        if (selector === "[data-session-filter]") {
+          return holder;
+        }
+        if (selector === '[data-session-facet="status"]') {
+          return status;
+        }
+        return null;
+      },
+    };
+    const client = {
+      listSessions: async () => [
+        { id: "a", timestamp: "2026-01-01T00:00:00Z", running: true },
+        { id: "b", timestamp: "2026-01-02T00:00:00Z" },
+      ],
+    };
+    const follow = followSessions({ lists: [], client, doc, interval: 1000 });
+    await follow.refresh();
+    expect(status.options.map((option) => [option.value, option.selected])).toEqual([
+      ["", false],
+      ["finished", false],
+      ["running", true],
+    ]);
+    follow.stop();
+  });
+
   test("updates the running sessions count as sessions stop running", async () => {
     const count = { textContent: "" };
     const filter = { status: "running", devices: [] };

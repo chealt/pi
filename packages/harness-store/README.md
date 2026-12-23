@@ -33,6 +33,15 @@ A store is an object with:
 An implementation that returns from `append()` before the entry is durable
 is not a durable store.
 
+## Waiting for the user
+
+`waitsForUser(entries)` tells whether a session's log ends with a final
+assistant reply (`stopReason: "stop"`) whose text ends with a question, so
+the UI and synced metadata can flag sessions waiting for their user's answer.
+It is a heuristic: the harness has no dedicated "ask the user" tool. Closing
+markdown or quotes after the `?` still count. It is exported from
+`@chealt/harness-store` and `@chealt/harness-store/interface`.
+
 ## Session artifacts
 
 A session's optional `artifacts` metadata is `{ commits, issues, prs }`.

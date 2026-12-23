@@ -58,16 +58,21 @@ const listItems = (sessions) =>
  * not running or interrupted), as the dashboard's attention items: `{ id,
  * title, url, status: "waiting", updatedAt }`, titled by their first prompt.
  */
-const waitingSessions = (sessions) =>
-  listItems(sessions ?? [])
+const waitingSessions = (sessions = []) => {
+  const byId = new Map(sessions.map((session) => [session.id, session]));
+  return listItems(sessions)
     .filter((item) => item.status === "waiting")
-    .map((item) => ({
-      id: item.id,
-      title: item.subtitle ?? item.title ?? item.id,
-      url: `/sessions/${encodeURIComponent(item.id)}`,
-      status: "waiting",
-      updatedAt: (sessions ?? []).find((session) => session.id === item.id)?.timestamp,
-    }));
+    .map((item) => {
+      const session = byId.get(item.id);
+      return {
+        id: item.id,
+        title: item.subtitle ?? item.title ?? item.id,
+        url: `/sessions/${encodeURIComponent(item.id)}`,
+        status: "waiting",
+        updatedAt: session?.updatedAt ?? session?.timestamp,
+      };
+    });
+};
 
 const ALL_DEVICES = "all";
 const UNKNOWN_DEVICE = "unknown";

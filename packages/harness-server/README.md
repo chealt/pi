@@ -94,10 +94,12 @@ has not opened yet is opened from the store on first use, so after a restart
 - `error`: `{ message }` when a run fails.
 
 A `GET /sessions` item is `{ id, cwd, timestamp, prompt, open, running }`,
-plus `metadata: { artifacts?, artifactEvents? }` when the session recorded
-issues, pull requests or commits it produced (`session_artifacts` and
-`session_artifact_events` entries), shaped like the synced metadata
-harness-cloud lists, so the UI's dashboard reads both the same way.
+plus `metadata: { artifacts?, artifactEvents?, waitingForUser? }` when the
+session recorded issues, pull requests or commits it produced
+(`session_artifacts` and `session_artifact_events` entries), or isn't running
+and its last reply asks its user something (`waitsForUser`, so
+`waitingForUser: true`), shaped like the synced metadata harness-cloud lists,
+so the UI's dashboard reads both the same way.
 
 ### Session list events
 
