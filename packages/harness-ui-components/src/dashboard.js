@@ -152,7 +152,10 @@ const bucketize = (buckets, items) =>
   buckets.map(({ id, label }) => ({
     id,
     label,
-    items: items.filter((item) => item.bucket === id).sort(byRecency),
+    items: items
+      .filter((item) => item.bucket === id)
+      .sort(byRecency)
+      .map(({ bucket, ...item }) => item),
   }));
 
 /**
