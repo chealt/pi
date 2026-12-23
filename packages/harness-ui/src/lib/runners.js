@@ -103,10 +103,9 @@ const CONFIG_FIELDS = Object.freeze({
 const runnerFromForm = (form) => {
   const value = (name) => String(form.get(name) ?? "").trim();
   const kind = value("kind");
+  const fields = Object.hasOwn(CONFIG_FIELDS, kind) ? CONFIG_FIELDS[kind] : [];
   const config = Object.fromEntries(
-    (CONFIG_FIELDS[kind] ?? [])
-      .map((name) => [name, value(name)])
-      .filter(([, field]) => field !== "")
+    fields.map((name) => [name, value(name)]).filter(([, field]) => field !== "")
   );
   return { kind, label: value("label"), config, secret: value("secret") };
 };

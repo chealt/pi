@@ -588,27 +588,62 @@ const runners = [
 // runner kinds the page adds (README: Runners and jobs).
 const addRunner = async (request) => {
   const body = await request.json().catch(() => ({}));
-  const label = String(body.label ?? "").trim();
-  const config = body.config ?? {};
+  const text = (value) => (typeof value === "string" ? value.trim() : "");
   const refuse = (error) => Response.json({ error }, { status: 400 });
+  const kind = text(body.kind);
+  if (!["device", "github", "bitbucket", "cloudflare"].includes(kind)) {
+    return refuse("kind must be one of device, github, bitbucket, cloudflare");
+  }
+  const label = text(body.label);
   if (label === "") {
     return refuse("Name the runner");
   }
-  if (body.kind === "cloudflare" && !String(config.url ?? "").startsWith("https://")) {
-    return refuse("expected config { url } with an https Worker URL");
+  if (label.length > 99) {
+    return refuse("Keep the name under 100 characters");
   }
-  if (body.kind === "github" && !/^[\w.-]+\/[\w.-]+$/.test(config.repository ?? "")) {
-    return refuse("expected config { repository: owner/name, workflow, ref? }");
+  const input = body.config ?? {};
+  let config;
+  if (kind === "cloudflare") {
+    let url;
+    try {
+      url = new URL(text(input.url));
+    } catch {
+      url = undefined;
+    }
+    if (url?.protocol !== "https:" || url.username !== "" || url.password !== "") {
+      return refuse("expected config { url } with an https Worker URL");
+    }
+    if (url.search !== "" || url.hash !== "") {
+      return refuse("config.url takes no query or fragment");
+    }
+    config = { url: `${url.origin}${url.pathname.replace(/\/+$/, "")}` };
+  } else if (kind === "github") {
+    const repository = text(input.repository);
+    const workflow = text(input.workflow);
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repository) || workflow === "") {
+      return refuse("expected config { repository: owner/name, workflow, ref? }");
+    }
+    const ref = text(input.ref);
+    config = { repository, workflow, ...(ref === "" ? {} : { ref }) };
+  } else if (kind === "bitbucket") {
+    const workspace = text(input.workspace);
+    const repository = text(input.repository);
+    const pipeline = text(input.pipeline);
+    if (workspace === "" || repository === "" || pipeline === "") {
+      return refuse("expected config { workspace, repository, pipeline, ref? }");
+    }
+    const ref = text(input.ref);
+    config = { workspace, repository, pipeline, ...(ref === "" ? {} : { ref }) };
+  } else {
+    return refuse("config.tokenId must be one of your signed-in devices");
   }
-  if (!["cloudflare", "github", "bitbucket"].includes(body.kind)) {
-    return refuse("kind must be one of device, github, bitbucket, cloudflare");
-  }
-  if (String(body.secret ?? "") === "") {
-    return refuse(`A ${body.kind} runner needs its token as secret`);
+  const secret = text(body.secret);
+  if (secret === "") {
+    return refuse(`A ${kind} runner needs its token as secret`);
   }
   const runner = {
     id: `run-${runners.length + 1}-${Date.now()}`,
-    kind: body.kind,
+    kind,
     label,
     config,
     hasSecret: true,

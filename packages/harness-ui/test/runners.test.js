@@ -117,5 +117,7 @@ describe("runnerFromForm", () => {
 
   test("an unknown kind has no config, for harness-cloud to refuse", () => {
     expect(runnerFromForm(form({ kind: "other", label: "X" })).config).toEqual({});
+    expect(runnerFromForm(form({ kind: "toString", label: "X" })).config).toEqual({});
+    expect(runnerFromForm(form({ kind: "__proto__", label: "X" })).config).toEqual({});
   });
 });
