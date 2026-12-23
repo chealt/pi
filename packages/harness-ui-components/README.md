@@ -56,13 +56,15 @@ element they render:
   goes on the `<label>`, every other attribute on the `<input>`.
 
 `SessionArtifacts.astro` takes `artifacts` (`{ commits, issues, prs }` from
-a session's metadata) and `repo` (`owner/name`, so full commit SHAs and `#n`
-references link to GitHub): it lists them as links, grouped by kind, and
-renders nothing when there are none. With `events` (the session's artifact
-events, from its synced metadata or, when they're missing, its
-`session_artifact_events` entries), each artifact also links to every tool
-call that touched it in the transcript, labelled with what it did (e.g.
-"created", "commented"), in log order. It has no custom element.
+a session's metadata), `repo` (`owner/name`) and `host` (`github.com` by
+default, or `bitbucket.org`), so full commit SHAs and `#n` references link
+to their repository (an artifact's own `repo`/`host` takes precedence over
+the session's; unknown hosts get no link): it lists them as links, grouped
+by kind, and renders nothing when there are none. With `events` (the
+session's artifact events, from its synced metadata or, when they're
+missing, its `session_artifact_events` entries), each artifact also links
+to every tool call that touched it in the transcript, labelled with what
+it did (e.g. "created", "commented"), in log order. It has no custom element.
 
 `ToolsUsed.astro` takes `toolCalls` (`[{ name, toolCallId, startedAt?,
 endedAt? }]` from a session's metadata, in log order) and, when they're
@@ -184,12 +186,13 @@ page and the live updates agree:
   `toolCalls` is the metadata's index; when it's missing, or untimed and
   `entries` has calls, the assistant `toolCall` parts in `entries` (timed by
   their message and `toolResult`) are used instead.
-- `artifactLinks(artifacts, { repo, events })`: the `SessionArtifacts` groups
-  for a session's `{ commits, issues, prs }`, linking full commit SHAs and
-  `#n` references to GitHub when `repo` (`owner/name`) is known. Abbreviated
-  commit SHAs aren't linked, since GitHub serves commit pages by full SHA
-  only; a commit recorded with a GitHub URL keeps its link only when that URL
-  has the full SHA. With `events`,
+- `artifactLinks(artifacts, { repo, host, events })`: the `SessionArtifacts`
+  groups for a session's `{ commits, issues, prs }`, linking full commit SHAs
+  and `#n` references to GitHub (or `host`, e.g. `bitbucket.org`) when `repo`
+  (`owner/name`) is known, or to an artifact's own `repo` and `host`.
+  Abbreviated commit SHAs aren't linked, since GitHub and Bitbucket serve
+  commit pages by full SHA only; a commit recorded with a URL keeps its link
+  only when that URL has the full SHA. With `events`,
   an artifact gets `toolCalls: [{ action, anchor }]`: every call that touched
   it, in log order, once per call and action, each linked to its
   `#tool-<toolCallId>` anchor (see `toolCallAnchor`).
@@ -228,8 +231,8 @@ stream's entries and agent events are handled in the order it sent them, so
 a page decrypts an encrypted session's live tail with the same key as its
 entries.
 
-`artifactsElement(document, artifacts, { repo, events })` builds the element
-`SessionArtifacts.astro` renders (or `null` when there are none), for
+`artifactsElement(document, artifacts, { repo, host, events })` builds the
+element `SessionArtifacts.astro` renders (or `null` when there are none), for
 artifacts only the browser can read, such as an end-to-end encrypted
 session's once it's decrypted. As there, `events` adds each artifact's tool
 call links.
