@@ -23,8 +23,8 @@ that registers the element.
 | `Transcript.astro`     | `messages: [{ role, blocks, usage }]`, `streaming`                                                                 | `<pi-transcript>`      |                                    |
 | `ToolCall.astro`       | `id`, `name`, `arguments`, `status`, `result`, `error`, `startedAt`, `endedAt`, `events`                           | `<pi-tool-call>`       |                                    |
 | `PromptInput.astro`    | `running`, `disabled`, `placeholder`, `action`                                                                     | `<pi-prompt-input>`    | `pi-prompt` `{ text }`, `pi-abort` |
-| `ModelPicker.astro`    | `models` (`GET /models`), `value`, `disabled`                                                                      | `<pi-model-picker>`    | `pi-config-change` `{ model }`     |
-| `ThinkingPicker.astro` | `levels`, `value`, `disabled`                                                                                      | `<pi-thinking-picker>` | `pi-config-change` `{ thinking }`  |
+| `ModelPicker.astro`    | `models` (`GET /models`), `value`, `disabled`, `hideLabel`                                                         | `<pi-model-picker>`    | `pi-config-change` `{ model }`     |
+| `ThinkingPicker.astro` | `levels`, `value`, `disabled`, `hideLabel`                                                                         | `<pi-thinking-picker>` | `pi-config-change` `{ thinking }`  |
 | `ToolPicker.astro`     | `tools` (`GET /tools`), `value`, `disabled`                                                                        | `<pi-tool-picker>`     | `pi-config-change` `{ tools }`     |
 
 A session with `usage` (its token use and cost, see `usageOf`; harness-ui
@@ -150,8 +150,9 @@ in a known language is highlighted. A user's text shows as it is.
 with `hideLabel`, whose choices then name themselves ("Thinking: low").
 
 `SideLayout.astro` puts its content beside a side panel: whatever goes in
-the `aside` slot (named by `label`) sits above
-the content while the layout is narrow and, once the layout itself is
+the `aside` slot (named by `label`) sits above the content while the layout
+is narrow, collapsed to its label once its script runs (opening it works
+until the layout changes between the two), and, once the layout itself is
 `--side-layout-min-inline-size` (`69.5rem`) wide (a container query, so
 the nav beside the page counts), in a sticky `--aside-inline-size`
 (`20rem`) column beside it, scrolling on its own when it's taller than the
