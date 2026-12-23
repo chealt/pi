@@ -289,7 +289,6 @@ const createHarnessHandler = (options = {}) => {
     return text.trim() === "" ? undefined : text.trim();
   };
 
-  /** A session's item in `GET /sessions`, or undefined when it has no header. */
   /**
    * What a session recorded it produced, as synced metadata carries it:
    * `{ artifacts?, artifactEvents? }`, each left out when empty, or
@@ -306,6 +305,7 @@ const createHarnessHandler = (options = {}) => {
     return Object.keys(metadata).length > 0 ? metadata : undefined;
   };
 
+  /** A session's item in `GET /sessions`, or undefined when it has no header. */
   const listItem = (id) => {
     const sessionHeader = header(id);
     if (sessionHeader === undefined) {

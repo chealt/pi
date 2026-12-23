@@ -113,6 +113,44 @@ describe("harnessWork", () => {
     });
   });
 
+  test("collects repositories from commit artifacts", () => {
+    expect(
+      harnessWork([
+        {
+          id: "commits",
+          timestamp: "2026-01-01T00:00:00Z",
+          metadata: {
+            artifacts: {
+              commits: [
+                "https://github.com/chealt/other/commit/0123456789abcdef0123456789abcdef01234567",
+                { ref: "abc1234", repo: "acme/app", host: "bitbucket.org" },
+              ],
+            },
+          },
+        },
+      ]).repos
+    ).toEqual([
+      { host: "github.com", repo: "chealt/other" },
+      { host: "bitbucket.org", repo: "acme/app" },
+    ]);
+  });
+
+  test("clears done when a session reopens the item", () => {
+    const [item] = harnessWork([
+      {
+        id: "reopen",
+        timestamp: "2026-01-01T00:00:00Z",
+        metadata: {
+          artifactEvents: [
+            { kind: "issue", action: "closed", ref: "chealt/pi#7", toolCallId: "c1" },
+            { kind: "issue", action: "reopened", ref: "chealt/pi#7", toolCallId: "c2" },
+          ],
+        },
+      },
+    ]).items;
+    expect(item.sessions).toEqual([{ id: "reopen", status: "idle", done: false }]);
+  });
+
   test("reads only the most recent sessions", () => {
     expect(harnessWork(sessions, { limit: 1 }).items.map((item) => item.identifier)).toEqual([
       "chealt/pi#7",

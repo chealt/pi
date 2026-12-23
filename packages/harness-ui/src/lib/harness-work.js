@@ -13,6 +13,9 @@ const BITBUCKET = "bitbucket.org";
 // GitHub `/{owner}/{repo}/issues|pull/{n}`, Bitbucket `/pull-requests/{n}`.
 const REPO_PAGE =
   /^https:\/\/(github\.com|bitbucket\.org)\/([\w.-]+\/[\w.-]+?)\/(issues|pull|pull-requests)\/(\d+)\b/;
+// GitHub `/commit/{sha}`, Bitbucket `/commits/{sha}`.
+const COMMIT_PAGE =
+  /^https:\/\/(github\.com|bitbucket\.org)\/([\w.-]+\/[\w.-]+?)\/(?:commit|commits)\/[0-9a-f]{7,40}\b/i;
 // Jira `/browse/{KEY-n}`, Linear `/issue/{KEY-n}`.
 const JIRA_PAGE = /^https:\/\/[^/\s]+\/browse\/([A-Z][A-Z0-9_]+-\d+)\b/;
 const LINEAR_PAGE = /^https:\/\/linear\.app\/[^/\s]+\/issue\/([A-Z][A-Z0-9_]+-\d+)\b/;
@@ -107,9 +110,29 @@ const harnessWork = (sessions, { limit = 500 } = {}) => {
       }
     }
   };
+  const addArtifactRepo = (artifact) => {
+    if (typeof artifact === "string") {
+      const page = artifact.match(COMMIT_PAGE);
+      if (page) {
+        addRepo(page[1], page[2]);
+      }
+      return;
+    }
+    if (typeof artifact?.repo === "string") {
+      addRepo(artifact.host ?? GITHUB, artifact.repo);
+      return;
+    }
+    const page = typeof artifact?.url === "string" ? artifact.url.match(COMMIT_PAGE) : null;
+    if (page) {
+      addRepo(page[1], page[2]);
+    }
+  };
   for (const session of recent) {
     const metadata = session.metadata ?? {};
     addRepo(originHost(metadata.origin), metadata.origin?.repo);
+    for (const artifact of list(metadata.artifacts?.commits)) {
+      addArtifactRepo(artifact);
+    }
     const status = statusOf(session);
     const touched = [
       ...list(metadata.artifacts?.issues).map((artifact) => ({ kind: "issue", artifact })),
@@ -130,10 +153,13 @@ const harnessWork = (sessions, { limit = 500 } = {}) => {
       const known = items.get(key) ?? { ...item, sessions: [] };
       known.url ??= item.url;
       const entry = known.sessions.find((candidate) => candidate.id === session.id);
+      const done = DONE_ACTIONS.has(action);
       if (entry) {
-        entry.done ||= DONE_ACTIONS.has(action);
+        if (done || action === "reopened") {
+          entry.done = done;
+        }
       } else {
-        known.sessions.push({ id: session.id, status, done: DONE_ACTIONS.has(action) });
+        known.sessions.push({ id: session.id, status, done });
       }
       items.set(key, known);
     }
