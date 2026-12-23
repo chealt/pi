@@ -43,7 +43,8 @@ The sync endpoints implement the protocol in
 | `PATCH /v1/tokens/:id`                                                                                         | a signed-in user renames one of their device tokens (trimmed, fewer than 100 characters)                                                                                                           |
 | `PUT /v1/prekeys/:userId/devices/:deviceId`                                                                    | the user publishes a device's prekey bundle (with `registrationId` and `kyberPrekey`), replacing the previous one                                                                                  |
 | `GET /v1/prekeys/:userId/devices/:deviceId`                                                                    | the user: `{ deviceId, oneTimePrekeyIds }`, to top up one-time prekeys                                                                                                                             |
-| `GET/POST /v1/runners`, `DELETE /v1/runners/:id`                                                               | see [Runners and jobs](#runners-and-jobs)                                                                                                                                                          |
+| `GET /v1/runners[?sessionId=]`, `POST /v1/runners`, `DELETE /v1/runners/:id`                                   | see [Runners and jobs](#runners-and-jobs)                                                                                                                                                          |
+| `POST /v1/presence`                                                                                            | a device's daemon: see [Device presence](#device-presence)                                                                                                                                         |
 | `POST /v1/sessions/:id/continue` `{ runnerId, prompt? }`                                                       | see [Runners and jobs](#runners-and-jobs)                                                                                                                                                          |
 | `GET /v1/jobs[?sessionId=&runnerId=&state=]`, `GET /v1/jobs/:id`, `POST /v1/jobs/:id/claim\|heartbeat\|finish` | see [Runners and jobs](#runners-and-jobs)                                                                                                                                                          |
 | `GET /v1/prekeys/:userId`                                                                                      | any signed-in caller: one bundle per device, each consuming a one-time prekey                                                                                                                      |
@@ -84,7 +85,7 @@ removes it with `DELETE /v1/runners/:id`; the user and their devices list
 them with `GET /v1/runners`. The secret is stored encrypted (AES-GCM, with
 a key derived from `RUNNER_SECRET_KEY`, or `SESSION_SECRET`) and never
 returned: runners answer `hasSecret`, and `available: false` with a
-`reason` when they can't run (a signed-out device).
+`reason` when they can't run (see [Device presence](#device-presence)).
 
 `POST /v1/sessions/:id/continue` `{ runnerId, prompt? }` creates a **job**
 for one of the user's sessions (`409 busy` while another job of the session
@@ -104,6 +105,31 @@ claim answers the job with `heartbeatSeconds` (30); `POST
 `failed` and releases the session. A lease that isn't renewed in time
 expires: its job becomes `expired`, the session is released, and the
 runner's next heartbeat or finish answers `409 lease_lost`.
+
+### Device presence
+
+A device runner is available only while the device runs `chealt-harness
+daemon`, which reports with its device token to `POST /v1/presence` `{
+state?: "online" | "stopped", host?, repositories: [{ path, remote? }] }`
+every 15 seconds (`heartbeatSeconds`). The answer lists `jobs`: the queued
+jobs of the device's runners, each with `cwd`, the device's clone of the
+session's repository, for the daemon to run. A device runner answers
+`lastSeenAt` and `host`, and is unavailable with a `reason` when:
+
+- the device was signed out;
+- it never reported ("The device isn't running chealt-harness daemon");
+- its daemon reported `stopped` when it exited ("The device's daemon
+  stopped");
+- it hasn't reported for 45 seconds, asleep or unreachable ("The device is
+  offline or asleep");
+- with `GET /v1/runners?sessionId=<id>`, which answers availability for
+  continuing that session, none of its repositories has the session's git
+  remote (from its synced `git` metadata, compared as `host/path`) or, for
+  a session without one, its directory ("The repository is not on this
+  device").
+
+`POST /v1/sessions/:id/continue` on an unavailable runner answers `409
+unavailable` with the `reason`.
 
 ## Auth and ownership
 
