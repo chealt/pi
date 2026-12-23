@@ -40,6 +40,16 @@ test.describe("runners", () => {
     { tag: "@ui" },
     async ({ page }, testInfo) => {
       await page.goto("/runners");
+      // The fixture keeps each session's added runners apart, so this test
+      // gets its own instead of sharing the seeded list with the read-only
+      // test running beside it (and a fresh one on a retry).
+      await page.context().addCookies([
+        {
+          name: "chealt_session",
+          value: `runners-add-${testInfo.retry}`,
+          url: new URL("/", page.url()).href,
+        },
+      ]);
       const add = page.getByRole("form", { name: "Add a Cloudflare runner" });
       await add.getByRole("textbox", { name: "Name" }).fill("Edge runner");
       await add.getByRole("textbox", { name: "Worker URL" }).fill("http://runner.example.dev");

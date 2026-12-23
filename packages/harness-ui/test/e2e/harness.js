@@ -548,8 +548,10 @@ const fetchIssues = async (request) => {
 
 // harness-cloud's GET /v1/runners for /runners, as it answers with device
 // presence: an online device, one whose daemon stopped (disabled, with the
-// reason), and an on-demand GitHub Actions runner.
-const runners = [
+// reason), and an on-demand GitHub Actions runner. Each signed-in session
+// gets its own copy, so parallel tests that add runners don't see each
+// other's.
+const baseRunners = [
   {
     id: "run-gh",
     kind: "github",
@@ -584,9 +586,22 @@ const runners = [
   },
 ];
 
+const runnerLists = new Map();
+
+/** The runner list of the signed-in session of `request`, seeded from `baseRunners`. */
+const runnersFor = (request) => {
+  const key = request.headers.get("cookie") ?? "";
+  let list = runnerLists.get(key);
+  if (list === undefined) {
+    list = baseRunners.map((runner) => ({ ...runner, config: { ...runner.config } }));
+    runnerLists.set(key, list);
+  }
+  return list;
+};
+
 // POST and DELETE change the list, with harness-cloud's checks for the
 // runner kinds the page adds (README: Runners and jobs).
-const addRunner = async (request) => {
+const addRunner = async (request, list) => {
   const body = await request.json().catch(() => ({}));
   const text = (value) => (typeof value === "string" ? value.trim() : "");
   const refuse = (error) => Response.json({ error }, { status: 400 });
@@ -642,7 +657,7 @@ const addRunner = async (request) => {
     return refuse(`A ${kind} runner needs its token as secret`);
   }
   const runner = {
-    id: `run-${runners.length + 1}-${Date.now()}`,
+    id: `run-${list.length + 1}-${Date.now()}`,
     kind,
     label,
     config,
@@ -650,7 +665,7 @@ const addRunner = async (request) => {
     createdAt: new Date().toISOString(),
     available: true,
   };
-  runners.push(runner);
+  list.push(runner);
   return Response.json(
     {
       ...runner,
@@ -664,18 +679,19 @@ const addRunner = async (request) => {
 const fetchCloud = (request) => {
   const url = new URL(request.url);
   if (url.pathname === "/v1/runners" && request.method === "GET") {
-    return Response.json(runners);
+    return Response.json(runnersFor(request));
   }
   if (url.pathname === "/v1/runners" && request.method === "POST") {
-    return addRunner(request);
+    return addRunner(request, runnersFor(request));
   }
   const removing = url.pathname.match(/^\/v1\/runners\/([^/]+)$/);
   if (removing && request.method === "DELETE") {
-    const index = runners.findIndex((runner) => runner.id === decodeURIComponent(removing[1]));
+    const list = runnersFor(request);
+    const index = list.findIndex((runner) => runner.id === decodeURIComponent(removing[1]));
     if (index === -1) {
       return Response.json({ error: "No such runner" }, { status: 404 });
     }
-    const [{ id }] = runners.splice(index, 1);
+    const [{ id }] = list.splice(index, 1);
     return Response.json({ id, deleted: true });
   }
   return undefined;
