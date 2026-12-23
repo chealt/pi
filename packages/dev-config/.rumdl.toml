@@ -4,8 +4,9 @@
 [global]
 line-length = 80
 respect-gitignore = true
-# semantic-release writes the changelogs.
-exclude = ["**/CHANGELOG.md"]
+# semantic-release writes the changelogs; vendored skills are kept as their
+# authors wrote them, so updating them stays a copy.
+exclude = ["**/CHANGELOG.md", "packages/pi-config/skills/gh-stack/**"]
 
 # pi prompt templates start with front matter and the prompt itself, not a
 # heading.

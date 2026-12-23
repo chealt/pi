@@ -103,6 +103,17 @@ jobs:
           git config user.name "pi issue agent"
           git config user.email "pi-issue-agent@users.noreply.github.com"
 
+      # gh stack, for pull requests that depend on unmerged ones (AGENTS.md,
+      # the gh-stack skill), pinned to the skill's version, with the git
+      # settings the skill's setup asks for.
+      - name: Install gh stack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh extension install github/gh-stack --pin v0.3.0
+          git config rerere.enabled true
+          git config remote.pushDefault origin
+
       # A rerun restores the SQLite transcript, so the durable harness repairs
       # an interrupted tool call and continues instead of starting over.
       - name: Restore durable harness state

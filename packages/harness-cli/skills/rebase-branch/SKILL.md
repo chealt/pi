@@ -13,3 +13,9 @@ Keep history linear: rebase, do not merge the base into the branch.
    `git rebase --continue`. Use `git rebase --abort` to start over.
 4. Run the tests for what changed once the rebase finishes.
 5. Push with `git push --force-with-lease`. Never use a plain `--force`.
+
+If the branch is part of a GitHub stack (`gh stack view --json` lists it),
+use `gh stack sync` (or `gh stack rebase`) instead: it rebases every branch
+of the stack onto the one below it and pushes them together, so a pull
+request squash-merged below doesn't leave its commits in the branches
+above.
