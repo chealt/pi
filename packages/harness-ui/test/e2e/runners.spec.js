@@ -2,8 +2,8 @@ import { captureUi, expect, test } from "./test.js";
 
 // The unit tests cover the runner presentation helpers; this checks the
 // page's wiring to harness-cloud's runner listing (a real harness-cloud in
-// the fixture, test/e2e/cloud.js): an online device with its presence, and a disabled one
-// with its reason.
+// the fixture, test/e2e/cloud.js): an online device with its presence, and
+// a disabled one with its reason.
 test.describe("runners", () => {
   test(
     "lists continuation targets with presence and disabled reasons",
@@ -87,13 +87,26 @@ test.describe("runners", () => {
   test("shows a device turning disabled when its heartbeat lapses, without a reload", async ({
     page,
     request,
-  }) => {
+  }, testInfo) => {
+    // Its own harness-cloud, so the lapsed heartbeat doesn't show up in the
+    // read-only test's screenshot of the same page.
+    await page.goto("/runners");
+    const session = `heartbeat-${testInfo.retry}`;
+    await page.context().addCookies([
+      {
+        name: "chealt_session",
+        value: session,
+        url: new URL("/", page.url()).href,
+      },
+    ]);
     // harness-cloud (test/e2e/cloud.js) decides availability from the
     // device daemon's presence reports.
     const device = (action) =>
-      request.post(`http://127.0.0.1:4417/mock/devices/build-box/${action}`);
+      request.post(`http://127.0.0.1:4417/mock/devices/build-box/${action}`, {
+        headers: { cookie: `chealt_session=${session}` },
+      });
     expect((await device("heartbeat")).ok()).toBe(true);
-    await page.goto("/runners");
+    await page.reload();
     const buildBox = page
       .getByRole("list", { name: "Runners" })
       .getByRole("listitem")
