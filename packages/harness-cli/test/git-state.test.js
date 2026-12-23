@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readGitState } from "../src/git-state.js";
@@ -20,11 +20,13 @@ describe("readGitState", () => {
       git("remote", "add", "origin", "git@github.com:o/r.git");
       writeFileSync(join(cwd, "a.txt"), "changed");
       writeFileSync(join(cwd, "b.txt"), "new");
+      mkdirSync(join(cwd, "dir"));
+      writeFileSync(join(cwd, "dir/c.txt"), "nested");
       expect(await readGitState(cwd)).toEqual({
         remote: "git@github.com:o/r.git",
         branch: "work",
         head: git("rev-parse", "HEAD"),
-        uncommitted: 2,
+        uncommitted: 3,
       });
     } finally {
       rmSync(cwd, { recursive: true, force: true });

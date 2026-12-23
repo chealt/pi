@@ -24,7 +24,7 @@ const readGitState = async (cwd) => {
   const [branch, remote, status] = await Promise.all([
     git(cwd, ["symbolic-ref", "--quiet", "--short", "HEAD"]),
     git(cwd, ["remote", "get-url", "origin"]),
-    git(cwd, ["status", "--porcelain"]),
+    git(cwd, ["status", "--porcelain", "--untracked-files=all"]),
   ]);
   return {
     remote: remote || null,
