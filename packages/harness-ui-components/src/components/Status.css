@@ -1,5 +1,5 @@
 /*
- * A soft pill tinted in the status color, with a haloed dot. A finished
+ * A soft label tinted in the status color, with a haloed dot. A finished
  * session, the resting state, has no rule of its own and stays muted.
  */
 .status-label {
@@ -29,12 +29,9 @@
     }
   }
 
-  /*
-   * Its last reply asks the user something. The hover accent keeps 4.5:1
-   * on the pill's tint over the page background too, not only on cards.
-   */
+  /* Its last reply asks the user something. */
   &[data-status="waiting"] {
-    --status-color: var(--color-accent-hover);
+    --status-color: var(--color-waiting);
   }
 
   &[data-status="done"] {

@@ -171,6 +171,11 @@ Each component imports its own co-located CSS and the shared
 use `light-dark()`, so they follow the system theme; `data-theme="light"`
 or `data-theme="dark"` on `<html>` forces one.
 
+The type scale is dense, for an app: `--font-size-md`, a page's text, is
+14px. A page meant for reading sets the `--font-size-*` and `--line-height`
+tokens larger on `:root`, as harness-site does. Text fields are 16px on
+touch screens, so iOS doesn't zoom into them.
+
 ## Client
 
 `@chealt/harness-ui-components/client` wraps the

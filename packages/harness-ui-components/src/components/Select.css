@@ -17,7 +17,6 @@
     right calc(var(--chevron-end) - var(--chevron-size)) center;
   background-size: var(--chevron-size) var(--chevron-size);
   background-repeat: no-repeat;
-  font-size: var(--font-size-sm);
 
   /* Only while enabled, so the base disabled rule's cursor shows. */
   &:enabled {

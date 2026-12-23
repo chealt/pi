@@ -10,29 +10,33 @@
     "Inter", "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     sans-serif;
   --font-family-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  /* The app's dense scale, --font-size-md its text; the site sets a larger one. */
   --font-size-xs: 0.75rem;
-  --font-size-sm: 0.875rem;
-  --font-size-md: 1rem;
-  --font-size-lg: 1.125rem;
-  --font-size-xl: 1.75rem;
+  --font-size-sm: 0.8125rem;
+  --font-size-md: 0.875rem;
+  --font-size-lg: 1rem;
+  --font-size-xl: 1.375rem;
+  /* iOS zooms the page into a focused field with smaller text. */
+  --font-size-touch-field: 1rem;
   --font-weight-medium: 500;
   --font-weight-bold: 600;
   --font-weight-heavy: 700;
-  --line-height: 1.6;
+  --line-height: 1.5;
   --line-height-tight: 1.25;
   --line-height-code: 1.5;
   --line-height-none: 1;
   --letter-spacing-tight: -0.015em;
   --letter-spacing-wide: 0.06em;
 
-  --color-text: light-dark(oklch(22% 0.02 270), oklch(94% 0.008 270));
-  --color-text-muted: light-dark(oklch(48% 0.02 270), oklch(70% 0.015 270));
-  --color-background: light-dark(oklch(98.5% 0.003 270), oklch(16% 0.012 270));
-  --color-surface: light-dark(oklch(95.5% 0.006 270), oklch(22% 0.014 270));
-  --color-raised: light-dark(oklch(100% 0 0), oklch(20% 0.013 270));
-  --color-hover: light-dark(oklch(93% 0.01 270), oklch(26% 0.016 270));
-  --color-border: light-dark(oklch(90% 0.008 270), oklch(30% 0.014 270));
-  --color-border-strong: light-dark(oklch(82% 0.012 270), oklch(40% 0.016 270));
+  /* Near-neutral, so color is left to mean something: a status or an action. */
+  --color-text: light-dark(oklch(21% 0.012 270), oklch(94% 0.005 270));
+  --color-text-muted: light-dark(oklch(47% 0.014 270), oklch(70% 0.012 270));
+  --color-background: light-dark(oklch(98.5% 0.002 270), oklch(14.5% 0.007 270));
+  --color-surface: light-dark(oklch(96.2% 0.004 270), oklch(21% 0.009 270));
+  --color-raised: light-dark(oklch(100% 0 0), oklch(17.8% 0.008 270));
+  --color-hover: light-dark(oklch(94.5% 0.005 270), oklch(24.5% 0.01 270));
+  --color-border: light-dark(oklch(91% 0.005 270), oklch(27% 0.009 270));
+  --color-border-strong: light-dark(oklch(84% 0.008 270), oklch(37% 0.012 270));
   /* 54% light: at least 4.5:1 on --color-accent-soft (WCAG AA). */
   --color-accent: light-dark(oklch(54% 0.22 275), oklch(72% 0.16 278));
   --color-accent-hover: light-dark(oklch(49% 0.22 275), oklch(78% 0.14 278));
@@ -43,6 +47,7 @@
   --color-on-brand: light-dark(oklch(100% 0 0), oklch(100% 0 0));
   /* Dark enough in light mode for 4.5:1 text on their 12% status tint. */
   --color-running: light-dark(oklch(46% 0.15 240), oklch(76% 0.12 240));
+  --color-waiting: light-dark(oklch(48% 0.11 70), oklch(81% 0.13 80));
   --color-success: light-dark(oklch(45% 0.14 155), oklch(78% 0.15 155));
   --color-error: light-dark(oklch(48% 0.21 25), oklch(72% 0.17 25));
   --color-error-soft: light-dark(oklch(96% 0.025 25), oklch(28% 0.06 25));
@@ -56,7 +61,7 @@
   --spacing-xl: 1.5rem;
   --spacing-2xl: 2.5rem;
 
-  --control-size: 2.25rem;
+  --control-size: 2rem;
   /*
    * SideLayout: its panel, the gap beside it, and the width from which the
    * panel sits beside the content: 48rem of content + 20rem + 1.5rem. The
@@ -67,13 +72,15 @@
   --side-layout-gap: var(--spacing-xl);
   --side-layout-min-inline-size: 69.5rem;
   --icon-size: 1.5rem;
+  /* How tall a .chip or .soft-label is. */
+  --label-size: 1.25rem;
   --dot-size: 0.5rem;
   /* The tallest a scrolling box (code, a growing textarea) gets. */
   --scroll-max-block-size: 50vh;
 
-  --radius-sm: 0.375rem;
-  --radius: 0.625rem;
-  --radius-lg: 1rem;
+  --radius-sm: 0.3125rem;
+  --radius: 0.4375rem;
+  --radius-lg: 0.75rem;
   --radius-full: 100rem;
   --border-width: 1px;
   --border-width-thick: 2px;
@@ -139,6 +146,7 @@
 :where(body) {
   margin: 0;
   font-family: var(--font-family);
+  font-size: var(--font-size-md);
   line-height: var(--line-height);
   color: var(--color-text);
   background: var(--color-background);
@@ -153,7 +161,7 @@
 
 :where(h1) {
   font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-heavy);
+  font-weight: var(--font-weight-bold);
 }
 
 :where(h2) {
@@ -223,7 +231,6 @@
   border-radius: var(--radius);
   background: var(--button-background, var(--color-raised));
   color: var(--button-color, var(--color-text));
-  font-size: var(--font-size-sm);
   cursor: pointer;
   box-shadow: var(--shadow-sm);
   transition:
@@ -251,6 +258,10 @@
 
   &:hover:not(:disabled) {
     border-color: var(--color-border-strong);
+  }
+
+  @media (pointer: coarse) {
+    font-size: var(--font-size-touch-field);
   }
 }
 
@@ -397,20 +408,28 @@
   min-inline-size: 0;
 }
 
-/* A small rounded label: a tool to toggle, a tag. */
-.chip {
-  padding: var(--spacing-xs) var(--spacing-md);
-  border: var(--border);
-  border-radius: var(--radius-full);
-  background: var(--color-raised);
+/* The labels: one height, their text centered in it. */
+.chip,
+.soft-label {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--label-size);
   font-size: var(--font-size-xs);
 }
 
-/* A rounded, bold, unbroken label: a status, an issue's source or state. */
+/* A small outlined label: a tag, what a tool call did. */
+.chip {
+  padding-inline: var(--spacing-sm);
+  border: var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--color-raised);
+}
+
+/* A bold, unbroken label: a status, an issue's source or state. */
 .pill {
   padding-inline: var(--pill-padding-inline-start, var(--spacing-sm))
     var(--pill-padding-inline-end, var(--spacing-sm));
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-sm);
   font-weight: var(--font-weight-bold);
   white-space: nowrap;
 }
@@ -420,10 +439,8 @@
  * a status, a session's tags.
  */
 .soft-label {
-  padding-block: var(--spacing-2xs);
   background: color-mix(in oklch, var(--label-color, var(--color-text-muted)) 12%, transparent);
   color: var(--label-color, var(--color-text-muted));
-  font-size: var(--font-size-xs);
   line-height: var(--line-height-none);
 
   /*
