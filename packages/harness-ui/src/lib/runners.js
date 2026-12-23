@@ -37,10 +37,15 @@ const runnerTarget = ({ kind, config = {}, host }) => {
   if (kind === "device") {
     return host;
   }
-  if (kind === "github" && config.repository !== undefined) {
+  if (kind === "github" && config.repository !== undefined && config.workflow !== undefined) {
     return at(`${config.repository} · ${config.workflow}`, config.ref);
   }
-  if (kind === "bitbucket" && config.repository !== undefined) {
+  if (
+    kind === "bitbucket" &&
+    config.workspace !== undefined &&
+    config.repository !== undefined &&
+    config.pipeline !== undefined
+  ) {
     return at(`${config.workspace}/${config.repository} · ${config.pipeline}`, config.ref);
   }
   if (kind === "cloudflare" && config.url !== undefined) {

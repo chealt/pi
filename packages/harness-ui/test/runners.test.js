@@ -35,6 +35,8 @@ describe("runnerTarget", () => {
 
   test("says nothing when the config doesn't", () => {
     expect(runnerTarget({ kind: "device", config: { tokenId: "t" } })).toBeUndefined();
+    expect(runnerTarget({ kind: "github", config: { repository: "chealt/pi" } })).toBeUndefined();
+    expect(runnerTarget({ kind: "bitbucket", config: { repository: "app" } })).toBeUndefined();
     expect(runnerTarget({ kind: "other", config: {} })).toBeUndefined();
   });
 });
