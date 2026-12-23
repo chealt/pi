@@ -1,6 +1,6 @@
 /* Groups of settings, a line between them; two columns where there's room. */
 .settings-section {
-  --about-inline-size: 14rem;
+  --about-inline-size: calc(var(--spacing-lg) * 14);
 
   display: grid;
   gap: var(--spacing-md) var(--spacing-2xl);
