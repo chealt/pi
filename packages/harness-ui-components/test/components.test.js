@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { dashboard } from "../index.js";
 import Dashboard from "../src/components/Dashboard.astro";
 import IssueList from "../src/components/IssueList.astro";
+import IssueSourcesSetup from "../src/components/IssueSourcesSetup.astro";
 import ModelPicker from "../src/components/ModelPicker.astro";
 import PromptInput from "../src/components/PromptInput.astro";
 import SessionArtifacts from "../src/components/SessionArtifacts.astro";
@@ -76,6 +77,32 @@ describe("Astro components", () => {
     const empty = await parse(IssueList, { issues: [] });
     expect(empty.querySelector(".empty").hidden).toBe(false);
     expect(empty.querySelector(".empty").textContent).toBe("No issues.");
+  });
+
+  test("issue sources setup lists each tracker's variables and links to the docs", async () => {
+    const html = await parse(IssueSourcesSetup, {});
+    expect(html.querySelector("h2").textContent).toBe("Connect an issue tracker");
+    const trackers = [...html.querySelectorAll("li")].map((item) => [
+      item.querySelector("a").textContent,
+      item.querySelector("a").getAttribute("href"),
+      [...item.querySelectorAll("code")].map((code) => code.textContent),
+    ]);
+    expect(trackers).toEqual([
+      [
+        "GitHub",
+        "https://harness.chealt.com/docs/issue-sources#github",
+        ["GITHUB_TOKEN", "GITHUB_REPOSITORY"],
+      ],
+      ["Linear", "https://harness.chealt.com/docs/issue-sources#linear", ["LINEAR_API_KEY"]],
+      [
+        "Jira",
+        "https://harness.chealt.com/docs/issue-sources#jira",
+        ["JIRA_BASE_URL", "JIRA_EMAIL", "JIRA_API_TOKEN"],
+      ],
+    ]);
+    expect(html.querySelector("p:last-child a").getAttribute("href")).toBe(
+      "https://harness.chealt.com/docs/issue-sources"
+    );
   });
 
   test("dashboard shows every section and bucket, with empty states", async () => {

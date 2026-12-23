@@ -1,0 +1,36 @@
+---
+/**
+ * What a page that lists issues shows when no tracker is connected: which
+ * trackers it reads, the server variables each needs, and a link to the
+ * setup docs.
+ */
+import "./global.css";
+
+const DOCS = "https://harness.chealt.com/docs/issue-sources";
+const trackers = [
+  { id: "github", name: "GitHub", variables: ["GITHUB_TOKEN", "GITHUB_REPOSITORY"] },
+  { id: "linear", name: "Linear", variables: ["LINEAR_API_KEY"] },
+  { id: "jira", name: "Jira", variables: ["JIRA_BASE_URL", "JIRA_EMAIL", "JIRA_API_TOKEN"] },
+];
+---
+
+<section class="card stack" aria-labelledby="issue-sources-setup">
+  <h2 id="issue-sources-setup">Connect an issue tracker</h2>
+  <p>
+    Issues from GitHub, Linear and Jira show here once you connect one. Give the app a read-only
+    token for it in its server's environment:
+  </p>
+  <ul class="unstyled-list stack">
+    {trackers.map((tracker) => (
+      <li class="row wrap">
+        <a href={`${DOCS}#${tracker.id}`}>{tracker.name}</a>
+        {tracker.variables.map((variable) => (
+          <code class="chip mono">{variable}</code>
+        ))}
+      </li>
+    ))}
+  </ul>
+  <p>
+    <a href={DOCS}>How to connect an issue tracker</a>
+  </p>
+</section>

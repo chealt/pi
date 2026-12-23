@@ -76,6 +76,10 @@ const startApp = async () => {
         PORT: String(port),
         HARNESS_URL: harness.url.href,
         HARNESS_TOKEN: TOKEN,
+        // No issue tracker, whatever the shell has: the pages show the setup.
+        GITHUB_TOKEN: "",
+        LINEAR_API_KEY: "",
+        JIRA_BASE_URL: "",
       },
       stdout: "ignore",
       stderr: "inherit",
@@ -134,7 +138,12 @@ describe("harness-ui", () => {
     const created = await (await harnessFetch("/sessions", { method: "POST" })).json();
     const home = await fetch(`${appUrl}/`, { redirect: "manual" });
     expect(home.status).toBe(200);
-    expect(await home.text()).toContain("Needs attention");
+    const homeHtml = await home.text();
+    expect(homeHtml).toContain("Needs attention");
+    expect(homeHtml).toContain("Connect an issue tracker");
+    expect(homeHtml).toContain('href="https://harness.chealt.com/docs/issue-sources"');
+    const issuesHtml = await (await fetch(`${appUrl}/issues`)).text();
+    expect(issuesHtml).toContain("Connect an issue tracker");
     const html = await (await fetch(`${appUrl}/sessions`)).text();
     expect(html).toContain(`href="/sessions/${created.id}"`);
     expect(html).not.toContain("New session");

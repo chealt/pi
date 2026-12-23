@@ -50,7 +50,9 @@ Runtime env, read on the server only:
 
 The issue-source variables are server-only: tokens are sent only to their
 tracker and never rendered into the page. A source is shown when it is
-configured; with no source configured `/` and `/issues` say so.
+configured; with no source configured `/` and `/issues` show a setup card
+(`IssueSourcesSetup.astro`) listing each tracker's variables and linking to
+[the setup docs](https://harness.chealt.com/docs/issue-sources).
 
 The dashboard treats the user as whoever each source's token belongs to:
 GitHub's `GET /user` (`login`), Linear's `viewer` (`id`) and Jira's

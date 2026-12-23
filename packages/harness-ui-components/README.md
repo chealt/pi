@@ -61,6 +61,11 @@ assignee, labels, detail }`) and `empty`: it lists issues as cards linking to
 the tracker, with source and state labels and any assignee, team/project and
 tags. It has no custom element.
 
+`IssueSourcesSetup.astro` takes no props: the card a page that lists issues
+shows when no tracker is connected, with GitHub, Linear and Jira, the
+server variables each needs, and links to the setup docs on
+harness.chealt.com. It has no custom element.
+
 `Dashboard.astro` takes `model`, `dashboard()`'s result (see
 [Dashboard](#dashboard)): a "Needs attention" card listing each item with
 its kind and a link, then the Issues and Pull requests sections, each

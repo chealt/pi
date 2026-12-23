@@ -1,0 +1,177 @@
+---
+import IssueSource from "../../components/IssueSource.astro";
+import Layout from "../../components/Layout.astro";
+import SiteFooter from "../../components/SiteFooter.astro";
+import SiteHeader from "../../components/SiteHeader.astro";
+import "./docs.css";
+---
+
+<Layout
+  title="Connect issue trackers: pi durable harness docs"
+  description="Show GitHub, Linear and Jira issues on the harness app's home page and Issues page: the tokens to create and the environment variables to set."
+>
+  <SiteHeader />
+  <main id="main" class="docs section page-top page-width stack">
+    <div class="section-head stack">
+      <p class="kicker">Docs</p>
+      <h1 class="heading">Connect issue trackers</h1>
+      <p class="intro">
+        The app's home page and Issues page show issues from GitHub, Linear and Jira, ranked by what
+        needs you first. Connect any of them by giving the app a read-only token.
+      </p>
+    </div>
+
+    <section class="stack" aria-labelledby="how-title">
+      <h2 class="item-title" id="how-title">
+        Where the settings go
+      </h2>
+      <p>
+        The tokens are environment variables of the app's server. They are read on the server only:
+        each token goes to its own tracker and never reaches the browser. Set one tracker or
+        several; each shows on its own, and one that fails doesn't hide the others.
+      </p>
+      <ul class="stack">
+        <li>
+          <strong>Running the app with Node</strong> (<code class="mono">harness-ui</code>
+          against your own harness server): set them in the server's environment before it starts.
+          <pre class="command surface mono pre-wrap"><code>GITHUB_TOKEN=github_pat_… GITHUB_REPOSITORY=your-org/your-repo bun packages/harness-ui/dist/server/entry.mjs</code></pre>
+        </li>
+        <li>
+          <strong>On Cloudflare</strong>: add them as secrets of the
+          <code class="mono">chealt-harness-ui</code> Worker, then deploy again.
+          <pre class="command surface mono pre-wrap"><code>npx wrangler secret put GITHUB_TOKEN --name chealt-harness-ui</code></pre>
+        </li>
+      </ul>
+      <p class="caption">
+        On the hosted app at app.harness.chealt.com, the trackers are set up by whoever runs it.
+      </p>
+    </section>
+
+    <section class="sources stack" aria-labelledby="trackers-title">
+      <h2 class="item-title" id="trackers-title">
+        Trackers
+      </h2>
+      <IssueSource
+        id="github"
+        name="GitHub"
+        variables={[
+          {
+            name: "GITHUB_TOKEN",
+            required: true,
+            does: "A token that can read the repositories' issues.",
+          },
+          {
+            name: "GITHUB_REPOSITORY",
+            required: true,
+            example: "chealt/pi,chealt/ev-maps",
+            does: "The repositories whose open issues to show, as owner/repo, separated by commas.",
+          },
+          {
+            name: "GITHUB_API_URL",
+            example: "https://github.example.com/api/v3",
+            does: "The API for GitHub Enterprise Server. Defaults to https://api.github.com.",
+          },
+        ]}
+      >
+        <ol class="steps stack">
+          <li>
+            Create a
+            <a href="https://github.com/settings/personal-access-tokens/new">
+              fine-grained personal access token
+            </a>
+            with access to the repositories, and <em>Issues: Read-only</em> permission.
+          </li>
+          <li>
+            Set it as <code class="mono">GITHUB_TOKEN</code>, with the repositories.
+          </li>
+        </ol>
+      </IssueSource>
+      <IssueSource
+        id="linear"
+        name="Linear"
+        variables={[
+          { name: "LINEAR_API_KEY", required: true, does: "A personal API key." },
+          {
+            name: "LINEAR_TEAM",
+            example: "ENG",
+            does: "Show only this team's issues, by key or id.",
+          },
+          { name: "LINEAR_PROJECT", does: "Show only this project's issues, by name or id." },
+          {
+            name: "LINEAR_API_URL",
+            example: "https://api.linear.app/graphql",
+            does: "The GraphQL endpoint for tests or a compatible API. Defaults to https://api.linear.app/graphql.",
+          },
+        ]}
+      >
+        <ol class="steps stack">
+          <li>
+            In Linear, open
+            <a href="https://linear.app/settings/account/security">
+              Settings → Security &amp; access
+            </a>
+            and create a personal API key with read access.
+          </li>
+          <li>
+            Set it as <code class="mono">LINEAR_API_KEY</code>.
+          </li>
+        </ol>
+      </IssueSource>
+      <IssueSource
+        id="jira"
+        name="Jira"
+        variables={[
+          {
+            name: "JIRA_BASE_URL",
+            required: true,
+            example: "https://your-site.atlassian.net",
+            does: "Your Jira site.",
+          },
+          {
+            name: "JIRA_EMAIL",
+            required: true,
+            does: "The email of the account the token belongs to.",
+          },
+          { name: "JIRA_API_TOKEN", required: true, does: "An API token of that account." },
+          {
+            name: "JIRA_PROJECT",
+            example: "OPS",
+            does: "Show only this project's issues, by key.",
+          },
+          {
+            name: "JIRA_JQL",
+            example: "resolution = Unresolved",
+            does: "Show only the issues this JQL matches, combined with JIRA_PROJECT.",
+          },
+        ]}
+      >
+        <ol class="steps stack">
+          <li>
+            Create an
+            <a href="https://id.atlassian.com/manage-profile/security/api-tokens">
+              Atlassian API token
+            </a>
+            for your account.
+          </li>
+          <li>
+            Set your site, your account's email and the token as
+            <code class="mono">JIRA_BASE_URL</code>, <code class="mono">JIRA_EMAIL</code> and
+            <code class="mono">JIRA_API_TOKEN</code>.
+          </li>
+        </ol>
+      </IssueSource>
+    </section>
+
+    <section class="stack" aria-labelledby="you-title">
+      <h2 class="item-title" id="you-title">
+        Who "you" are
+      </h2>
+      <p>
+        The home page puts first what is assigned to you or waits for your review. "You" is whoever
+        each token belongs to, so use your own tokens, not a bot's, for the home page to rank your
+        work.
+      </p>
+    </section>
+  </main>
+  <SiteFooter />
+</Layout>

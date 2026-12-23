@@ -32,6 +32,11 @@
   margin-inline: auto;
 }
 
+/* The room above a page's first section, below the header. */
+.page-top {
+  padding-block-start: var(--spacing-2xl);
+}
+
 /* The gap below each page section. */
 .section {
   padding-block-end: var(--site-section-gap);
@@ -52,6 +57,12 @@
 .brand-fill {
   background: var(--gradient-brand);
   color: var(--color-on-accent);
+}
+
+/* A shell command to copy, on a surface (compose with .surface .mono). */
+.command {
+  padding: var(--spacing-md) var(--spacing-lg);
+  font-size: var(--font-size-sm);
 }
 
 /* The title of a card or step, smaller than a section heading. */

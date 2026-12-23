@@ -1,0 +1,19 @@
+/* A docs page: running text in a readable column, the trackers full width. */
+.docs {
+  --stack-gap: var(--spacing-2xl);
+
+  /* Each section's own content sits closer than the sections do. */
+  > * {
+    --stack-gap: var(--spacing-md);
+  }
+
+  > :not(.sources, .section-head) {
+    max-inline-size: var(--site-text-max-inline-size);
+  }
+
+  .steps {
+    --stack-gap: var(--spacing-xs);
+
+    padding-inline-start: var(--spacing-lg);
+  }
+}
