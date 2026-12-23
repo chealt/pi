@@ -47,6 +47,7 @@ The sync endpoints implement the protocol in
 | `POST /v1/presence`                                                                                            | a device's daemon: see [Device presence](#device-presence)                                                                                                                                         |
 | `POST /v1/sessions/:id/continue` `{ runnerId, prompt? }`                                                       | see [Runners and jobs](#runners-and-jobs)                                                                                                                                                          |
 | `GET /v1/jobs[?sessionId=&runnerId=&state=]`, `GET /v1/jobs/:id`, `POST /v1/jobs/:id/claim\|heartbeat\|finish` | see [Runners and jobs](#runners-and-jobs)                                                                                                                                                          |
+| `GET /v1/issue-sources`, `PUT\|DELETE /v1/issue-sources/:source`, `GET /v1/issue-sources/credentials`          | see [Issue trackers](#issue-trackers)                                                                                                                                                              |
 | `GET /v1/prekeys/:userId`                                                                                      | any signed-in user or device: one bundle per device, each consuming a one-time prekey                                                                                                              |
 
 A signed-in user creates a sync token for a machine without a browser with
@@ -159,6 +160,22 @@ session's repository, for the daemon to run. A device runner answers
 
 `POST /v1/sessions/:id/continue` on an unavailable runner answers `409
 unavailable` with the `reason`.
+
+## Issue trackers
+
+A signed-in user saves their issue trackers here for harness-ui's `/issues`
+and dashboard: `PUT /v1/issue-sources/:source` `{ config, secret? }` for
+`github` (`config: { repositories: "owner/name, …" }`, a token that reads
+issues as `secret`), `linear` (`config: { team?, project? }`, an API key) or
+`jira` (`config: { baseUrl, email, project?, jql? }`, an API token). Without
+`secret`, the saved token stays. `GET /v1/issue-sources` lists them with
+`hasSecret`, never the token, and `DELETE /v1/issue-sources/:source`
+disconnects one. Tokens are sealed like runner secrets (AES-GCM, keyed by
+`RUNNER_SECRET_KEY`, or `SESSION_SECRET`, and bound to the user and
+tracker). `GET /v1/issue-sources/credentials` answers them unsealed, for the
+UI's server, which doesn't forward any `/v1/issue-sources` path from the
+browser. Only a session cookie reaches these routes: API and device tokens
+get `403`.
 
 ## Auth and ownership
 

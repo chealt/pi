@@ -116,6 +116,15 @@ describe("Astro components", () => {
     expect(empty.querySelector(".empty").textContent.trim()).toBe("No pull requests.");
   });
 
+  test("issue sources setup links to the settings when users save their own trackers", async () => {
+    const plain = await parse(IssueSourcesSetup, {});
+    expect(plain.querySelector('a[href="/settings#issue-trackers"]')).toBeNull();
+    const html = await parse(IssueSourcesSetup, { settingsHref: "/settings#issue-trackers" });
+    expect(html.querySelector('a[href="/settings#issue-trackers"]').textContent).toBe(
+      "Add your tracker's token in Settings"
+    );
+  });
+
   test("issue sources setup lists each tracker's variables and links to the docs", async () => {
     const html = await parse(IssueSourcesSetup, {});
     expect(html.querySelector("h2").textContent).toBe("Connect an issue tracker");

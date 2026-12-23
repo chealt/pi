@@ -2,11 +2,18 @@
 /**
  * What a page that lists issues shows when no tracker is connected: what
  * connecting one gives, then a tile per tracker with a link to its setup
- * docs and, on request, the server variables it needs.
+ * docs and, on request, the server variables it needs. With
+ * `settingsHref` (an app whose users save their own trackers), it links
+ * there first.
  */
 import TrackerLogo from "./TrackerLogo.astro";
 import "./global.css";
 import "./IssueSourcesSetup.css";
+
+interface Props {
+  settingsHref?: string;
+}
+const { settingsHref } = Astro.props;
 
 const DOCS = "https://harness.chealt.com/docs/issue-sources";
 const trackers = [
@@ -36,8 +43,16 @@ const trackers = [
       <p class="caption">
         Connect GitHub, Linear or Jira and the home page ranks your issues by what needs you first:
         what the harness is working on, what waits for your review and what is assigned to you. Each
-        takes a read-only token in the app server's environment.
+        takes a read-only token
+        {settingsHref === undefined
+          ? "in the app server's environment."
+          : "in Settings, or in the app server's environment."}
       </p>
+      {settingsHref !== undefined && (
+        <p>
+          <a href={settingsHref}>Add your tracker's token in Settings</a>
+        </p>
+      )}
     </div>
   </div>
   <ul class="trackers auto-grid unstyled-list">

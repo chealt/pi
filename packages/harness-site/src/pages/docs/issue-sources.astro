@@ -15,7 +15,7 @@ const cloudflare = "npx wrangler secret put GITHUB_TOKEN --name chealt-harness-u
   title="Connect issue trackers: pi durable harness docs"
   description="Show GitHub, Linear and Jira issues and GitHub pull requests on the harness app's home page, and issues on the Issues page: the tokens to create and the environment variables to set."
   heading="Connect issue trackers"
-  intro="The app's home page shows issues from GitHub, Linear and Jira plus GitHub pull requests, and the Issues page shows the issues, ranked by what needs you first. Connect any of them by giving the app a read-only token."
+  intro="The app's home page shows issues from GitHub, Linear and Jira plus GitHub pull requests, and the Issues page shows the issues, ranked by what needs you first. Connect any of them by giving the app a read-only token, in its Settings or its server's environment."
   contents={[
     { href: "#how-title", label: "Where the settings go" },
     {
@@ -35,11 +35,19 @@ const cloudflare = "npx wrangler secret put GITHUB_TOKEN --name chealt-harness-u
       Where the settings go
     </h2>
     <p>
-      The tokens are environment variables of the app's server. Set one tracker or several; each
-      shows on its own, and one that fails doesn't hide the others.
+      <strong>On the hosted app</strong> (app.harness.chealt.com, or any app with harness-cloud),
+      save your own: open Settings, then Issue trackers, and fill in the tracker's form with the
+      same values as the variables below. Your saved tracker replaces the server's for you.
+    </p>
+    <p>
+      Otherwise, the tokens are environment variables of the app's server. Set one tracker or
+      several; each shows on its own, and one that fails doesn't hide the others.
     </p>
     <Callout title="Tokens never reach the browser" kind="security">
-      <p>The server reads them, and sends each token only to its own tracker.</p>
+      <p>
+        The server reads them, and sends each token only to its own tracker. harness-cloud stores
+        the ones you save encrypted, and never sends them back.
+      </p>
     </Callout>
     <Tabs
       label="Where the app runs"
@@ -67,9 +75,6 @@ const cloudflare = "npx wrangler secret put GITHUB_TOKEN --name chealt-harness-u
         </Terminal>
       </div>
     </Tabs>
-    <p class="caption">
-      On the hosted app at app.harness.chealt.com, the trackers are set up by whoever runs it.
-    </p>
   </section>
 
   <section class="docs-section stack" aria-labelledby="trackers-title">

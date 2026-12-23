@@ -52,7 +52,17 @@ The issue-source variables are server-only: tokens are sent only to their
 tracker and never rendered into the page. A source is shown when it is
 configured; with no source configured `/` and `/issues` show a setup card
 (`IssueSourcesSetup.astro`) listing each tracker's variables and linking to
-[the setup docs](https://harness.chealt.com/docs/issue-sources).
+[the setup docs](https://harness.chealt.com/docs/issue-sources), and, on the
+Worker, to the settings.
+
+With harness-cloud, a signed-in user saves their own trackers on
+`/settings` (Issue trackers: a form per tracker with its settings and
+token). harness-cloud keeps them, the token encrypted
+(`/v1/issue-sources`, see its README), and never answers the token to the
+browser: the UI's server reads it (`savedIssueSources` in
+`src/lib/issue-config.js`), and the `/api` proxy refuses every
+`/v1/issue-sources` path. A tracker the user saved replaces the
+environment's settings for it; the others keep the environment's.
 
 The dashboard treats the user as whoever each source's token belongs to:
 GitHub's `GET /user` (`login`), Linear's `viewer` (`id`) and Jira's

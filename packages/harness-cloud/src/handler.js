@@ -10,6 +10,7 @@ import {
 import { COOKIE_NAME, randomToken, readCookie, sha256, verifySigned } from "./auth.js";
 import { createAccounts } from "./accounts.js";
 import { isRunning } from "./running.js";
+import { createIssueSources } from "./issue-sources.js";
 import { createRunners } from "./runners.js";
 
 const DEVICE_CODE_TTL_MS = 15 * 60 * 1000;
@@ -111,6 +112,7 @@ const createCloudHandler = (env, options = {}) => {
     webauthn: options.webauthn,
     sendEmail: options.sendEmail,
   });
+  const issueSources = createIssueSources({ env, db, now, HttpError, json, readJson });
   const runners = createRunners({
     env,
     db,
@@ -1145,6 +1147,11 @@ const createCloudHandler = (env, options = {}) => {
     }
     if (pathname === "/v1/tokens" || pathname.startsWith("/v1/tokens/")) {
       return tokensApi(request, url);
+    }
+    if (pathname === "/v1/issue-sources" || pathname.startsWith("/v1/issue-sources/")) {
+      return requirePrincipal(request, url).then((who) =>
+        issueSources.issueSourcesApi(who, request, url)
+      );
     }
     if (pathname === "/v1/runners" || pathname.startsWith("/v1/runners/")) {
       return requirePrincipal(request, url).then((who) => runners.runnersApi(who, request, url));

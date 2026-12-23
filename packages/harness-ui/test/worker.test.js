@@ -17,6 +17,9 @@ const modulesIn = (dir) =>
     .filter((name) => String(name).endsWith(".mjs"))
     .map((name) => join(dir, String(name)));
 const seen = [];
+/** The last tracker saved, and whether reading the saved ones fails. */
+let savedTracker;
+let trackersFail = false;
 
 /** A fake harness-cloud: signed-in sessions see alice's session. */
 const harnessCloud = async (request) => {
@@ -44,6 +47,21 @@ const harnessCloud = async (request) => {
   }
   if (request.headers.get("cookie") !== SESSION) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
+  }
+  if (url.pathname === "/v1/issue-sources/credentials") {
+    return trackersFail
+      ? Response.json({ error: "database unavailable" }, { status: 500 })
+      : Response.json([]);
+  }
+  if (url.pathname === "/v1/issue-sources") {
+    return Response.json([
+      { source: "github", config: { repositories: "chealt/pi" }, hasSecret: true },
+    ]);
+  }
+  if (url.pathname === "/v1/issue-sources/linear") {
+    const { config, secret } = await request.json();
+    savedTracker = { method: request.method, config, secret };
+    return Response.json({ source: "linear", config, hasSecret: true });
   }
   if (url.pathname === "/v1/accounts/me") {
     return Response.json({
@@ -389,6 +407,58 @@ describe("the harness-ui Worker", () => {
     expect((await get("/reports/123-1/ui/missing.png")).status).toBe(404);
     // Only the ui/ folder's images: the rest of the report needs signing in.
     expect((await get("/reports/123-1/data/shot.png")).status).toBe(302);
+  });
+
+  test("saves the signed-in user's issue tracker without rendering its token", async () => {
+    const headers = { cookie: SESSION, origin: UI };
+    const page = await (await mf.dispatchFetch(`${UI}/settings`, { headers })).text();
+    expect(page).toContain("Connected with your token.");
+    const saved = await mf.dispatchFetch(`${UI}/settings`, {
+      method: "POST",
+      redirect: "manual",
+      headers: { ...headers, "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        intent: "save-tracker",
+        source: "linear",
+        team: "ENG",
+        project: "",
+        secret: "lin_secret",
+      }).toString(),
+    });
+    expect(saved.status).toBe(303);
+    expect(saved.headers.get("location")).toBe("/settings?saved=linear#issue-trackers");
+    expect(savedTracker).toEqual({
+      method: "PUT",
+      config: { team: "ENG", project: "" },
+      secret: "lin_secret",
+    });
+    const signedOut = await (await mf.dispatchFetch(`${UI}/settings`)).text();
+    expect(signedOut).toContain("Sign in to connect your issue trackers");
+  });
+
+  test("never proxies the saved tracker tokens to the browser", async () => {
+    const before = seen.length;
+    for (const path of ["credentials", "cred%65ntials", "", "github"]) {
+      const response = await mf.dispatchFetch(`${UI}/api/v1/issue-sources/${path}`, {
+        headers: { cookie: SESSION },
+      });
+      expect(response.status).toBe(404);
+      await response.text();
+    }
+    expect(seen.slice(before).filter(({ url }) => url.includes("issue-sources"))).toEqual([]);
+  });
+
+  test("fails rather than showing other trackers when the saved ones can't be read", async () => {
+    trackersFail = true;
+    try {
+      const response = await mf.dispatchFetch(`${UI}/issues`, { headers: { cookie: SESSION } });
+      expect(response.status).toBe(500);
+      await response.text();
+    } finally {
+      trackersFail = false;
+    }
+    const response = await mf.dispatchFetch(`${UI}/issues`, { headers: { cookie: SESSION } });
+    expect(await response.text()).toContain('href="/settings#issue-trackers"');
   });
 
   test("proxies the API as the signed-in user", async () => {
