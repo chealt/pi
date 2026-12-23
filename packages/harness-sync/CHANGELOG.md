@@ -1,3 +1,10 @@
+# [@chealt/harness-sync-v1.14.0](https://github.com/chealt/pi/compare/harness-sync-v1.13.1...harness-sync-v1.14.0) (2026-12-23)
+
+
+### Features
+
+* **harness-cloud:** runners, jobs and session leases; chealt-harness continue --job ([#503](https://github.com/chealt/pi/issues/503)) ([e6433d1](https://github.com/chealt/pi/commit/e6433d16e9e3f9a2f1a269592301b1e326f7cd6a))
+
 # [@chealt/harness-sync-v1.13.1](https://github.com/chealt/pi/compare/harness-sync-v1.13.0...harness-sync-v1.13.1) (2026-12-23)
 
 
