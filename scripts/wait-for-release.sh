@@ -6,6 +6,8 @@
 # Needs GH_TOKEN, GITHUB_SHA and GITHUB_REPOSITORY.
 set -euo pipefail
 
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 workflow="$1"
 run_id=""
 for _ in $(seq 1 30); do
@@ -25,4 +27,4 @@ else
   fi
 fi
 
-git pull --ff-only origin main
+"$script_dir/git-retry.sh" pull --ff-only origin main

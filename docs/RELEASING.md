@@ -46,9 +46,11 @@ still rejected after the retries, it fails and names the deploy key and
 the rule set bypass (see [One-time setup](#one-time-setup)).
 
 The GitHub API can also be briefly unavailable, for example with a 503 while
-semantic-release verifies the release. That fails before anything is
-committed or tagged, so `release.sh` retries from the same `main` after 60
-seconds as well.
+semantic-release verifies the release, and the SSH connection to GitHub can
+time out. That fails before anything is committed or tagged, so `release.sh`
+retries from the same `main` after 60 seconds as well. The git pull, fetch
+and tag deletion commands also retry transient connection failures (four
+attempts, 10 seconds apart by default).
 
 semantic-release does not release from a checkout that is behind `main`:
 it logs that a new version won't be published and passes. `release.sh`

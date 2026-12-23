@@ -150,6 +150,71 @@ exit 1
     expect(result.stdout).toContain("gave up after 4 attempts");
   });
 
+  test("retries when the SSH connection times out while main did not move", () => {
+    const repository = makeRepository();
+    writeReleaseStub(
+      repository.bin,
+      `#!/usr/bin/env bash
+set -euo pipefail
+n=$(cat "$STATE" 2>/dev/null || echo 0)
+n=$((n + 1))
+echo "$n" > "$STATE"
+if [ "$n" -eq 1 ]; then
+  echo "ssh: connect to host github.com port 22: Connection timed out" >&2
+  echo "fatal: Could not read from remote repository." >&2
+  exit 1
+fi
+echo "release" >> file.txt
+git config user.email release@example.com
+git config user.name release-bot
+git add file.txt
+git commit -qm "chore(release): 1.2.0 [skip ci]"
+git push -q origin HEAD:main
+`
+    );
+
+    const result = runRelease(repository);
+
+    expect(result.status).toBe(0);
+    expect(state(repository)).toBe("2");
+    expect(git(repository.remote, "rev-list", "--count", "main")).toBe("2");
+    expect(result.stdout).toContain("Could not reach GitHub");
+  });
+
+  test("deletes the local tag from a failed attempt before retrying", () => {
+    const repository = makeRepository();
+    writeReleaseStub(
+      repository.bin,
+      `#!/usr/bin/env bash
+set -euo pipefail
+n=$(cat "$STATE" 2>/dev/null || echo 0)
+n=$((n + 1))
+echo "$n" > "$STATE"
+echo "release" >> file.txt
+git config user.email release@example.com
+git config user.name release-bot
+git add file.txt
+git commit -qm "chore(release): 1.2.0 [skip ci]"
+git tag harness-cli-v1.2.0
+if [ "$n" -eq 1 ]; then
+  echo "ssh: connect to host github.com port 22: Connection timed out" >&2
+  exit 1
+fi
+git push -q origin HEAD:main
+git push -q origin refs/tags/harness-cli-v1.2.0
+`
+    );
+
+    const result = runRelease(repository);
+
+    expect(result.status).toBe(0);
+    expect(state(repository)).toBe("2");
+    expect(git(repository.work, "tag", "--list", "harness-cli-v1.2.0")).toBe("harness-cli-v1.2.0");
+    expect(git(repository.remote, "tag", "--list", "harness-cli-v1.2.0")).toBe(
+      "harness-cli-v1.2.0"
+    );
+  });
+
   test("retries on the new main when another release lands while it runs", () => {
     const repository = makeRepository();
     const other = join(repository.root, "other");
