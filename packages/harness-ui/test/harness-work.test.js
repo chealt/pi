@@ -204,9 +204,9 @@ describe("withSessions", () => {
       work
     );
     expect(worked.sessions).toEqual([
-      { id: "idle", status: "idle", finished: false },
-      { id: "closed-it", status: "idle", finished: true },
-      { id: "waiting", status: "waiting", finished: false },
+      { id: "idle", status: "idle", finished: false, url: "/sessions/idle" },
+      { id: "closed-it", status: "idle", finished: true, url: "/sessions/closed-it" },
+      { id: "waiting", status: "waiting", finished: false, url: "/sessions/waiting" },
     ]);
     expect(other).not.toHaveProperty("sessions");
   });

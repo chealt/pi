@@ -23,6 +23,8 @@ const ISSUES_QUERY = `query Issues($filter: IssueFilter, $first: Int!) {
   }
 }`;
 
+const REVIEW = /review/i;
+
 /** The Linear `IssueFilter` for the optional team and project filters. */
 const linearFilter = ({ team, project } = {}) => {
   const filter = {};
@@ -45,6 +47,10 @@ const normalizeLinearIssue = (issue) => ({
   url: issue.url,
   state: issue.state?.name ?? "Unknown",
   stateType: String(issue.state?.type ?? "unstarted").toLowerCase(),
+  // A started state named like "In Review".
+  inReview:
+    String(issue.state?.type ?? "").toLowerCase() === "started" &&
+    REVIEW.test(issue.state?.name ?? ""),
   assignee: issue.assignee?.name ?? undefined,
   // User ids, for matching the signed-in user (fetchLinearViewer).
   assignees: issue.assignee?.id ? [issue.assignee.id] : [],
@@ -116,8 +122,63 @@ const fetchLinearIssues = async ({
   return nodes.map(normalizeLinearIssue);
 };
 
+const KEY = /^([A-Z][A-Z0-9_]*)-(\d+)$/;
+
+/**
+ * The Linear `IssueFilter` for the home page dashboard: open issues (not
+ * completed or canceled) in the configured team and project, assigned to
+ * the API key's user, or named by `identifiers` (`ENG-42`, the issues the
+ * harness worked on).
+ */
+const linearDashboardFilter = ({ team, project, identifiers = [] } = {}) => {
+  const open = { state: { type: { nin: ["completed", "canceled"] } } };
+  const scope = linearFilter({ team, project });
+  const worked = identifiers
+    .map((identifier) => String(identifier).match(KEY))
+    .filter(Boolean)
+    .map(([, key, number]) => ({ team: { key: { eq: key } }, number: { eq: Number(number) } }));
+  const any = [
+    ...(scope === undefined ? [] : [scope]),
+    { assignee: { isMe: { eq: true } } },
+    ...worked,
+  ];
+  return { and: [open, any.length === 1 ? any[0] : { or: any }] };
+};
+
+/**
+ * The home page dashboard's Linear issues: see `linearDashboardFilter`;
+ * `work` is harness-work.js's, whose Linear items name the worked-on issues.
+ */
+const fetchLinearDashboardIssues = async ({
+  apiKey,
+  team,
+  project,
+  work,
+  apiUrl = LINEAR_API_URL,
+  fetch: fetchImpl = fetch,
+  limit = 100,
+}) => {
+  const identifiers = (work?.items ?? [])
+    .filter((item) => item?.source === "linear" && item.kind === "issue")
+    .map((item) => item.identifier);
+  const data = await linearRequest({
+    apiKey,
+    apiUrl,
+    fetchImpl,
+    query: ISSUES_QUERY,
+    variables: { filter: linearDashboardFilter({ team, project, identifiers }), first: limit },
+  });
+  const nodes = data?.issues?.nodes;
+  if (!Array.isArray(nodes)) {
+    throw new Error("Linear API returned no issues list");
+  }
+  return nodes.map(normalizeLinearIssue);
+};
+
 export {
+  fetchLinearDashboardIssues,
   fetchLinearIssues,
+  linearDashboardFilter,
   fetchLinearViewer,
   ISSUES_QUERY,
   LINEAR_API_URL,

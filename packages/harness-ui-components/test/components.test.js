@@ -161,6 +161,39 @@ describe("Astro components", () => {
     ]);
   });
 
+  test("dashboard caps issue buckets and links to all, and to the sessions", async () => {
+    const issues = Array.from({ length: 3 }, (_, index) => ({
+      id: `github:chealt/pi#${index + 1}`,
+      kind: "issue",
+      source: "github",
+      identifier: `chealt/pi#${index + 1}`,
+      title: `Issue ${index + 1}`,
+      url: `https://github.com/chealt/pi/issues/${index + 1}`,
+      stateType: "open",
+      updatedAt: `2026-01-0${3 - index}`,
+      sessions:
+        index === 0
+          ? [{ id: "abcdef123456", status: "running", finished: false, url: "/sessions/x" }]
+          : [],
+    }));
+    const html = await parse(Dashboard, {
+      model: dashboard({ issues }),
+      limit: 1,
+      issuesHref: "/issues",
+    });
+    const unassigned = html.querySelector('[aria-labelledby="dashboard-issues-unassigned"]');
+    expect(unassigned.querySelectorAll("a.title")).toHaveLength(1);
+    const all = unassigned.querySelector('a[href="/issues?bucket=unassigned"]');
+    expect(all.textContent.trim()).toBe("Show all 2 (Unassigned)");
+    const inProgress = html.querySelector('[aria-labelledby="dashboard-issues-in-progress"]');
+    const session = inProgress.querySelector('[aria-label="Sessions"] a');
+    expect(session.getAttribute("href")).toBe("/sessions/x");
+    expect(session.textContent.trim()).toBe("Session abcdef12 (running)");
+    // Without a limit every issue shows and nothing links to more.
+    const full = await parse(Dashboard, { model: dashboard({ issues }) });
+    expect(full.querySelectorAll('a[href^="/issues?bucket"]')).toHaveLength(0);
+  });
+
   test("dashboard lists what needs attention, linked", async () => {
     const html = await parse(Dashboard, {
       model: dashboard({

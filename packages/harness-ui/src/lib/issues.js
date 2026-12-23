@@ -6,12 +6,21 @@ const sortIssues = (issues) =>
       String(a.identifier ?? "").localeCompare(String(b.identifier ?? ""))
   );
 
-/** Load every source independently, keeping one failure from hiding the rest. */
-const loadIssueSources = async (sources) =>
+/**
+ * Load every source independently, keeping one failure from hiding the rest.
+ * With `dashboard` (`{ user, work }`: who the user is per source and
+ * harness-work.js's result), a source with a `dashboard` function loads the
+ * home page's candidates instead.
+ */
+const loadIssueSources = async (sources, dashboard) =>
   Promise.all(
     sources.map(async (source) => {
       try {
-        return { source, issues: await source.load(), error: undefined };
+        const issues =
+          dashboard && typeof source.dashboard === "function"
+            ? await source.dashboard({ user: dashboard.user?.[source.id], work: dashboard.work })
+            : await source.load();
+        return { source, issues, error: undefined };
       } catch (error) {
         return {
           source,

@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
+  fetchLinearDashboardIssues,
   fetchLinearIssues,
+  linearDashboardFilter,
   fetchLinearViewer,
   ISSUES_QUERY,
   linearFilter,
@@ -33,6 +35,7 @@ describe("Linear issues", () => {
       url: "https://linear.app/chealt/issue/ENG-42/fix-the-build",
       state: "In Progress",
       stateType: "started",
+      inReview: false,
       assignee: "Ada",
       assignees: ["user-ada"],
       author: "user-grace",
@@ -144,5 +147,72 @@ describe("Linear issues", () => {
       })
     ).rejects.toThrow("Linear API error: Bad key");
     await expect(fetchLinearViewer({})).rejects.toThrow("not configured");
+  });
+});
+
+describe("Linear dashboard issues", () => {
+  test("marks a started state named like review as in review", () => {
+    expect(normalizeLinearIssue(node).inReview).toBe(false);
+    expect(
+      normalizeLinearIssue({ ...node, state: { name: "In Review", type: "started" } }).inReview
+    ).toBe(true);
+    expect(
+      normalizeLinearIssue({ ...node, state: { name: "Review later", type: "backlog" } }).inReview
+    ).toBe(false);
+  });
+
+  test("filters open issues in scope, assigned to the user or worked on", () => {
+    const open = { state: { type: { nin: ["completed", "canceled"] } } };
+    expect(linearDashboardFilter({ identifiers: ["ENG-1"] })).toEqual({
+      and: [
+        open,
+        {
+          or: [
+            { assignee: { isMe: { eq: true } } },
+            { team: { key: { eq: "ENG" } }, number: { eq: 1 } },
+          ],
+        },
+      ],
+    });
+    expect(linearDashboardFilter()).toEqual({
+      and: [open, { assignee: { isMe: { eq: true } } }],
+    });
+    expect(linearDashboardFilter({ team: "ENG", identifiers: ["OPS-7", "not a key"] })).toEqual({
+      and: [
+        open,
+        {
+          or: [
+            linearFilter({ team: "ENG" }),
+            { assignee: { isMe: { eq: true } } },
+            { team: { key: { eq: "OPS" } }, number: { eq: 7 } },
+          ],
+        },
+      ],
+    });
+  });
+
+  test("asks for the worked-on Linear issues", async () => {
+    let body;
+    const issues = await fetchLinearDashboardIssues({
+      apiKey: "k",
+      team: "ENG",
+      work: {
+        items: [
+          { source: "linear", kind: "issue", identifier: "OPS-7" },
+          { source: "jira", kind: "issue", identifier: "JIRA-1" },
+        ],
+      },
+      apiUrl: "https://linear.example",
+      fetch: async (_url, init) => {
+        body = JSON.parse(init.body);
+        return Response.json({ data: { issues: { nodes: [node] } } });
+      },
+    });
+    expect(body.variables.filter.and[1].or).toContainEqual({
+      team: { key: { eq: "OPS" } },
+      number: { eq: 7 },
+    });
+    expect(body.variables.filter.and[1].or).toHaveLength(3);
+    expect(issues[0].identifier).toBe("ENG-42");
   });
 });

@@ -3,21 +3,43 @@
  * Read-only issues from the configured sources (GitHub, Linear and Jira), normalized
  * into one view model and linked back to their tracker. Source secrets are read
  * on the server only; one failing source shows its error while the others
- * still render.
+ * still render. With `?bucket=<id>` (one of the home page's issue buckets,
+ * `ISSUE_BUCKETS`) it lists every issue of that bucket instead.
  */
+import { ISSUE_BUCKETS } from "@chealt/harness-ui-components";
 import IssueList from "@chealt/harness-ui-components/IssueList.astro";
 import IssueSourcesSetup from "@chealt/harness-ui-components/IssueSourcesSetup.astro";
 import Layout from "../layouts/Layout.astro";
+import { loadDashboard } from "../lib/dashboard.js";
 import { issueSources } from "../lib/issue-config.js";
 import { loadIssueSources, sortIssues } from "../lib/issues.js";
 
-const sources = issueSources().filter((source) => source.configured);
-const results = await loadIssueSources(sources);
-const issues = sortIssues(results.flatMap((result) => result.issues));
+const bucketId = Astro.url.searchParams.get("bucket");
+const bucket = ISSUE_BUCKETS.find((entry) => entry.id === bucketId);
+
+let sources;
+let results;
+let issues;
+let errors: { source: { label: string }; error: string }[] = [];
+if (bucket) {
+  const loaded = await loadDashboard(Astro.request);
+  ({ sources, results } = loaded);
+  errors = loaded.identity.errors;
+  issues = loaded.model.issues.find((entry: { id: string }) => entry.id === bucket.id)?.items ?? [];
+} else {
+  sources = issueSources().filter((source) => source.configured);
+  results = await loadIssueSources(sources);
+  issues = sortIssues(results.flatMap((result) => result.issues));
+}
 ---
 
-<Layout title="Issues">
-  <h1>Issues</h1>
+<Layout title={bucket ? `Issues: ${bucket.label}` : "Issues"}>
+  <h1>{bucket ? `Issues: ${bucket.label}` : "Issues"}</h1>
+  {bucket && (
+    <p>
+      <a href="/issues">All issues</a>
+    </p>
+  )}
   {sources.length === 0 ? (
     <IssueSourcesSetup />
   ) : (
@@ -32,5 +54,12 @@ const issues = sortIssues(results.flatMap((result) => result.issues));
         Could not load {result.source.label} issues: {result.error}
       </p>
     ))}
-  {sources.length > 0 && <IssueList issues={issues} empty="No issues found." />}
+  {errors.map(({ source, error }) => (
+    <p class="notice" role="alert">
+      Could not tell who you are on {source.label}: {error}
+    </p>
+  ))}
+  {sources.length > 0 && (
+    <IssueList issues={issues} empty={bucket ? bucket.empty : "No issues found."} />
+  )}
 </Layout>

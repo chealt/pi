@@ -3,7 +3,9 @@
  * The home page dashboard: what needs the user's attention, then their
  * issues and pull requests in the order to work on them, from `dashboard()`
  * (dashboard.js). Every section and bucket shows, with an empty state when
- * it has nothing.
+ * it has nothing. With `limit`, an issue bucket shows that many issues and,
+ * when it has more and `issuesHref` is set, links to all of them at
+ * `${issuesHref}?bucket=<id>`.
  */
 import IssueList from "./IssueList.astro";
 import "./global.css";
@@ -22,6 +24,7 @@ type Item = {
   assignee?: string;
   labels?: string[];
   detail?: string;
+  sessions?: { id: string; status?: string; url?: string }[];
 };
 type Bucket = { id: string; label: string; empty: string; items: Item[] };
 
@@ -32,14 +35,18 @@ interface Props {
     issues: Bucket[];
     prs: Bucket[];
   };
+  /** The most issues a bucket shows; all of them without it. */
+  limit?: number;
+  /** The page listing every issue of a bucket, given `?bucket=<id>`. */
+  issuesHref?: string;
 }
-const { model } = Astro.props;
+const { model, limit, issuesHref } = Astro.props;
 
 /** What an attention item says: a branch's repo and name, else its title. */
 const name = (item: Item) =>
   item.title || [item.repo, item.branch].filter(Boolean).join(" ") || item.id;
 const groups = [
-  { id: "issues", label: "Issues", buckets: model.issues },
+  { id: "issues", label: "Issues", buckets: model.issues, href: issuesHref, limit },
   { id: "prs", label: "Pull requests", buckets: model.prs },
 ];
 ---
@@ -69,7 +76,7 @@ const groups = [
             {bucket.label} <span class="caption">({bucket.items.length})</span>
           </h3>
           <IssueList
-            issues={bucket.items.map((item) => ({
+            issues={bucket.items.slice(0, group.limit ?? bucket.items.length).map((item) => ({
               ...item,
               identifier: item.identifier ?? item.id,
               title: item.title ?? item.id,
@@ -78,6 +85,13 @@ const groups = [
             }))}
             empty={bucket.empty}
           />
+          {group.href && group.limit !== undefined && bucket.items.length > group.limit && (
+            <p>
+              <a href={`${group.href}?bucket=${encodeURIComponent(bucket.id)}`}>
+                Show all {bucket.items.length} ({bucket.label})
+              </a>
+            </p>
+          )}
         </section>
       ))}
     </section>

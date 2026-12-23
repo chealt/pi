@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
+  buildDashboardJql,
   buildJql,
+  fetchJiraDashboardIssues,
   fetchJiraIssues,
   fetchJiraUser,
   JIRA_API_PATH,
@@ -32,6 +34,7 @@ describe("Jira issues", () => {
       url: "https://chealt.atlassian.net/browse/ENG-42",
       state: "In Progress",
       stateType: "started",
+      inReview: false,
       assignee: "Ada",
       assignees: ["acc-ada"],
       author: "acc-grace",
@@ -156,6 +159,51 @@ describe("Jira issues", () => {
     ).rejects.toThrow("Jira answered 401 for the user");
     await expect(fetchJiraUser({ baseUrl: "https://jira.example" })).rejects.toThrow(
       "not configured"
+    );
+  });
+});
+
+describe("Jira dashboard issues", () => {
+  test("marks an in-progress status named like review as in review", () => {
+    expect(normalizeJiraIssue(issue, "https://jira.example").inReview).toBe(false);
+    const review = {
+      ...issue,
+      fields: {
+        ...issue.fields,
+        status: { name: "Code Review", statusCategory: { key: "indeterminate" } },
+      },
+    };
+    expect(normalizeJiraIssue(review, "https://jira.example").inReview).toBe(true);
+  });
+
+  test("builds JQL for open issues in scope, assigned to the user or worked on", () => {
+    expect(buildDashboardJql({ keys: ["ENG-1"] })).toBe(
+      "statusCategory != Done AND (assignee = currentUser() OR key in (ENG-1))"
+    );
+    expect(buildDashboardJql()).toBe("statusCategory != Done AND (assignee = currentUser())");
+    expect(buildDashboardJql({ project: "OPS", keys: ["ENG-1", "nope"] })).toBe(
+      'statusCategory != Done AND ((project = "OPS") OR assignee = currentUser() OR key in (ENG-1))'
+    );
+    expect(buildDashboardJql({ jql: "labels = x" })).toBe(
+      "statusCategory != Done AND ((labels = x) OR assignee = currentUser())"
+    );
+  });
+
+  test("requests the dashboard JQL with the worked-on keys", async () => {
+    let url;
+    await fetchJiraDashboardIssues({
+      baseUrl: "https://jira.example",
+      email: "a@example.com",
+      apiToken: "t",
+      project: "OPS",
+      work: { items: [{ source: "jira", kind: "issue", identifier: "ENG-9" }] },
+      fetch: async (request) => {
+        url = new URL(String(request));
+        return Response.json({ issues: [] });
+      },
+    });
+    expect(url.searchParams.get("jql")).toBe(
+      'statusCategory != Done AND ((project = "OPS") OR assignee = currentUser() OR key in (ENG-9))'
     );
   });
 });
