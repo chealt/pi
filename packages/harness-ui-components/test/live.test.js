@@ -5,7 +5,9 @@ import SessionArtifacts from "../src/components/SessionArtifacts.astro";
 import SideLayout from "../src/components/SideLayout.astro";
 import ToolsUsed from "../src/components/ToolsUsed.astro";
 import SessionList from "../src/components/SessionList.astro";
+import Status from "../src/components/Status.astro";
 import Transcript from "../src/components/Transcript.astro";
+import { SESSION_STATUS } from "../src/labels.js";
 import { appendMessage, artifactsElement, connectSession, toolsUsedElement } from "../src/live.js";
 import { messagesFromEntries } from "../src/session-view.js";
 import { render } from "./render.js";
@@ -39,6 +41,7 @@ const mountPage = async () => {
       messages: [{ role: "user", blocks: [{ type: "text", text: "Hi" }] }],
     }),
     await render(PromptInput),
+    `<p data-session-status>${await render(Status, { labels: SESSION_STATUS, status: "interrupted" })}</p>`,
   ].join("")}</main>`;
   return document.querySelector("main");
 };
@@ -70,6 +73,55 @@ describe("connectSession", () => {
     ]);
     connection.close();
     expect(client.closed).toBe(true);
+  });
+
+  test("shows the session waiting when a run ends with a question, and running again on answer", async () => {
+    const root = await mountPage();
+    const client = fakeClient();
+    const statuses = [];
+    connectSession({
+      root,
+      client,
+      sessionId: "s",
+      lastEventId: 0,
+      initialStatus: "interrupted",
+      waitsForUser: (given) => given.message.content[0].text.endsWith("?"),
+      onStatus: ({ status }) => statuses.push(status),
+    });
+    const label = () => root.querySelector("pi-session-list .status-label").dataset.status;
+    const pageLabel = () => root.querySelector("[data-session-status] .status-label");
+    const { stream } = client;
+    stream.onStatus({ running: false });
+    expect(pageLabel().dataset.status).toBe("interrupted");
+    stream.onStatus({ running: true });
+    stream.onStatus({ running: false });
+    stream.onEntry(
+      entry({
+        role: "assistant",
+        stopReason: "stop",
+        content: [{ type: "text", text: "Shall I go on?" }],
+      })
+    );
+    expect(label()).toBe("waiting");
+    expect(pageLabel().dataset.status).toBe("waiting");
+    expect(pageLabel().querySelector(":not([hidden])").textContent.trim()).toBe("Waiting for you");
+    stream.onEntry(entry({ role: "user", content: [{ type: "text", text: "Yes" }] }));
+    stream.onStatus({ running: true });
+    expect(label()).toBe("running");
+    stream.onEntry(
+      entry({ role: "assistant", stopReason: "stop", content: [{ type: "text", text: "Done." }] })
+    );
+    stream.onStatus({ running: false });
+    expect(label()).toBe("finished");
+    expect(statuses).toEqual([
+      "interrupted",
+      "running",
+      "finished",
+      "waiting",
+      "finished",
+      "running",
+      "finished",
+    ]);
   });
 
   test("follows the session that replaced this one", async () => {

@@ -152,6 +152,19 @@ test.describe("sessions", () => {
     }
   );
 
+  test(
+    "shows a session waiting for its user on its page",
+    { tag: "@ui" },
+    async ({ page }, testInfo) => {
+      await page.goto("/sessions/seeded-question");
+      await expect(page.getByText("Should it accept ISO weeks like 2026-W05 too?")).toBeVisible();
+      const status = page.locator("[data-session-status] .status-label");
+      await expect(status).toHaveAttribute("data-status", "waiting");
+      await expect(status.locator(":not([hidden])")).toHaveText("Waiting for you");
+      await captureUi(page, testInfo, "session waiting for its user");
+    }
+  );
+
   test("lists and filters all sessions", { tag: "@ui" }, async ({ page }, testInfo) => {
     const shot = (caption) => captureUi(page, testInfo, caption);
     await page.goto("/sessions");

@@ -3,6 +3,7 @@
  * events call the API, and the session's event stream updates the
  * elements in place.
  */
+import { showStatus } from "./elements/element.js";
 import {
   artifactEventTag,
   artifactEventsOf,
@@ -198,7 +199,14 @@ const NEXT_SESSION = "harness-next-session";
  *   into `<pi-transcript>`, and keeps `<pi-prompt-input>` and the session's
  *   item in `<pi-session-list>` in step with the run.
  *
- * Options: `onStatus({ running })`, `onError(error)`, `onNextSession(id)`
+ * Options: `onStatus({ running, status })`, with `status` the session's
+ * `SessionList.astro` status (`running`, `interrupted`, `waiting` or
+ * `finished`), which also shows in the page's `[data-session-status]`
+ * label (a `Status.astro`),
+ * `waitsForUser(entry)`, which tells whether a message entry leaves the
+ * session waiting for its user's answer (harness-store's `waitsForUser`
+ * of `[entry]`; by default none does), `initialStatus` (the rendered
+ * page's status), `onError(error)`, `onNextSession(id)`
  * (the TUI replaced this session with session `id`: a new, resumed or
  * forked one; by default the page goes there), and `decrypt` for an
  * end-to-end encrypted session: `{ entry(entry, sequence), agent(event) }`,
@@ -212,6 +220,8 @@ const connectSession = ({
   sessionId,
   lastEventId,
   onStatus,
+  waitsForUser = () => false,
+  initialStatus = "finished",
   onError,
   onNextSession = (id) => location.assign(`/sessions/${encodeURIComponent(id)}`),
   decrypt,
@@ -227,6 +237,11 @@ const connectSession = ({
   let streamed = 0;
   // Whether agent events are streaming a message now.
   let streaming = false;
+  // Whether a run is going, and whether the last message asks the user.
+  // An interrupted run stays so until a run starts.
+  let running = false;
+  let waiting = initialStatus === "waiting";
+  let interrupted = initialStatus === "interrupted";
 
   const listeners = {
     "pi-prompt": (event) => client.prompt(sessionId, event.detail.text).catch(report),
@@ -257,6 +272,14 @@ const connectSession = ({
       }
     }
     const message = entry?.type === "message" ? entry.message : undefined;
+    if (message !== undefined) {
+      const wasWaiting = waiting;
+      waiting = waitsForUser(entry) === true;
+      // A reply's entry may come after the run ended.
+      if (!running && waiting !== wasWaiting) {
+        showRunStatus();
+      }
+    }
     if (transcript === null || message === undefined) {
       return;
     }
@@ -311,7 +334,33 @@ const connectSession = ({
     }
   };
 
-  const onRunStatus = ({ running }) => {
+  const showRunStatus = () => {
+    let status = "finished";
+    if (running) {
+      status = "running";
+    } else if (interrupted) {
+      status = "interrupted";
+    } else if (waiting) {
+      status = "waiting";
+    }
+    const label = root.querySelector("[data-session-status] .status-label");
+    if (label !== null) {
+      showStatus(label, status);
+    }
+    const listed = [...(sessionList?.querySelectorAll("[data-session-id]") ?? [])].some(
+      (item) => item.dataset.sessionId === sessionId
+    );
+    if (listed) {
+      sessionList.setStatus(sessionId, status);
+    }
+    onStatus?.({ running, status });
+  };
+
+  const onRunStatus = (update) => {
+    running = update.running === true;
+    if (running) {
+      interrupted = false;
+    }
     if (promptInput !== null) {
       promptInput.running = running;
     }
@@ -319,13 +368,7 @@ const connectSession = ({
       streaming = false;
       transcript?.setStreaming(false);
     }
-    const listed = [...(sessionList?.querySelectorAll("[data-session-id]") ?? [])].some(
-      (item) => item.dataset.sessionId === sessionId
-    );
-    if (listed) {
-      sessionList.setStatus(sessionId, running ? "running" : "finished");
-    }
-    onStatus?.({ running });
+    showRunStatus();
   };
 
   // With `decrypt`, each entry and agent event is decrypted, then handled
