@@ -113,7 +113,7 @@ const liveFilter = JSON.stringify({
     data-filter-form
   >
     <TextField
-      class="search"
+      class="field search"
       label="Search"
       hideLabel
       type="search"
@@ -121,7 +121,7 @@ const liveFilter = JSON.stringify({
       value={filter.q ?? ""}
       placeholder="Search prompts, ids and directories"
     />
-    <Select label="Status" hideLabel name="status" data-session-facet="status">
+    <Select class="field" label="Status" hideLabel name="status" data-session-facet="status">
       <option value="">Any status</option>
       {statusOptions.map(({ value, label, count }) => (
         <option value={value} selected={filter.status === value}>
@@ -129,7 +129,7 @@ const liveFilter = JSON.stringify({
         </option>
       ))}
     </Select>
-    <Select label="Source" hideLabel name="source" data-session-facet="source">
+    <Select class="field" label="Source" hideLabel name="source" data-session-facet="source">
       <option value="">Any source</option>
       {sourceOptions.map(({ value, label, count }) => (
         <option value={value} selected={filter.source === value}>
@@ -137,7 +137,7 @@ const liveFilter = JSON.stringify({
         </option>
       ))}
     </Select>
-    <Select label="Repository" hideLabel name="repo" data-session-facet="repo">
+    <Select class="field" label="Repository" hideLabel name="repo" data-session-facet="repo">
       <option value="">Any repository</option>
       {repoOptions.map(({ value, label, count }) => (
         <option value={value} selected={filter.repo === value}>
@@ -146,7 +146,7 @@ const liveFilter = JSON.stringify({
       ))}
     </Select>
     {deviceOptions.length > 0 && (
-      <Select label="Device" hideLabel name="device" data-session-facet="device">
+      <Select class="field" label="Device" hideLabel name="device" data-session-facet="device">
         <option value="">Any device</option>
         {deviceOptions.map(({ value, label, count }) => (
           <option value={value} selected={filter.device === value}>

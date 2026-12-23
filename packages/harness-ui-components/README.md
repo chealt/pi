@@ -28,7 +28,8 @@ that registers the element.
 | `ToolPicker.astro`     | `tools` (`GET /tools`), `value`, `disabled`                                                                        | `<pi-tool-picker>`     | `pi-config-change` `{ tools }`     |
 
 A session with `usage` (its token use and cost, see `usageOf`; harness-ui
-takes it from the session's metadata) shows it under its titles.
+takes it from the session's metadata) shows it in the row's use column, and
+a `timestamp` shows its age there.
 
 With a `basePath`, each session in `SessionList` is a link to `basePath` +
 its id, so the list navigates without JavaScript. With an `action`,
@@ -50,11 +51,12 @@ element they render:
 - `Form.astro`: a `<form>`, its fields the content.
 - `Button.astro`: a `<button>`, `type="submit"` unless given another type
   (submit buttons are filled with the accent, others outlined).
-- `TextField.astro`: `label` above an `<input>`; `class` goes on the
-  `<label>`, every other attribute on the `<input>`.
+- `TextField.astro`: `label` above an `<input>`; `hideLabel` keeps it only
+  for assistive technology, `class` goes on the `<label>`, every other
+  attribute on the `<input>`.
 - `Select.astro`: `label` above a `<select>` whose `<option>`s are the
-  content; `class` goes on the `<label>`, every other attribute on the
-  `<select>`.
+  content; `hideLabel` keeps it only for assistive technology, `class` goes
+  on the `<label>`, every other attribute on the `<select>`.
 - `Radio.astro`: an `<input type="radio">` labelled by its content; `class`
   goes on the `<label>`, every other attribute on the `<input>`.
 

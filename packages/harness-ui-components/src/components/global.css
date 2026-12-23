@@ -290,7 +290,8 @@
   a
 ):focus-visible {
   outline: none;
-  box-shadow: var(--focus-ring);
+  /* Components whose clipping needs an inset ring set --focus-shadow. */
+  box-shadow: var(--focus-shadow, var(--focus-ring));
 }
 
 /* Controls with a border also color it. */
@@ -337,7 +338,7 @@
   padding: var(--spacing-sm) var(--spacing-md);
 
   &:focus-visible {
-    box-shadow: inset var(--focus-ring);
+    --focus-shadow: inset var(--focus-ring);
   }
 }
 

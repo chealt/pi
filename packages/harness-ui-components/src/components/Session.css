@@ -9,6 +9,15 @@
   --icon-branch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='6' x2='6' y1='3' y2='15'/%3E%3Ccircle cx='18' cy='6' r='3'/%3E%3Ccircle cx='6' cy='18' r='3'/%3E%3Cpath d='M18 9a9 9 0 0 1-9 9'/%3E%3C/svg%3E");
   --icon-folder: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z'/%3E%3C/svg%3E");
 
+  /*
+   * Row and column sizes: one line on wide lists, the row's min height
+   * throughout. The age column is as wide as the row is tall.
+   */
+  --session-row-size: var(--spacing-2xl);
+  --session-status-column: 9rem;
+  --session-detail-column: 20rem;
+  --session-usage-column: 11.5rem;
+
   border-block-end: var(--border);
 
   .item {
@@ -18,12 +27,12 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: var(--spacing-xs) var(--spacing-sm);
     align-items: center;
-    min-block-size: var(--session-row-size, 2.5rem);
+    min-block-size: var(--session-row-size);
     padding-block: var(--spacing-sm);
     border-radius: 0;
 
     &:focus-visible {
-      box-shadow: inset var(--focus-ring);
+      --focus-shadow: inset var(--focus-ring);
     }
   }
 
@@ -118,7 +127,8 @@
 
 @container session-list (inline-size >= 52rem) {
   .session .item {
-    --columns: minmax(0, 1fr) 9rem minmax(0, 20rem) 11.5rem 2.5rem;
+    --columns: minmax(0, 1fr) var(--session-status-column) minmax(0, var(--session-detail-column))
+      var(--session-usage-column) var(--session-row-size);
 
     grid-template-columns: var(--columns);
 
