@@ -1,3 +1,15 @@
+# [@chealt/harness-sync-v1.17.0](https://github.com/chealt/pi/compare/harness-sync-v1.16.0...harness-sync-v1.17.0) (2026-12-23)
+
+
+### Features
+
+* show tokens in, tokens out and cost for every session, turn and message ([#525](https://github.com/chealt/pi/issues/525)) ([972f41a](https://github.com/chealt/pi/commit/972f41a315033c89195656809ce32c21a8beeb8b))
+
+
+### Dependencies
+
+* **@chealt/harness-store:** ^1.4.0 → ^1.5.0
+
 # [@chealt/harness-sync-v1.16.0](https://github.com/chealt/pi/compare/harness-sync-v1.15.0...harness-sync-v1.16.0) (2026-12-23)
 
 
