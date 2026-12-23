@@ -42,16 +42,12 @@
   --color-accent-hover: light-dark(oklch(49% 0.22 275), oklch(78% 0.14 278));
   --color-accent-soft: light-dark(oklch(95% 0.035 275), oklch(30% 0.07 278));
   --color-on-accent: light-dark(oklch(100% 0 0), oklch(18% 0.03 278));
-  --color-brand-end: light-dark(oklch(65% 0.2 320), oklch(70% 0.17 320));
-  /* White on the brand gradient in both themes: the gradient is vivid in both. */
-  --color-on-brand: light-dark(oklch(100% 0 0), oklch(100% 0 0));
   /* Dark enough in light mode for 4.5:1 text on their 12% status tint. */
   --color-running: light-dark(oklch(46% 0.15 240), oklch(76% 0.12 240));
   --color-waiting: light-dark(oklch(48% 0.11 70), oklch(81% 0.13 80));
   --color-success: light-dark(oklch(45% 0.14 155), oklch(78% 0.15 155));
   --color-error: light-dark(oklch(48% 0.21 25), oklch(72% 0.17 25));
   --color-error-soft: light-dark(oklch(96% 0.025 25), oklch(28% 0.06 25));
-  --gradient-brand: linear-gradient(135deg, var(--color-accent), var(--color-brand-end));
 
   --spacing-2xs: 0.125rem;
   --spacing-xs: 0.25rem;
@@ -408,9 +404,8 @@
   min-inline-size: 0;
 }
 
-/* The labels: one height, their text centered in it. */
-.chip,
-.soft-label {
+/* The labels: one height, their text centered in it, unless a .row lays them out. */
+:where(.chip, .soft-label) {
   display: inline-flex;
   align-items: center;
   min-block-size: var(--label-size);
@@ -634,17 +629,16 @@
 }
 
 /*
- * pi's mark on the brand gradient, square in the box it's composed with
- * (.icon-box, .icon-control).
+ * pi's mark in the page's colors swapped (white on black in light mode), square
+ * in the box it's composed with (.icon-box, .icon-control).
  */
 .brand-mark {
   aspect-ratio: 1;
   border-radius: var(--radius-sm);
-  background: var(--gradient-brand);
-  color: var(--color-on-brand);
+  background: var(--color-text);
+  color: var(--color-background);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
-  box-shadow: var(--shadow-sm);
 }
 
 .caption {

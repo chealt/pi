@@ -19,7 +19,7 @@
   }
 
   .accent {
-    background: var(--gradient-brand);
+    background: var(--site-gradient);
     background-clip: text;
     color: transparent;
   }

@@ -25,6 +25,11 @@
   --site-terminal-success: oklch(80% 0.15 155);
   --site-terminal-error: oklch(74% 0.17 25);
   --site-terminal-prompt: oklch(78% 0.14 278);
+  --site-gradient: linear-gradient(
+    135deg,
+    var(--color-accent),
+    light-dark(oklch(65% 0.2 320), oklch(70% 0.17 320))
+  );
   --site-glow: color-mix(in oklch, var(--color-accent) 18%, transparent);
 }
 
@@ -57,12 +62,12 @@
 }
 
 /*
- * Filled with the brand gradient. The text uses --color-on-accent, not
- * --color-on-brand: in dark mode the gradient is light enough that white
- * text fails WCAG contrast, while --color-on-accent is dark text there.
+ * Filled with the site's gradient. The text uses --color-on-accent: in dark
+ * mode the gradient is light enough that white text fails WCAG contrast,
+ * while --color-on-accent is dark text there.
  */
 .brand-fill {
-  background: var(--gradient-brand);
+  background: var(--site-gradient);
   color: var(--color-on-accent);
 }
 
