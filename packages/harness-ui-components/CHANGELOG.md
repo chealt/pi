@@ -1,3 +1,10 @@
+# [@chealt/harness-ui-components-v1.29.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.28.0...harness-ui-components-v1.29.0) (2026-12-23)
+
+
+### Features
+
+* **harness-ui:** a home page that leads with what needs attention, and rows for issues and PRs ([#544](https://github.com/chealt/pi/issues/544)) ([99683e6](https://github.com/chealt/pi/commit/99683e60e643f118e39598e28b8f52391b6b8361))
+
 # [@chealt/harness-ui-components-v1.28.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.27.0...harness-ui-components-v1.28.0) (2026-12-23)
 
 
