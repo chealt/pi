@@ -22,7 +22,7 @@ const { id, name, variables } = Astro.props;
   <slot />
   <div class="table-scroll">
     <table class="variables">
-      <caption class="visually-hidden">{name}environment variables</caption>
+      <caption class="visually-hidden">{`${name} environment variables`}</caption>
       <thead>
         <tr>
           <th class="cell" scope="col">
@@ -36,9 +36,11 @@ const { id, name, variables } = Astro.props;
       <tbody>
         {variables.map((variable) => (
           <tr>
-            <th class="cell name" scope="row">
-              <code class="mono">{variable.name}</code>
-              <span class="caption">{variable.required ? "Required" : "Optional"}</span>
+            <th class="cell" scope="row">
+              <span class="name">
+                <code class="mono">{variable.name}</code>
+                <span class="caption">{variable.required ? "Required" : "Optional"}</span>
+              </span>
             </th>
             <td class="cell">
               {variable.does}
