@@ -1,3 +1,18 @@
+# [@chealt/harness-cli-v1.22.0](https://github.com/chealt/pi/compare/harness-cli-v1.21.2...harness-cli-v1.22.0) (2026-12-23)
+
+
+### Features
+
+* **harness-core, harness-ui-components:** detect and link Bitbucket artifacts ([#461](https://github.com/chealt/pi/issues/461)) ([4a055e2](https://github.com/chealt/pi/commit/4a055e2a879a7334a6d9bd27d132a5d3c5e30eed))
+
+
+### Dependencies
+
+* **@chealt/harness-core:** ^1.4.1 → ^1.5.0
+* **@chealt/harness-server:** 1.2.2 → 1.2.3
+* **@chealt/harness-store:** 1.2.0 → 1.3.0
+* **@chealt/harness-sync:** 1.13.0 → 1.13.1
+
 # [@chealt/harness-cli-v1.21.2](https://github.com/chealt/pi/compare/harness-cli-v1.21.1...harness-cli-v1.21.2) (2026-12-22)
 
 
