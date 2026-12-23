@@ -19,6 +19,7 @@ export {
   configUpdate,
   contentText,
   messagesFromEntries,
+  originRepoHost,
   pickerValues,
   sessionStatus,
   sessionTitle,

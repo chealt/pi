@@ -375,6 +375,13 @@ const isSupersededCommit = (artifact, list) =>
   );
 
 /**
+ * The host of a session origin's `repo`: `bitbucket.org` for sessions that
+ * ran on Bitbucket Pipelines, else `undefined` (`github.com`).
+ */
+const originRepoHost = (origin) =>
+  origin?.runtime === "bitbucket-pipelines" ? "bitbucket.org" : undefined;
+
+/**
  * A session's artifacts (`{ commits, issues, prs }` from its metadata) as
  * groups of links for `SessionArtifacts.astro`, leaving out empty kinds.
  * Commit SHAs and `#n` references link to the artifact's repository (its
@@ -551,6 +558,7 @@ export {
   contentText,
   entryTime,
   messagesFromEntries,
+  originRepoHost,
   pickerValues,
   sessionStatus,
   sessionTitle,

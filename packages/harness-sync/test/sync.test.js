@@ -393,11 +393,35 @@ describe("metadata and origin", () => {
       repo: "chealt/pi",
       runId: "42",
     });
+    expect(
+      detectOrigin(
+        { BITBUCKET_BUILD_NUMBER: "7", BITBUCKET_REPO_FULL_NAME: "chealt/pi" },
+        { host: "pipeline" }
+      )
+    ).toEqual({ runtime: "bitbucket-pipelines", host: "pipeline", repo: "chealt/pi", runId: "7" });
+    expect(detectOrigin({ BITBUCKET_BUILD_NUMBER: "7" }, { host: "mac" })).toEqual({
+      runtime: "local",
+      host: "mac",
+    });
     expect(detectOrigin({}, { host: "mac" })).toEqual({ runtime: "local", host: "mac" });
     expect(detectOrigin({}, { runtime: "cloudflare" })).toEqual({
       runtime: "cloudflare",
       host: undefined,
     });
+  });
+
+  test("Bitbucket Pipelines syncs only with CHEALT_SYNC_TOKEN", () => {
+    const env = { BITBUCKET_BUILD_NUMBER: "7", BITBUCKET_REPO_FULL_NAME: "chealt/pi" };
+    const agentDir = mkdtempSync(join(tmpdir(), "sync-bb-"));
+    expect(
+      resolveSyncConfig({ agentDir, env: { ...env, CHEALT_SYNC_URL: URL_BASE } })
+    ).toBeUndefined();
+    expect(
+      resolveSyncConfig({
+        agentDir,
+        env: { ...env, CHEALT_SYNC_URL: URL_BASE, CHEALT_SYNC_TOKEN: "chs_bb" },
+      })
+    ).toEqual({ url: URL_BASE, token: "chs_bb" });
   });
 
   test("GitHub Actions syncs only with CHEALT_SYNC_TOKEN", () => {

@@ -41,8 +41,8 @@ Sessions are append-only logs of entries with a per-session sequence number.
 `harness-sync` asks the cloud for the last acknowledged sequence and pushes
 the rest in batches; replays are no-ops, and an interrupted sync resumes on
 the next run. Each session records its origin (`local`, `github-actions`,
-`cloudflare`). A session can be pulled from the cloud into a local store and
-resumed elsewhere.
+`bitbucket-pipelines`, `cloudflare`). A session can be pulled from the
+cloud into a local store and resumed elsewhere.
 
 Authentication:
 

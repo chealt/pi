@@ -84,7 +84,8 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   the TUI or CI; the UI doesn't start them.
 - `/sessions` lists every session (up to harness-cloud's 500) and filters
   them by text (first prompt, id, directory, repository), status, source
-  (`metadata.origin.runtime`: local, github-actions, …), repository and, on
+  (`metadata.origin.runtime`: local, github-actions,
+  bitbucket-pipelines, …), repository and, on
   the Worker, device. The filters are query parameters of a GET form, so
   they work without JavaScript and links keep them; the list and its filter
   options and counts follow new sessions live, keeping the selected filter
