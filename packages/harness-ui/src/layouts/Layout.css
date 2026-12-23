@@ -182,7 +182,7 @@
   }
 
   &.flush {
-    --stack-gap: 0;
+    gap: 0;
 
     max-inline-size: none;
   }
