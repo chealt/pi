@@ -24,7 +24,11 @@ const runnersApi = () => {
       const added = { id: `r${runners.length + 1}`, ...runner, available: true };
       runners.push(added);
       return Response.json(
-        { ...added, token: "chs_runner", tokenSecret: "CHEALT_SYNC_TOKEN" },
+        {
+          ...added,
+          token: "chs_runner",
+          tokenSecret: body.kind === "cloudflare" ? "HARNESS_RUNNER_TOKEN" : "CHEALT_SYNC_TOKEN",
+        },
         { status: 201 }
       );
     }
@@ -65,7 +69,8 @@ describe("runner add", () => {
       secret: "worker-token",
     });
     expect(asked.map((item) => item.secret)).toEqual([true, false]);
-    expect(text).toContain("wrangler secret put CHEALT_SYNC_TOKEN");
+    expect(text).toContain("wrangler secret put HARNESS_RUNNER_TOKEN");
+    expect(text).not.toContain("CHEALT_SYNC_TOKEN");
     expect(text).toContain("chs_runner");
     await expect(
       runRunnerCommand({ args: ["template", "cloudflare"], client: api.client, cwd })

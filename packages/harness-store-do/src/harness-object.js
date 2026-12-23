@@ -12,7 +12,7 @@ const RUN_SCHEMA =
   "CREATE TABLE IF NOT EXISTS harness_runs (session_id TEXT PRIMARY KEY, attempts INTEGER NOT NULL)";
 
 const JOB_SCHEMA =
-  "CREATE TABLE IF NOT EXISTS harness_jobs (job_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, step TEXT NOT NULL, prompt TEXT)";
+  "CREATE TABLE IF NOT EXISTS harness_jobs (job_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, step TEXT NOT NULL, prompt TEXT, prompt_before INTEGER)";
 
 const RUN_ROUTE = /^\/sessions\/([^/]+)\/(prompt|resume)$/;
 /** Where the Worker hands this object a harness-cloud job (see `worker.js`). */
@@ -40,6 +40,7 @@ const defaultRunner = (env, runner) => {
     return undefined;
   }
   return {
+    binding,
     url: (runner?.url ?? DEFAULT_SYNC_URL).replace(/\/+$/, ""),
     token,
     fetch: (input, init) => binding.fetch(input, init),
@@ -47,22 +48,23 @@ const defaultRunner = (env, runner) => {
 };
 
 /** The continuous sync to harness-cloud, when the Worker has a binding for it. */
-const defaultSync = (env, sync) => {
+const defaultSync = (env, sync, runner) => {
   if (sync === false) {
     return undefined;
   }
   if (sync?.client !== undefined) {
     return sync.client;
   }
-  const binding = sync?.binding ?? env.HARNESS_CLOUD;
+  const binding = sync?.binding ?? runner?.binding ?? env.HARNESS_CLOUD;
   // A registered runner pushes with its runner token: while it holds a
   // session's lease, harness-cloud takes writes from that token only.
-  const token = sync?.token ?? (env.HARNESS_RUNNER_TOKEN || env.HARNESS_SYNC_TOKEN);
+  const token =
+    sync?.token ?? runner?.token ?? (env.HARNESS_RUNNER_TOKEN || env.HARNESS_SYNC_TOKEN);
   if (binding === undefined || !token) {
     return undefined;
   }
   return createSyncClient({
-    url: sync?.url ?? DEFAULT_SYNC_URL,
+    url: sync?.url ?? runner?.url ?? DEFAULT_SYNC_URL,
     token,
     origin: detectOrigin(env, { runtime: "cloudflare", host: sync?.host }),
     fetch: (input, init) => binding.fetch(input, init),
@@ -161,7 +163,7 @@ class HarnessObject {
         onError: (error) => this.#onError(error),
       });
       this.#runner = defaultRunner(this.#env, options.runner);
-      const client = defaultSync(this.#env, options.sync);
+      const client = defaultSync(this.#env, options.sync, this.#runner);
       if (client !== undefined) {
         this.#sync = startContinuousSync({
           client,
@@ -183,7 +185,7 @@ class HarnessObject {
 
   #pendingJobs() {
     return this.#ctx.storage.sql
-      .exec("SELECT job_id, session_id, step, prompt FROM harness_jobs")
+      .exec("SELECT job_id, session_id, step, prompt, prompt_before FROM harness_jobs")
       .toArray();
   }
 
@@ -263,11 +265,24 @@ class HarnessObject {
    * finish the job. Each step is recorded, so the alarm picks a job an
    * eviction cut short up where it stopped.
    */
-  async #runJob(handler, { job_id: jobId, session_id: sessionId, step, prompt }) {
+  async #runJob(
+    handler,
+    { job_id: jobId, session_id: sessionId, step, prompt, prompt_before: promptBefore }
+  ) {
     const sql = this.#ctx.storage.sql;
     const setStep = (next) =>
       sql.exec("UPDATE harness_jobs SET step = ? WHERE job_id = ?", next, jobId);
     const path = `/sessions/${encodeURIComponent(sessionId)}`;
+    const sendPrompt = async () => {
+      const before = (this.#store.read(sessionId) ?? []).length;
+      sql.exec(
+        "UPDATE harness_jobs SET step = 'prompting', prompt_before = ? WHERE job_id = ?",
+        before,
+        jobId
+      );
+      await this.#runAndWait(handler, `${path}/prompt`, { text: prompt });
+      setStep("prompted");
+    };
     let timer;
     let lost;
     try {
@@ -305,9 +320,15 @@ class HarnessObject {
         step = "pulled";
       }
       await this.#runAndWait(handler, `${path}/resume`);
-      if (step === "pulled" && prompt !== null) {
-        setStep("prompted");
-        await this.#runAndWait(handler, `${path}/prompt`, { text: prompt });
+      if (step === "prompting") {
+        const entries = this.#store.read(sessionId) ?? [];
+        if (typeof promptBefore === "number" && entries.length > promptBefore) {
+          setStep("prompted");
+        } else {
+          await sendPrompt();
+        }
+      } else if (step === "pulled" && prompt !== null) {
+        await sendPrompt();
       }
       const session = await this.#call("GET", path);
       if (session.body?.needsResume) {
