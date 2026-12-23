@@ -133,6 +133,10 @@ const setupSteps = (runner, { templatePath, wroteTemplate } = {}) => {
     runner.kind === "github"
       ? `the repository's Actions secrets (gh secret set ${runner.tokenSecret} --repo ${runner.config.repository})`
       : `the repository's secured Pipelines variables`;
+  const templateCommand =
+    runner.kind === "github"
+      ? "chealt-harness runner template github"
+      : `chealt-harness runner template bitbucket${runner.config.pipeline === DEFAULT_PIPELINE ? "" : ` --pipeline ${runner.config.pipeline}`}`;
   return [
     `Added runner ${runner.id} (${runner.kind}: ${describeTarget(runner)}).`,
     ...(runner.token === undefined
@@ -146,16 +150,19 @@ const setupSteps = (runner, { templatePath, wroteTemplate } = {}) => {
       ? ""
       : wroteTemplate
         ? `Wrote ${templatePath}: commit and push it to the runner's branch.`
-        : `${templatePath} exists: add the ${runner.kind === "github" ? "workflow" : `\`${runner.config.pipeline}\` custom pipeline`} from \`chealt-harness runner template ${runner.kind}\`.`,
+        : `${templatePath} exists: add the ${runner.kind === "github" ? "workflow" : `\`${runner.config.pipeline}\` custom pipeline`} from \`${templateCommand}\`.`,
   ]
     .filter((line) => line !== "")
     .join("\n");
 };
 
+/** Where a GitHub workflow goes: its configured filename under `.github/workflows`. */
+const githubWorkflowPath = (workflow = DEFAULT_WORKFLOW) => `.github/workflows/${workflow}`;
+
 /** The template for a kind, and where it goes in the repository. */
-const template = (kind, { pipeline } = {}) =>
+const template = (kind, { pipeline, workflow } = {}) =>
   kind === "github"
-    ? { path: GITHUB_WORKFLOW_PATH, content: githubWorkflow() }
+    ? { path: githubWorkflowPath(workflow), content: githubWorkflow() }
     : { path: BITBUCKET_PIPELINE_PATH, content: bitbucketPipeline(pipeline) };
 
 /** Write the template into `cwd` unless the file exists. Resolves to whether it wrote. */

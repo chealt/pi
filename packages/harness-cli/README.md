@@ -194,8 +194,8 @@ else pushes to it; pulls the session into the store (`--db` or `--store`);
 resumes it and sends the job's prompt, if any, while it renews the lease;
 pushes it on close and finishes the job, as failed when the run threw. It
 runs in `--cwd` (the current directory by default), and needs a signed-in
-machine or `CHEALT_SYNC_TOKEN` set to a device token: a sync token can't
-pull. See [`src/continue.js`](src/continue.js).
+machine or `CHEALT_SYNC_TOKEN` set to a device token or a CI runner's own
+token: a sync token can't pull. See [`src/continue.js`](src/continue.js).
 
 A device runs `chealt-harness daemon [--repo <dir,dir>]` to stay available
 for continuing sessions: it reports its presence and the repositories it
@@ -227,11 +227,13 @@ your model provider's API key. It only runs that runner's jobs, and is
 revoked when you remove the runner. The command offers to write the template
 into `--cwd` (`--write`, `--no-write`):
 
-- GitHub: `.github/workflows/chealt-continue.yml`, a `workflow_dispatch`
-  workflow with a `job_id` input;
+- GitHub: `.github/workflows/<workflow>` (default
+  `chealt-continue.yml`), a `workflow_dispatch` workflow with a `job_id`
+  input;
 - Bitbucket: `bitbucket-pipelines.yml` with a `chealt-continue` custom
   pipeline taking a `CHEALT_JOB_ID` variable. When the file exists, merge
-  the pipeline from `chealt-harness runner template bitbucket`.
+  the pipeline from `chealt-harness runner template bitbucket` (add
+  `--pipeline <name>` for a custom pipeline name).
 
 `chealt-harness runner list` lists the runners, and
 `chealt-harness runner remove <id>` removes one. In the TUI, `/runner`

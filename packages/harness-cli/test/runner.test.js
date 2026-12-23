@@ -70,6 +70,20 @@ describe("runner add", () => {
     );
   });
 
+  test("writes the workflow under the configured workflow filename", async () => {
+    const api = runnersApi();
+    const cwd = tempDir();
+    await runRunnerCommand({
+      args: ["add", "github"],
+      options: { repository: "chealt/app", workflow: "ci.yml", secret: "github_pat", write: true },
+      client: api.client,
+      ask: async () => "",
+      cwd,
+    });
+    expect(api.calls[0].body.config.workflow).toBe("ci.yml");
+    expect(readFileSync(join(cwd, ".github/workflows/ci.yml"), "utf8")).toBe(githubWorkflow());
+  });
+
   test("asks for what is missing for a Bitbucket runner, and keeps an existing pipeline file", async () => {
     const api = runnersApi();
     const cwd = tempDir();
