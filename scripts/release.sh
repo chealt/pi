@@ -15,19 +15,23 @@
 # tagged or published before the release commit is pushed, so that attempt left
 # no trace on main and can be retried from the same commit.
 # The GitHub API can also be briefly unavailable (for example a 503 during
-# semantic-release's verification). That fails before anything is committed or
-# tagged, so retry that too from the same commit.
+# semantic-release's verification), and the SSH connection can time out. Both
+# fail before anything is committed or tagged, so retry those too from the
+# same commit.
 # A failure while main did not move is otherwise a real failure.
 # Usage: release.sh [semantic-release args...]
 set -euo pipefail
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 attempts=4
 # Give a transient GitHub failure time to clear between retries.
 retry_delay="${RELEASE_RETRY_DELAY:-60}"
 rejected_push='protected branch hook declined|GH006: Protected branch update failed'
 transient_github='No server is currently available to service your request|status: (500|502|503|504)'
+transient_git='ssh: connect to host|Connection timed out|Connection reset by peer|Could not resolve host|Network is unreachable|Could not read from remote repository|RPC failed|early EOF'
 for attempt in $(seq 1 "$attempts"); do
-  git pull --ff-only origin main
+  "$script_dir/git-retry.sh" pull --ff-only origin main
   start="$(git rev-parse HEAD)"
   log="$(mktemp)"
   if bun run release "$@" 2>&1 | tee "$log" &&
@@ -35,7 +39,7 @@ for attempt in $(seq 1 "$attempts"); do
     exit 0
   fi
 
-  git fetch origin main
+  "$script_dir/git-retry.sh" fetch origin main
   # Fail if main did not move, or if it moved because the release commit was
   # pushed and a later step (publish) failed. When nothing was committed HEAD
   # is still at $start, so an ancestor HEAD means another commit landed while
@@ -63,12 +67,24 @@ for attempt in $(seq 1 "$attempts"); do
       sleep "$retry_delay"
       continue
     fi
+    if [ "$(git rev-parse origin/main)" = "$start" ] &&
+      [ "$attempt" -lt "$attempts" ] &&
+      grep -Eqi "$transient_git" "$log"; then
+      echo "::warning::Could not reach GitHub while releasing $(git rev-parse --short "$start") while main did not move; retrying in $retry_delay seconds."
+      git reset --hard "$start"
+      sleep "$retry_delay"
+      continue
+    fi
     if grep -Eqi "$rejected_push" "$log"; then
       echo "::error::GitHub rejected the release push on $(git rev-parse --short "$start"). The release deploy key must be a bypass actor of the main ruleset (docs/RELEASING.md)."
     fi
     if [ "$(git rev-parse origin/main)" = "$start" ] &&
       grep -Eqi "$transient_github" "$log"; then
       echo "::error::GitHub API was unavailable while releasing $(git rev-parse --short "$start"); gave up after $attempts attempts."
+    fi
+    if [ "$(git rev-parse origin/main)" = "$start" ] &&
+      grep -Eqi "$transient_git" "$log"; then
+      echo "::error::Could not reach GitHub while releasing $(git rev-parse --short "$start"); gave up after $attempts attempts."
     fi
     exit 1
   fi
