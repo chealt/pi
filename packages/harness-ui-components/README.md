@@ -61,6 +61,12 @@ assignee, labels, detail }`) and `empty`: it lists issues as cards linking to
 the tracker, with source and state labels and any assignee, team/project and
 tags. It has no custom element.
 
+`IssueList` and `PullRequestList` are built from `CardList.astro` (`class`,
+`count` and `empty`: the list with its empty text, `ItemCard`s in its slot)
+and `ItemCard.astro` (`class`, `title`, `url` and `sessions`: a card with
+the title link, its `lead` and `meta` slots, and links to the sessions
+that worked on it). Use them for another list of cards.
+
 `IssueSourcesSetup.astro` takes no props: the card a page that lists issues
 shows when no tracker is connected, with GitHub, Linear and Jira, the
 server variables each needs, and links to the setup docs on

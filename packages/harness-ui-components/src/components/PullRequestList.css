@@ -1,22 +1,5 @@
 /* A list of pull requests: a card per PR with its checks, review state and repo. */
 .pr-list {
-  .list {
-    --stack-gap: var(--spacing-md);
-  }
-
-  .item {
-    --card-padding: var(--spacing-md);
-  }
-
-  .title {
-    flex: 1 1 100%;
-    font-weight: var(--font-weight-bold);
-  }
-
-  .meta {
-    --row-gap: var(--spacing-xs);
-  }
-
   [data-checks="failing"],
   [data-review="changes_requested"] {
     --label-color: var(--color-error);

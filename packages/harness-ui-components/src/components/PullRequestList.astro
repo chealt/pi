@@ -4,6 +4,8 @@
  * github-prs.js), each linking to the PR with its checks state, review state
  * and repo, and to the harness sessions that worked on it.
  */
+import CardList from "./CardList.astro";
+import ItemCard from "./ItemCard.astro";
 import "./global.css";
 import "./PullRequestList.css";
 
@@ -44,49 +46,33 @@ const REVIEWS: Record<Review, string> = {
 };
 ---
 
-<section class="pr-list">
-  <p class="empty caption" hidden={prs.length > 0}>
-    {empty}
-  </p>
-  <ul class="list unstyled-list stack">
-    {prs.map((pr) => (
-      <li class="pr">
-        <article class="item card stack">
-          <div class="row wrap">
-            <span class="identifier mono caption">{pr.identifier ?? pr.id}</span>
-            <a class="title" href={pr.url}>
-              {pr.title ?? pr.id}
-            </a>
-          </div>
-          <div class="meta row wrap caption">
-            <span class="checks soft-label pill" data-checks={pr.checks ?? "none"}>
-              {CHECKS[pr.checks ?? "none"]}
-            </span>
-            <span class="review soft-label pill" data-review={pr.review ?? "none"}>
-              {REVIEWS[pr.review ?? "none"]}
-            </span>
-            {pr.waitingOnManualStep && (
-              <span class="manual soft-label pill">Waiting for a manual step</span>
-            )}
-            {pr.draft && <span class="chip">Draft</span>}
-            {pr.detail && <span class="repo">{pr.detail}</span>}
-          </div>
-          {pr.sessions?.some((session) => session.url) && (
-            <ul class="sessions row wrap caption unstyled-list" aria-label="Sessions">
-              {pr.sessions
-                .filter((session) => session.url)
-                .map((session) => (
-                  <li>
-                    <a href={session.url}>
-                      Session {session.id.slice(0, 8)}
-                      {session.status ? ` (${session.status})` : ""}
-                    </a>
-                  </li>
-                ))}
-            </ul>
-          )}
-        </article>
-      </li>
-    ))}
-  </ul>
-</section>
+<CardList class="pr-list" count={prs.length} empty={empty}>
+  {prs.map((pr) => (
+    <ItemCard class="pr" title={pr.title ?? pr.id} url={pr.url} sessions={pr.sessions}>
+      <span slot="lead" class="identifier mono caption">
+        {pr.identifier ?? pr.id}
+      </span>
+      <span slot="meta" class="checks soft-label pill" data-checks={pr.checks ?? "none"}>
+        {CHECKS[pr.checks ?? "none"]}
+      </span>
+      <span slot="meta" class="review soft-label pill" data-review={pr.review ?? "none"}>
+        {REVIEWS[pr.review ?? "none"]}
+      </span>
+      {pr.waitingOnManualStep && (
+        <span slot="meta" class="manual soft-label pill">
+          Waiting for a manual step
+        </span>
+      )}
+      {pr.draft && (
+        <span slot="meta" class="chip">
+          Draft
+        </span>
+      )}
+      {pr.detail && (
+        <span slot="meta" class="repo">
+          {pr.detail}
+        </span>
+      )}
+    </ItemCard>
+  ))}
+</CardList>

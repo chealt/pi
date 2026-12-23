@@ -1,0 +1,45 @@
+---
+/**
+ * One card of a `CardList`: its title linking to `url`, what comes before the
+ * title (`lead` slot), a row of details (`meta` slot) and the harness
+ * sessions that worked on it, those with a `url` linked.
+ */
+import "./global.css";
+import "./ItemCard.css";
+
+interface Props {
+  /** The list item's class, e.g. `issue` or `pr`. */
+  class?: string;
+  title: string;
+  url?: string;
+  sessions?: { id: string; status?: string; url?: string }[];
+}
+const { class: className, title, url, sessions = [] } = Astro.props;
+const linked = sessions.filter((session) => session.url);
+---
+
+<li class={className}>
+  <article class="item-card card stack">
+    <div class="row wrap">
+      <slot name="lead" />
+      <a class="title" href={url}>
+        {title}
+      </a>
+    </div>
+    <div class="meta row wrap caption">
+      <slot name="meta" />
+    </div>
+    {linked.length > 0 && (
+      <ul class="sessions row wrap caption unstyled-list" aria-label="Sessions">
+        {linked.map((session) => (
+          <li>
+            <a href={session.url}>
+              Session {session.id.slice(0, 8)}
+              {session.status ? ` (${session.status})` : ""}
+            </a>
+          </li>
+        ))}
+      </ul>
+    )}
+  </article>
+</li>
