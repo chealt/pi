@@ -194,6 +194,8 @@
   .sidebar {
     display: grid;
     position: sticky;
+    inset-block-start: 0;
+    inset-block-end: auto;
     block-size: 100dvh;
     inline-size: auto;
     box-shadow: none;
