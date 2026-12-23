@@ -8,7 +8,7 @@ import "./docs.css";
 
 <Layout
   title="Connect issue trackers: pi durable harness docs"
-  description="Show GitHub, Linear and Jira issues on the harness app's home page and Issues page: the tokens to create and the environment variables to set."
+  description="Show GitHub, Linear and Jira issues and GitHub pull requests on the harness app's home page, and issues on the Issues page: the tokens to create and the environment variables to set."
 >
   <SiteHeader />
   <main id="main" class="docs section page-top page-width stack">
@@ -16,8 +16,9 @@ import "./docs.css";
       <p class="kicker">Docs</p>
       <h1 class="heading">Connect issue trackers</h1>
       <p class="intro">
-        The app's home page and Issues page show issues from GitHub, Linear and Jira, ranked by what
-        needs you first. Connect any of them by giving the app a read-only token.
+        The app's home page shows issues from GitHub, Linear and Jira plus GitHub pull requests, and
+        the Issues page shows the issues, ranked by what needs you first. Connect any of them by
+        giving the app a read-only token.
       </p>
     </div>
 
@@ -58,13 +59,13 @@ import "./docs.css";
           {
             name: "GITHUB_TOKEN",
             required: true,
-            does: "A token that can read the repositories' issues.",
+            does: "A token that can read the repositories' issues, pull requests and checks.",
           },
           {
             name: "GITHUB_REPOSITORY",
             required: true,
             example: "chealt/pi,chealt/ev-maps",
-            does: "The repositories whose open issues to show, as owner/repo, separated by commas.",
+            does: "The repositories whose open issues and pull requests to show, as owner/repo, separated by commas.",
           },
           {
             name: "GITHUB_API_URL",
@@ -79,7 +80,8 @@ import "./docs.css";
             <a href="https://github.com/settings/personal-access-tokens/new">
               fine-grained personal access token
             </a>
-            with access to the repositories, and <em>Issues: Read-only</em> permission.
+            with access to the repositories, and read-only access to issues, pull requests and
+            checks.
           </li>
           <li>
             Set it as <code class="mono">GITHUB_TOKEN</code>, with the repositories.
@@ -167,9 +169,9 @@ import "./docs.css";
         Who "you" are
       </h2>
       <p>
-        The home page puts first what is assigned to you or waits for your review. "You" is whoever
-        each token belongs to, so use your own tokens, not a bot's, for the home page to rank your
-        work.
+        The home page puts first what is assigned to you or waits for your review, and your open
+        pull requests. "You" is whoever each token belongs to, so use your own tokens, not a bot's,
+        for the home page to rank your work.
       </p>
     </section>
   </main>

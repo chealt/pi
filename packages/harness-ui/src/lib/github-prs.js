@@ -154,8 +154,9 @@ const fetchGithubPullRequests = async ({
     .filter(Boolean)
     .slice(0, maxHarnessPrs)
     .map(([, owner, name, number]) => ({ owner, name, number: Number(number) }));
+  const login = typeof user === "string" && user !== "" ? user : undefined;
   const query = pullRequestsQuery({
-    user: typeof user === "string" && user !== "" ? user : undefined,
+    user: login,
     repos,
     harnessPrs,
     limit,
@@ -180,12 +181,25 @@ const fetchGithubPullRequests = async ({
     throw new Error(body?.errors?.[0]?.message ?? "GitHub returned no pull requests");
   }
   const found = Object.entries(data).flatMap(([alias, value]) =>
-    alias.startsWith("harness") ? [value?.pullRequest] : (value?.nodes ?? [])
+    alias.startsWith("harness")
+      ? [{ pr: value?.pullRequest, reviewed: false }]
+      : (value?.nodes ?? []).map((pr) => ({ pr, reviewed: alias === "review" }))
   );
   const byId = new Map();
-  for (const pr of found) {
+  for (const { pr, reviewed } of found) {
     if (pr?.repository?.nameWithOwner && typeof pr.number === "number") {
       const item = normalizeGithubPullRequest(pr);
+      // A search result from `review-requested:<login>` requests their review,
+      // including when the request is for a team they belong to.
+      if (reviewed && login !== undefined && !item.reviewRequestedFrom.includes(login)) {
+        item.reviewRequestedFrom = [...item.reviewRequestedFrom, login];
+      }
+      const known = byId.get(item.id);
+      if (known) {
+        item.reviewRequestedFrom = [
+          ...new Set([...known.reviewRequestedFrom, ...item.reviewRequestedFrom]),
+        ];
+      }
       byId.set(item.id, item);
     }
   }

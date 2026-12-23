@@ -134,6 +134,7 @@ describe("GitHub pull requests", () => {
       "chealt/pi#3",
       "chealt/other#4",
     ]);
+    expect(prs[1].reviewRequestedFrom).toEqual(["ada"]);
     expect(prs[3]).toMatchObject({
       stateType: "merged",
       waitingOnManualStep: true,
