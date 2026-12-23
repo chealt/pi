@@ -169,6 +169,8 @@ const bucketize = (buckets, items) =>
  * `attention` is a flat list in rank order (failing default branches, the
  * user's failing PRs, sessions waiting for the user), each `{ kind, label,
  * item }`.
+ *
+ * @param {{ issues?: any[], prs?: any[], sessions?: any[], ci?: any[], user?: Record<string, any> }} [options]
  */
 const dashboard = ({ issues = [], prs = [], sessions = [], ci = [], user = {} } = {}) => {
   const ranked = (items, bucketOf) =>
