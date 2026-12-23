@@ -105,8 +105,9 @@ the repository's default branch, or `POST <url>/runner/jobs` `{ jobId,
 sessionId }` to the Worker. Adding one also issues the runner its own
 `runner` API token, answered once as `token` (with `tokenSecret`, where to
 store it: the CI secret `CHEALT_SYNC_TOKEN`, or the Worker secret
-`HARNESS_RUNNER_TOKEN`): it pulls and pushes the owner's sessions and claims, renews
-and finishes only its runner's jobs, and removing the runner revokes it.
+`HARNESS_RUNNER_TOKEN`): it pulls and pushes the owner's sessions and
+claims, renews and finishes only its runner's jobs, and removing the
+runner revokes it.
 The templates are in the harness-cli
 [README](../harness-cli/README.md#on-demand-runners).
 

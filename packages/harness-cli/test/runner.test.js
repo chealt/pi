@@ -246,6 +246,25 @@ describe("/runner", () => {
     expect(notes).toEqual([["info", githubWorkflow()]]);
   });
 
+  test("adds a Cloudflare runner through dialogs", async () => {
+    const api = runnersApi();
+    const command = register(() => api.client);
+    const { ui, notes } = fakeUi({
+      "Runner Worker URL (https://…):": "https://runner.example.workers.dev",
+      "The Worker's HARNESS_TOKEN:": "worker-token",
+    });
+    await command.handler("add cloudflare", { ui, cwd: tempDir() });
+    expect(notes).toEqual([
+      ["info", expect.stringContaining("wrangler secret put HARNESS_RUNNER_TOKEN")],
+    ]);
+    expect(api.calls[0].body).toEqual({
+      kind: "cloudflare",
+      label: "runner.example.workers.dev",
+      config: { url: "https://runner.example.workers.dev" },
+      secret: "worker-token",
+    });
+  });
+
   test("adds a runner through dialogs and lists it", async () => {
     const api = runnersApi();
     const command = register(() => api.client);
