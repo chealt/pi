@@ -32,6 +32,31 @@ const loadIssueSources = async (sources, dashboard) =>
   );
 
 /**
+ * Each source's pull requests (`source.pullRequests({ user, work })`) as
+ * `{ source, prs, error }`, one failure not hiding the rest.
+ */
+const loadPullRequests = async (sources, { user, work } = {}) =>
+  Promise.all(
+    sources
+      .filter((source) => typeof source.pullRequests === "function")
+      .map(async (source) => {
+        try {
+          return {
+            source,
+            prs: await source.pullRequests({ user: user?.[source.id], work }),
+            error: undefined,
+          };
+        } catch (error) {
+          return {
+            source,
+            prs: [],
+            error: error instanceof Error ? error.message : "Unknown error",
+          };
+        }
+      })
+  );
+
+/**
  * Normalized issues as dashboard work items (`dashboard()` in
  * harness-ui-components): `kind: "issue"`, with the source's `assignees`
  * (user ids) or, for an issue without them, none.
@@ -73,4 +98,4 @@ const loadUser = async (sources) => {
   };
 };
 
-export { dashboardIssues, loadIssueSources, loadUser, sortIssues };
+export { dashboardIssues, loadIssueSources, loadPullRequests, loadUser, sortIssues };

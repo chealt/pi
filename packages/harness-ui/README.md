@@ -104,6 +104,18 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   that worked on it. A bucket shows its 10 most recently updated issues and
   links to `/issues?bucket=<id>` (`in-progress`, `review`, `assigned`,
   `unassigned`) for all of them.
+- The dashboard's pull requests (`src/lib/github-prs.js`) come from one
+  GitHub GraphQL request per page load with `GITHUB_TOKEN` (GitHub
+  Enterprise's `/api/graphql` when `GITHUB_API_URL` ends in `/api/v3`): the
+  user's open PRs (`author:<login>`), the open PRs requesting their review
+  (`review-requested:<login>`), the open PRs in `GITHUB_REPOSITORY` and the
+  repos the user works in (up to 10), and the PRs the harness's sessions
+  created or touched (up to 20). Each PR's head commit gives its `checks`:
+  the `statusCheckRollup` of its check runs and commit statuses, reduced to
+  `failing`, `pending`, `passing` or `none`. It waits on a manual step when a
+  workflow run for it is `waiting`, needs approval (`action_required`, e.g. a
+  first-time contributor's) or has a pending deployment review. A failing
+  PR source doesn't hide the issues.
 - What the harness worked on comes from the most recent 500 sessions
   (`src/lib/harness-work.js`): each session's `origin.repo` and the
   repositories of its artifacts are the repos the user works in, and the

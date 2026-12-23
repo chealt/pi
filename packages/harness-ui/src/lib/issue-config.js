@@ -17,6 +17,7 @@ import {
   JIRA_PROJECT,
 } from "astro:env/server";
 import { fetchGithubDashboardIssues, fetchGithubIssues, fetchGithubUser } from "./github.js";
+import { fetchGithubPullRequests } from "./github-prs.js";
 import { fetchJiraDashboardIssues, fetchJiraIssues, fetchJiraUser } from "./jira.js";
 import { fetchLinearDashboardIssues, fetchLinearIssues, fetchLinearViewer } from "./linear.js";
 
@@ -31,7 +32,8 @@ const list = (value) =>
  * `/issues`), a `dashboard({ user, work })` function (the home page's
  * candidates: also the issues assigned to `user`, the source's user id, and
  * the ones in `work`, harness-work.js's) and a `user` function that
- * resolves the token's user id in that source.
+ * resolves the token's user id in that source. A source with pull requests
+ * also has `pullRequests({ user, work })`, the dashboard's PR work items.
  */
 const issueSources = () => {
   const repositories = list(GITHUB_REPOSITORY);
@@ -48,6 +50,14 @@ const issueSources = () => {
         }),
       dashboard: ({ user, work }) =>
         fetchGithubDashboardIssues({
+          token: GITHUB_TOKEN,
+          repositories,
+          work,
+          user,
+          apiUrl: GITHUB_API_URL,
+        }),
+      pullRequests: ({ user, work }) =>
+        fetchGithubPullRequests({
           token: GITHUB_TOKEN,
           repositories,
           work,

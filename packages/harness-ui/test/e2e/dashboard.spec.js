@@ -118,12 +118,17 @@ test.describe("dashboard", () => {
         inProgress.getByRole("list", { name: "Sessions" }).getByRole("link")
       ).toHaveAttribute("href", /^\/sessions\/[^/]+$/);
 
+      // GitHub's pull requests (the GraphQL mock): the user's with failing
+      // checks, and one requesting their review.
       const prs = page.getByRole("region", { name: "Pull requests" });
       await expect(
         prs
-          .getByRole("region", { name: "Your PRs with failing checks (0)" })
-          .getByText("None of your PRs is failing.")
-      ).toBeVisible();
+          .getByRole("region", { name: "Your PRs with failing checks (1)" })
+          .getByRole("link", { name: "Pull request 458" })
+      ).toHaveAttribute("href", "https://github.com/chealt/pi/pull/458");
+      await expect(
+        prs.getByRole("region", { name: /review/i }).getByRole("link", { name: "Pull request 460" })
+      ).toHaveAttribute("href", "https://github.com/chealt/pi/pull/460");
       await captureUi(page, testInfo, "the dashboard");
 
       await showAll.click();
