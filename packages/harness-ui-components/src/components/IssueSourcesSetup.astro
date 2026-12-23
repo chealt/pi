@@ -43,7 +43,7 @@ const trackers = [
   <ul class="trackers auto-grid unstyled-list">
     {trackers.map((tracker) => (
       <li class="tracker card stack">
-        <div class="row">
+        <div class="row wrap">
           <TrackerLogo tracker={tracker.id} />
           <h3>{tracker.name}</h3>
           <span class="status soft-label pill">

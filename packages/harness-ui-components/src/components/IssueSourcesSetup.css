@@ -6,9 +6,9 @@
     --row-gap: var(--spacing-md);
   }
 
-  /* Tiles at least half a side panel wide: three across a page column. */
+  /* Wide enough for the logo, name and status side by side: three across a page column. */
   .trackers {
-    --grid-min-inline-size: calc(var(--aside-inline-size) / 2);
+    --grid-min-inline-size: calc(var(--aside-inline-size) * 0.7);
 
     align-items: start;
   }
