@@ -695,7 +695,7 @@ const jobs = [];
 
 const continueSession = async (sessionId, request) => {
   const body = await request.json().catch(() => ({}));
-  const runner = runners.find((candidate) => candidate.id === body.runnerId);
+  const runner = runnersFor(request).find((candidate) => candidate.id === body.runnerId);
   if (runner === undefined) {
     return Response.json({ error: "runnerId must be one of your runners" }, { status: 400 });
   }
