@@ -163,7 +163,20 @@ describe("Linear dashboard issues", () => {
 
   test("filters open issues in scope, assigned to the user or worked on", () => {
     const open = { state: { type: { nin: ["completed", "canceled"] } } };
-    expect(linearDashboardFilter({ identifiers: ["ENG-1"] })).toEqual(open);
+    expect(linearDashboardFilter({ identifiers: ["ENG-1"] })).toEqual({
+      and: [
+        open,
+        {
+          or: [
+            { assignee: { isMe: { eq: true } } },
+            { team: { key: { eq: "ENG" } }, number: { eq: 1 } },
+          ],
+        },
+      ],
+    });
+    expect(linearDashboardFilter()).toEqual({
+      and: [open, { assignee: { isMe: { eq: true } } }],
+    });
     expect(linearDashboardFilter({ team: "ENG", identifiers: ["OPS-7", "not a key"] })).toEqual({
       and: [
         open,

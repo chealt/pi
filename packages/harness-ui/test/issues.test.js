@@ -266,6 +266,41 @@ describe("GitHub dashboard issues", () => {
     ).rejects.toThrow("GitHub answered 403 for your assigned issues");
   });
 
+  test("loads a review-requested PR's closed issue when it isn't a candidate", async () => {
+    const seen = [];
+    const issues = await fetchGithubDashboardIssues({
+      token: "t",
+      repositories: [],
+      user: "ada",
+      apiUrl: "https://github.example",
+      fetch: async (request) => {
+        const url = new URL(request);
+        seen.push(url.pathname);
+        if (url.pathname === "/issues") {
+          return Response.json([]);
+        }
+        if (url.pathname === "/search/issues") {
+          return Response.json({
+            items: [
+              {
+                repository_url: "https://api.github.com/repos/other/pr",
+                body: "Fixes #7",
+              },
+            ],
+          });
+        }
+        if (url.pathname === "/repos/other/pr/issues/7") {
+          return Response.json(issue(7, { state: "open" }));
+        }
+        return new Response("not found", { status: 404 });
+      },
+    });
+    expect(seen).toEqual(["/issues", "/search/issues", "/repos/other/pr/issues/7"]);
+    expect(issues.map((entry) => [entry.identifier, entry.reviewRequestedFrom])).toEqual([
+      ["other/pr#7", ["ada"]],
+    ]);
+  });
+
   test("reads the issues a PR body closes", () => {
     expect(linkedIssues("Closes #4, resolves: #5\nFixes a/b#6, see #7", "chealt/pi")).toEqual([
       "chealt/pi#4",

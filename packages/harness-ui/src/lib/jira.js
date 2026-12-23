@@ -91,12 +91,9 @@ const JIRA_KEY = /^[A-Z][A-Z0-9_]+-\d+$/;
 const buildDashboardJql = ({ jql, project, keys = [] } = {}) => {
   const scope = buildJql({ jql, project });
   const open = "statusCategory != Done";
-  if (!scope) {
-    return open;
-  }
   const worked = keys.filter((key) => JIRA_KEY.test(key));
   const any = [
-    `(${scope})`,
+    ...(scope ? [`(${scope})`] : []),
     "assignee = currentUser()",
     ...(worked.length > 0 ? [`key in (${worked.join(", ")})`] : []),
   ];

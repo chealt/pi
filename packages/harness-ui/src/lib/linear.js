@@ -133,14 +133,16 @@ const KEY = /^([A-Z][A-Z0-9_]*)-(\d+)$/;
 const linearDashboardFilter = ({ team, project, identifiers = [] } = {}) => {
   const open = { state: { type: { nin: ["completed", "canceled"] } } };
   const scope = linearFilter({ team, project });
-  if (scope === undefined) {
-    return open;
-  }
   const worked = identifiers
     .map((identifier) => String(identifier).match(KEY))
     .filter(Boolean)
     .map(([, key, number]) => ({ team: { key: { eq: key } }, number: { eq: Number(number) } }));
-  return { and: [open, { or: [scope, { assignee: { isMe: { eq: true } } }, ...worked] }] };
+  const any = [
+    ...(scope === undefined ? [] : [scope]),
+    { assignee: { isMe: { eq: true } } },
+    ...worked,
+  ];
+  return { and: [open, any.length === 1 ? any[0] : { or: any }] };
 };
 
 /**

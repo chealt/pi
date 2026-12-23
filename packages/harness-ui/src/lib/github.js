@@ -113,7 +113,8 @@ const githubJson = async (url, { token, fetchImpl, what }) => {
  * repos; plus the open issues assigned to the token's user in any repo
  * (`GET /issues?filter=assigned`). An issue that an open PR requesting
  * the user's review closes ("Closes #n" in its body, `GET /search/issues`
- * with `review-requested:<login>`) gets the user in `reviewRequestedFrom`.
+ * with `review-requested:<login>`) gets the user in `reviewRequestedFrom`;
+ * if it wasn't among those candidates it is fetched from its repo.
  */
 const fetchGithubDashboardIssues = async ({
   token,
@@ -167,10 +168,32 @@ const fetchGithubDashboardIssues = async ({
       fetchImpl,
       what: "PRs requesting your review",
     });
+    const linkedIssue = async (identifier) => {
+      const known = byId.get(`github:${identifier}`);
+      if (known) {
+        return known;
+      }
+      const [repo, number] = identifier.split("#");
+      if (!/^[\w.-]+\/[\w.-]+$/.test(repo ?? "") || !/^\d+$/.test(number ?? "")) {
+        return undefined;
+      }
+      const url = new URL(`${base}/repos/${repo}/issues/${number}`);
+      const response = await fetchImpl(url, { headers: githubHeaders(token) });
+      if (!response.ok) {
+        return undefined;
+      }
+      const raw = await response.json();
+      if (!raw || raw.pull_request) {
+        return undefined;
+      }
+      const fetched = normalizeGithubIssue(raw, repo);
+      byId.set(fetched.id, fetched);
+      return fetched;
+    };
     for (const pr of search?.items ?? []) {
       const repo = issueRepo(pr);
       for (const identifier of linkedIssues(pr.body, repo)) {
-        const issue = byId.get(`github:${identifier}`);
+        const issue = await linkedIssue(identifier);
         if (issue) {
           issue.reviewRequestedFrom = [...new Set([...(issue.reviewRequestedFrom ?? []), user])];
         }

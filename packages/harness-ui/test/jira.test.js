@@ -177,7 +177,10 @@ describe("Jira dashboard issues", () => {
   });
 
   test("builds JQL for open issues in scope, assigned to the user or worked on", () => {
-    expect(buildDashboardJql({ keys: ["ENG-1"] })).toBe("statusCategory != Done");
+    expect(buildDashboardJql({ keys: ["ENG-1"] })).toBe(
+      "statusCategory != Done AND (assignee = currentUser() OR key in (ENG-1))"
+    );
+    expect(buildDashboardJql()).toBe("statusCategory != Done AND (assignee = currentUser())");
     expect(buildDashboardJql({ project: "OPS", keys: ["ENG-1", "nope"] })).toBe(
       'statusCategory != Done AND ((project = "OPS") OR assignee = currentUser() OR key in (ENG-1))'
     );
