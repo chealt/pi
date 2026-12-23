@@ -299,6 +299,10 @@ jobs:
           elif ! git merge-base --is-ancestor "$SHA" HEAD; then
             rebased=true
           fi
+          if [ -z "$note" ] && [ "$conflicts" = true ] && [ "$rebased" = false ]; then
+            # Conflicts are only resolved by rebasing onto the base.
+            note="The branch still conflicts with \`$BASE\`, so nothing was pushed."
+          fi
           if [ -z "$note" ] && { [ -n "$(git status --porcelain)" ] || [ "$rebased" = true ]; }; then
             fixes=$(git log --format=%ae "origin/$BASE..$SHA" | grep -cxF "$BOT_EMAIL" || true)
             if git grep -nE '^(<<<<<<<|>>>>>>>) ' -- . >/dev/null; then
@@ -333,9 +337,6 @@ jobs:
                 fi
               fi
             fi
-          elif [ -z "$note" ] && [ "$conflicts" = true ]; then
-            # Not rebased: the conflicts found before the review are still there.
-            note="The branch still conflicts with \`$BASE\`, so nothing was pushed."
           fi
           {
             echo "$MARKER"
