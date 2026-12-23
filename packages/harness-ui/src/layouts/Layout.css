@@ -44,11 +44,10 @@
 
 /* A list's filters on one line above its rows, wrapping where they don't fit. */
 .filters {
-  --filter-inline-size: 9rem;
-  --search-inline-size: 16rem;
+  --filter-inline-size: calc(var(--spacing-lg) * 9);
+  --search-inline-size: calc(var(--spacing-lg) * 16);
 
   padding-block: var(--spacing-sm);
-  border-block-end: var(--border);
 
   > .field {
     flex: 1 1 var(--filter-inline-size);
@@ -143,7 +142,6 @@
 
   .count {
     margin-inline-start: auto;
-    font-variant-numeric: tabular-nums;
 
     &[data-session-badge="running"] {
       --label-color: var(--color-running);
@@ -172,7 +170,6 @@
   min-block-size: var(--page-header-size);
   /* Clear of the fixed toggle. */
   padding-inline: calc(var(--control-size) + var(--spacing-lg)) var(--spacing-lg);
-  border-block-end: var(--border);
 
   .title {
     flex: 1;

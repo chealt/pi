@@ -437,9 +437,14 @@
   padding-block: var(--spacing-sm);
 }
 
-/* A line under an item or note of a list: on the item, as .plain clears a link's own border. */
+/* A line under a block: a list's item or note, a header. On a list's item, as .plain clears a link's own border. */
 .ruled {
   border-block-end: var(--border);
+}
+
+/* Digits of one width, so numbers line up and don't shift as they change. */
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 /* A grid or flex child that may shrink below its content's width. */

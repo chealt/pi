@@ -53,13 +53,18 @@ const control =
       ))}
     </span>
     <span
-      class="usage caption truncate"
+      class="usage tabular caption truncate"
       title={usage && usageDescription(usage)}
       hidden={usage === undefined}
     >
       {usage && usageLabel(usage)}
     </span>
-    <time class="age caption" datetime={timestamp} title={timestamp} hidden={age === undefined}>
+    <time
+      class="age tabular caption"
+      datetime={timestamp}
+      title={timestamp}
+      hidden={age === undefined}
+    >
       {age}
     </time>
   </Control>

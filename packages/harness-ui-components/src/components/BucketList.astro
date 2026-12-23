@@ -25,7 +25,7 @@ const shown = (items: any[]) => items.slice(0, limit ?? items.length);
 
 {buckets.map((bucket) => (
   <section class="bucket" aria-labelledby={`dashboard-${kind}-${bucket.id}`}>
-    <Heading class="heading inset" id={`dashboard-${kind}-${bucket.id}`}>
+    <Heading class="heading inset ruled" id={`dashboard-${kind}-${bucket.id}`}>
       {`${bucket.label} `}
       <span class="caption">({bucket.items.length})</span>
     </Heading>
