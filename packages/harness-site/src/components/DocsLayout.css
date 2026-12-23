@@ -15,17 +15,20 @@
   .columns {
     display: grid;
     gap: var(--spacing-2xl);
-
-    @media (min-width: 60rem) {
-      grid-template-columns: var(--contents-inline-size) minmax(0, 1fr);
-    }
   }
 
   .contents {
     align-self: start;
     font-size: var(--font-size-sm);
+  }
 
-    @media (min-width: 60rem) {
+  /* Wide: the contents beside the body, sticky as it scrolls. */
+  @media (min-width: 60rem) {
+    .columns {
+      grid-template-columns: var(--contents-inline-size) minmax(0, 1fr);
+    }
+
+    .contents {
       position: sticky;
       inset-block-start: var(--spacing-xl);
     }

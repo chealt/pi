@@ -40,7 +40,6 @@
     --button-border: var(--site-terminal-muted);
     --button-color: var(--site-terminal-text);
 
-    margin-inline-start: var(--spacing-sm);
     font-size: var(--font-size-xs);
   }
 
