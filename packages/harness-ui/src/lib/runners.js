@@ -86,9 +86,35 @@ const sortRunners = (runners) => {
   );
 };
 
+/** Each kind's config fields in the page's forms. */
+const CONFIG_FIELDS = Object.freeze({
+  github: ["repository", "workflow", "ref"],
+  bitbucket: ["workspace", "repository", "pipeline", "ref"],
+  cloudflare: ["url"],
+});
+
+/**
+ * A `POST /v1/runners` body from one of the page's add forms: its kind,
+ * name, the kind's config fields (blank ones left out) and its token.
+ *
+ * @param {FormData} form
+ * @returns {{ kind: string, label: string, config: Record<string, string>, secret: string }}
+ */
+const runnerFromForm = (form) => {
+  const value = (name) => String(form.get(name) ?? "").trim();
+  const kind = value("kind");
+  const config = Object.fromEntries(
+    (CONFIG_FIELDS[kind] ?? [])
+      .map((name) => [name, value(name)])
+      .filter(([, field]) => field !== "")
+  );
+  return { kind, label: value("label"), config, secret: value("secret") };
+};
+
 export {
   RUNNER_KIND_LABELS,
   RUNNER_STATUS_LABELS,
+  runnerFromForm,
   runnerPresence,
   runnerStatus,
   runnerTarget,

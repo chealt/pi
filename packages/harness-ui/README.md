@@ -190,7 +190,11 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   devices, GitHub Actions and Bitbucket Pipelines runners and hosted
   Cloudflare Workers, from harness-cloud's `GET /v1/runners`. Each shows its
   kind and target, when a device's daemon was last seen, and Available or
-  Disabled with harness-cloud's reason (`src/lib/runners.js`). A harness
+  Disabled with harness-cloud's reason (`src/lib/runners.js`). Form posts
+  add a hosted Cloudflare runner (Worker URL and token), a GitHub Actions
+  workflow or a Bitbucket custom pipeline (`POST /v1/runners`), and remove
+  any runner (`DELETE /v1/runners/:id`); harness-cloud's refusals show in an
+  alert. Devices add themselves with `chealt-harness daemon`. A harness
   without harness-cloud has no runners API, and the page says so.
 - `/settings` holds the interface language (saved in the `harness-lang`
   cookie and rendered as `<html lang>`; English is the only language so far)

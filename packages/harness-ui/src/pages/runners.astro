@@ -1,16 +1,22 @@
 ---
 /**
- * The continuation targets a session can continue on, read-only: the
- * user's devices, GitHub Actions and Bitbucket Pipelines runners and hosted
- * Cloudflare Workers, from harness-cloud's `GET /v1/runners`, each with
- * whether it can run now and, if not, why.
+ * The continuation targets a session can continue on: the user's devices,
+ * GitHub Actions and Bitbucket Pipelines runners and hosted Cloudflare
+ * Workers, from harness-cloud's `GET /v1/runners`, each with whether it can
+ * run now and, if not, why. Forms add an on-demand or hosted runner
+ * (`POST /v1/runners`) and remove one (`DELETE /v1/runners/:id`); devices
+ * add themselves with `chealt-harness daemon`.
  */
+import Button from "@chealt/harness-ui-components/Button.astro";
+import Form from "@chealt/harness-ui-components/Form.astro";
 import Status from "@chealt/harness-ui-components/Status.astro";
+import TextField from "@chealt/harness-ui-components/TextField.astro";
 import Layout from "../layouts/Layout.astro";
 import { cloud } from "../lib/account.js";
 import {
   RUNNER_KIND_LABELS,
   RUNNER_STATUS_LABELS,
+  runnerFromForm,
   runnerPresence,
   runnerStatus,
   runnerTarget,
@@ -28,6 +34,30 @@ type Runner = {
   host?: string;
 };
 
+let notice: string | undefined;
+let added: string | undefined;
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  try {
+    if (form.get("action") === "remove") {
+      const id = String(form.get("id") ?? "");
+      await cloud(Astro.request, `/v1/runners/${encodeURIComponent(id)}`, { method: "DELETE" });
+    } else {
+      const runner = await cloud(Astro.request, "/v1/runners", {
+        method: "POST",
+        body: runnerFromForm(form),
+      });
+      added = runner.label;
+    }
+  } catch (error: any) {
+    if (error.status === 401) {
+      throw error;
+    }
+    notice = error.message;
+    Astro.response.status = error.status ?? 500;
+  }
+}
+
 let runners: Runner[] | undefined;
 try {
   runners = sortRunners(await cloud(Astro.request, "/v1/runners"));
@@ -37,6 +67,44 @@ try {
     throw error;
   }
 }
+
+type Field = {
+  label: string;
+  name: string;
+  type?: string;
+  placeholder?: string;
+  optional?: boolean;
+};
+
+const forms: { kind: string; title: string; secret: string; fields: Field[] }[] = [
+  {
+    kind: "cloudflare",
+    title: "Add a Cloudflare runner",
+    secret: "Worker token",
+    fields: [{ label: "Worker URL", name: "url", type: "url", placeholder: "https://…" }],
+  },
+  {
+    kind: "github",
+    title: "Add a GitHub Actions runner",
+    secret: "Personal access token (Actions: Read and write)",
+    fields: [
+      { label: "Repository", name: "repository", placeholder: "owner/name" },
+      { label: "Workflow", name: "workflow", placeholder: "harness-runner.yml" },
+      { label: "Branch (optional)", name: "ref", optional: true },
+    ],
+  },
+  {
+    kind: "bitbucket",
+    title: "Add a Bitbucket Pipelines runner",
+    secret: "Repository access token",
+    fields: [
+      { label: "Workspace", name: "workspace" },
+      { label: "Repository", name: "repository" },
+      { label: "Custom pipeline", name: "pipeline" },
+      { label: "Branch (optional)", name: "ref", optional: true },
+    ],
+  },
+];
 ---
 
 <Layout title="Runners">
@@ -45,32 +113,83 @@ try {
     Where a session can continue: your devices running <code>chealt-harness daemon</code>, GitHub
     Actions, Bitbucket Pipelines and hosted Cloudflare runners.
   </p>
+  <p class="notice" role="alert" hidden={notice === undefined}>
+    {notice}
+  </p>
+  <p role="status" hidden={added === undefined}>
+    Added {added}.
+  </p>
   {runners === undefined ? (
     <p class="caption">Runners need a harness-cloud account.</p>
-  ) : runners.length === 0 ? (
-    <p class="caption">
-      No runners yet. Run <code>chealt-harness runner add</code> in a terminal.
-    </p>
   ) : (
-    <ul class="unstyled-list stack tight" aria-label="Runners">
-      {runners.map((runner) => {
-        const target = runnerTarget(runner);
-        const presence = runnerPresence(runner);
-        return (
-          <li class="card stack tight" data-runner={runner.id}>
-            <div class="row">
-              <strong>{runner.label}</strong>
-              <Status labels={RUNNER_STATUS_LABELS} status={runnerStatus(runner)} />
-            </div>
-            <p class="caption">
-              {RUNNER_KIND_LABELS[runner.kind] ?? runner.kind}
-              {target !== undefined && <>: {target}</>}.
-              {presence !== undefined && <> {presence}.</>}
-            </p>
-            {runner.reason !== undefined && <p class="caption">{runner.reason}.</p>}
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      {runners.length === 0 ? (
+        <p class="caption">
+          No runners yet. Add one below, or run <code>chealt-harness daemon</code> on a device.
+        </p>
+      ) : (
+        <ul class="unstyled-list stack tight" aria-label="Runners">
+          {runners.map((runner) => {
+            const target = runnerTarget(runner);
+            const presence = runnerPresence(runner);
+            return (
+              <li class="card stack tight" data-runner={runner.id}>
+                <div class="row">
+                  <strong>{runner.label}</strong>
+                  <Status labels={RUNNER_STATUS_LABELS} status={runnerStatus(runner)} />
+                </div>
+                <p class="caption">
+                  {RUNNER_KIND_LABELS[runner.kind] ?? runner.kind}
+                  {target !== undefined && <>: {target}</>}.
+                  {presence !== undefined && <> {presence}.</>}
+                </p>
+                {runner.reason !== undefined && <p class="caption">{runner.reason}.</p>}
+                <Form class="row" method="post">
+                  <input type="hidden" name="action" value="remove" />
+                  <input type="hidden" name="id" value={runner.id} />
+                  <Button aria-label={`Remove ${runner.label}`}>Remove</Button>
+                </Form>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <h2>Add a runner</h2>
+      {forms.map((form) => (
+        <Form class="card stack tight" method="post" aria-label={form.title}>
+          <h3>{form.title}</h3>
+          <input type="hidden" name="kind" value={form.kind} />
+          <TextField
+            label="Name"
+            name="label"
+            required
+            maxlength="99"
+            pattern=".*\S.*"
+            title="A name with at most 99 characters"
+            autocomplete="off"
+          />
+          {form.fields.map((field) => (
+            <TextField
+              label={field.label}
+              name={field.name}
+              type={field.type ?? "text"}
+              placeholder={field.placeholder}
+              required={!field.optional}
+              autocomplete="off"
+            />
+          ))}
+          <TextField
+            label={form.secret}
+            name="secret"
+            type="password"
+            required
+            autocomplete="off"
+          />
+          <div class="row">
+            <Button>Add runner</Button>
+          </div>
+        </Form>
+      ))}
+    </>
   )}
 </Layout>

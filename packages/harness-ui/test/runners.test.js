@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   RUNNER_STATUS_LABELS,
+  runnerFromForm,
   runnerPresence,
   runnerStatus,
   runnerTarget,
@@ -68,5 +69,53 @@ describe("sortRunners", () => {
       "CI",
       "Edge",
     ]);
+  });
+});
+
+describe("runnerFromForm", () => {
+  const form = (entries) => {
+    const data = new FormData();
+    for (const [name, value] of Object.entries(entries)) {
+      data.set(name, value);
+    }
+    return data;
+  };
+
+  test("takes the kind's config, without blank fields", () => {
+    expect(
+      runnerFromForm(
+        form({
+          kind: "github",
+          label: " CI ",
+          repository: "chealt/pi",
+          workflow: "run.yml",
+          ref: "",
+          url: "https://ignored.example",
+          secret: "ghp",
+        })
+      )
+    ).toEqual({
+      kind: "github",
+      label: "CI",
+      config: { repository: "chealt/pi", workflow: "run.yml" },
+      secret: "ghp",
+    });
+  });
+
+  test("a Cloudflare runner is its Worker URL and token", () => {
+    expect(
+      runnerFromForm(
+        form({ kind: "cloudflare", label: "Edge", url: "https://r.example", secret: "t" })
+      )
+    ).toEqual({
+      kind: "cloudflare",
+      label: "Edge",
+      config: { url: "https://r.example" },
+      secret: "t",
+    });
+  });
+
+  test("an unknown kind has no config, for harness-cloud to refuse", () => {
+    expect(runnerFromForm(form({ kind: "other", label: "X" })).config).toEqual({});
   });
 });

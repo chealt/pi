@@ -584,10 +584,57 @@ const runners = [
   },
 ];
 
+// POST and DELETE change the list, with harness-cloud's checks for the
+// runner kinds the page adds (README: Runners and jobs).
+const addRunner = async (request) => {
+  const body = await request.json().catch(() => ({}));
+  const label = String(body.label ?? "").trim();
+  const config = body.config ?? {};
+  const refuse = (error) => Response.json({ error }, { status: 400 });
+  if (label === "") {
+    return refuse("Name the runner");
+  }
+  if (body.kind === "cloudflare" && !String(config.url ?? "").startsWith("https://")) {
+    return refuse("expected config { url } with an https Worker URL");
+  }
+  if (body.kind === "github" && !/^[\w.-]+\/[\w.-]+$/.test(config.repository ?? "")) {
+    return refuse("expected config { repository: owner/name, workflow, ref? }");
+  }
+  if (!["cloudflare", "github", "bitbucket"].includes(body.kind)) {
+    return refuse("kind must be one of device, github, bitbucket, cloudflare");
+  }
+  if (String(body.secret ?? "") === "") {
+    return refuse(`A ${body.kind} runner needs its token as secret`);
+  }
+  const runner = {
+    id: `run-${runners.length + 1}-${Date.now()}`,
+    kind: body.kind,
+    label,
+    config,
+    hasSecret: true,
+    createdAt: new Date().toISOString(),
+    available: true,
+  };
+  runners.push(runner);
+  return Response.json(runner, { status: 201 });
+};
+
 const fetchCloud = (request) => {
   const url = new URL(request.url);
   if (url.pathname === "/v1/runners" && request.method === "GET") {
     return Response.json(runners);
+  }
+  if (url.pathname === "/v1/runners" && request.method === "POST") {
+    return addRunner(request);
+  }
+  const removing = url.pathname.match(/^\/v1\/runners\/([^/]+)$/);
+  if (removing && request.method === "DELETE") {
+    const index = runners.findIndex((runner) => runner.id === decodeURIComponent(removing[1]));
+    if (index === -1) {
+      return Response.json({ error: "No such runner" }, { status: 404 });
+    }
+    const [{ id }] = runners.splice(index, 1);
+    return Response.json({ id, deleted: true });
   }
   return undefined;
 };
@@ -596,7 +643,7 @@ const server = Bun.serve({
   hostname: "127.0.0.1",
   port,
   fetch: async (request) =>
-    fetchCloud(request) ?? (await fetchIssues(request)) ?? handler.fetch(request),
+    (await fetchCloud(request)) ?? (await fetchIssues(request)) ?? handler.fetch(request),
 });
 console.warn(`End-to-end harness on ${server.url.href}`);
 
