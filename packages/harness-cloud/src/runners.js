@@ -40,7 +40,7 @@ const decoder = new TextDecoder();
 const toBase64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)));
 const fromBase64 = (text) => Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
 
-/** The AES-GCM key for runner secrets, derived from `secret` with HKDF. */
+/** The AES-GCM key for runner (and issue tracker) secrets, derived from `secret` with HKDF. */
 const secretKey = async (secret) => {
   const material = await crypto.subtle.importKey("raw", encoder.encode(secret), "HKDF", false, [
     "deriveKey",
@@ -59,7 +59,7 @@ const secretKey = async (secret) => {
   );
 };
 
-/** `v1.<iv>.<ciphertext>`, bound to the runner id. */
+/** `v1.<iv>.<ciphertext>`, bound to `runnerId` (any context string, e.g. a runner id). */
 const encryptSecret = async (key, runnerId, plaintext) => {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ciphertext = await crypto.subtle.encrypt(
@@ -935,5 +935,7 @@ export {
   WORKER_TOKEN_SECRET,
   createRunners,
   decryptSecret,
+  encryptSecret,
   normalizeRemote,
+  secretKey,
 };

@@ -52,7 +52,18 @@ The issue-source variables are server-only: tokens are sent only to their
 tracker and never rendered into the page. A source is shown when it is
 configured; with no source configured `/` and `/issues` show a setup card
 (`IssueSourcesSetup.astro`) listing each tracker's variables and linking to
-[the setup docs](https://harness.chealt.com/docs/issue-sources).
+[the setup docs](https://harness.chealt.com/docs/issue-sources), and, on the
+Worker, to the settings.
+
+With harness-cloud, a signed-in user saves their own trackers on
+`/settings` (Issue trackers: a form per tracker with its settings and
+token). harness-cloud keeps them, the token encrypted
+(`/v1/issue-sources`, see its README), and never answers the token to the
+browser: the UI's server reads it (`savedIssueSources` in
+`src/lib/issue-config.js`), and the `/api` proxy refuses every
+`/v1/issue-sources` path. A tracker the user saved replaces the
+environment's settings for it; the others keep the environment's. The
+configuration lists below name those server variables.
 
 The dashboard treats the user as whoever each source's token belongs to:
 GitHub's `GET /user` (`login`), Linear's `viewer` (`id`) and Jira's
@@ -117,9 +128,10 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   links to `/issues?bucket=<id>` (`in-progress`, `review`, `assigned`,
   `unassigned`) for all of them.
 - The dashboard's pull requests (`src/lib/github-prs.js`) come from one
-  GitHub GraphQL request per dashboard render with `GITHUB_TOKEN` (GitHub
-  Enterprise's `/api/graphql` when `GITHUB_API_URL` ends in `/api/v3`): the
-  user's open PRs (`author:<login>`), the open PRs requesting their review
+  GitHub GraphQL request per dashboard render with the GitHub token (the
+  user's saved one, else `GITHUB_TOKEN`; GitHub Enterprise's `/api/graphql`
+  when `GITHUB_API_URL` ends in `/api/v3`): the user's open PRs
+  (`author:<login>`), the open PRs requesting their review
   (`review-requested:<login>`), the open PRs in `GITHUB_REPOSITORY` and the
   repos the user works in (up to 10), and the PRs the harness's sessions
   created or touched (up to 20). Each PR's head commit gives its `checks`:
@@ -213,8 +225,9 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   and the job's state live, from `/sessions/:id/continue`
   (`live-runners.js`). Without harness-cloud it isn't shown.
 - `/settings` holds the interface language (saved in the `harness-lang`
-  cookie and rendered as `<html lang>`; English is the only language so far)
-  and the color theme (System, Light or Dark). The header gear links here on
+  cookie and rendered as `<html lang>`; English is the only language so far),
+  the color theme (System, Light or Dark) and, with harness-cloud, the
+  Issue trackers forms (see Configuration). The header gear links here on
   every build, and the header's theme switch stays in sync with the settings
   radios.
 - The browser reaches the harness through `/api/*`, which proxies to

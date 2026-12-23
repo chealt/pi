@@ -7,9 +7,27 @@ import { harnessConfig, harnessFetch } from "../../lib/harness.js";
  */
 const FORWARDED_HEADERS = ["content-type", "last-event-id", "accept"];
 
+/**
+ * Paths the browser can't reach: harness-cloud's issue tracker settings,
+ * whose credentials route answers the tokens (only the UI's server reads
+ * them, issue-config.js).
+ */
+const isPrivate = (url) => {
+  let path = url.pathname;
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    // Malformed escapes can't name the route upstream either.
+  }
+  return /\/v1\/+issue-sources(\/|$)/i.test(path);
+};
+
 const proxy = async ({ params, request, url }) => {
   const { baseUrl, token } = harnessConfig();
   const target = new URL(`${baseUrl.replace(/\/+$/, "")}/${params.path ?? ""}`);
+  if (isPrivate(target)) {
+    return new Response("Not found", { status: 404 });
+  }
   for (const [name, value] of url.searchParams) {
     if (name !== "token") {
       target.searchParams.append(name, value);

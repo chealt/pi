@@ -7,7 +7,7 @@
 import { dashboard } from "@chealt/harness-ui-components";
 import { harnessClient } from "./harness.js";
 import { harnessWork, withSessions } from "./harness-work.js";
-import { issueSources } from "./issue-config.js";
+import { issueSources, savedIssueSources } from "./issue-config.js";
 import { dashboardIssues, loadCi, loadIssueSources, loadPullRequests, loadUser } from "./issues.js";
 import { waitingSessions } from "./sessions.js";
 
@@ -21,7 +21,9 @@ const LIMIT = 500;
  * `dashboard()`'s result.
  */
 const loadDashboard = async (request) => {
-  const sources = issueSources().filter((source) => source.configured);
+  const sources = issueSources(await savedIssueSources(request)).filter(
+    (source) => source.configured
+  );
   const [identity, sessions] = await Promise.all([
     loadUser(sources),
     // Without its sessions the dashboard still shows the sources' issues.

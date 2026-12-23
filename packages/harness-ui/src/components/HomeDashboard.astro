@@ -7,6 +7,7 @@
 import Dashboard from "@chealt/harness-ui-components/Dashboard.astro";
 import IssueSourcesSetup from "@chealt/harness-ui-components/IssueSourcesSetup.astro";
 import { loadDashboard } from "../lib/dashboard.js";
+import { viaBinding } from "../lib/harness.js";
 
 /** How many issues or PRs each bucket shows before "Show all". */
 const BUCKET_LIMIT = 10;
@@ -16,7 +17,9 @@ const { sources, results, prResults, ciResults, identity, model } = await loadDa
 );
 ---
 
-{sources.length === 0 && <IssueSourcesSetup />}
+{sources.length === 0 && (
+  <IssueSourcesSetup settingsHref={viaBinding() ? "/settings#issue-trackers" : undefined} />
+)}
 {results
   .filter((result) => result.error)
   .map((result) => (

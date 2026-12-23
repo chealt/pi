@@ -1,24 +1,54 @@
 ---
 /**
  * The user's settings: the interface language (a cookie, so the server
- * renders with it) and the color theme (see ../scripts/theme.js; the header
- * toggle stays as a shortcut).
+ * renders with it), the color theme (see ../scripts/theme.js; the header
+ * toggle stays as a shortcut) and, with harness-cloud, their issue
+ * trackers: each one's settings and token, saved in harness-cloud
+ * (`PUT /v1/issue-sources/:source`), which never sends the token back.
  */
 import Button from "@chealt/harness-ui-components/Button.astro";
 import Form from "@chealt/harness-ui-components/Form.astro";
 import Select from "@chealt/harness-ui-components/Select.astro";
 import Radio from "@chealt/harness-ui-components/Radio.astro";
+import TextField from "@chealt/harness-ui-components/TextField.astro";
 import Layout from "../layouts/Layout.astro";
+import { cloud } from "../lib/account.js";
+import { viaBinding } from "../lib/harness.js";
+import { issueSources, listIssueSources } from "../lib/issue-config.js";
+import { TRACKER_FORMS, trackerFromForm, trackerState } from "../lib/issue-tracker-forms.js";
 import { LANGUAGE_COOKIE, LANGUAGES, languageOf } from "../lib/language.js";
 
+let notice: string | undefined;
 if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();
-  Astro.cookies.set(LANGUAGE_COOKIE, languageOf(String(form.get("language") ?? "")), {
-    path: "/",
-    sameSite: "lax",
-    maxAge: 60 * 60 * 24 * 365,
-  });
-  return Astro.redirect("/settings", 303);
+  const intent = String(form.get("intent") ?? "");
+  if (intent === "save-tracker" || intent === "remove-tracker") {
+    const tracker = trackerFromForm(form);
+    try {
+      if (tracker === undefined) {
+        throw Object.assign(new Error("Pick GitHub, Linear or Jira"), { status: 400 });
+      }
+      const path = `/v1/issue-sources/${tracker.source}`;
+      await (intent === "save-tracker"
+        ? cloud(Astro.request, path, { method: "PUT", body: tracker.body })
+        : cloud(Astro.request, path, { method: "DELETE" }));
+      const done = intent === "save-tracker" ? "saved" : "removed";
+      return Astro.redirect(`/settings?${done}=${tracker.source}#issue-trackers`, 303);
+    } catch (error: any) {
+      if (error.status === 401) {
+        throw error;
+      }
+      notice = error.message;
+      Astro.response.status = error.status ?? 500;
+    }
+  } else {
+    Astro.cookies.set(LANGUAGE_COOKIE, languageOf(String(form.get("language") ?? "")), {
+      path: "/",
+      sameSite: "lax",
+      maxAge: 60 * 60 * 24 * 365,
+    });
+    return Astro.redirect("/settings", 303);
+  }
 }
 const language = languageOf(Astro.cookies.get(LANGUAGE_COOKIE)?.value);
 const themes = [
@@ -26,6 +56,26 @@ const themes = [
   { value: "light", label: "Light" },
   { value: "dark", label: "Dark" },
 ];
+
+type Saved = { source: string; config: Record<string, string>; hasSecret: boolean };
+// The user's saved trackers; undefined without harness-cloud or signed out.
+const saved: Saved[] | undefined = await listIssueSources(Astro.request);
+const environment = issueSources();
+const stateText = {
+  saved: "Connected with your token.",
+  env: "Connected with the server's settings. Save your own to use them instead.",
+  none: "Not connected.",
+};
+const label = (source: string) =>
+  TRACKER_FORMS.find((tracker) => tracker.source === source)?.label ?? source;
+const savedSource = Astro.url.searchParams.get("saved");
+const removedSource = Astro.url.searchParams.get("removed");
+const status =
+  savedSource !== null
+    ? `Saved ${label(savedSource)}.`
+    : removedSource !== null
+      ? `Disconnected ${label(removedSource)}.`
+      : undefined;
 ---
 
 <Layout title="Settings">
@@ -52,5 +102,81 @@ const themes = [
         </Radio>
       ))}
     </div>
+  </section>
+  <section class="stack card raised" aria-labelledby="issue-trackers">
+    <h2 id="issue-trackers">Issue trackers</h2>
+    <p class="notice" role="alert" hidden={notice === undefined}>
+      {notice}
+    </p>
+    <p role="status" hidden={status === undefined}>
+      {status}
+    </p>
+    {saved === undefined && viaBinding() ? (
+      <p>
+        <a href="/login?return=/settings">Sign in to connect your issue trackers</a>
+      </p>
+    ) : saved === undefined ? (
+      <>
+        <p class="caption">
+          Saving your own trackers needs a harness-cloud account. This server reads them from its
+          environment.
+        </p>
+        <p>
+          <a href="https://harness.chealt.com/docs/issue-sources">Set up issue trackers</a>
+        </p>
+      </>
+    ) : (
+      <>
+        <p class="caption">
+          Issues and the dashboard list your issues from these. Tokens are stored encrypted and
+          never sent back to the browser.
+        </p>
+        {TRACKER_FORMS.map((tracker) => {
+          const current = saved.find((entry) => entry.source === tracker.source);
+          const state = trackerState(saved, tracker.source, environment);
+          return (
+            <Form
+              class="stack tight"
+              method="post"
+              action="/settings#issue-trackers"
+              aria-label={tracker.label}
+            >
+              <h3>{tracker.label}</h3>
+              <p class="caption">{stateText[state]}</p>
+              <input type="hidden" name="source" value={tracker.source} />
+              {tracker.fields.map((field) => (
+                <TextField
+                  label={field.label}
+                  name={field.name}
+                  type={field.type ?? "text"}
+                  placeholder={field.placeholder}
+                  required={field.required}
+                  value={current?.config[field.name] ?? ""}
+                  autocomplete="off"
+                />
+              ))}
+              <TextField
+                label={tracker.secret}
+                name="secret"
+                type="password"
+                required={current === undefined}
+                placeholder={current === undefined ? undefined : "Saved. Leave blank to keep it."}
+                autocomplete="off"
+              />
+              <div class="row">
+                <Button name="intent" value="save-tracker">
+                  Save {tracker.label}
+                </Button>
+                {current !== undefined && (
+                  <Button name="intent" value="remove-tracker" type="submit" formnovalidate>
+                    Disconnect {tracker.label}
+                  </Button>
+                )}
+              </div>
+            </Form>
+          );
+        })}
+      </>
+    )}
   </section>
 </Layout>
