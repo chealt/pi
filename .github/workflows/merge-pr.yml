@@ -1,12 +1,18 @@
 name: Merge PR
 
-# Squash-merges a pull request into main once all its required checks pass.
+# Squash-merges every pull request into main once all its required checks
+# pass: it turns on auto-merge when the pull request is opened, reopened,
+# marked ready for review or retargeted to main. Drafts and forks are skipped.
+# It doesn't run on new commits, so auto-merge that was turned off stays off.
 # `--auto` leaves the wait to GitHub: a check that is pending or failed keeps
 # the pull request open, and so does a branch that is behind main.
 #
 # It merges with ISSUE_AGENT_TOKEN, because a merge made with GITHUB_TOKEN
 # doesn't start the workflows that run on a push to main.
 on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, ready_for_review, edited]
   workflow_dispatch:
     inputs:
       pr:
@@ -19,12 +25,18 @@ permissions: {}
 jobs:
   merge:
     name: Squash-merge when required checks pass
+    # `edited` also covers titles and descriptions: only a new base counts.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (!github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action != 'edited' || github.event.changes.base))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
       GH_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
       GH_REPO: ${{ github.repository }}
-      PR: ${{ inputs.pr }}
+      PR: ${{ github.event.pull_request.number || inputs.pr }}
     steps:
       - name: Require the issue agent token
         run: |
