@@ -194,6 +194,25 @@ describe("runners", () => {
     expect((await call(`/v1/jobs/${otherJob.id}/claim`, { method: "POST", token })).status).toBe(
       404
     );
+    expect((await call("/v1/prekeys/alice", { token })).status).toBe(403);
+    expect(
+      (
+        await call("/v1/prekeys/alice/devices/1", {
+          method: "PUT",
+          token,
+          body: { deviceId: "1" },
+        })
+      ).status
+    ).toBe(403);
+    expect(
+      (
+        await call("/v1/reader-key/alice", {
+          method: "PUT",
+          token,
+          body: { publicKey: "pub", wrappedKeys: {} },
+        })
+      ).status
+    ).toBe(403);
 
     await call(`/v1/runners/${added.body.id}`, { method: "DELETE" });
     expect((await call(`/v1/jobs/${job.id}`, { token })).status).toBe(401);

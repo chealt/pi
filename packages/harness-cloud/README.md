@@ -47,7 +47,7 @@ The sync endpoints implement the protocol in
 | `POST /v1/presence`                                                                                            | a device's daemon: see [Device presence](#device-presence)                                                                                                                                         |
 | `POST /v1/sessions/:id/continue` `{ runnerId, prompt? }`                                                       | see [Runners and jobs](#runners-and-jobs)                                                                                                                                                          |
 | `GET /v1/jobs[?sessionId=&runnerId=&state=]`, `GET /v1/jobs/:id`, `POST /v1/jobs/:id/claim\|heartbeat\|finish` | see [Runners and jobs](#runners-and-jobs)                                                                                                                                                          |
-| `GET /v1/prekeys/:userId`                                                                                      | any signed-in caller: one bundle per device, each consuming a one-time prekey                                                                                                                      |
+| `GET /v1/prekeys/:userId`                                                                                      | any signed-in user or device: one bundle per device, each consuming a one-time prekey                                                                                                              |
 
 A signed-in user creates a sync token for a machine without a browser with
 `POST /v1/tokens` `{ label }`, which returns the token once;
@@ -56,7 +56,10 @@ token pushes sessions but gets `403` from `/sessions`, `/v1/tokens`, the
 prekey endpoints and reader-key writes. On `/v1/sync/sessions`, it can check
 the status of and push only sessions it pushed itself: other session ids
 answer `404`, and `GET .../entries` (resume) answers `403` even for its own,
-so a sync token never reads session entries.
+so a sync token never reads session entries. A CI runner's own token can
+pull and push its owner's sessions and claim, renew and finish its runner's
+jobs; it gets `403` from `/v1/runners`, `/v1/tokens`, the prekey endpoints
+and reader-key writes.
 
 The read API is read-only: `GET /sessions/:id` answers like
 `harness-server` (`id`, `cwd`, `config`, `running`, `needsResume`,

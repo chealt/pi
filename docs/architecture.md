@@ -51,9 +51,11 @@ Authentication:
   browser on the UI's `/device` by a user signed in with a passkey; token
   stored in the agent directory.
 - CI (GitHub Actions, Bitbucket Pipelines): a `CHEALT_SYNC_TOKEN` secret
-  (a sync token from the UI's `/tokens`) signs in as its owner. The
-  harness takes it out of the environment its tools get, so the agent and
-  the commands it runs can't use it.
+  signs in as its owner: either a sync token from the UI's `/tokens` (push
+  only) or an on-demand runner's own token from `POST /v1/runners`, which
+  also pulls sessions and claims, renews and finishes its runner's jobs.
+  The harness takes it out of the environment its tools get, so the agent
+  and the commands it runs can't use it.
 - Machines without a browser: a signed-in user creates a sync token at the
   UI's `/tokens`; it pushes sessions as that user but cannot pull their
   entries or use the read API.

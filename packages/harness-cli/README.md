@@ -120,8 +120,10 @@ closing push marks the session idle, even when it stopped mid-turn.
 The server is `CHEALT_SYNC_URL`, the one `login` stored, or the deployed
 harness-cloud (`DEFAULT_SYNC_URL`). Until the machine is signed in, or
 `CHEALT_SYNC_TOKEN` is set, nothing is sent. In CI, set
-`CHEALT_SYNC_TOKEN` to a sync token from the UI's `/tokens`; it signs in
-as its owner. Sync failures are logged and never fail the run.
+`CHEALT_SYNC_TOKEN` to a sync token from the UI's `/tokens` (push only), or
+to an on-demand runner's own token from `chealt-harness runner add` (see
+[On-demand runners](#on-demand-runners)); it signs in as its owner. Sync
+failures are logged and never fail the run.
 
 The first harness a process opens takes `CHEALT_SYNC_TOKEN` out of
 `process.env` ([`src/sync-env.js`](src/sync-env.js)): only its sync uses
