@@ -1,3 +1,10 @@
+# [@chealt/harness-ui-components-v1.27.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.26.1...harness-ui-components-v1.27.0) (2026-12-23)
+
+
+### Features
+
+* **harness-cloud, harness-ui:** save issue tracker tokens in the settings ([#537](https://github.com/chealt/pi/issues/537)) ([59cf6a1](https://github.com/chealt/pi/commit/59cf6a1799cb5d6f8e0efb1f5ebe219d285949b5))
+
 # [@chealt/harness-ui-components-v1.26.1](https://github.com/chealt/pi/compare/harness-ui-components-v1.26.0...harness-ui-components-v1.26.1) (2026-12-23)
 
 # [@chealt/harness-ui-components-v1.26.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.25.0...harness-ui-components-v1.26.0) (2026-12-23)
