@@ -85,6 +85,9 @@ harness adds pi extensions:
 - `durable-session`: `/new` starts a new durable session in the same
   store; pi's `/resume`, `/fork`, `/clone` and `/import` are refused. Pass
   `--session <id>` to open another session.
+- `upgrade`: `/upgrade` installs the latest `@chealt/harness-cli` and
+  restarts on the same session; `/upgrade show-changes` lists the changelog
+  entries between the installed version and the latest release.
 
 `--resume` continues an interrupted run on screen. pi's update notice is
 off, since the harness pins its pi version.
