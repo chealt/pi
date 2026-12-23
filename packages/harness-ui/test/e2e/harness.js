@@ -13,6 +13,7 @@ import {
   fauxToolCall,
 } from "@earendil-works/pi-ai/providers/faux";
 import { ModelRuntime, SettingsManager } from "@earendil-works/pi-coding-agent";
+import { createE2eCloud } from "./cloud.js";
 
 // A harness server for the end-to-end tests: an in-memory store, a fake model
 // and seeded sessions, so every run renders the same pages. Run with
@@ -546,250 +547,62 @@ const fetchIssues = async (request) => {
   return undefined;
 };
 
-// harness-cloud's GET /v1/runners for /runners, as it answers with device
-// presence: an online device, one whose daemon stopped (disabled, with the
-// reason), and an on-demand GitHub Actions runner. Each signed-in session
-// gets its own copy, so parallel tests that add runners don't see each
+// harness-cloud's API (/v1/...) for /runners and the session page's
+// Continue button: a real harness-cloud in process (cloud.js), at a fixed
+// time, where the "Work laptop" device pushed "seeded-docs". Each signed-in
+// session gets its own, so parallel tests that add runners don't see each
 // other's.
-const baseRunners = [
-  {
-    id: "run-gh",
-    kind: "github",
-    label: "CI runner",
-    config: { repository: "chealt/pi", workflow: "harness-runner.yml" },
-    hasSecret: true,
-    createdAt: "2026-01-01T09:00:00.000Z",
-    available: true,
-  },
-  {
-    id: "run-laptop",
-    kind: "device",
-    label: "Work laptop",
-    config: { tokenId: "tok-laptop" },
-    hasSecret: false,
-    createdAt: "2026-01-01T09:00:00.000Z",
-    available: true,
-    lastSeenAt: "2026-01-04T08:59:30.000Z",
-    host: "ada-laptop",
-  },
-  {
-    id: "run-desktop",
-    kind: "device",
-    label: "Home desktop",
-    config: { tokenId: "tok-desktop" },
-    hasSecret: false,
-    createdAt: "2026-01-01T09:00:00.000Z",
-    available: false,
-    reason: "The device's daemon stopped",
-    lastSeenAt: "2026-01-03T18:00:00.000Z",
-    host: "ada-desktop",
-  },
-  // runners.spec.js's live test stops its daemon (POST /mock/runners/:id/stop).
-  {
-    id: "run-buildbox",
-    kind: "device",
-    label: "Build box",
-    config: { tokenId: "tok-buildbox" },
-    hasSecret: false,
-    createdAt: "2026-01-01T09:00:00.000Z",
-    available: true,
-    lastSeenAt: "2026-01-04T08:59:30.000Z",
-    host: "build-box",
-  },
-];
-
-const runnerLists = new Map();
-
-/** The runner list of the signed-in session of `request`, seeded from `baseRunners`. */
-const runnersFor = (request) => {
+const clouds = new Map();
+const cloudFor = (request) => {
   const key = request.headers.get("cookie") ?? "";
-  let list = runnerLists.get(key);
-  if (list === undefined) {
-    list = baseRunners.map((runner) => ({ ...runner, config: { ...runner.config } }));
-    runnerLists.set(key, list);
-  }
-  return list;
-};
-
-// POST and DELETE change the list, with harness-cloud's checks for the
-// runner kinds the page adds (README: Runners and jobs).
-const addRunner = async (request, list) => {
-  const body = await request.json().catch(() => ({}));
-  const text = (value) => (typeof value === "string" ? value.trim() : "");
-  const refuse = (error) => Response.json({ error }, { status: 400 });
-  const kind = text(body.kind);
-  if (!["device", "github", "bitbucket", "cloudflare"].includes(kind)) {
-    return refuse("kind must be one of device, github, bitbucket, cloudflare");
-  }
-  const label = text(body.label);
-  if (label === "") {
-    return refuse("Name the runner");
-  }
-  if (label.length > 99) {
-    return refuse("Keep the name under 100 characters");
-  }
-  const input = body.config ?? {};
-  let config;
-  if (kind === "cloudflare") {
-    let url;
-    try {
-      url = new URL(text(input.url));
-    } catch {
-      url = undefined;
-    }
-    if (url?.protocol !== "https:" || url.username !== "" || url.password !== "") {
-      return refuse("expected config { url } with an https Worker URL");
-    }
-    if (url.search !== "" || url.hash !== "") {
-      return refuse("config.url takes no query or fragment");
-    }
-    config = { url: `${url.origin}${url.pathname.replace(/\/+$/, "")}` };
-  } else if (kind === "github") {
-    const repository = text(input.repository);
-    const workflow = text(input.workflow);
-    if (!/^[\w.-]+\/[\w.-]+$/.test(repository) || workflow === "") {
-      return refuse("expected config { repository: owner/name, workflow, ref? }");
-    }
-    const ref = text(input.ref);
-    config = { repository, workflow, ...(ref === "" ? {} : { ref }) };
-  } else if (kind === "bitbucket") {
-    const workspace = text(input.workspace);
-    const repository = text(input.repository);
-    const pipeline = text(input.pipeline);
-    if (workspace === "" || repository === "" || pipeline === "") {
-      return refuse("expected config { workspace, repository, pipeline, ref? }");
-    }
-    const ref = text(input.ref);
-    config = { workspace, repository, pipeline, ...(ref === "" ? {} : { ref }) };
-  } else {
-    return refuse("config.tokenId must be one of your signed-in devices");
-  }
-  const secret = text(body.secret);
-  if (secret === "") {
-    return refuse(`A ${kind} runner needs its token as secret`);
-  }
-  const runner = {
-    id: `run-${list.length + 1}-${Date.now()}`,
-    kind,
-    label,
-    config,
-    hasSecret: true,
-    createdAt: new Date().toISOString(),
-    available: true,
-  };
-  list.push(runner);
-  return Response.json(
-    {
-      ...runner,
-      token: `runner-token-${kind}`,
-      tokenSecret: kind === "cloudflare" ? "HARNESS_RUNNER_TOKEN" : "CHEALT_SYNC_TOKEN",
-    },
-    { status: 201 }
-  );
-};
-
-// Jobs continuing sessions (POST /v1/sessions/:id/continue), oldest first,
-// per browser session like the runner lists. harness-cloud's dispatcher
-// would start the runner; here the job stays queued, holding the session.
-const jobLists = new Map();
-
-/** The continuation jobs of the signed-in session of `request`. */
-const jobsFor = (request) => {
-  const key = request.headers.get("cookie") ?? "";
-  let list = jobLists.get(key);
-  if (list === undefined) {
-    list = [];
-    jobLists.set(key, list);
-  }
-  return list;
-};
-
-const continueSession = async (sessionId, request) => {
-  const body = await request.json().catch(() => ({}));
-  const runner = runnersFor(request).find((candidate) => candidate.id === body.runnerId);
-  if (runner === undefined) {
-    return Response.json({ error: "runnerId must be one of your runners" }, { status: 400 });
-  }
-  if (!runner.available) {
-    return Response.json(
-      { error: `${runner.label} is unavailable: ${runner.reason}`, code: "unavailable" },
-      { status: 409 }
+  if (!clouds.has(key)) {
+    let clock = Date.parse("2026-01-04T08:59:30Z");
+    clouds.set(
+      key,
+      createE2eCloud({
+        now: () => clock,
+        setNow: (at) => {
+          clock = at;
+        },
+        sessions: [
+          { id: "seeded-docs", cwd: join(cwd, "docs"), entries: store.read("seeded-docs") },
+        ],
+      })
     );
   }
-  const jobs = jobsFor(request);
-  const open = jobs.find((job) => job.sessionId === sessionId && job.state === "queued");
-  if (open !== undefined) {
-    return Response.json(
-      { error: `Session ${sessionId} already has job ${open.id} (queued)`, code: "busy" },
-      { status: 409 }
-    );
-  }
-  const job = { id: `job-${jobs.length + 1}`, sessionId, runnerId: runner.id, state: "queued" };
-  jobs.push(job);
-  return Response.json(job, { status: 201 });
+  return clouds.get(key);
 };
 
-const fetchCloud = (request) => {
+const fetchCloud = async (request) => {
   const url = new URL(request.url);
-  if (url.pathname === "/v1/runners" && request.method === "GET") {
-    return Response.json(runnersFor(request));
+  if (url.pathname.startsWith("/v1/")) {
+    return (await cloudFor(request)).fetch(request);
   }
-  if (url.pathname === "/v1/runners" && request.method === "POST") {
-    return addRunner(request, runnersFor(request));
-  }
-  // A device's heartbeat lapsing or reporting again: harness-cloud then
-  // lists it disabled with the reason (#489), or available.
-  const heartbeat = url.pathname.match(/^\/mock\/runners\/([^/]+)\/(stop|start)$/);
-  if (heartbeat && request.method === "POST") {
-    const runner = runnersFor(request).find((candidate) => candidate.id === heartbeat[1]);
-    if (runner === undefined) {
-      return Response.json({ error: "No such runner" }, { status: 404 });
+  // runners.spec.js: a device's daemon reports, or its heartbeat lapses.
+  const device = url.pathname.match(/^\/mock\/devices\/([^/]+)\/(heartbeat|lapse)$/);
+  if (device && request.method === "POST") {
+    const cloud = await cloudFor(request);
+    if (cloud.hosts.includes(device[1])) {
+      await cloud[device[2]](device[1]);
+      return Response.json({ ok: true });
     }
-    if (heartbeat[2] === "stop") {
-      Object.assign(runner, { available: false, reason: "The device is offline or asleep" });
-    } else {
-      runner.available = true;
-      delete runner.reason;
-    }
-    return Response.json(runner);
-  }
-  if (url.pathname === "/v1/jobs" && request.method === "GET") {
-    const sessionId = url.searchParams.get("sessionId");
-    return Response.json(
-      jobsFor(request)
-        .filter((job) => job.sessionId === sessionId)
-        .toReversed()
-    );
-  }
-  const continuing = url.pathname.match(/^\/v1\/sessions\/([^/]+)\/continue$/);
-  if (continuing && request.method === "POST") {
-    return continueSession(decodeURIComponent(continuing[1]), request);
-  }
-  const removing = url.pathname.match(/^\/v1\/runners\/([^/]+)$/);
-  if (removing && request.method === "DELETE") {
-    const list = runnersFor(request);
-    const index = list.findIndex((runner) => runner.id === decodeURIComponent(removing[1]));
-    if (index === -1) {
-      return Response.json({ error: "No such runner" }, { status: 404 });
-    }
-    const [{ id }] = list.splice(index, 1);
-    return Response.json({ id, deleted: true });
   }
   return undefined;
 };
 
-// The "seeded-docs" session as harness-cloud lists it: pushed by the "Work laptop"
-// device token, so its Continue button continues there.
+// The "seeded-docs" session as harness-cloud lists it: pushed by the "Work
+// laptop" device token, so its Continue button continues there.
 const withDevice = async (request) => {
   const url = new URL(request.url);
   const response = await handler.fetch(request);
   if (request.method !== "GET" || url.pathname !== "/sessions" || !response.ok) {
     return response;
   }
+  const { laptopTokenId } = await cloudFor(request);
   const sessions = await response.json();
   return Response.json(
     sessions.map((listed) =>
-      listed.id === "seeded-docs" ? { ...listed, tokenId: "tok-laptop" } : listed
+      listed.id === "seeded-docs" ? { ...listed, tokenId: laptopTokenId } : listed
     )
   );
 };

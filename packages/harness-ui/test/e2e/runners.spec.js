@@ -1,8 +1,8 @@
 import { captureUi, expect, test } from "./test.js";
 
 // The unit tests cover the runner presentation helpers; this checks the
-// page's wiring to harness-cloud's runner listing (the fixture's
-// GET /v1/runners): an online device with its presence, and a disabled one
+// page's wiring to harness-cloud's runner listing (a real harness-cloud in
+// the fixture, test/e2e/cloud.js): an online device with its presence, and a disabled one
 // with its reason.
 test.describe("runners", () => {
   test(
@@ -67,7 +67,9 @@ test.describe("runners", () => {
       await retry.getByRole("button", { name: "Add runner" }).click();
       await expect(page.getByRole("status")).toContainText("Added “Edge runner”.");
       await expect(page.getByRole("status")).toContainText("HARNESS_RUNNER_TOKEN");
-      await expect(page.getByRole("status")).toContainText("runner-token-cloudflare");
+      // harness-cloud's own token, a new one each time.
+      const token = page.getByRole("status").locator("code").last();
+      await expect(token).toHaveText(/^\S{20,}$/);
       await expect(page.getByRole("alert")).toBeHidden();
       const edge = page
         .getByRole("list", { name: "Runners" })
@@ -75,21 +77,22 @@ test.describe("runners", () => {
         .filter({ hasText: "Edge runner" });
       await expect(edge).toContainText("Cloudflare Worker: runner.example.dev.");
       await expect(edge.getByText("Available", { exact: true })).toBeVisible();
-      await captureUi(page, testInfo, "the added runner and its token");
+      await captureUi(page, testInfo, "the added runner and its token", { mask: [token] });
 
       await edge.getByRole("button", { name: "Remove Edge runner" }).click();
       await expect(page.getByRole("listitem").filter({ hasText: "Edge runner" })).toHaveCount(0);
     }
   );
 
-  test("shows a runner turning disabled with its reason without a reload", async ({
+  test("shows a device turning disabled when its heartbeat lapses, without a reload", async ({
     page,
     request,
   }) => {
-    // Start from an online device: an earlier attempt (a retry, or a reused
-    // local server) may have stopped its daemon.
-    const started = await request.post("http://127.0.0.1:4417/mock/runners/run-buildbox/start");
-    expect(started.ok()).toBe(true);
+    // harness-cloud (test/e2e/cloud.js) decides availability from the
+    // device daemon's presence reports.
+    const device = (action) =>
+      request.post(`http://127.0.0.1:4417/mock/devices/build-box/${action}`);
+    expect((await device("heartbeat")).ok()).toBe(true);
     await page.goto("/runners");
     const buildBox = page
       .getByRole("list", { name: "Runners" })
@@ -97,17 +100,18 @@ test.describe("runners", () => {
       .filter({ hasText: "Build box" });
     await expect(buildBox.getByText("Available", { exact: true })).toBeVisible();
 
-    // Its daemon's heartbeat lapses; the page refreshes when shown again
-    // (and every 10 seconds while shown).
-    const stopped = await request.post("http://127.0.0.1:4417/mock/runners/run-buildbox/stop");
-    expect(stopped.ok()).toBe(true);
+    // The daemon's last report is now older than the presence TTL. The
+    // page refreshes when shown again (and every 10 seconds while shown).
+    expect((await device("lapse")).ok()).toBe(true);
     await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
 
     await expect(buildBox.getByText("Disabled", { exact: true })).toBeVisible();
     await expect(buildBox).toContainText("The device is offline or asleep.");
     await expect(buildBox.getByRole("button", { name: "Remove Build box" })).toBeVisible();
 
-    // Leave the fixture online for the other tests.
-    await request.post("http://127.0.0.1:4417/mock/runners/run-buildbox/start");
+    // It comes back once the daemon reports again.
+    expect((await device("heartbeat")).ok()).toBe(true);
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await expect(buildBox.getByText("Available", { exact: true })).toBeVisible();
   });
 });
