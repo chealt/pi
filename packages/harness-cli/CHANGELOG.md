@@ -1,3 +1,10 @@
+# [@chealt/harness-cli-v1.28.0](https://github.com/chealt/pi/compare/harness-cli-v1.27.0...harness-cli-v1.28.0) (2026-12-23)
+
+
+### Features
+
+* GitHub Actions and Bitbucket Pipelines on-demand runners ([#526](https://github.com/chealt/pi/issues/526)) ([634d6b0](https://github.com/chealt/pi/commit/634d6b01b097a9c412e113110a8364809eac4045))
+
 # [@chealt/harness-cli-v1.27.0](https://github.com/chealt/pi/compare/harness-cli-v1.26.0...harness-cli-v1.27.0) (2026-12-23)
 
 
