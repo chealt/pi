@@ -56,7 +56,8 @@ not signed in), it runs the web UI locally over this machine's sessions,
 with a "UI (local)" link in the status bar and from /sync ui (it
 needs Bun and the built packages/harness-ui). /upgrade installs the latest
 @chealt/harness-cli in the background and restarts on the same session,
-resuming it. /new starts a new durable session in the same store; pi's
+resuming it; /upgrade show-changes lists the releases the upgrade includes.
+/new starts a new durable session in the same store; pi's
 /resume, /fork, /clone and /import are refused (start chealt-harness
 with --session <id> to open another session).
 

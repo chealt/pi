@@ -1,4 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
+import { showChanges as defaultShowChanges } from "./changes.js";
 
 const PACKAGE = "@chealt/harness-cli";
 
@@ -94,14 +95,22 @@ const createUpgradeAction =
     ctx.shutdown();
   };
 
-/** The `/upgrade` command, running the shared upgrade action. */
-const createUpgradeExtension = (options) => (pi) => {
-  const upgrade = createUpgradeAction(options);
-  pi.registerCommand("upgrade", {
-    description: `Install the latest ${PACKAGE} and restart on this session`,
-    handler: (_args, ctx) => upgrade(ctx),
-  });
-};
+/** The `/upgrade` command, running the shared upgrade action or listing changes. */
+const createUpgradeExtension =
+  ({ showChanges = defaultShowChanges, ...options } = {}) =>
+  (pi) => {
+    const upgrade = createUpgradeAction(options);
+    pi.registerCommand("upgrade", {
+      description: `Install the latest ${PACKAGE} and restart on this session, or /upgrade show-changes to see what is new`,
+      handler: (args, ctx) => {
+        const [subcommand] = String(args ?? "")
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean);
+        return subcommand === "show-changes" ? showChanges(ctx) : upgrade(ctx);
+      },
+    });
+  };
 
 export {
   UPGRADE_STATUS,

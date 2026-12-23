@@ -105,6 +105,20 @@ describe("/upgrade", () => {
     ]);
   });
 
+  test("/upgrade show-changes lists changes instead of installing", async () => {
+    const install = mock(async () => {});
+    let handler;
+    const listChanges = mock(async () => {});
+    createUpgradeExtension({ install, showChanges: listChanges })({
+      registerCommand: (_name, command) => (handler = command.handler),
+    });
+    const ctx = { ui: { notify: mock(), setStatus: mock() }, shutdown: mock() };
+    await handler("show-changes", ctx);
+    expect(listChanges).toHaveBeenCalledWith(ctx);
+    expect(install).not.toHaveBeenCalled();
+    expect(ctx.shutdown).not.toHaveBeenCalled();
+  });
+
   test("keeps the session and reports a failed install", async () => {
     const { run, ctx, exitHandlers } = setup(async () => {
       throw new Error("no network");
