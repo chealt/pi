@@ -56,8 +56,8 @@ configured; with no source configured `/` and `/issues` show a setup card
 
 The dashboard treats the user as whoever each source's token belongs to:
 GitHub's `GET /user` (`login`), Linear's `viewer` (`id`) and Jira's
-`GET /rest/api/3/myself` (`accountId`), asked once per page. Issues carry
-`assignees` and `author` as those ids, so "Assigned to you" matches the right
+`GET /rest/api/3/myself` (`accountId`), asked once per dashboard render. Issues
+carry `assignees` and `author` as those ids, so "Assigned to you" matches the right
 person in each source and later the review buckets. A source that can't tell
 shows a notice, and its issues count as nobody's.
 
@@ -82,6 +82,15 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   render, and with no source configured it says which variables to set.
   CI follows (#463). Sessions are started from the TUI or
   CI; the UI doesn't start them.
+- The dashboard updates without a reload (`src/scripts/live-dashboard.js`):
+  it fetches `/partials/dashboard`, the same dashboard rendered on the
+  server without the layout (so the sources' tokens stay there), and swaps
+  it in. It does so when a session starts, finishes or starts waiting for
+  the user (the session change stream that keeps the session lists live,
+  a burst of changes refreshing once), every 60 seconds while the tab is
+  visible for what changes outside the harness (checks, reviews, CI,
+  issues), and as soon as the tab is visible again. Polling pauses while
+  the tab is hidden.
 - The dashboard's Issues section (`src/lib/dashboard.js`, shared with
   `/issues?bucket=…`) asks each source, as the user its token belongs to
   (see below), for:
@@ -108,7 +117,7 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   links to `/issues?bucket=<id>` (`in-progress`, `review`, `assigned`,
   `unassigned`) for all of them.
 - The dashboard's pull requests (`src/lib/github-prs.js`) come from one
-  GitHub GraphQL request per page load with `GITHUB_TOKEN` (GitHub
+  GitHub GraphQL request per dashboard render with `GITHUB_TOKEN` (GitHub
   Enterprise's `/api/graphql` when `GITHUB_API_URL` ends in `/api/v3`): the
   user's open PRs (`author:<login>`), the open PRs requesting their review
   (`review-requested:<login>`), the open PRs in `GITHUB_REPOSITORY` and the
@@ -128,7 +137,7 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   its 10 most recently updated PRs and links to `/pulls?bucket=<id>`
   (`failing`, `open`, `review`, `manual`) for all of them.
 - The default branches' CI (`src/lib/github-ci.js`) comes from one more
-  GitHub GraphQL request per page load, for `GITHUB_REPOSITORY` and the
+  GitHub GraphQL request per dashboard render, for `GITHUB_REPOSITORY` and the
   repos the user works in (up to 10): the check suites of the default
   branch's last 10 commits give each workflow's latest completed run. A
   branch is failing when the latest completed run of any workflow failed
@@ -194,8 +203,9 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   unconfigured page have their own messages. With `?bucket=<id>` it lists
   every issue of that home page bucket instead.
 
-The app has no components of its own; anything reusable belongs in
-`@chealt/harness-ui-components`.
+The app keeps only the home dashboard's composition of its own
+(`src/components/HomeDashboard.astro`, shared by `/` and `/partials/dashboard`);
+anything reusable belongs in `@chealt/harness-ui-components`.
 
 ## Cloudflare
 

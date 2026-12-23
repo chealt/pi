@@ -342,8 +342,58 @@ const githubIssues = [
   },
 ];
 
+// A GitHub whose one PR's checks a test changes (POST /mock/live/checks with
+// the new rollup state), for the dashboard's live updates. Only the app the
+// live update test starts uses it, so the other tests' data stays put.
+let liveChecks = "FAILURE";
+const fetchLiveGithub = async (request, url) => {
+  if (url.pathname === "/mock/live/checks") {
+    liveChecks = await request.text();
+    return new Response(null, { status: 204 });
+  }
+  const path = url.pathname.slice("/mock/live/github".length);
+  if (path === "/user") {
+    return Response.json({ login: viewers.github });
+  }
+  if (path === "/search/issues") {
+    return Response.json({ items: [] });
+  }
+  if (path === "/graphql") {
+    const pr = {
+      number: 470,
+      title: "Make the dashboard live",
+      url: "https://github.com/chealt/pi/pull/470",
+      state: "OPEN",
+      updatedAt: "2026-01-03T00:00:00Z",
+      isDraft: false,
+      reviewDecision: "REVIEW_REQUIRED",
+      author: { login: viewers.github },
+      repository: { nameWithOwner: "chealt/pi" },
+      reviewRequests: { nodes: [] },
+      commits: {
+        nodes: [
+          {
+            commit: {
+              oid: "sha470",
+              committedDate: "2026-01-03T00:00:00Z",
+              statusCheckRollup: { state: liveChecks },
+              checkSuites: { nodes: [] },
+            },
+          },
+        ],
+      },
+    };
+    return Response.json({ data: { mine: { nodes: [pr] }, review: { nodes: [] } } });
+  }
+  // No issues: /issues and /repos/…/issues.
+  return Response.json([]);
+};
+
 const fetchIssues = async (request) => {
   const url = new URL(request.url);
+  if (url.pathname.startsWith("/mock/live/")) {
+    return fetchLiveGithub(request, url);
+  }
   if (url.pathname === "/mock/linear") {
     const body = await request.json().catch(() => ({}));
     if (request.headers.get("authorization") !== "linear-e2e") {
