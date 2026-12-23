@@ -425,6 +425,19 @@
   border-block-end: var(--border);
 }
 
+/*
+ * One row of a list: an icon or badge, the main content and a trailing
+ * piece. Compose with a component's own block; --list-row-row-gap adjusts
+ * the space between a row's lines.
+ */
+.list-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--list-row-row-gap, var(--spacing-2xs)) var(--spacing-sm);
+  align-items: center;
+  padding-block: var(--spacing-sm);
+}
+
 /* A grid or flex child that may shrink below its content's width. */
 .shrink {
   min-inline-size: 0;
@@ -545,13 +558,13 @@
 /*
  * A full-width row of a nav list or menu, a pill without a link's
  * underline, highlighted when it's the current one. Compose with .hoverable.
- * A component restyles one through --nav-row-padding-inline, --nav-row-color
- * and --nav-row-current-background.
+ * A component restyles one through --nav-row-padding-inline, --nav-row-radius,
+ * --nav-row-color and --nav-row-current-background.
  */
 .nav-row {
   inline-size: 100%;
   padding-inline: var(--nav-row-padding-inline, var(--spacing-md));
-  border-radius: var(--radius);
+  border-radius: var(--nav-row-radius, var(--radius));
   color: var(--nav-row-color, var(--color-text));
   text-align: start;
   text-decoration: none;

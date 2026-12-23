@@ -2,15 +2,6 @@
 .item-row {
   border-block-end: var(--border);
 
-  .item {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    column-gap: var(--spacing-sm);
-    row-gap: var(--spacing-2xs);
-    align-items: center;
-    padding-block: var(--spacing-sm);
-  }
-
   .icon {
     color: var(--label-color, var(--color-text-muted));
   }

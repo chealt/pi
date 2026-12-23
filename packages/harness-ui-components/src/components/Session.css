@@ -17,19 +17,17 @@
   --session-status-column: 9rem;
   --session-detail-column: 20rem;
   --session-usage-column: 11.5rem;
+  /* The list width from which a row is one line; repeated below. */
+  --session-wide-inline-size: 52rem;
 
   border-block-end: var(--border);
 
   .item {
+    --list-row-row-gap: var(--spacing-xs);
     --nav-row-padding-inline: var(--spacing-lg);
+    --nav-row-radius: 0;
 
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: var(--spacing-xs) var(--spacing-sm);
-    align-items: center;
     min-block-size: var(--session-row-size);
-    padding-block: var(--spacing-sm);
-    border-radius: 0;
 
     &:focus-visible {
       --focus-shadow: inset var(--focus-ring);
@@ -125,6 +123,7 @@
   }
 }
 
+/* var(--session-wide-inline-size), written out: conditions can't read var(). */
 @container session-list (inline-size >= 52rem) {
   .session .item {
     --columns: minmax(0, 1fr) var(--session-status-column) minmax(0, var(--session-detail-column))
@@ -133,9 +132,24 @@
     grid-template-columns: var(--columns);
 
     /* One line, a column each, in the markup's order. */
-    > * {
+    > .title,
+    > .status-label,
+    > .detail,
+    > .usage,
+    > .age {
       grid-row: 1;
-      grid-column: auto;
+    }
+
+    > .title {
+      grid-column: 1;
+    }
+
+    > .status-label {
+      grid-column: 2;
+    }
+
+    > .detail {
+      grid-column: 3;
     }
 
     > .usage {

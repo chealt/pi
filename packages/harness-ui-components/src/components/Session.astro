@@ -42,7 +42,7 @@ const control =
 ---
 
 <li class="session" data-session-id={session.id}>
-  <Control class="item plain nav-row hoverable" {...control}>
+  <Control class="item list-row plain nav-row hoverable" {...control}>
     <span class="title truncate">{session.title ?? session.id}</span>
     <Status labels={SESSION_STATUS} status={status} />
     <span class="detail row shrink" hidden={!details || session.detail === undefined}>
