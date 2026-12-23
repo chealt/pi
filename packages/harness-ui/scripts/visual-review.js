@@ -6,9 +6,10 @@
 // doesn't have, with a "visual-change" annotation, and Playwright attaches
 // its expected, actual and diff images to the test. This
 // - sets the "Visual review" commit status: green when nothing changed,
-//   pending when something did, targeting the run, until a reviewer of the
-//   harness-ui-visual-review environment approves the workflow's Visual
-//   approval job (#302), which turns it green;
+//   pending when something did, targeting the run, until the AI visual
+//   approval job approves clearly intentional changes (#548) or a reviewer of
+//   the harness-ui-visual-review environment approves the workflow's Visual
+//   approval job (#302), either of which turns it green;
 // - comments the changes on the pull request: main's screenshot and the
 //   pull request's side by side, with the diff, each linked to its test in
 //   the report. The images are copied into the report's ui/ folder
@@ -21,7 +22,8 @@
 // From the environment: report-storage.js's R2 and GitHub settings,
 // REPORT_ID (the UI app run and its attempt), COMMIT_SHA (the pull request's
 // head), PULL_REQUEST, SITE_URL (the Worker's origin) and RUN_URL (the Visual
-// review run, whose Visual approval job approves the changes). It outputs
+// review run, whose AI visual approval or Visual approval job approves the
+// changes). It outputs
 // visual-changes (their number) and visual-report-url for that job.
 
 import { appendFile } from "node:fs/promises";
@@ -95,7 +97,7 @@ const visualChanges = (tests) => {
 };
 
 // The commit status: success when nothing changed, pending when something
-// did (the Visual approval job turns it green).
+// did (the AI visual approval or Visual approval job turns it green).
 const reviewStatus = (changes) => {
   if (!changes.length) {
     return { state: "success", description: "No visual changes" };

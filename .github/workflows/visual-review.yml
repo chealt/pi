@@ -134,6 +134,7 @@ jobs:
       actions: read
       statuses: write
       pull-requests: write
+      issues: read
     outputs:
       approved: ${{ steps.verdict.outputs.approved }}
     steps:

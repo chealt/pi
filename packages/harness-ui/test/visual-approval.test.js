@@ -40,6 +40,7 @@ describe("parseApproval", () => {
     expect(parseApproval("Broken layout.\nVERDICT: NEEDS REVIEW\n")).toBe("needs-review");
     expect(parseApproval("Looks good")).toBe("needs-review");
     expect(parseApproval("VERDICT: APPROVE\nVERDICT: NEEDS REVIEW\n")).toBe("needs-review");
+    expect(parseApproval("VERDICT: APPROVE\nActually, something else.\n")).toBe("needs-review");
     expect(parseApproval("VERDICT: APPROVE (maybe)")).toBe("needs-review");
   });
 });

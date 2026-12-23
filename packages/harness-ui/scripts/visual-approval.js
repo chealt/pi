@@ -34,9 +34,10 @@ const approvalPrompt = ({ instructions, pullRequest, diff, changes, reportDir = 
 };
 
 // `approved` only for a final `VERDICT: APPROVE`; missing or malformed
-// verdicts are never approvals.
+// verdicts, or anything after the verdict line, are never approvals.
 const parseApproval = (text) => {
-  const verdict = [...text.matchAll(/^VERDICT: (APPROVE|NEEDS REVIEW)\s*$/gm)].at(-1)?.[1];
+  const lastLine = text.trimEnd().split(/\r?\n/).at(-1) ?? "";
+  const verdict = /^VERDICT: (APPROVE|NEEDS REVIEW)\s*$/.exec(lastLine)?.[1];
   return verdict === "APPROVE" ? "approved" : "needs-review";
 };
 
