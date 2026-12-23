@@ -368,7 +368,7 @@ describe("Astro components", () => {
         },
       ],
     });
-    const [user, assistant] = html.querySelectorAll(".messages > li");
+    const [user, assistant] = html.querySelectorAll(".messages .message");
     expect(user.getAttribute("aria-busy")).toBeNull();
     expect(assistant.getAttribute("aria-busy")).toBe("true");
     const thinking = assistant.querySelector(".thinking");

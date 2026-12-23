@@ -1,8 +1,5 @@
 /* A chat message: the user's as a bubble on the right, pi's in the open. */
 .message {
-  /* Pulls a turn's messages together in the transcript's gap. */
-  --message-overlap: calc(var(--spacing-md) - var(--spacing-xl));
-
   &.user {
     justify-self: end;
     max-inline-size: 85%;
@@ -31,12 +28,8 @@
   }
 
   /* One turn: the messages between two prompts are a single reply. */
-  &.assistant + &.assistant {
-    margin-block-start: var(--message-overlap);
-
-    .role {
-      display: none;
-    }
+  &.assistant + &.assistant .role {
+    display: none;
   }
 
   /* While it's being written, a cursor after its last text. */

@@ -98,19 +98,25 @@ class PiTranscript extends PiElement {
   }
 
   get #lastMessage() {
-    return this.#list.lastElementChild;
+    return this.#list.lastElementChild?.lastElementChild ?? null;
   }
 
-  /** Appends an empty message and returns it. */
+  /** Appends an empty message and returns it, in a new turn after a user's. */
   addMessage(role) {
+    let turn = this.#list.lastElementChild;
+    if (role === "user" || turn === null) {
+      turn = this.ownerDocument.createElement("li");
+      turn.className = "turn stack";
+      this.#list.append(turn);
+    }
     const message = this.cloneTemplate(`message-${role}`);
-    this.#list.append(message);
+    turn.append(message);
     return message;
   }
 
   /** Marks the last message as being written, or none. */
   setStreaming(streaming) {
-    for (const message of this.#list.children) {
+    for (const message of this.#list.querySelectorAll(".message")) {
       message.removeAttribute("aria-busy");
     }
     if (streaming && this.#lastMessage !== null) {
@@ -128,15 +134,15 @@ class PiTranscript extends PiElement {
       return;
     }
     showUsage(last, addUsage(readUsage(last), usage));
-    const turn = [...this.#list.querySelectorAll(":scope > .message.user")].at(-1);
-    if (turn !== undefined && turn !== last) {
-      showUsage(turn, addUsage(readUsage(turn), usage));
+    const prompt = [...this.#list.querySelectorAll(".message.user")].at(-1);
+    if (prompt !== undefined && prompt !== last) {
+      showUsage(prompt, addUsage(readUsage(prompt), usage));
     }
   }
 
   /** The sum of every assistant message's usage, or undefined. */
   get usage() {
-    return [...this.#list.querySelectorAll(":scope > .message.assistant")].reduce(
+    return [...this.#list.querySelectorAll(".message.assistant")].reduce(
       (total, message) => addUsage(total, readUsage(message)),
       undefined
     );

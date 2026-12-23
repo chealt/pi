@@ -170,7 +170,7 @@ describe("custom elements", () => {
     const call = element.addToolCall({ id: "t1", name: "read", arguments: { path: "a" } });
     element.appendText("Hel");
     element.appendText("lo");
-    const message = element.querySelectorAll(".messages > li")[1];
+    const message = element.querySelectorAll(".messages .message")[1];
     expect(message.getAttribute("aria-busy")).toBe("true");
     expect(message.querySelectorAll(".thinking")).toHaveLength(1);
     expect(message.querySelector(".thinking .body").textContent).toBe("Let me look");

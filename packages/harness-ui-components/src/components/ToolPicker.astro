@@ -17,7 +17,7 @@ const active = new Set(value ?? tools.filter((tool) => tool.default).map((tool) 
 
 <pi-tool-picker class="tool-picker">
   <details class="card collapsible">
-    <summary class="summary unstyled-summary disclosure row hoverable">
+    <summary class="unstyled-summary disclosure row hoverable">
       <span class="heading">Tools</span>
       <span class="caption">
         <span data-tool-count>{tools.filter((tool) => active.has(tool.name)).length}</span>

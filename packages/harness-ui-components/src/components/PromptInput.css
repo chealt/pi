@@ -1,7 +1,5 @@
 /* A composer: one raised box holding the textarea and its actions. */
 .prompt-input {
-  --option-inline-size: 11rem;
-
   &.sticky {
     position: sticky;
     inset-block-end: var(--spacing-lg);
@@ -41,7 +39,7 @@
     flex: 1;
 
     > * {
-      flex: 0 1 var(--option-inline-size);
+      flex: 0 1 calc(var(--control-size) * 5.5);
       min-inline-size: 0;
     }
   }

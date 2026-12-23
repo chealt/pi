@@ -8,4 +8,9 @@
   .messages {
     --stack-gap: var(--spacing-xl);
   }
+
+  /* A turn's messages sit closer together, as one reply. */
+  .turn {
+    --stack-gap: var(--spacing-md);
+  }
 }
