@@ -173,8 +173,8 @@ describe("the harness-ui Worker", () => {
 
   test("filters the session list by device on the Worker", async () => {
     const home = await get("/", { cookie: SESSION });
-    expect(home.status).toBe(302);
-    expect(home.headers.get("location")).toBe("/sessions");
+    expect(home.status).toBe(200);
+    expect(await home.text()).toContain("Needs attention");
     const page = await get("/sessions?device=t1", { cookie: SESSION });
     expect(page.status).toBe(200);
     const text = await page.text();

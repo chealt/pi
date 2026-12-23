@@ -21,17 +21,17 @@
  */
 
 const ISSUE_BUCKETS = [
-  { id: "in-progress", label: "In progress" },
-  { id: "review", label: "For your review" },
-  { id: "assigned", label: "Assigned to you" },
-  { id: "unassigned", label: "Unassigned" },
+  { id: "in-progress", label: "In progress", empty: "The harness isn't working on any issue." },
+  { id: "review", label: "For your review", empty: "No issues wait for your review." },
+  { id: "assigned", label: "Assigned to you", empty: "No other issues are assigned to you." },
+  { id: "unassigned", label: "Unassigned", empty: "No open issues without an assignee." },
 ];
 
 const PR_BUCKETS = [
-  { id: "failing", label: "Your PRs with failing checks" },
-  { id: "open", label: "Your open PRs" },
-  { id: "review", label: "For your review" },
-  { id: "manual", label: "Waiting for a manual step" },
+  { id: "failing", label: "Your PRs with failing checks", empty: "None of your PRs is failing." },
+  { id: "open", label: "Your open PRs", empty: "You have no other open PRs." },
+  { id: "review", label: "For your review", empty: "No PRs wait for your review." },
+  { id: "manual", label: "Waiting for a manual step", empty: "No PRs wait for a manual step." },
 ];
 
 const ATTENTION_KINDS = [
@@ -149,11 +149,10 @@ const byRecency = (a, b) =>
   String(a.identifier ?? a.id ?? "").localeCompare(String(b.identifier ?? b.id ?? ""));
 
 const bucketize = (buckets, items) =>
-  buckets.map(({ id, label }) => ({
-    id,
-    label,
+  buckets.map((bucket) => ({
+    ...bucket,
     items: items
-      .filter((item) => item.bucket === id)
+      .filter((item) => item.bucket === bucket.id)
       .sort(byRecency)
       .map(({ bucket: _bucket, ...item }) => item),
   }));
@@ -165,7 +164,7 @@ const bucketize = (buckets, items) =>
  * source.
  *
  * Returns `{ attention, issues, prs }`: `issues` and `prs` are every bucket
- * in rank order, `{ id, label, items }`, empty ones included, each open item
+ * in rank order, `{ id, label, empty, items }`, empty ones included, each open item
  * in its highest bucket only; items that fit no bucket are left out.
  * `attention` is a flat list in rank order (failing default branches, the
  * user's failing PRs, sessions waiting for the user), each `{ kind, label,

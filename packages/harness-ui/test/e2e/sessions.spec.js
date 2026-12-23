@@ -5,16 +5,11 @@ import { captureUi, expect, test } from "./test.js";
 // README", "Add a test for the date parser"), each in its own directory.
 
 test.describe("sessions", () => {
-  test(
-    "opens on the session list, with no way to start a session",
-    { tag: "@ui" },
-    async ({ page }) => {
-      await page.goto("/");
-      await expect(page).toHaveURL(/\/sessions$/);
-      await expect(page.getByRole("main").getByRole("link", { name: /Say hello/ })).toBeVisible();
-      await expect(page.getByText("New session")).toHaveCount(0);
-    }
-  );
+  test("lists sessions, with no way to start one", { tag: "@ui" }, async ({ page }) => {
+    await page.goto("/sessions");
+    await expect(page.getByRole("main").getByRole("link", { name: /Say hello/ })).toBeVisible();
+    await expect(page.getByText("New session")).toHaveCount(0);
+  });
 
   test(
     "styles the model and thinking pickers like the other controls",
@@ -22,7 +17,7 @@ test.describe("sessions", () => {
     async ({ page }, testInfo) => {
       // On the session page: changing them would change the fixture
       // session's config for the other tests.
-      await page.goto("/");
+      await page.goto("/sessions");
       await page
         .getByRole("main")
         .getByRole("link", { name: /Say hello/ })
@@ -40,7 +35,7 @@ test.describe("sessions", () => {
     "shows a session's transcript once, with the live stream connected",
     { tag: "@ui" },
     async ({ page }, testInfo) => {
-      await page.goto("/");
+      await page.goto("/sessions");
       const sessions = page.getByRole("main");
       // The session's stream, not the session list's (`/sessions/events`).
       const stream = page.waitForRequest((request) =>
@@ -77,7 +72,7 @@ test.describe("sessions", () => {
     async ({ page }, testInfo) => {
       // The component tests cover the preview markup and streaming into both the
       // body and the preview; this shows the block collapsed and open.
-      await page.goto("/");
+      await page.goto("/sessions");
       await page
         .getByRole("main")
         .getByRole("link", { name: /Say hello/ })
@@ -109,7 +104,7 @@ test.describe("sessions", () => {
     { tag: "@ui" },
     async ({ page }, testInfo) => {
       await page.setViewportSize({ width: 1600, height: 900 });
-      await page.goto("/");
+      await page.goto("/sessions");
       await page
         .getByRole("main")
         .getByRole("link", { name: /Say hello/ })
@@ -157,7 +152,7 @@ test.describe("sessions", () => {
 
   test("lists and filters all sessions", { tag: "@ui" }, async ({ page }, testInfo) => {
     const shot = (caption) => captureUi(page, testInfo, caption);
-    await page.goto("/");
+    await page.goto("/sessions");
     await page
       .getByRole("navigation", { name: "Main" })
       .getByRole("link", { name: "All sessions", exact: true })
@@ -193,7 +188,7 @@ test.describe("sessions", () => {
   });
 
   test("lists the running sessions from the nav", { tag: "@ui" }, async ({ page }, testInfo) => {
-    await page.goto("/");
+    await page.goto("/sessions");
     const nav = page.getByRole("navigation", { name: "Main" });
     await nav.getByRole("link", { name: "Running", exact: true }).click();
     await expect(page).toHaveURL(/\/sessions\/running$/);

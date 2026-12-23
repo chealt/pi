@@ -22,4 +22,16 @@ const loadIssueSources = async (sources) =>
     })
   );
 
-export { loadIssueSources, sortIssues };
+/**
+ * Normalized issues as dashboard work items (`dashboard()` in
+ * harness-ui-components): `kind: "issue"`, and the single `assignee` as
+ * `assignees`.
+ */
+const dashboardIssues = (issues) =>
+  issues.map((issue) => ({
+    ...issue,
+    kind: "issue",
+    assignees: issue.assignee ? [issue.assignee] : [],
+  }));
+
+export { dashboardIssues, loadIssueSources, sortIssues };
