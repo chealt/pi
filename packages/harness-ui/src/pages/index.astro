@@ -9,6 +9,7 @@
  * the TUI or CI, not here.
  */
 import Dashboard from "@chealt/harness-ui-components/Dashboard.astro";
+import IssueSourcesSetup from "@chealt/harness-ui-components/IssueSourcesSetup.astro";
 import { dashboard } from "@chealt/harness-ui-components";
 import Layout from "../layouts/Layout.astro";
 import { harnessClient } from "../lib/harness.js";
@@ -38,14 +39,7 @@ const model = dashboard({
 
 <Layout title="Home">
   <h1>Home</h1>
-  {sources.length === 0 && (
-    <p class="card">
-      No issue sources are configured. Set <span class="mono">LINEAR_API_KEY</span>,
-      <span class="mono">JIRA_BASE_URL</span> with <span class="mono">JIRA_EMAIL</span> and
-      <span class="mono">JIRA_API_TOKEN</span>, or <span class="mono">GITHUB_TOKEN</span> and
-      <span class="mono">GITHUB_REPOSITORY</span> on the server.
-    </p>
-  )}
+  {sources.length === 0 && <IssueSourcesSetup />}
   {results
     .filter((result) => result.error)
     .map((result) => (

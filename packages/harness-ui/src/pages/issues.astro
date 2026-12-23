@@ -6,6 +6,7 @@
  * still render.
  */
 import IssueList from "@chealt/harness-ui-components/IssueList.astro";
+import IssueSourcesSetup from "@chealt/harness-ui-components/IssueSourcesSetup.astro";
 import Layout from "../layouts/Layout.astro";
 import { issueSources } from "../lib/issue-config.js";
 import { loadIssueSources, sortIssues } from "../lib/issues.js";
@@ -18,12 +19,7 @@ const issues = sortIssues(results.flatMap((result) => result.issues));
 <Layout title="Issues">
   <h1>Issues</h1>
   {sources.length === 0 ? (
-    <p class="card">
-      No issue sources are configured. Set <span class="mono">LINEAR_API_KEY</span>,
-      <span class="mono">JIRA_BASE_URL</span> with <span class="mono">JIRA_EMAIL</span> and
-      <span class="mono">JIRA_API_TOKEN</span>, or <span class="mono">GITHUB_TOKEN</span> and
-      <span class="mono">GITHUB_REPOSITORY</span> on the server.
-    </p>
+    <IssueSourcesSetup />
   ) : (
     <p class="caption" role="status">
       {issues.length} issues

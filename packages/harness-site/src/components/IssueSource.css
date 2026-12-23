@@ -1,0 +1,27 @@
+/* A tracker's setup card: its steps, then a table of its variables. */
+.issue-source {
+  /* Wide tables scroll inside the card instead of widening the page. */
+  .table-scroll {
+    overflow-x: auto;
+  }
+
+  .variables {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-size: var(--font-size-sm);
+  }
+
+  .cell {
+    padding: var(--spacing-sm) var(--spacing-md);
+    border-block-end: var(--border);
+    vertical-align: top;
+    text-align: start;
+  }
+
+  .name {
+    display: grid;
+    gap: var(--spacing-2xs);
+    font-weight: var(--font-weight-medium);
+    white-space: nowrap;
+  }
+}

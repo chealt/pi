@@ -12,7 +12,11 @@ JavaScript. `astro build` writes it to `dist/`, which the
 
 ## Layout
 
-- [`src/pages/`](src/pages): the home page and the 404 page.
+- [`src/pages/`](src/pages): the home page, the 404 page and the docs
+  under `docs/`: [`/docs/issue-sources`](src/pages/docs/issue-sources.astro)
+  explains how to connect GitHub, Linear and Jira to the app (keep it in
+  step with harness-ui's issue-source variables). The app's setup card
+  links there.
 - [`src/components/`](src/components): one Astro component per section,
   each with its co-located CSS. `Layout.astro` holds the `<head>` (title,
   description, canonical URL, Open Graph and Twitter cards, favicon).

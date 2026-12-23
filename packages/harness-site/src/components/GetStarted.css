@@ -22,9 +22,4 @@
     border-radius: var(--radius-full);
     font-weight: var(--font-weight-bold);
   }
-
-  .command {
-    padding: var(--spacing-md) var(--spacing-lg);
-    font-size: var(--font-size-sm);
-  }
 }
