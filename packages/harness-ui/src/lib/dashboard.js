@@ -1,8 +1,8 @@
 /**
  * The home page dashboard's model, shared by `/` and `/issues?bucket=…`: who
  * the user is in each configured issue source, what the harness worked on
- * (the synced sessions, harness-work.js), the candidate issues each source
- * loads for them, and `dashboard()`'s ranking of it all.
+ * (the synced sessions, harness-work.js), the candidate issues and pull
+ * requests each source loads for them, and `dashboard()`'s ranking of it all.
  */
 import { dashboard } from "@chealt/harness-ui-components";
 import { harnessClient } from "./harness.js";

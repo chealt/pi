@@ -14,7 +14,7 @@ import { loadDashboard } from "../lib/dashboard.js";
 
 const BUCKET_LIMIT = 10;
 
-const { sources, results, identity, model } = await loadDashboard(Astro.request);
+const { sources, results, prResults, identity, model } = await loadDashboard(Astro.request);
 ---
 
 <Layout title="Home">
@@ -25,6 +25,13 @@ const { sources, results, identity, model } = await loadDashboard(Astro.request)
     .map((result) => (
       <p class="notice" role="alert">
         Could not load {result.source.label} issues: {result.error}
+      </p>
+    ))}
+  {prResults
+    .filter((result) => result.error)
+    .map((result) => (
+      <p class="notice" role="alert">
+        Could not load {result.source.label} pull requests: {result.error}
       </p>
     ))}
   {identity.errors.map(({ source, error }) => (
