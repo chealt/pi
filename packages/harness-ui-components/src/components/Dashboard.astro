@@ -10,6 +10,7 @@
  */
 import IssueList from "./IssueList.astro";
 import PullRequestList from "./PullRequestList.astro";
+import { durationSince } from "../dashboard.js";
 import "./global.css";
 
 type Item = {
@@ -32,12 +33,18 @@ type Item = {
   waitingOnManualStep?: boolean;
   sessions?: { id: string; status?: string; url?: string }[];
 };
+/** How each attention kind says how long it has been in its state. */
+const SINCE: { [kind: string]: string } = {
+  ci: "Failing for",
+  pr: "Checks failing for",
+  session: "Waiting for",
+};
 type Bucket = { id: string; label: string; empty: string; items: Item[] };
 
 interface Props {
   /** `dashboard()`'s result. */
   model: {
-    attention: { kind: string; label: string; item: Item }[];
+    attention: { kind: string; label: string; item: Item; since?: string }[];
     issues: Bucket[];
     prs: Bucket[];
   };
@@ -66,10 +73,16 @@ const groups = [
       <p class="caption">Nothing needs your attention.</p>
     ) : (
       <ul class="unstyled-list stack">
-        {model.attention.map(({ label, item }) => (
+        {model.attention.map(({ kind, label, item, since }) => (
           <li class="row wrap">
             <span class="soft-label pill">{label}</span>
             {item.url ? <a href={item.url}>{name(item)}</a> : <span>{name(item)}</span>}
+            {kind === "ci" && item.detail && <span class="caption">{item.detail}</span>}
+            {durationSince(since) && (
+              <time class="caption" datetime={since}>
+                {SINCE[kind] ?? "For"} {durationSince(since)}
+              </time>
+            )}
           </li>
         ))}
       </ul>

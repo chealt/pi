@@ -23,6 +23,7 @@ const pr = ({ number, repo = "chealt/pi", author = "ada", rollup, suites = [], .
       {
         commit: {
           oid: `sha${number}`,
+          committedDate: "2026-01-01T12:00:00Z",
           statusCheckRollup: rollup ? { state: rollup } : null,
           checkSuites: { nodes: suites },
         },
@@ -87,6 +88,7 @@ describe("GitHub pull requests", () => {
       checks: "failing",
       waitingOnManualStep: false,
       headSha: "sha12",
+      checksSince: "2026-01-01T12:00:00Z",
     });
   });
 

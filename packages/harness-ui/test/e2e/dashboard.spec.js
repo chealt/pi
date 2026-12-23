@@ -86,8 +86,29 @@ test.describe("dashboard", () => {
       const nav = page.getByRole("navigation", { name: "Main" });
       await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
 
-      // The seeded session whose agent asked a question.
+      // Failing default branches first (the CI mock), then the user's
+      // failing PRs, then the seeded session whose agent asked a question.
       const attention = page.getByRole("region", { name: "Needs attention" });
+      await expect(attention.getByRole("listitem").getByRole("link")).toHaveText([
+        "chealt/pi main",
+        "Pull request 458",
+        "Support week dates in the parser",
+      ]);
+      const branch = attention.getByRole("listitem").first();
+      await expect(branch.getByRole("link")).toHaveAttribute(
+        "href",
+        "https://github.com/chealt/pi/actions/runs/903"
+      );
+      await expect(branch.getByText("Failing for 3 hours")).toBeVisible();
+      await expect(
+        attention.getByRole("listitem").nth(1).getByText("Checks failing for 2 hours")
+      ).toBeVisible();
+      await expect(
+        attention
+          .getByRole("listitem")
+          .nth(2)
+          .getByText(/^Waiting for \d+ days$/)
+      ).toBeVisible();
       await expect(attention.getByText("Waiting for your answer")).toBeVisible();
       await expect(
         attention.getByRole("link", { name: "Support week dates in the parser" })
@@ -144,7 +165,10 @@ test.describe("dashboard", () => {
           .getByRole("region", { name: "For your review (1)" })
           .getByRole("link", { name: "Pull request 460" })
       ).toHaveAttribute("href", "https://github.com/chealt/pi/pull/460");
-      await captureUi(page, testInfo, "the dashboard");
+      // The seeded session's age grows with the real clock.
+      await captureUi(page, testInfo, "the dashboard", {
+        mask: [attention.getByText(/^Waiting for \d+ days$/)],
+      });
 
       await showAll.click();
       await expect(page).toHaveURL(/\/issues\?bucket=unassigned$/);

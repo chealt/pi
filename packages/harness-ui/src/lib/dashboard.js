@@ -8,16 +8,16 @@ import { dashboard } from "@chealt/harness-ui-components";
 import { harnessClient } from "./harness.js";
 import { harnessWork, withSessions } from "./harness-work.js";
 import { issueSources } from "./issue-config.js";
-import { dashboardIssues, loadIssueSources, loadPullRequests, loadUser } from "./issues.js";
+import { dashboardIssues, loadCi, loadIssueSources, loadPullRequests, loadUser } from "./issues.js";
 import { waitingSessions } from "./sessions.js";
 
 /** harness-cloud's most per request. */
 const LIMIT = 500;
 
 /**
- * `{ sources, results, prResults, identity, model }`: the configured
- * sources, each one's `{ source, issues, error }`, each PR source's
- * `{ source, prs, error }`, `loadUser`'s `{ user, errors }` and
+ * `{ sources, results, prResults, ciResults, identity, model }`: the
+ * configured sources, each one's `{ source, issues, error }`, each PR
+ * source's `{ source, prs, error }`, each CI source's `{ source, ci, error }`, `loadUser`'s `{ user, errors }` and
  * `dashboard()`'s result.
  */
 const loadDashboard = async (request) => {
@@ -30,9 +30,10 @@ const loadDashboard = async (request) => {
       .catch(() => []),
   ]);
   const work = harnessWork(sessions, { limit: LIMIT });
-  const [results, prResults] = await Promise.all([
+  const [results, prResults, ciResults] = await Promise.all([
     loadIssueSources(sources, { user: identity.user, work }),
     loadPullRequests(sources, { user: identity.user, work }),
+    loadCi(sources, { work }),
   ]);
   const model = dashboard({
     issues: withSessions(dashboardIssues(results.flatMap((result) => result.issues)), work),
@@ -42,8 +43,9 @@ const loadDashboard = async (request) => {
     ),
     user: identity.user,
     sessions: waitingSessions(sessions),
+    ci: ciResults.flatMap((result) => result.ci),
   });
-  return { sources, results, prResults, identity, model };
+  return { sources, results, prResults, ciResults, identity, model };
 };
 
 export { loadDashboard };

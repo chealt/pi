@@ -124,6 +124,20 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   and links to the PR and to the sessions that worked on it. A bucket shows
   its 10 most recently updated PRs and links to `/pulls?bucket=<id>`
   (`failing`, `open`, `review`, `manual`) for all of them.
+- The default branches' CI (`src/lib/github-ci.js`) comes from one more
+  GitHub GraphQL request per page load, for `GITHUB_REPOSITORY` and the
+  repos the user works in (up to 10): the check suites of the default
+  branch's last 10 commits give each workflow's latest completed run. A
+  branch is failing when the latest completed run of any workflow failed
+  (failure, timed out or startup failure); it has been failing since that
+  workflow's first failed run in a row.
+- The Needs attention section lists, in this order, the failing default
+  branches, the user's PRs with failing checks (since their head commit)
+  and the sessions waiting for the user's answer. Each item links to its
+  latest failing run, PR or session and says how long it has been in that
+  state ("Failing for 3 hours"). With nothing to list it says "Nothing
+  needs your attention."; a failing CI request shows its error above the
+  dashboard.
 - What the harness worked on comes from the most recent 500 sessions
   (`src/lib/harness-work.js`): each session's `origin.repo` and the
   repositories of its artifacts are the repos the user works in, and the

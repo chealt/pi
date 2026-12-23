@@ -1,7 +1,13 @@
 // The Astro components are imported by path, e.g.
 // `@chealt/harness-ui-components/SessionList.astro`; the custom elements from
 // `@chealt/harness-ui-components/elements`.
-export { ATTENTION_KINDS, dashboard, ISSUE_BUCKETS, PR_BUCKETS } from "./src/dashboard.js";
+export {
+  ATTENTION_KINDS,
+  dashboard,
+  durationSince,
+  ISSUE_BUCKETS,
+  PR_BUCKETS,
+} from "./src/dashboard.js";
 export {
   ARTIFACT_LABELS,
   formatValue,

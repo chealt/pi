@@ -57,6 +57,27 @@ const loadPullRequests = async (sources, { user, work } = {}) =>
   );
 
 /**
+ * Each CI source's failing default branches, `{ source, ci, error }`; a
+ * source that fails reports its error and none.
+ */
+const loadCi = async (sources, { work } = {}) =>
+  Promise.all(
+    sources
+      .filter((source) => typeof source.ci === "function")
+      .map(async (source) => {
+        try {
+          return { source, ci: await source.ci({ work }), error: undefined };
+        } catch (error) {
+          return {
+            source,
+            ci: [],
+            error: error instanceof Error ? error.message : "Unknown error",
+          };
+        }
+      })
+  );
+
+/**
  * Normalized issues as dashboard work items (`dashboard()` in
  * harness-ui-components): `kind: "issue"`, with the source's `assignees`
  * (user ids) or, for an issue without them, none.
@@ -98,4 +119,4 @@ const loadUser = async (sources) => {
   };
 };
 
-export { dashboardIssues, loadIssueSources, loadPullRequests, loadUser, sortIssues };
+export { dashboardIssues, loadCi, loadIssueSources, loadPullRequests, loadUser, sortIssues };
