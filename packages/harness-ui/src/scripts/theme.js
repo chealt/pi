@@ -18,15 +18,6 @@ const savedTheme = (storage = globalThis.localStorage) => {
   }
 };
 
-/** The theme the page shows: the forced one, else the system's. */
-const currentTheme = (root = document.documentElement, matchMedia = globalThis.matchMedia) => {
-  const forced = root.dataset.theme;
-  if (THEMES.includes(forced)) {
-    return forced;
-  }
-  return matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-};
-
 /** Shows `theme` and saves it. */
 const setTheme = (theme, root = document.documentElement, storage = globalThis.localStorage) => {
   root.dataset.theme = theme;
@@ -64,52 +55,17 @@ const chooseTheme = (
   }
 };
 
-/** Switches to the other theme and saves it; returns the new theme. */
-const toggleTheme = (root = document.documentElement, storage = globalThis.localStorage) =>
-  setTheme(currentTheme(root) === "dark" ? "light" : "dark", root, storage);
-
-/**
- * Wires `[data-theme-toggle]` buttons, keeping `aria-pressed` on dark, and
- * `[data-theme-choice]` radios (light, dark, system) on the settings page.
- */
-const bindThemeToggles = (doc = document) => {
-  const sync = () => {
-    const dark = currentTheme(doc.documentElement) === "dark";
-    for (const button of doc.querySelectorAll("[data-theme-toggle]")) {
-      button.setAttribute("aria-pressed", String(dark));
-    }
-    const choice = doc.documentElement.dataset.theme ?? themeChoice();
-    for (const radio of doc.querySelectorAll("[data-theme-choice]")) {
-      radio.checked = radio.value === choice;
-    }
-  };
+/** Wires the settings page's `[data-theme-choice]` radios (light, dark, system). */
+const bindThemeChoice = (doc = document) => {
+  const choice = doc.documentElement.dataset.theme ?? themeChoice();
   for (const radio of doc.querySelectorAll("[data-theme-choice]")) {
-    radio.addEventListener("change", () => {
-      chooseTheme(radio.value, doc.documentElement);
-      sync();
-    });
+    radio.checked = radio.value === choice;
+    radio.addEventListener("change", () => chooseTheme(radio.value, doc.documentElement));
   }
-  for (const button of doc.querySelectorAll("[data-theme-toggle]")) {
-    button.addEventListener("click", () => {
-      toggleTheme(doc.documentElement);
-      sync();
-    });
-  }
-  sync();
 };
 
 if (typeof document !== "undefined") {
-  bindThemeToggles();
+  bindThemeChoice();
 }
 
-export {
-  bindThemeToggles,
-  chooseTheme,
-  clearTheme,
-  themeChoice,
-  currentTheme,
-  savedTheme,
-  setTheme,
-  THEME_KEY,
-  toggleTheme,
-};
+export { bindThemeChoice, chooseTheme, clearTheme, themeChoice, savedTheme, setTheme, THEME_KEY };

@@ -2,12 +2,10 @@ import { describe, expect, test } from "bun:test";
 import {
   chooseTheme,
   clearTheme,
-  currentTheme,
   savedTheme,
   setTheme,
   THEME_KEY,
   themeChoice,
-  toggleTheme,
 } from "../src/scripts/theme.js";
 
 const memoryStorage = (initial = {}) => {
@@ -19,7 +17,6 @@ const memoryStorage = (initial = {}) => {
   };
 };
 const fakeRoot = (theme) => ({ dataset: theme ? { theme } : {} });
-const prefers = (dark) => () => ({ matches: dark });
 
 describe("theme", () => {
   test("reads only a valid saved theme", () => {
@@ -32,22 +29,6 @@ describe("theme", () => {
       },
     };
     expect(savedTheme(broken)).toBeUndefined();
-  });
-
-  test("the forced theme wins over the system's", () => {
-    expect(currentTheme(fakeRoot("light"), prefers(true))).toBe("light");
-    expect(currentTheme(fakeRoot(), prefers(true))).toBe("dark");
-    expect(currentTheme(fakeRoot(), prefers(false))).toBe("light");
-  });
-
-  test("toggling switches the theme and saves it", () => {
-    const root = fakeRoot("light");
-    const storage = memoryStorage();
-    expect(toggleTheme(root, storage)).toBe("dark");
-    expect(root.dataset.theme).toBe("dark");
-    expect(storage.getItem(THEME_KEY)).toBe("dark");
-    expect(toggleTheme(root, storage)).toBe("light");
-    expect(storage.getItem(THEME_KEY)).toBe("light");
   });
 
   test("setting a theme survives storage being off", () => {

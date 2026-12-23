@@ -35,6 +35,10 @@
   --color-surface: light-dark(oklch(96.2% 0.004 270), oklch(21% 0.009 270));
   --color-raised: light-dark(oklch(100% 0 0), oklch(17.8% 0.008 270));
   --color-hover: light-dark(oklch(94.5% 0.005 270), oklch(24.5% 0.01 270));
+  /* The current one of a list on --color-surface. */
+  --color-selected: light-dark(oklch(92% 0.006 270), oklch(27% 0.01 270));
+  /* What dims the page behind an overlay. */
+  --color-scrim: light-dark(oklch(0% 0 0 / 35%), oklch(0% 0 0 / 60%));
   --color-border: light-dark(oklch(91% 0.005 270), oklch(27% 0.009 270));
   --color-border-strong: light-dark(oklch(84% 0.008 270), oklch(37% 0.012 270));
   /* 54% light: at least 4.5:1 on --color-accent-soft (WCAG AA). */
@@ -96,8 +100,7 @@
 
   --z-sticky: 1;
   --z-overlay: 10;
-  --z-dropdown: calc(var(--z-overlay) + 1);
-  --z-above-overlay: calc(var(--z-dropdown) + 1);
+  --z-above-overlay: calc(var(--z-overlay) + 1);
 
   &[data-theme="light"] {
     color-scheme: light;
@@ -532,8 +535,8 @@
 /*
  * A full-width row of a nav list or menu, a pill without a link's
  * underline, highlighted when it's the current one. Compose with .hoverable.
- * A component restyles one through --nav-row-padding-inline and
- * --nav-row-color.
+ * A component restyles one through --nav-row-padding-inline, --nav-row-color
+ * and --nav-row-current-background.
  */
 .nav-row {
   inline-size: 100%;
@@ -545,46 +548,46 @@
 
   &[aria-current="true"],
   &[aria-current="page"] {
-    background: var(--color-accent-soft);
+    background: var(--nav-row-current-background, var(--color-accent-soft));
     font-weight: var(--font-weight-medium);
   }
 }
 
 /*
- * An on/off switch: a track whose thumb slides to the end when on. Either a
- * <button aria-pressed> with a .thumb (composed with .icon-box), as the
- * header theme switch, or an <input type="checkbox" role="switch">, whose
- * ::before is the thumb, as the tool toggles.
+ * An on/off switch, as the tool toggles: an <input type="checkbox"
+ * role="switch"> drawn as a track whose thumb (::before) slides to the end
+ * when on. Kept low so the base focus rule recolors its border.
  */
-.switch {
+:where(.switch) {
   --switch-inline-size: 3.25rem;
   --thumb-inset: calc((var(--control-size) - var(--icon-size) - 2 * var(--border-width)) / 2);
-  --button-background: var(--color-surface);
 
+  appearance: none;
   position: relative;
   flex-shrink: 0;
   inline-size: var(--switch-inline-size);
+  block-size: var(--control-size);
+  margin: 0;
+  border: var(--border);
   border-radius: var(--radius-full);
+  background: var(--color-surface);
+  transition: background-color var(--duration);
 
-  &:is([aria-pressed="true"], :checked) {
-    --button-background: var(--color-accent-soft);
-    --button-background-hover: color-mix(
-      in oklch,
-      var(--color-accent-soft) 80%,
-      var(--color-accent) 20%
-    );
+  &:checked {
+    background: var(--color-accent-soft);
   }
 
   /* Only while enabled, so the base disabled rule's cursor shows. */
-  &[type="checkbox"]:enabled {
+  &:enabled {
     cursor: pointer;
   }
 
-  .thumb,
-  &[type="checkbox"]::before {
+  &::before {
+    content: "";
     position: absolute;
     inset-block-start: var(--thumb-inset);
     inset-inline-start: var(--thumb-inset);
+    inline-size: var(--icon-size);
     aspect-ratio: 1;
     border-radius: var(--radius-full);
     background: var(--color-raised);
@@ -592,25 +595,9 @@
     transition: inset-inline-start var(--duration);
   }
 
-  &[type="checkbox"]::before {
-    content: "";
-    inline-size: var(--icon-size);
-  }
-
-  &[aria-pressed="true"] .thumb,
   &:checked::before {
     inset-inline-start: calc(100% - var(--icon-size) - var(--thumb-inset));
   }
-}
-
-/* The checkbox switch's track, kept low so the base focus rule recolors its border. */
-:where(.switch[type="checkbox"]) {
-  appearance: none;
-  block-size: var(--control-size);
-  margin: 0;
-  border: var(--border);
-  background: var(--button-background);
-  transition: background-color var(--duration);
 }
 
 /*

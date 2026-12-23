@@ -227,11 +227,14 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
 - `/settings` holds the interface language (saved in the `harness-lang`
   cookie and rendered as `<html lang>`; English is the only language so far),
   the color theme (System, Light or Dark) and, with harness-cloud, the
-  Issue trackers forms (see Configuration). The header gear links here on
-  every build, and the header's theme switch stays in sync with the settings
-  radios.
+  Issue trackers forms (see Configuration). The side nav links here on every
+  build.
 - The browser reaches the harness through `/api/*`, which proxies to
   `HARNESS_URL` and adds the token, so the token never leaves the server.
+- Every page has the side nav, with live counts of the running sessions and
+  the ones waiting for you (`/sessions?status=waiting`), filled in by
+  `live-sessions.js`. It collapses to icons, and opens over the page on small
+  screens.
 - `/issues` lists read-only issues from every configured source, normalized
   into one view model and ordered by update time: GitHub REST issues (open,
   across `GITHUB_REPOSITORY`), Linear GraphQL issues (optionally filtered by

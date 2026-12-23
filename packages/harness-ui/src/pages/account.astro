@@ -16,8 +16,7 @@ const me = await cloud(Astro.request, "/v1/accounts/me");
 const when = (iso?: string) => (iso === undefined ? "never" : new Date(iso).toLocaleString("en"));
 ---
 
-<Layout title="Account">
-  <h1>{me.username}</h1>
+<Layout title="Account" heading={me.username}>
   {me.email && <p class="caption">{me.email}</p>}
   <section class="stack card raised">
     <h2>Passkeys</h2>

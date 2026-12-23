@@ -187,9 +187,9 @@ test.describe("sessions", () => {
     await page.goto("/sessions");
     await page
       .getByRole("navigation", { name: "Main" })
-      .getByRole("link", { name: "All sessions", exact: true })
+      .getByRole("link", { name: "Sessions", exact: true })
       .click();
-    await expect(page.getByRole("heading", { name: "All sessions" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sessions", exact: true })).toBeVisible();
     const sessions = page.getByRole("main").getByRole("listitem");
     // Newest first, each with its prompt and where it ran.
     await expect(sessions).toHaveText([
@@ -230,7 +230,7 @@ test.describe("sessions", () => {
       "aria-current",
       "page"
     );
-    await expect(nav.getByRole("link", { name: "All sessions", exact: true })).not.toHaveAttribute(
+    await expect(nav.getByRole("link", { name: "Sessions", exact: true })).not.toHaveAttribute(
       "aria-current"
     );
     // None of the fixture's sessions is running.

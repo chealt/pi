@@ -1,10 +1,10 @@
 ---
 /**
  * The user's settings: the interface language (a cookie, so the server
- * renders with it), the color theme (see ../scripts/theme.js; the header
- * toggle stays as a shortcut) and, with harness-cloud, their issue
- * trackers: each one's settings and token, saved in harness-cloud
- * (`PUT /v1/issue-sources/:source`), which never sends the token back.
+ * renders with it), the color theme (see ../scripts/theme.js) and, with
+ * harness-cloud, their issue trackers: each one's settings and token, saved
+ * in harness-cloud (`PUT /v1/issue-sources/:source`), which never sends the
+ * token back.
  */
 import Button from "@chealt/harness-ui-components/Button.astro";
 import Form from "@chealt/harness-ui-components/Form.astro";
@@ -79,7 +79,6 @@ const status =
 ---
 
 <Layout title="Settings">
-  <h1>Settings</h1>
   <Form class="stack card raised" method="post" action="/settings">
     <h2>Language</h2>
     <Select label="Interface language" name="language">

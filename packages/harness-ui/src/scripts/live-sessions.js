@@ -5,7 +5,8 @@
  * (`client.subscribeSessions`) and re-lists the sessions on each change.
  * Where the stream isn't available (or while it reconnects), it falls back
  * to asking for the sessions every `INTERVAL_MS` while the page is visible.
- * Either way it refreshes as soon as the page becomes visible again.
+ * Either way it refreshes as soon as the page becomes visible again. The
+ * nav's counts of running and waiting sessions follow them on every page.
  */
 import { SESSION_STATUS } from "@chealt/harness-ui-components";
 import { createHarnessClient } from "@chealt/harness-ui-components/client";
@@ -118,6 +119,15 @@ const updateCount = (doc, items) => {
   count.textContent = String(filterSessions(items, filter, devices).length);
 };
 
+/** Updates the nav's session counts by status (`data-session-badge`), hidden at zero. */
+const updateBadges = (doc, items) => {
+  for (const badge of doc.querySelectorAll?.("[data-session-badge]") ?? []) {
+    const count = items.filter((item) => item.status === badge.dataset.sessionBadge).length;
+    badge.textContent = String(count);
+    badge.hidden = count === 0;
+  }
+};
+
 /** How many sessions to ask for: more on the sessions page (`data-session-limit`). */
 const limitFor = (doc) => {
   const limit = Number.parseInt(
@@ -150,6 +160,7 @@ const followSessions = ({ lists, client, doc = document, interval = INTERVAL_MS 
       const items = listItems(await client.listSessions(limit === undefined ? {} : { limit }));
       updateFacets(doc, items);
       updateCount(doc, items);
+      updateBadges(doc, items);
       for (const list of lists) {
         list.sync(itemsFor(list, items));
       }
@@ -195,6 +206,7 @@ const followSessions = ({ lists, client, doc = document, interval = INTERVAL_MS 
     onUnavailable: () => {
       streaming = false;
       schedule();
+      refresh();
     },
   });
   schedule();
@@ -210,7 +222,7 @@ const followSessions = ({ lists, client, doc = document, interval = INTERVAL_MS 
 
 if (typeof document !== "undefined") {
   const lists = [...document.querySelectorAll("pi-session-list")];
-  if (lists.length > 0) {
+  if (lists.length > 0 || document.querySelector("[data-session-badge]") !== null) {
     followSessions({
       lists,
       client: createHarnessClient({ baseUrl: new URL("/api", location.href).href }),
