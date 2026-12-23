@@ -151,7 +151,7 @@ describe("harness-ui", () => {
 
   test("lists running sessions behind an L2 nav link", async () => {
     const html = await (await fetch(`${appUrl}/sessions/running`)).text();
-    expect(html).toContain("<h1>Running sessions</h1>");
+    expect(html).toMatch(/<h1[^>]*>Running sessions<\/h1>/);
     expect(html).toMatch(/href="\/sessions\/running"[^>]*aria-current="page"/);
     expect(html).toContain("&quot;status&quot;:&quot;running&quot;");
     const all = await (await fetch(`${appUrl}/sessions`)).text();
@@ -167,13 +167,12 @@ describe("harness-ui", () => {
     expect(icon.headers.get("content-type")).toContain("image/svg+xml");
   });
 
-  test("sets the saved theme before first paint and renders a toggle", async () => {
+  test("sets the saved theme before first paint", async () => {
     const html = await (await fetch(`${appUrl}/sessions`)).text();
     const head = html.slice(0, html.indexOf("</head>"));
     // Inline in <head>, so it runs before the body paints.
     expect(head).toContain('localStorage.getItem("harness-theme")');
     expect(head).toContain("document.documentElement.dataset.theme = theme");
-    expect(html).toMatch(/<button[^>]*data-theme-toggle[^>]*aria-pressed="false"/);
   });
 
   test("says runners need harness-cloud on a harness without it", async () => {

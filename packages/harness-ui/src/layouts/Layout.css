@@ -1,27 +1,27 @@
 /*
- * The app's page styles: the shell (a header over the page; the side nav as
- * an overlay on small screens, beside both on wider ones, collapsible to
- * icons) and the few
+ * The app's page styles: the shell (the side nav beside the page's panel; an
+ * overlay on small screens, collapsible to icons on wider ones) and the few
  * classes the pages share (.notice, .config). Reusable component styles
  * belong in harness-ui-components. The shell classes are unique, so they sit
  * at the top level; state on <html> is wrapped in :where() so it adds no
  * specificity.
  */
+:root {
+  --page-header-size: calc(var(--control-size) + var(--spacing-lg));
+}
+
 .app {
-  --sidebar-width: 17rem;
+  --sidebar-width: 15rem;
   /* The overlay leaves some of the page in view. */
   --sidebar-overlay-max-width: 85vw;
-  --sidebar-collapsed-width: 3.75rem;
+  --sidebar-collapsed-width: 3.5rem;
   --page-width: 48rem;
   /* Room for content beside a side panel (SideLayout, global.css). */
   --page-wide-width: var(--side-layout-min-inline-size);
   --field-min-width: 12rem;
-  /* The fixed toggle's footprint from the start edge, kept clear. */
-  --toggle-clearance: calc(var(--spacing-md) + var(--control-size));
 
-  display: grid;
-  grid-template-rows: auto 1fr;
   min-block-size: 100dvh;
+  background: var(--color-surface);
 }
 
 .notice {
@@ -47,20 +47,13 @@
   }
 }
 
+/* Fixed over the overlay on small screens, so it closes what it opened. */
 .sidebar-toggle {
   position: fixed;
-  inset-block-start: var(--spacing-md);
-  inset-inline-start: var(--spacing-md);
+  inset-block-start: calc((var(--page-header-size) - var(--control-size)) / 2);
+  inset-inline-start: var(--spacing-sm);
   z-index: var(--z-above-overlay);
   color: var(--color-text-muted);
-}
-
-/* A link or button row of the nav or a menu; compose with .nav-row. */
-.menu-link {
-  display: block;
-  /* Sized by its text, a button too. */
-  min-block-size: auto;
-  padding-block: var(--spacing-xs);
 }
 
 /* An overlay on small screens, opened by the toggle. */
@@ -70,62 +63,23 @@
   inset-block: 0;
   inset-inline-start: 0;
   z-index: var(--z-overlay);
+  grid-template-rows: auto 1fr auto;
+  gap: var(--spacing-lg);
   inline-size: min(var(--sidebar-width), var(--sidebar-overlay-max-width));
-  align-content: start;
-  gap: var(--spacing-xs);
   overflow-y: auto;
-  /* Room below the fixed toggle. */
-  padding-block: calc(var(--toggle-clearance) + var(--spacing-lg)) var(--spacing-md);
-  padding-inline: var(--spacing-md);
-  border-inline-end: var(--border);
+  padding: var(--spacing-md) var(--spacing-sm);
   background: var(--color-surface);
-  box-shadow: var(--shadow);
-  font-size: var(--font-size-sm);
+  box-shadow: 0 0 0 100vmax var(--color-scrim);
 
   :where(:root[data-overlay="open"]) & {
     display: grid;
   }
 
-  /* A top-level row (a link or a group's <summary>), composed with .nav-row. */
-  .section {
-    --nav-row-padding-inline: var(--spacing-sm);
-    --nav-row-color: var(--color-text-muted);
-
-    padding-block: var(--spacing-sm);
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-bold);
-    letter-spacing: var(--letter-spacing-wide);
-    text-transform: uppercase;
-
-    &:hover:not([aria-current="page"]) {
-      --nav-row-color: var(--color-text);
-    }
-  }
-
-  .pages {
-    --stack-gap: var(--spacing-2xs);
-
-    padding-block: var(--spacing-xs) var(--spacing-sm);
-  }
-
-  [aria-current="page"] {
-    --nav-row-color: var(--color-accent);
-  }
-}
-
-/* Lined up with the fixed toggle, which sits at its start on small screens. */
-.app-header {
-  justify-content: space-between;
-  padding-block: var(--spacing-md);
-  padding-inline: calc(var(--toggle-clearance) + var(--spacing-sm)) var(--spacing-lg);
-  border-block-end: var(--border);
-  background: var(--color-surface);
-
+  /* Beside the fixed toggle. */
   .brand {
+    padding-inline-start: var(--control-size);
     color: var(--color-text);
-    font-size: var(--font-size-lg);
-    font-weight: var(--font-weight-heavy);
-    letter-spacing: var(--letter-spacing-tight);
+    font-weight: var(--font-weight-bold);
   }
 
   /* The mark's box, less a margin that keeps the strokes off its edge. */
@@ -134,51 +88,73 @@
     padding: var(--spacing-xs);
   }
 
-  .sign-in {
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-medium);
-  }
-}
+  .links {
+    --stack-gap: var(--spacing-2xs);
 
-/* The light/dark switch (.switch): its thumb shows a sun, sliding to a moon. */
-.switch.theme-switch {
-  .thumb {
-    color: var(--color-accent);
+    align-content: start;
+  }
+
+  .link {
+    --nav-row-padding-inline: var(--spacing-sm);
+    --nav-row-color: var(--color-text-muted);
+    --nav-row-current-background: var(--color-selected);
+
+    min-block-size: var(--control-size);
+    font-weight: var(--font-weight-medium);
+
+    &:hover,
+    &[aria-current="page"] {
+      --nav-row-color: var(--color-text);
+    }
+  }
+
+  .item {
+    /* Lined up with the labels of the pages that have an icon. */
+    &.nested .label {
+      padding-inline-start: calc(var(--icon-size) + var(--spacing-sm));
+    }
+  }
+
+  .count {
+    margin-inline-start: auto;
+    font-variant-numeric: tabular-nums;
+
+    &[data-session-badge="running"] {
+      --label-color: var(--color-running);
+    }
+
+    &[data-session-badge="waiting"] {
+      --label-color: var(--color-waiting);
+    }
+  }
+
+  .avatar {
+    aspect-ratio: 1;
+    border-radius: var(--radius-full);
+    background: var(--color-border-strong);
+    color: var(--color-text);
     font-size: var(--font-size-xs);
   }
-
-  /* The sun in light, the moon in dark. */
-  &[aria-pressed="false"] .glyph:last-child,
-  &[aria-pressed="true"] .glyph:first-child {
-    display: none;
-  }
 }
 
-/* The avatar and its menu of account pages and logging out. */
-.account-menu {
-  --menu-min-inline-size: 12rem;
+.panel {
+  background: var(--color-raised);
+}
 
-  position: relative;
+.page-header {
+  min-block-size: var(--page-header-size);
+  /* Clear of the fixed toggle. */
+  padding-inline: calc(var(--control-size) + var(--spacing-lg)) var(--spacing-lg);
+  border-block-end: var(--border);
 
-  /* A round .brand-mark. */
-  .avatar {
-    border-radius: var(--radius-full);
-  }
-
-  .menu {
-    --card-padding: var(--spacing-xs);
-
-    position: absolute;
-    inset-block-start: calc(100% + var(--spacing-xs));
-    inset-inline-end: 0;
-    z-index: var(--z-dropdown);
-    min-inline-size: var(--menu-min-inline-size);
-    font-size: var(--font-size-sm);
+  .title {
+    flex: 1;
+    font-size: var(--font-size-lg);
   }
 }
 
 .content {
-  padding: var(--spacing-xl) var(--spacing-lg) var(--spacing-2xl);
+  padding: var(--spacing-lg);
 }
 
 .page {
@@ -193,44 +169,66 @@
   }
 }
 
-/* Wider screens: the nav sits beside the page, collapsible to icons. */
+/* Wider screens: the nav sits beside the page's panel, collapsible to icons. */
 @media (width >= 48rem) {
+  /* A link to a part of the page stops below the sticky header. */
+  :root {
+    --sticky-offset: var(--page-header-size);
+
+    scroll-padding-block-start: var(--sticky-offset);
+  }
+
   .app {
-    grid-template-columns: var(--sidebar-width) 1fr;
+    display: grid;
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+
+    :where(:root[data-sidebar="collapsed"]) & {
+      grid-template-columns: var(--sidebar-collapsed-width) minmax(0, 1fr);
+    }
   }
 
-  /* The toggle sits over the nav now. */
-  .app-header {
-    padding-inline: var(--spacing-2xl);
-  }
-
-  :where(:root[data-sidebar="collapsed"]) .app {
-    grid-template-columns: var(--sidebar-collapsed-width) 1fr;
+  .sidebar-toggle {
+    position: static;
   }
 
   .sidebar {
     display: grid;
-    grid-row: span 2;
     position: sticky;
     inset-block-start: 0;
+    inset-block-end: auto;
     block-size: 100dvh;
     inline-size: auto;
     box-shadow: none;
 
+    .brand {
+      padding-inline-start: var(--spacing-sm);
+    }
+
     :where(:root[data-sidebar="collapsed"]) & {
-      padding-inline: var(--spacing-sm);
-
-      :is(.label, .pages) {
+      :is(.label, .item.nested) {
         display: none;
-      }
-
-      .section {
-        justify-content: center;
       }
     }
   }
 
+  .panel {
+    margin-block: var(--spacing-sm);
+    margin-inline-end: var(--spacing-sm);
+    border: var(--border);
+    border-radius: var(--radius-lg);
+  }
+
+  .page-header {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--z-sticky);
+    padding-inline: var(--spacing-sm) var(--spacing-lg);
+    border-start-start-radius: var(--radius-lg);
+    border-start-end-radius: var(--radius-lg);
+    background: var(--color-raised);
+  }
+
   .content {
-    padding: var(--spacing-2xl);
+    padding: var(--spacing-xl);
   }
 }

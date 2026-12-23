@@ -48,6 +48,38 @@ describe("followSessions", () => {
     follow.stop();
   });
 
+  test("counts running and waiting sessions in the nav, hidden at zero", async () => {
+    const badge = (status) => ({
+      dataset: { sessionBadge: status },
+      hidden: true,
+      textContent: "",
+    });
+    const [running, waiting] = [badge("running"), badge("waiting")];
+    let sessions = [
+      { id: "a", running: true },
+      { id: "b", running: true },
+      { id: "c", metadata: { waitingForUser: true } },
+    ];
+    const doc = {
+      ...fakeDocument(),
+      querySelectorAll: (selector) =>
+        selector === "[data-session-badge]" ? [running, waiting] : [],
+    };
+    const follow = followSessions({
+      lists: [],
+      client: { listSessions: async () => sessions },
+      doc,
+    });
+    await follow.refresh();
+    expect([running.textContent, running.hidden]).toEqual(["2", false]);
+    expect([waiting.textContent, waiting.hidden]).toEqual(["1", false]);
+    sessions = [{ id: "a", running: true }];
+    await follow.refresh();
+    expect([running.textContent, running.hidden]).toEqual(["1", false]);
+    expect(waiting.hidden).toBe(true);
+    follow.stop();
+  });
+
   test("keeps the sessions page's filter, and asks for its limit", async () => {
     const synced = [];
     const filter = { status: "running", devices: [] };

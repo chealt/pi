@@ -89,8 +89,7 @@ const liveFilter = JSON.stringify({
 });
 ---
 
-<Layout title="All sessions">
-  <h1>All sessions</h1>
+<Layout title={filter.status === "waiting" ? "Waiting for you" : "Sessions"}>
   <Form class="config row wrap" method="get" role="search" aria-label="Filter sessions">
     <TextField
       label="Search"

@@ -32,7 +32,6 @@ if (Astro.request.method === "POST") {
 ---
 
 <Layout title="Register">
-  <h1>Register</h1>
   {verify !== "" ? (
     <Form class="stack card raised" data-passkey="register" data-return={back}>
       <p>Your email is confirmed. Choose a username and create a passkey.</p>

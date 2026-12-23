@@ -1,0 +1,36 @@
+---
+/**
+ * A page in the side nav. With an `icon` it's a top-level page, which keeps
+ * its icon when the nav is collapsed; without one it sits under the page
+ * above it. `count` shows how many sessions have that status, filled in and
+ * kept current by live-sessions.js.
+ */
+import type { ComponentProps } from "astro/types";
+import Icon from "./Icon.astro";
+
+interface Props {
+  href: string;
+  label: string;
+  icon?: ComponentProps<typeof Icon>["name"];
+  current?: boolean;
+  count?: "running" | "waiting";
+}
+const { href, label, icon, current = false, count } = Astro.props;
+---
+
+<li class:list={["item", { nested: icon === undefined }]}>
+  <a
+    class="link nav-row hoverable row"
+    href={href}
+    title={label}
+    aria-current={current ? "page" : undefined}
+  >
+    {icon && (
+      <span class="icon-box">
+        <Icon name={icon} />
+      </span>
+    )}
+    <span class="label truncate">{label}</span>
+    {count && <span class="count soft-label pill" data-session-badge={count} hidden />}
+  </a>
+</li>

@@ -26,11 +26,12 @@
       grid-column: 2;
       /* It comes first in the markup; without this the content would wrap to row 2. */
       grid-row: 1;
+      /* Below a page's own sticky header, --sticky-offset tall. */
       position: sticky;
-      inset-block-start: var(--side-layout-gap);
+      inset-block-start: calc(var(--sticky-offset, 0rem) + var(--side-layout-gap));
       align-self: start;
       /* A long panel scrolls on its own, as the nav does. */
-      max-block-size: calc(100dvh - 2 * var(--side-layout-gap));
+      max-block-size: calc(100dvh - var(--sticky-offset, 0rem) - 2 * var(--side-layout-gap));
       overflow-y: auto;
     }
   }

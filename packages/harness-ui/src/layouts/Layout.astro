@@ -1,12 +1,15 @@
 ---
 /**
- * The page shell: a header (logo and title; theme toggle, a settings link and the
- * signed-in user's avatar menu) over the page's content, beside a
- * collapsible side nav (Home; Issues; Sessions; Runners; Devices and Account, each with its own pages).
+ * The page shell: a side nav (the brand; Home, Issues, Sessions, Runners and,
+ * on the Worker, Devices; Settings and the signed-in user's account at its end)
+ * beside a panel with the page's header (the nav toggle, its title and its
+ * `actions` slot) over its content. The nav overlays the page on small
+ * screens and collapses to icons on wider ones.
  */
 import Button from "@chealt/harness-ui-components/Button.astro";
-import Form from "@chealt/harness-ui-components/Form.astro";
 import "@chealt/harness-ui-components/global.css";
+import Icon from "../components/Icon.astro";
+import NavLink from "../components/NavLink.astro";
 import { cloud } from "../lib/account.js";
 import { SESSION_COOKIE, viaBinding } from "../lib/harness.js";
 import { initials } from "../lib/initials.js";
@@ -15,19 +18,25 @@ import "./Layout.css";
 
 interface Props {
   title: string;
+  /** The page's heading, when it isn't its title. */
+  heading?: string;
   /** A wider page, for content with a side panel. */
   wide?: boolean;
 }
-const { title, wide = false } = Astro.props;
+const { title, heading = title, wide = false } = Astro.props;
 // Accounts exist only on the Worker, in front of harness-cloud.
 const accounts = viaBinding();
 const path = Astro.url.pathname;
-const current = (href: string) => (path === href ? "page" : undefined);
+const waiting = path === "/sessions" && Astro.url.searchParams.get("status") === "waiting";
 // Signed in: a session cookie harness-cloud still accepts.
 const me =
   accounts && Astro.cookies.has(SESSION_COOKIE)
     ? await cloud(Astro.request, "/v1/accounts/me").catch(() => undefined)
     : undefined;
+// Signed out there are no sessions to count.
+const counts = !accounts || me !== undefined;
+// harness-cloud's most per request, so the nav counts cover every session.
+const SESSION_LIMIT = 500;
 ---
 
 <!doctype html>
@@ -53,240 +62,13 @@ const me =
     </script>
   </head>
   <body class="app">
-    <Button
-      class="sidebar-toggle icon-control surface"
-      type="button"
-      aria-controls="sidebar"
-      aria-expanded="true"
-      aria-label="Toggle navigation"
+    <nav
+      id="sidebar"
+      class="sidebar"
+      aria-label="Main"
+      data-session-limit={counts ? SESSION_LIMIT : undefined}
     >
-      <svg
-        class="glyph"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M4 6h16M4 12h16M4 18h16" />
-      </svg>
-    </Button>
-    <nav id="sidebar" class="sidebar" aria-label="Main">
-      <a class="section nav-row hoverable row" href="/" aria-current={current("/")}>
-        <span class="icon-box">
-          <svg
-            class="glyph"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />
-          </svg>
-        </span>
-        <span class="label">Home</span>
-      </a>
-      <details open>
-        <summary class="section unstyled-summary nav-row hoverable row">
-          <span class="icon-box">
-            <svg
-              class="glyph"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="9" />
-              <path d="M12 8v4M12 16h.01" />
-            </svg>
-          </span>
-          <span class="label">Issues</span>
-        </summary>
-        <div class="pages stack">
-          <ul class="unstyled-list stack">
-            <li>
-              <a
-                class="menu-link nav-row hoverable"
-                href="/issues"
-                aria-current={current("/issues")}
-              >
-                All issues
-              </a>
-            </li>
-          </ul>
-        </div>
-      </details>
-      <details open>
-        <summary class="section unstyled-summary nav-row hoverable row">
-          <span class="icon-box">
-            <svg
-              class="glyph"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-            </svg>
-          </span>
-          <span class="label">Sessions</span>
-        </summary>
-        <div class="pages stack">
-          <ul class="unstyled-list stack">
-            <li>
-              <a
-                class="menu-link nav-row hoverable"
-                href="/sessions"
-                aria-current={
-                  path === "/sessions" ||
-                  (path.startsWith("/sessions/") && path !== "/sessions/running")
-                    ? "page"
-                    : undefined
-                }
-              >
-                All sessions
-              </a>
-            </li>
-            <li>
-              <a
-                class="menu-link nav-row hoverable"
-                href="/sessions/running"
-                aria-current={current("/sessions/running")}
-              >
-                Running
-              </a>
-            </li>
-          </ul>
-        </div>
-      </details>
-      <a class="section nav-row hoverable row" href="/runners" aria-current={current("/runners")}>
-        <span class="icon-box">
-          <svg
-            class="glyph"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <rect x="3" y="4" width="18" height="7" rx="1" />
-            <rect x="3" y="13" width="18" height="7" rx="1" />
-            <path d="M7 7.5h.01M7 16.5h.01" />
-          </svg>
-        </span>
-        <span class="label">Runners</span>
-      </a>
-      {accounts && (
-        <details open>
-          <summary class="section unstyled-summary nav-row hoverable row">
-            <span class="icon-box">
-              <svg
-                class="glyph"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <rect x="5" y="2" width="14" height="20" rx="2" />
-                <path d="M12 18h.01" />
-              </svg>
-            </span>
-            <span class="label">Devices</span>
-          </summary>
-          <div class="pages stack">
-            <ul class="unstyled-list stack">
-              <li>
-                <a
-                  class="menu-link nav-row hoverable"
-                  href="/devices"
-                  aria-current={current("/devices")}
-                >
-                  Your devices
-                </a>
-              </li>
-              <li>
-                <a
-                  class="menu-link nav-row hoverable"
-                  href="/device"
-                  aria-current={current("/device")}
-                >
-                  Approve a device
-                </a>
-              </li>
-              <li>
-                <a
-                  class="menu-link nav-row hoverable"
-                  href="/tokens"
-                  aria-current={current("/tokens")}
-                >
-                  Sync tokens
-                </a>
-              </li>
-            </ul>
-          </div>
-        </details>
-      )}
-      {accounts && (
-        <details open>
-          <summary class="section unstyled-summary nav-row hoverable row">
-            <span class="icon-box">
-              <svg
-                class="glyph"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="8" r="4" />
-                <path d="M4 21a8 8 0 0 1 16 0" />
-              </svg>
-            </span>
-            <span class="label">Account</span>
-          </summary>
-          <div class="pages stack">
-            <ul class="unstyled-list stack">
-              <li>
-                <a
-                  class="menu-link nav-row hoverable"
-                  href="/account"
-                  aria-current={current("/account")}
-                >
-                  Account
-                </a>
-                <a
-                  class="menu-link nav-row hoverable"
-                  href="/settings"
-                  aria-current={current("/settings")}
-                >
-                  Settings
-                </a>
-              </li>
-            </ul>
-          </div>
-        </details>
-      )}
-    </nav>
-    <header class="app-header row">
-      <a class="brand plain row" href="/">
+      <a class="brand plain row" href="/" title="Harness">
         <span class="icon-box brand-mark" aria-hidden="true">
           <svg
             class="logo"
@@ -299,122 +81,81 @@ const me =
             <path d="M3 4.5h10M6 4.5v8M10 4.5v6.5q0 1.5 1.5 1.5" />
           </svg>
         </span>
-        <span>Harness</span>
+        <span class="label">Harness</span>
       </a>
-      <div class="actions row">
-        <Button
-          type="button"
-          class="switch theme-switch"
-          data-theme-toggle
-          aria-pressed="false"
-          aria-label="Dark theme"
-        >
-          <span class="thumb icon-box">
-            <svg
-              class="glyph"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
+      <ul class="links unstyled-list stack">
+        <NavLink href="/" label="Home" icon="home" current={path === "/"} />
+        <NavLink href="/issues" label="Issues" icon="issue" current={path === "/issues"} />
+        <NavLink
+          href="/sessions"
+          label="Sessions"
+          icon="session"
+          current={path.startsWith("/sessions") && path !== "/sessions/running" && !waiting}
+        />
+        <NavLink
+          href="/sessions/running"
+          label="Running"
+          current={path === "/sessions/running"}
+          count={counts ? "running" : undefined}
+        />
+        <NavLink
+          href="/sessions?status=waiting"
+          label="Waiting for you"
+          current={waiting}
+          count={counts ? "waiting" : undefined}
+        />
+        <NavLink href="/runners" label="Runners" icon="runner" current={path === "/runners"} />
+        {accounts && (
+          <>
+            <NavLink href="/devices" label="Devices" icon="device" current={path === "/devices"} />
+            <NavLink href="/device" label="Approve a device" current={path === "/device"} />
+            <NavLink href="/tokens" label="Sync tokens" current={path === "/tokens"} />
+          </>
+        )}
+      </ul>
+      <ul class="links unstyled-list stack">
+        <NavLink href="/settings" label="Settings" icon="settings" current={path === "/settings"} />
+        {me && (
+          <li>
+            <a
+              class="link nav-row hoverable row"
+              href="/account"
+              title={`Account: ${me.username}`}
+              aria-current={path === "/account" ? "page" : undefined}
             >
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-            </svg>
-            <svg
-              class="glyph"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z" />
-            </svg>
-          </span>
-        </Button>
-        <a
-          class="icon-control plain hoverable"
-          href="/settings"
-          aria-label="Settings"
-          aria-current={current("/settings")}
-        >
-          <svg
-            class="glyph"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
-            <circle cx="12" cy="12" r="3" />
-          </svg>
-        </a>
-        {accounts &&
-          (me ? (
-            <details class="account-menu">
-              <summary
-                class="avatar icon-control brand-mark unstyled-summary"
-                aria-label={`Account menu for ${me.username}`}
-              >
+              <span class="avatar icon-box" aria-hidden="true">
                 {initials(me.username)}
-              </summary>
-              <div class="menu card raised stack tight">
-                <a class="menu-link nav-row hoverable" href="/account">
-                  Account
-                </a>
-                <a class="menu-link nav-row hoverable" href="/settings">
-                  Settings
-                </a>
-                <Form method="post" action="/auth/logout">
-                  <Button class="menu-link nav-row plain hoverable">Log out</Button>
-                </Form>
-              </div>
-            </details>
-          ) : (
-            <a class="sign-in" href="/login">
-              Sign in
+              </span>
+              <span class="label truncate">{me.username}</span>
             </a>
-          ))}
-      </div>
-    </header>
-    <main class="content shrink">
-      <div class:list={["page stack", { wide }]}>
-        <slot />
-      </div>
-    </main>
-    <script is:inline>
-      {
-        const root = document.documentElement;
-        const toggle = document.querySelector(".sidebar-toggle");
-        const narrow = matchMedia("(width < 48rem)");
-        const sync = () => {
-          const collapsed = narrow.matches
-            ? root.dataset.overlay !== "open"
-            : root.dataset.sidebar === "collapsed";
-          toggle.setAttribute("aria-expanded", String(!collapsed));
-        };
-        toggle.addEventListener("click", () => {
-          if (narrow.matches) {
-            root.dataset.overlay = root.dataset.overlay === "open" ? "" : "open";
-          } else {
-            const collapsed = root.dataset.sidebar !== "collapsed";
-            root.dataset.sidebar = collapsed ? "collapsed" : "";
-            localStorage.setItem("sidebar-collapsed", String(collapsed));
-          }
-          sync();
-        });
-        narrow.addEventListener("change", sync);
-        sync();
-      }
-    </script>
+          </li>
+        )}
+        {accounts && !me && (
+          <NavLink href="/login" label="Sign in" icon="account" current={path === "/login"} />
+        )}
+      </ul>
+    </nav>
+    <div class="panel shrink">
+      <header class="page-header row">
+        <Button
+          class="sidebar-toggle icon-control plain hoverable"
+          type="button"
+          aria-controls="sidebar"
+          aria-expanded="true"
+          aria-label="Toggle navigation"
+        >
+          <Icon name="menu" />
+        </Button>
+        <h1 class="title truncate">{heading}</h1>
+        <slot name="actions" />
+      </header>
+      <main class="content">
+        <div class:list={["page stack", { wide }]}>
+          <slot />
+        </div>
+      </main>
+    </div>
+    <script src="../scripts/sidebar.js"></script>
     <script src="../scripts/theme.js"></script>
     <script src="../scripts/live-sessions.js"></script>
   </body>

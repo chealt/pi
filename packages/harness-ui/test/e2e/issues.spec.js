@@ -10,10 +10,10 @@ test.describe("issues", () => {
     async ({ page }, testInfo) => {
       await page.goto("/sessions");
       const nav = page.getByRole("navigation", { name: "Main" });
-      await nav.getByRole("link", { name: "All issues", exact: true }).click();
+      await nav.getByRole("link", { name: "Issues", exact: true }).click();
       await expect(page).toHaveURL(/\/issues$/);
       await expect(page.getByRole("heading", { name: "Issues" })).toBeVisible();
-      await expect(nav.getByRole("link", { name: "All issues", exact: true })).toHaveAttribute(
+      await expect(nav.getByRole("link", { name: "Issues", exact: true })).toHaveAttribute(
         "aria-current",
         "page"
       );

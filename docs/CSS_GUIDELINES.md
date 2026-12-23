@@ -65,8 +65,8 @@ system".
   plus a panel plus a gap, derive it with `calc()` from tokens instead of
   repeating the sum (or the same number under a second name) in another
   package.
-- Keep z-indexes to a scale in `global.css` (`--z-dropdown`,
-  `--z-modal`, …), so layers don't escalate to `z-index: 9999`.
+- Keep z-indexes to a scale in `global.css` (`--z-sticky`,
+  `--z-overlay`, …), so layers don't escalate to `z-index: 9999`.
 - Use relative units: `rem` for sizes and type, so the user's font size is
   respected. `px` is only for hairlines such as borders, and only in a
   variable (`--border-width: 1px`).
@@ -101,7 +101,7 @@ instead:
 - **Modifiers**: extra classes on the same element, such as `.user`,
   `.small` or `.active`, styled only in combination (`&.user`). Never style
   a modifier on its own. When a component customizes a utility, style it in
-  combination (`&.theme-switch` under `.switch`, or `.switch.theme-switch`),
+  combination (`&.tight` under `.stack`, or `.stack.tight`),
   not as a standalone block. State the elements toggle (`[aria-current]`,
   `[aria-busy]`, `[data-status]`) is styled the same way, nested under the
   block.
