@@ -1,6 +1,7 @@
 /*
  * A soft label tinted in the status color, with a haloed dot. A finished
- * session, the resting state, has no rule of its own and stays muted.
+ * session, the resting state, has no rule of its own and stays muted; a
+ * `.quiet` one shows it as plain text instead.
  */
 .status-label {
   --status-color: var(--color-text-muted);
@@ -41,6 +42,18 @@
   &[data-status="interrupted"],
   &[data-status="error"] {
     --status-color: var(--color-error);
+  }
+
+  /* The resting state stays plain text, so the others stand out. */
+  &.quiet[data-status="finished"] {
+    --pill-padding-inline-start: 0;
+
+    background: none;
+    font-weight: var(--font-weight-medium);
+
+    &::before {
+      display: none;
+    }
   }
 }
 

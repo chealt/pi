@@ -17,8 +17,6 @@
   --session-status-column: 9rem;
   --session-detail-column: 20rem;
   --session-usage-column: 11.5rem;
-  /* The list width from which a row is one line; repeated below. */
-  --session-wide-inline-size: 52rem;
 
   border-block-end: var(--border);
 
@@ -42,18 +40,6 @@
   .status-label {
     grid-row: 2;
     justify-self: start;
-
-    /* The resting state is plain text, so the others stand out. */
-    &[data-status="finished"] {
-      --pill-padding-inline-start: 0;
-
-      background: none;
-      font-weight: var(--font-weight-medium);
-
-      &::before {
-        display: none;
-      }
-    }
   }
 
   .usage,
@@ -86,7 +72,6 @@
    * folder for the working directory.
    */
   .tag {
-    --row-gap: var(--spacing-xs);
     --tag-icon: var(--icon-laptop);
 
     padding-inline: var(--spacing-sm);
@@ -123,13 +108,12 @@
   }
 }
 
-/* var(--session-wide-inline-size), written out: conditions can't read var(). */
+/* One line once the list is wide enough; conditions can't read a variable. */
 @container session-list (inline-size >= 52rem) {
   .session .item {
-    --columns: minmax(0, 1fr) var(--session-status-column) minmax(0, var(--session-detail-column))
-      var(--session-usage-column) var(--session-row-size);
-
-    grid-template-columns: var(--columns);
+    grid-template-columns:
+      minmax(0, 1fr) var(--session-status-column)
+      minmax(0, var(--session-detail-column)) var(--session-usage-column) var(--session-row-size);
 
     /* One line, a column each, in the markup's order. */
     > .title,
