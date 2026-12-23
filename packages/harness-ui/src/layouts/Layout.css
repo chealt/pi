@@ -1,10 +1,10 @@
 /*
  * The app's page styles: the shell (the side nav beside the page's panel; an
  * overlay on small screens, collapsible to icons on wider ones) and the few
- * classes the pages share (.notice, .config). Reusable component styles
- * belong in harness-ui-components. The shell classes are unique, so they sit
- * at the top level; state on <html> is wrapped in :where() so it adds no
- * specificity.
+ * classes the pages share (.notice, .config, .filters, .segmented, .entries).
+ * Reusable component styles belong in harness-ui-components. The shell
+ * classes are unique, so they sit at the top level; state on <html> is
+ * wrapped in :where() so it adds no specificity.
  */
 :root {
   --page-header-size: calc(var(--control-size) + var(--spacing-lg));
@@ -40,23 +40,6 @@
 
   &:not(:has(> *)) {
     display: none;
-  }
-}
-
-/* Groups of settings, a line between them; two columns where there's room. */
-.settings-section {
-  --about-inline-size: 14rem;
-
-  display: grid;
-  gap: var(--spacing-md) var(--spacing-2xl);
-
-  & + & {
-    padding-block-start: var(--spacing-xl);
-    border-block-start: var(--border);
-  }
-
-  .about {
-    align-content: start;
   }
 }
 
@@ -294,10 +277,6 @@
 
 /* Wider screens: the nav sits beside the page's panel, collapsible to icons. */
 @media (width >= 48rem) {
-  .settings-section {
-    grid-template-columns: var(--about-inline-size) minmax(0, 1fr);
-  }
-
   /* A link to a part of the page stops below the sticky header. */
   :root {
     --sticky-offset: var(--page-header-size);

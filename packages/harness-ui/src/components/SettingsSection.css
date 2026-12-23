@@ -1,0 +1,22 @@
+/* Groups of settings, a line between them; two columns where there's room. */
+.settings-section {
+  --about-inline-size: 14rem;
+
+  display: grid;
+  gap: var(--spacing-md) var(--spacing-2xl);
+
+  & + & {
+    padding-block-start: var(--spacing-xl);
+    border-block-start: var(--border);
+  }
+
+  .about {
+    align-content: start;
+  }
+}
+
+@media (width >= 48rem) {
+  .settings-section {
+    grid-template-columns: var(--about-inline-size) minmax(0, 1fr);
+  }
+}

@@ -1,5 +1,8 @@
 ---
 /** One group of settings: its name and what it's for, beside its controls (the content) where there's room. */
+import "@chealt/harness-ui-components/global.css";
+import "./SettingsSection.css";
+
 interface Props {
   title: string;
   description?: string;
@@ -14,7 +17,7 @@ const { title, description, headingId } = Astro.props;
     <h2 id={headingId}>{title}</h2>
     {description && <p class="caption">{description}</p>}
   </div>
-  <div class="controls stack shrink">
+  <div class="stack shrink">
     <slot />
   </div>
 </section>

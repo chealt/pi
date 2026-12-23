@@ -80,7 +80,7 @@ type Device = {
           </p>
           <details open={notice !== undefined && renamed === device.id}>
             <summary class="caption">Rename</summary>
-            <Form class="rename row" method="post">
+            <Form class="row" method="post">
               <input type="hidden" name="id" value={device.id} />
               <TextField
                 class="shrink"

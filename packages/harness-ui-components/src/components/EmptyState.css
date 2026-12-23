@@ -1,12 +1,14 @@
 /* An empty page or list, centered in the room it has. */
 .empty-state {
+  --mark-size: calc(var(--control-size) + var(--spacing-md));
+
   justify-items: center;
   padding: var(--spacing-2xl) var(--spacing-lg);
   color: var(--color-text-muted);
   text-align: center;
 
   .mark {
-    --control-size: 2.75rem;
+    --control-size: var(--mark-size);
   }
 
   .title {
