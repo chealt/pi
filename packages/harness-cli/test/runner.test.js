@@ -91,7 +91,7 @@ describe("runner add", () => {
     const answers = {
       "Bitbucket workspace:": "chealt",
       "Bitbucket repository:": "app",
-      "Repository access token with Pipelines: Write:": "bb_token",
+      "Repository access token with Repository: Read and Pipelines: Write:": "bb_token",
     };
     const asked = [];
     const text = await runRunnerCommand({
@@ -165,6 +165,12 @@ describe("runner list, remove and template", () => {
     expect(bitbucketPipeline("ci-continue")).toContain("    ci-continue:\n");
     expect(bitbucketPipeline()).toContain('continue --job "$CHEALT_JOB_ID"');
   });
+
+  test("prints a template without a client", async () => {
+    const run = (args, options) => runRunnerCommand({ args, options, cwd: tempDir() });
+    expect(await run(["template", "github"])).toBe(githubWorkflow());
+    expect(await run(["template", "bitbucket"], { pipeline: "ci" })).toBe(bitbucketPipeline("ci"));
+  });
 });
 
 describe("/runner", () => {
@@ -195,6 +201,13 @@ describe("/runner", () => {
     const { ui, notes } = fakeUi();
     await command.handler("list", { ui, cwd: tempDir() });
     expect(notes).toEqual([["error", "Sign in first: /sync login"]]);
+  });
+
+  test("prints a template while signed out", async () => {
+    const command = register(() => undefined);
+    const { ui, notes } = fakeUi();
+    await command.handler("template github", { ui, cwd: tempDir() });
+    expect(notes).toEqual([["info", githubWorkflow()]]);
   });
 
   test("adds a runner through dialogs and lists it", async () => {

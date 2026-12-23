@@ -222,7 +222,10 @@ const collectRunner = async (options, ask) => {
     DEFAULT_PIPELINE
   );
   const ref = await value("ref", "Branch (the main branch):", "");
-  const secret = await value("secret", "Repository access token with Pipelines: Write:");
+  const secret = await value(
+    "secret",
+    "Repository access token with Repository: Read and Pipelines: Write:"
+  );
   const label = await value(
     "label",
     `Name (${workspace}/${repository}):`,
@@ -294,15 +297,15 @@ const createRunnerExtension =
         return items.length > 0 ? items : null;
       },
       handler: async (rawArgs, ctx) => {
-        const client = getClient();
-        if (client === undefined) {
-          ctx.ui.notify("Sign in first: /sync login", "error");
-          return;
-        }
         const args = String(rawArgs ?? "")
           .trim()
           .split(/\s+/)
           .filter(Boolean);
+        const client = getClient();
+        if (client === undefined && args[0] !== "template") {
+          ctx.ui.notify("Sign in first: /sync login", "error");
+          return;
+        }
         try {
           let kind = args[0] === "add" ? args[1] : undefined;
           if (args[0] === "add" && kind === undefined) {

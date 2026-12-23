@@ -171,10 +171,12 @@ Every session belongs to an owner, and the Durable Object is named
   another machine without a browser. It pushes sessions owned by that user
   but cannot pull their entries, use the read API or change the reader key.
 - **CI** (GitHub Actions, Bitbucket Pipelines) signs in with a
-  `CHEALT_SYNC_TOKEN` secret, a sync token from the UI's `/tokens`; its
-  sessions belong to that user. There is no OIDC exchange. Sessions that
-  GitHub Actions synced before belong to `github:<repository owner>`;
-  `ORG_MEMBERS` (`org:username` pairs) lets users read them.
+  `CHEALT_SYNC_TOKEN` secret: a sync token from the UI's `/tokens` to push
+  sessions only, or an on-demand runner's own token from `POST /v1/runners`
+  to also pull and finish that runner's jobs. Its sessions belong to the
+  token's owner. There is no OIDC exchange. Sessions that GitHub Actions
+  synced before belong to `github:<repository owner>`; `ORG_MEMBERS`
+  (`org:username` pairs) lets users read them.
 
 ## Configuration
 

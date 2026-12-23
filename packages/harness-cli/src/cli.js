@@ -282,14 +282,16 @@ const runnerClient = (agentDir) => {
 
 /** `chealt-harness runner ...` (see `runner.js`). */
 const runRunner = async (parsed, agentDir) => {
-  const client = runnerClient(agentDir);
-  if (client === undefined) {
+  const args = parsed.positional.slice(1);
+  // Printing a template is local; the other commands need the signed-in cloud.
+  const client = args[0] === "template" ? undefined : runnerClient(agentDir);
+  if (args[0] !== "template" && client === undefined) {
     throw new Error("Sign in first: chealt-harness login");
   }
   const lines = createInterface({ input: process.stdin, output: process.stderr });
   try {
     const text = await runRunnerCommand({
-      args: parsed.positional.slice(1),
+      args,
       options: {
         label: parsed.label,
         repository: parsed.repository,

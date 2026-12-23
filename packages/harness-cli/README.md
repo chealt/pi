@@ -219,7 +219,8 @@ default `chealt-continue.yml`) or `chealt-harness runner add bitbucket`
 adds one, on `--ref` or the default branch, named `--label`. It asks for
 what is missing and for the provider token: a fine-grained GitHub token
 with Actions: Read and write on the repository, or a Bitbucket repository
-access token with Pipelines: Write (or `$CHEALT_RUNNER_SECRET`). The cloud
+access token with Repository: Read and Pipelines: Write (or
+`$CHEALT_RUNNER_SECRET`). The cloud
 checks the token before it saves the runner, stores it encrypted, and
 answers the runner's own API token, printed once: store it as the
 `CHEALT_SYNC_TOKEN` secret (GitHub) or secured variable (Bitbucket), with
