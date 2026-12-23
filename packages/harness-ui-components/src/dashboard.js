@@ -12,7 +12,9 @@
  * - `author`: the user id that opened it
  * - `reviewRequestedFrom`: user ids whose review is requested
  * - `inReview`: an issue in its tracker's review state
+ * - `draft` (PRs): the PR is a draft
  * - `checks` (PRs): `"failing"`, `"pending"`, `"passing"` or `"none"`
+ * - `review` (PRs): `"approved"`, `"changes_requested"`, `"review_required"` or `"none"`
  * - `waitingOnManualStep` (PRs): a workflow or deployment waits for approval
  * - `sessions`: harness sessions that worked on it, `{ id, status, finished }`
  *
