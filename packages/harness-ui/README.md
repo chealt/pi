@@ -297,8 +297,12 @@ accounts: those pages answer `404`.
 [config](playwright.config.js) starts a fixture harness
 (`test/e2e/harness.js`: an in-memory store, a fake model and one session,
 seeded at a fixed time), builds the app with the Node adapter and serves it
-with `astro preview`. Install the browser once with
-`bunx playwright install chromium`.
+with `astro preview`. The fixture answers harness-cloud's API (`/v1/...`)
+with a real harness-cloud in process (`test/e2e/cloud.js`: in-memory
+SQLite, a fake passkey and a fixed clock). A user signs up there and logs
+in her devices with the device code, and their daemons report presence,
+so the runners' availability and reasons are harness-cloud's own. Install
+the browser once with `bunx playwright install chromium`.
 
 Specs import `test` and `expect` from `test/e2e/test.js`, which extends
 Playwright's:
