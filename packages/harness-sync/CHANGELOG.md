@@ -1,3 +1,15 @@
+# [@chealt/harness-sync-v1.15.0](https://github.com/chealt/pi/compare/harness-sync-v1.14.0...harness-sync-v1.15.0) (2026-12-23)
+
+
+### Features
+
+* detect sessions waiting for the user's answer ([#508](https://github.com/chealt/pi/issues/508)) ([1522f8d](https://github.com/chealt/pi/commit/1522f8d5dd5b2083b557646847f516f846c563f5))
+
+
+### Dependencies
+
+* **@chealt/harness-store:** ^1.3.0 → ^1.4.0
+
 # [@chealt/harness-sync-v1.14.0](https://github.com/chealt/pi/compare/harness-sync-v1.13.1...harness-sync-v1.14.0) (2026-12-23)
 
 
