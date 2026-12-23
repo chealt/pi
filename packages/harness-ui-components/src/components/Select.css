@@ -4,7 +4,7 @@
  * the border, radius and height come from the base control rule in global.css.
  */
 .select {
-  --chevron-size: 0.375rem;
+  --chevron-size: calc(var(--spacing-md) / 2);
   --chevron-end: calc(var(--spacing-md) + var(--chevron-size));
 
   appearance: none;

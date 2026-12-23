@@ -42,7 +42,7 @@ const control =
 ---
 
 <li class="session ruled" data-session-id={session.id}>
-  <Control class="item list-row plain nav-row hoverable inset-focus" {...control}>
+  <Control class="item list-row plain nav-row hoverable" {...control}>
     <span class="title truncate">{session.title ?? session.id}</span>
     <span class="status">
       <Status labels={SESSION_STATUS} status={status} quiet />

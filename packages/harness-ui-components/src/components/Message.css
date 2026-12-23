@@ -33,9 +33,9 @@
   }
 
   /* While it's being written, a cursor after its last text: on plain text
-     itself, on the last rendered Markdown child, or on an empty block. */
+     itself, on the last rendered Markdown child, or on an empty Markdown block. */
   &[aria-busy="true"] .text:last-child:not(.markdown)::after,
-  &[aria-busy="true"] .text:last-child:empty::after,
+  &[aria-busy="true"] .markdown:last-child:empty::after,
   &[aria-busy="true"] .text:last-child > :last-child::after {
     content: "▍";
     color: var(--color-accent);

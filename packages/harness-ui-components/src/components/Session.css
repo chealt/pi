@@ -19,6 +19,7 @@
   --session-usage-column: calc(var(--spacing-lg) * 11.5);
 
   .item {
+    --focus-shadow: var(--focus-ring-inset);
     --list-row-row-gap: var(--spacing-xs);
     --nav-row-padding-inline: var(--spacing-lg);
     --nav-row-radius: 0;
