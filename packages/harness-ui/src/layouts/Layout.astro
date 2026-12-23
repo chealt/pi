@@ -35,6 +35,8 @@ const me =
     : undefined;
 // Signed out there are no sessions to count.
 const counts = !accounts || me !== undefined;
+// harness-cloud's most per request, so the nav counts cover every session.
+const SESSION_LIMIT = 500;
 ---
 
 <!doctype html>
@@ -60,7 +62,12 @@ const counts = !accounts || me !== undefined;
     </script>
   </head>
   <body class="app">
-    <nav id="sidebar" class="sidebar" aria-label="Main">
+    <nav
+      id="sidebar"
+      class="sidebar"
+      aria-label="Main"
+      data-session-limit={counts ? SESSION_LIMIT : undefined}
+    >
       <a class="brand plain row" href="/" title="Harness">
         <span class="icon-box brand-mark" aria-hidden="true">
           <svg
