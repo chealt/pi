@@ -156,7 +156,7 @@ const syncApi = (harness, sync) => {
  * whenever this machine is signed in (`chealt-harness login`,
  * or `CHEALT_SYNC_TOKEN`).
  * Opening takes the token out of `process.env`
- * (`sync-env.js`), so the agent's tools never see them.
+ * (`sync-env.js`), so the agent's tools never see it.
  * Pass `sync: false` (or set `CHEALT_SYNC=off`) to start with it off, or a
  * sync client to use that one. `setSync` switches it while running.
  *

@@ -118,7 +118,7 @@ as its owner. Sync failures are logged and never fail the run.
 
 The first harness a process opens takes `CHEALT_SYNC_TOKEN` out of
 `process.env` ([`src/sync-env.js`](src/sync-env.js)): only its sync uses
-them. The agent's tools, and whatever they run (tests, a pull request's
+it. The agent's tools, and whatever they run (tests, a pull request's
 scripts), never see it, so they can't sync or act as the token's user.
 
 Each session records the commits, issues and pull requests its `bash`

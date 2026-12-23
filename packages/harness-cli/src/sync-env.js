@@ -1,8 +1,8 @@
 /**
- * The environment variables that sign sync in: the sync token. The harness takes them out
+ * The environment variable that signs sync in: the sync token. The harness takes it out
  * of `process.env` the first time it opens, so the agent's tools, and
  * everything they run (tests, a pull request's scripts), can't act as the
- * token's user; only the harness's own sync reads them.
+ * token's user; only the harness's own sync reads it.
  */
 const SYNC_SECRETS = ["CHEALT_SYNC_TOKEN"];
 
