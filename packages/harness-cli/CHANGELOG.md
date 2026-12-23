@@ -1,3 +1,10 @@
+# [@chealt/harness-cli-v1.27.0](https://github.com/chealt/pi/compare/harness-cli-v1.26.0...harness-cli-v1.27.0) (2026-12-23)
+
+
+### Features
+
+* **harness:** device daemon presence and target availability ([#523](https://github.com/chealt/pi/issues/523)) ([584e59e](https://github.com/chealt/pi/commit/584e59ebfb3453b6e3351edf89d734c8d020989c))
+
 # [@chealt/harness-cli-v1.26.0](https://github.com/chealt/pi/compare/harness-cli-v1.25.2...harness-cli-v1.26.0) (2026-12-23)
 
 
