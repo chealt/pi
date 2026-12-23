@@ -1,3 +1,10 @@
+# [@chealt/harness-server-v1.3.0](https://github.com/chealt/pi/compare/harness-server-v1.2.4...harness-server-v1.3.0) (2026-12-23)
+
+
+### Features
+
+* **harness-ui:** find what the harness worked on from synced sessions ([#505](https://github.com/chealt/pi/issues/505)) ([e0acdc7](https://github.com/chealt/pi/commit/e0acdc75c4852d78423888c513cf1588d3ccdec6))
+
 # [@chealt/harness-server-v1.2.4](https://github.com/chealt/pi/compare/harness-server-v1.2.3...harness-server-v1.2.4) (2026-12-23)
 
 
