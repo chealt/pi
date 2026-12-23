@@ -315,11 +315,11 @@ jobs:
               note="The branch was rewritten but not onto \`$BASE\`, so nothing was pushed."
             elif [ "$fixes" -ge "$MAX_FIXES" ]; then
               note="This pull request already has $fixes review commits, so these changes weren't pushed."
+            elif [ -n "$(git status --porcelain)" ] &&
+              ! { git add -A && git commit -m "fix: address the PR review of #$NUMBER"; }; then
+              # Still comment the review: its log has what the hook said.
+              note="The pre-commit hook rejected these changes, so nothing was pushed; see [the run]($GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID)."
             else
-              if [ -n "$(git status --porcelain)" ]; then
-                git add -A
-                git commit -m "fix: address the PR review of #$NUMBER"
-              fi
               # Only over the commit that was reviewed: a newer push wins, and
               # gets its own review.
               if [ "$rebased" = true ]; then
