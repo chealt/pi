@@ -225,8 +225,9 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   and the job's state live, from `/sessions/:id/continue`
   (`live-runners.js`). Without harness-cloud it isn't shown.
 - `/settings` holds the interface language (saved in the `harness-lang`
-  cookie and rendered as `<html lang>`; English is the only language so far)
-  and the color theme (System, Light or Dark). The header gear links here on
+  cookie and rendered as `<html lang>`; English is the only language so far),
+  the color theme (System, Light or Dark) and, with harness-cloud, the
+  Issue trackers forms (see Configuration). The header gear links here on
   every build, and the header's theme switch stays in sync with the settings
   radios.
 - The browser reaches the harness through `/api/*`, which proxies to
