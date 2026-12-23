@@ -479,3 +479,98 @@ describe("messagesFromEntries artifact events", () => {
     });
   });
 });
+
+describe("artifactLinks on Bitbucket", () => {
+  const sha = "a".repeat(40);
+
+  test("keeps bitbucket.org links and reads their numbers and SHAs", () => {
+    const groups = artifactLinks(
+      {
+        commits: [
+          {
+            type: "commit",
+            ref: "aaaaaaa",
+            repo: "acme/app",
+            host: "bitbucket.org",
+            url: `https://bitbucket.org/acme/app/commits/${sha}`,
+          },
+        ],
+        prs: [
+          {
+            ref: "bitbucket.org/acme/app#7",
+            url: "https://bitbucket.org/acme/app/pull-requests/7",
+          },
+        ],
+        issues: [{ url: "https://bitbucket.org/acme/app/issues/3" }],
+      },
+      {
+        repo: "chealt/pi",
+        events: [
+          {
+            kind: "commit",
+            action: "created",
+            ref: "aaaaaaa",
+            toolCallId: "c1",
+          },
+        ],
+      }
+    );
+    expect(groups.map((group) => group.links)).toEqual([
+      [
+        {
+          label: "aaaaaaa",
+          href: `https://bitbucket.org/acme/app/commits/${sha}`,
+          toolCalls: [{ action: "created", anchor: "#tool-c1" }],
+        },
+      ],
+      [{ label: "#3", href: "https://bitbucket.org/acme/app/issues/3" }],
+      [{ label: "#7", href: "https://bitbucket.org/acme/app/pull-requests/7" }],
+    ]);
+  });
+
+  test("builds bitbucket.org links from an artifact's own repo and host", () => {
+    const groups = artifactLinks(
+      {
+        commits: [{ sha, repo: "acme/app", host: "bitbucket.org" }],
+        prs: [{ number: 7, repo: "acme/app", host: "bitbucket.org" }],
+      },
+      { repo: "chealt/pi" }
+    );
+    expect(groups.flatMap((group) => group.links.map((link) => link.href))).toEqual([
+      `https://bitbucket.org/acme/app/commits/${sha}`,
+      "https://bitbucket.org/acme/app/pull-requests/7",
+    ]);
+  });
+
+  test("builds bitbucket.org links from the session's repo on bitbucket.org", () => {
+    const groups = artifactLinks(
+      { commits: [sha], issues: ["#3"], prs: [{ number: 7 }] },
+      { repo: "acme/app", host: "bitbucket.org" }
+    );
+    expect(groups.flatMap((group) => group.links.map((link) => link.href))).toEqual([
+      `https://bitbucket.org/acme/app/commits/${sha}`,
+      "https://bitbucket.org/acme/app/issues/3",
+      "https://bitbucket.org/acme/app/pull-requests/7",
+    ]);
+  });
+
+  test("prefers a pushed Bitbucket commit over its unpushed record", () => {
+    const groups = artifactLinks({
+      commits: [
+        { type: "commit", ref: "aaaaaaa" },
+        { type: "commit", ref: "aaaaaaa", url: `https://bitbucket.org/acme/app/commits/${sha}` },
+      ],
+    });
+    expect(groups[0].links).toEqual([
+      { label: "aaaaaaa", href: `https://bitbucket.org/acme/app/commits/${sha}` },
+    ]);
+  });
+
+  test("links nothing on an unknown host", () => {
+    const groups = artifactLinks(
+      { prs: [{ number: 7 }] },
+      { repo: "acme/app", host: "example.com" }
+    );
+    expect(groups[0].links).toEqual([{ label: "#7" }]);
+  });
+});

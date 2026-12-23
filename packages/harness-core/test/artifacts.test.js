@@ -384,3 +384,98 @@ describe("detectArtifactEvents", () => {
     expect(event.toolCallId).toStartWith("call-");
   });
 });
+
+describe("Bitbucket", () => {
+  const BB_PUSH = (remote) => `remote:
+remote: Create pull request for agent/x:
+remote:   https://bitbucket.org/acme/app/pull-requests/new?source=agent/x&t=1
+remote:
+To ${remote}
+ * [new branch]      agent/x -> agent/x`;
+  const BB_COMMIT = "[agent/x 5e6f7a8] feat: y\n 1 file changed";
+  const CURL =
+    "curl -s -X POST -u me:$TOKEN https://api.bitbucket.org/2.0/repositories/acme/app/pullrequests -H 'Content-Type: application/json' -d '{\"title\":\"y\"}'";
+  const PR_JSON = `{"id": 7, "links": {"html": {"href": "https://bitbucket.org/acme/app/pull-requests/7"}, "self": {"href": "https://api.bitbucket.org/2.0/repositories/acme/app/pullrequests/7"}}}`;
+
+  test.each([
+    "https://bitbucket.org/acme/app.git",
+    "https://me@bitbucket.org/acme/app.git",
+    "bitbucket.org:acme/app.git",
+    "git@bitbucket.org:acme/app.git",
+    "ssh://git@bitbucket.org/acme/app.git",
+  ])("links a commit pushed to %s to bitbucket.org", (remote) => {
+    const messages = [
+      ...bash('git commit -m "feat: y"', BB_COMMIT),
+      ...bash("git push -u origin HEAD", BB_PUSH(remote)),
+    ];
+    expect(detectArtifacts(messages, { resolveCommit })).toEqual([
+      {
+        type: "commit",
+        ref: "5e6f7a8",
+        branch: "agent/x",
+        repo: "acme/app",
+        host: "bitbucket.org",
+        url: `https://bitbucket.org/acme/app/commits/${full("5e6f7a8")}`,
+      },
+    ]);
+  });
+
+  test("detects pull requests and issues created through the API", () => {
+    const messages = [
+      ...bash(CURL, PR_JSON),
+      ...bash(
+        "curl -X POST https://api.bitbucket.org/2.0/repositories/acme/app/issues --data @issue.json",
+        '{"links": {"html": {"href": "https://bitbucket.org/acme/app/issues/3"}}}'
+      ),
+      // Reading a pull request doesn't produce it.
+      ...bash(
+        "curl https://api.bitbucket.org/2.0/repositories/acme/app/pullrequests/8",
+        PR_JSON.replaceAll("7", "8")
+      ),
+    ];
+    expect(detectArtifacts(messages)).toEqual([
+      {
+        type: "pr",
+        ref: "bitbucket.org/acme/app#7",
+        url: "https://bitbucket.org/acme/app/pull-requests/7",
+        repo: "acme/app",
+        host: "bitbucket.org",
+      },
+      {
+        type: "issue",
+        ref: "bitbucket.org/acme/app#3",
+        url: "https://bitbucket.org/acme/app/issues/3",
+        repo: "acme/app",
+        host: "bitbucket.org",
+      },
+    ]);
+  });
+
+  test("ties pushes and pull requests to their tool calls with bitbucket.org links", () => {
+    nextId = 0;
+    const messages = [
+      ...bash("git push -u origin HEAD", BB_PUSH("git@bitbucket.org:acme/app.git")),
+      ...bash(CURL, PR_JSON),
+    ];
+    expect(detectArtifactEvents(messages).map(({ timestamp: _t, ...event }) => event)).toEqual([
+      {
+        kind: "branch",
+        action: "pushed",
+        ref: "agent/x",
+        repo: "acme/app",
+        host: "bitbucket.org",
+        url: "https://bitbucket.org/acme/app/branch/agent/x",
+        toolCallId: "call-0",
+      },
+      {
+        kind: "pr",
+        action: "created",
+        ref: "bitbucket.org/acme/app#7",
+        url: "https://bitbucket.org/acme/app/pull-requests/7",
+        repo: "acme/app",
+        host: "bitbucket.org",
+        toolCallId: "call-1",
+      },
+    ]);
+  });
+});

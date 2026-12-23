@@ -51,9 +51,10 @@ field is missing, the session has no artifacts.
 ### Artifact events
 
 What a session did to its artifacts, and when: one event per action
-(`{ kind, action, ref, toolCallId, timestamp?, url?, repo?, branch? }`,
+(`{ kind, action, ref, toolCallId, timestamp?, url?, repo?, host?, branch? }`,
 e.g. a PR `created`, a branch `force-pushed`), tied to the tool call that
-did it, so a session log can show it next to that call.
+did it, so a session log can show it next to that call. `host` names the
+repository's host when it isn't GitHub (e.g. `bitbucket.org`).
 
 - `appendArtifactEvents(store, id, events)` records the events the session
   doesn't have yet (one action on one artifact by one tool call) as a

@@ -48,8 +48,9 @@ Everything is exported from the package entry, `@chealt/harness-core`.
 `detectArtifacts(messages)` takes a session's messages or entries and returns
 the commits, issues and pull requests its bash tool calls produced, in the
 order they were produced and without duplicates. It reads `git commit`,
-`git push`, `gh pr create` and `gh issue create`; commands that only list or
-view those artifacts are ignored:
+`git push`, `gh pr create` and `gh issue create`, and on Bitbucket Cloud a
+POST to its pull request or issue API; commands that only list or view those
+artifacts are ignored:
 
 ```js
 detectArtifacts(entries, { resolveCommit });
@@ -60,15 +61,17 @@ detectArtifacts(entries, { resolveCommit });
 
 A commit has a `branch` when git prints one (it doesn't on a detached HEAD),
 and gets a `repo` and `url` once a `git push` in the same command or a later
-one names the GitHub remote for that branch, unless the branch was amended
-or rebased in between (the commit never reached GitHub then).
+one names the GitHub or Bitbucket remote for that branch, unless the branch
+was amended or rebased in between (the commit never reached GitHub or
+Bitbucket then). Bitbucket artifacts also carry `host: "bitbucket.org"`, and
+their PR/issue refs are `bitbucket.org/owner/repo#n`.
 
-GitHub serves commit pages by full SHA only, and `git commit` prints an
-abbreviated one, so the `url` needs `resolveCommit(sha)`, which returns the
-full SHA (e.g. from `git rev-parse`) or undefined. Without it, a commit gets
-no `url`. `openDurableHarness` and `DurableSessionManager` take it as the
-`resolveCommit` option; `@chealt/harness-cli` passes one for the session's
-working directory.
+GitHub and Bitbucket serve commit pages by full SHA only, and `git commit`
+prints an abbreviated one, so the `url` needs `resolveCommit(sha)`, which
+returns the full SHA (e.g. from `git rev-parse`) or undefined. Without it, a
+commit gets no `url`. `openDurableHarness` and `DurableSessionManager` take
+it as the `resolveCommit` option; `@chealt/harness-cli` passes one for the
+session's working directory.
 
 `DurableSessionManager` records them automatically: after each tool result
 it appends a `session_artifacts` entry with the artifacts the session doesn't
@@ -84,6 +87,10 @@ event per action, each with the `toolCallId` that did it and the
 | `branch` | `pushed`, `force-pushed`, `rebased`                    | `git push`, `git rebase`                      |
 | `pr`     | `created`, `merged`, `closed`, `reopened`, `commented` | `gh pr create\|merge\|close\|reopen\|comment` |
 | `issue`  | `created`, `closed`, `reopened`, `commented`           | `gh issue create\|close\|reopen\|comment`     |
+
+Bitbucket Cloud PRs and issues are detected from POSTs to
+`api.bitbucket.org/2.0/repositories/<owner>/<repo>/pullrequests` or `/issues`
+and the `bitbucket.org` links in their output.
 
 The manager records the new ones as a `session_artifact_events` entry too.
 
