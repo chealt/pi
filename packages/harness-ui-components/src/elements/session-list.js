@@ -63,7 +63,7 @@ class PiSessionList extends PiElement {
       link.href = `${this.dataset.basePath ?? ""}${encodeURIComponent(id)}`;
     }
     showStatus(item.querySelector(".status-label"), status);
-    this.querySelector(".list").prepend(item);
+    this.querySelector("[data-session-list]").prepend(item);
     this.querySelector(".empty").hidden = true;
     return item;
   }
@@ -84,7 +84,7 @@ class PiSessionList extends PiElement {
         this.setStatus(session.id, session.status);
       }
     }
-    const items = [...this.querySelectorAll(".list > [data-session-id]")];
+    const items = [...this.querySelectorAll("[data-session-list] > [data-session-id]")];
     for (const item of items) {
       if (!ids.has(item.dataset.sessionId) && item.querySelector("[aria-current]") === null) {
         item.remove();
@@ -92,7 +92,7 @@ class PiSessionList extends PiElement {
     }
     const limit = Number.parseInt(this.dataset.limit ?? "", 10);
     if (Number.isInteger(limit) && limit >= 0) {
-      const remaining = [...this.querySelectorAll(".list > [data-session-id]")];
+      const remaining = [...this.querySelectorAll("[data-session-list] > [data-session-id]")];
       for (const item of remaining.slice(limit)) {
         if (item.querySelector("[aria-current]") === null) {
           item.remove();
@@ -101,7 +101,7 @@ class PiSessionList extends PiElement {
     }
     const empty = this.querySelector(".empty");
     if (empty !== null) {
-      empty.hidden = this.querySelectorAll(".list > [data-session-id]").length > 0;
+      empty.hidden = this.querySelectorAll("[data-session-list] > [data-session-id]").length > 0;
     }
   }
 

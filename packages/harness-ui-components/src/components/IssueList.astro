@@ -29,7 +29,7 @@ const { issues = [], empty = "No issues." } = Astro.props;
 
 <CardList class="issue-list" count={issues.length} empty={empty}>
   {issues.map((issue) => (
-    <ItemCard class="issue" title={issue.title} url={issue.url} sessions={issue.sessions}>
+    <ItemCard title={issue.title} url={issue.url} sessions={issue.sessions}>
       <span slot="lead" class="source soft-label pill" data-source={issue.source}>
         {issue.sourceLabel ?? issue.source}
       </span>

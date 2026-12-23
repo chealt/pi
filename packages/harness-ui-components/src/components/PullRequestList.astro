@@ -48,14 +48,14 @@ const REVIEWS: Record<Review, string> = {
 
 <CardList class="pr-list" count={prs.length} empty={empty}>
   {prs.map((pr) => (
-    <ItemCard class="pr" title={pr.title ?? pr.id} url={pr.url} sessions={pr.sessions}>
+    <ItemCard title={pr.title ?? pr.id} url={pr.url} sessions={pr.sessions}>
       <span slot="lead" class="identifier mono caption">
         {pr.identifier ?? pr.id}
       </span>
-      <span slot="meta" class="checks soft-label pill" data-checks={pr.checks ?? "none"}>
+      <span slot="meta" class="soft-label pill" data-checks={pr.checks ?? "none"}>
         {CHECKS[pr.checks ?? "none"]}
       </span>
-      <span slot="meta" class="review soft-label pill" data-review={pr.review ?? "none"}>
+      <span slot="meta" class="soft-label pill" data-review={pr.review ?? "none"}>
         {REVIEWS[pr.review ?? "none"]}
       </span>
       {pr.waitingOnManualStep && (
@@ -68,11 +68,7 @@ const REVIEWS: Record<Review, string> = {
           Draft
         </span>
       )}
-      {pr.detail && (
-        <span slot="meta" class="repo">
-          {pr.detail}
-        </span>
-      )}
+      {pr.detail && <span slot="meta">{pr.detail}</span>}
     </ItemCard>
   ))}
 </CardList>

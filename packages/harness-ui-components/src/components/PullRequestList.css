@@ -7,7 +7,7 @@
 
   [data-checks="pending"],
   [data-review="review_required"],
-  .manual {
+  .soft-label.manual {
     --label-color: var(--color-running);
   }
 

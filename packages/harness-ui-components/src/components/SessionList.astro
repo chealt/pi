@@ -46,7 +46,7 @@ const href = (id: string) =>
   <p class="empty caption" hidden={sessions.length > 0}>
     {empty}
   </p>
-  <ul class="list unstyled-list stack loose">
+  <ul class="unstyled-list stack loose" data-session-list>
     {sessions.map((session) => (
       <Session
         session={session}

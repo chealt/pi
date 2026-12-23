@@ -14,11 +14,11 @@ interface Props {
 const { class: className, count, empty } = Astro.props;
 ---
 
-<section class:list={["card-list", className]}>
+<section class={className}>
   <p class="empty caption" hidden={count > 0}>
     {empty}
   </p>
-  <ul class="list unstyled-list stack loose">
+  <ul class="unstyled-list stack loose">
     <slot />
   </ul>
 </section>

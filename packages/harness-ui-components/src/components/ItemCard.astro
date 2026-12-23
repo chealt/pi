@@ -8,18 +8,16 @@ import "./global.css";
 import "./ItemCard.css";
 
 interface Props {
-  /** The list item's class, e.g. `issue` or `pr`. */
-  class?: string;
   title: string;
   url?: string;
   sessions?: { id: string; status?: string; url?: string }[];
 }
-const { class: className, title, url, sessions = [] } = Astro.props;
+const { title, url, sessions = [] } = Astro.props;
 const linked = sessions.filter((session) => session.url);
 ---
 
-<li class={className}>
-  <article class="item-card card stack">
+<li class="item-card">
+  <article class="card stack">
     <div class="row wrap">
       <slot name="lead" />
       <a class="title" href={url}>

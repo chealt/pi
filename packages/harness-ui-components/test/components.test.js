@@ -37,7 +37,7 @@ describe("Astro components", () => {
         { id: "b", title: "Bug fix", status: "interrupted" },
       ],
     });
-    const items = html.querySelectorAll(".list > li");
+    const items = html.querySelectorAll("[data-session-list] > li");
     expect(visibleStatus(items[0])).toBe("Running");
     expect(items[1].querySelector("button").getAttribute("aria-current")).toBe("true");
     expect(items[1].querySelector(".title").textContent).toBe("Bug fix");
@@ -64,7 +64,7 @@ describe("Astro components", () => {
         },
       ],
     });
-    const item = html.querySelector(".issue");
+    const item = html.querySelector(".issue-list .item-card");
     expect(item.querySelector(".source").textContent).toBe("Linear");
     expect(item.querySelector(".identifier").textContent).toBe("ENG-42");
     expect(item.querySelector("a.title").getAttribute("href")).toBe(
@@ -99,14 +99,14 @@ describe("Astro components", () => {
         },
       ],
     });
-    const item = html.querySelector(".pr");
+    const item = html.querySelector(".pr-list .item-card");
     expect(item.querySelector("a.title").getAttribute("href")).toBe(
       "https://github.com/chealt/pi/pull/12"
     );
-    expect(item.querySelector(".checks").textContent.trim()).toBe("Checks failing");
-    expect(item.querySelector(".review").textContent.trim()).toBe("Changes requested");
+    expect(item.querySelector("[data-checks]").textContent.trim()).toBe("Checks failing");
+    expect(item.querySelector("[data-review]").textContent.trim()).toBe("Changes requested");
     expect(item.querySelector(".manual")).not.toBeNull();
-    expect(item.querySelector(".repo").textContent).toBe("chealt/pi");
+    expect(item.querySelector(".meta").textContent).toContain("chealt/pi");
     const sessions = [...item.querySelectorAll(".sessions a")];
     expect(sessions.map((link) => link.getAttribute("href"))).toEqual(["/sessions/abcdef123456"]);
     expect(html.querySelector(".empty").hidden).toBe(true);
@@ -393,7 +393,7 @@ describe("Astro components", () => {
       selected: "a",
       basePath: "/s/",
     });
-    const link = html.querySelector(".list a.item");
+    const link = html.querySelector("[data-session-list] a.item");
     expect(link.getAttribute("href")).toBe("/s/a");
     expect(link.getAttribute("aria-current")).toBe("page");
   });
