@@ -1,3 +1,10 @@
+# [@chealt/harness-cli-v1.29.0](https://github.com/chealt/pi/compare/harness-cli-v1.28.1...harness-cli-v1.29.0) (2026-12-23)
+
+
+### Features
+
+* **harness-cloud,harness-store-do,harness-cli:** register a hosted Cloudflare runner Worker by URL and token ([#491](https://github.com/chealt/pi/issues/491)) ([#527](https://github.com/chealt/pi/issues/527)) ([e403914](https://github.com/chealt/pi/commit/e4039141c3b91913206f6954af55a38f3718a4da))
+
 # [@chealt/harness-cli-v1.28.1](https://github.com/chealt/pi/compare/harness-cli-v1.28.0...harness-cli-v1.28.1) (2026-12-23)
 
 
