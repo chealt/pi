@@ -479,3 +479,165 @@ To ${remote}
     ]);
   });
 });
+
+describe("Atlassian CLIs", () => {
+  test("detects a Bitbucket PR created with twg", () => {
+    const messages = bash(
+      'twg bb prs create --title "feat: y" --source agent/x --repo acme/app',
+      "Pull request created.\n\n  #7 feat: y\n  https://bitbucket.org/acme/app/pull-requests/7\n"
+    );
+    expect(detectArtifacts(messages)).toEqual([
+      {
+        type: "pr",
+        ref: "bitbucket.org/acme/app#7",
+        url: "https://bitbucket.org/acme/app/pull-requests/7",
+        repo: "acme/app",
+        host: "bitbucket.org",
+      },
+    ]);
+  });
+
+  test("links a Jira work item created with twg through its REST self URL", () => {
+    const messages = bash(
+      "twg jira workitem create --space TEAM --type Task --summary x --parent TEAM-1 -o json",
+      '{"data":{"success":true,"issue":{"id":"10002","key":"TEAM-12","self":"https://acme.atlassian.net/rest/api/3/issue/10002"}}}'
+    );
+    expect(detectArtifacts(messages)).toEqual([
+      {
+        type: "issue",
+        ref: "TEAM-12",
+        url: "https://acme.atlassian.net/browse/TEAM-12",
+        host: "acme.atlassian.net",
+      },
+    ]);
+  });
+
+  test("links a Jira work item created with acli through its browse URL", () => {
+    nextId = 0;
+    const messages = bash(
+      'acli jira workitem create --summary "New Task" --project TEAM --type Task',
+      "✓ Work item TEAM-13 created: https://acme.atlassian.net/browse/TEAM-13"
+    );
+    expect(detectArtifactEvents(messages).map(({ timestamp: _t, ...event }) => event)).toEqual([
+      {
+        kind: "issue",
+        action: "created",
+        ref: "TEAM-13",
+        url: "https://acme.atlassian.net/browse/TEAM-13",
+        host: "acme.atlassian.net",
+        toolCallId: "call-0",
+      },
+    ]);
+  });
+
+  test("keeps a Jira key without a link when the site is unknown", () => {
+    const messages = [
+      ...bash(
+        "acli jira workitem create --summary x --project TEAM --type Task",
+        "Work item TEAM-14 created"
+      ),
+      // Viewing a work item doesn't create it.
+      ...bash("acli jira workitem view TEAM-15", "TEAM-15 x"),
+      // OAuth self URLs go through api.atlassian.com, which has no pages.
+      ...bash(
+        "twg jira workitem create --space TEAM --type Task --summary y",
+        "key: TEAM-16\nself: https://api.atlassian.com/ex/jira/abc/rest/api/3/issue/1"
+      ),
+    ];
+    expect(detectArtifacts(messages)).toEqual([
+      { type: "issue", ref: "TEAM-14" },
+      { type: "issue", ref: "TEAM-16" },
+    ]);
+  });
+});
+
+test("detects Jira work items cloned with acli, not the originals", () => {
+  const messages = bash(
+    'acli jira workitem clone --key "TEAM-1,TEAM-2" --to-project TEAM --yes --json',
+    '[{"key":"TEAM-20","self":"https://acme.atlassian.net/rest/api/3/issue/10020"},{"key":"TEAM-21","self":"https://acme.atlassian.net/rest/api/3/issue/10021"}]'
+  );
+  expect(detectArtifacts(messages).map((artifact) => artifact.url)).toEqual([
+    "https://acme.atlassian.net/browse/TEAM-20",
+    "https://acme.atlassian.net/browse/TEAM-21",
+  ]);
+});
+
+describe("twg and acli actions", () => {
+  const events = (...runs) => {
+    nextId = 0;
+    return detectArtifactEvents(runs.flat()).map(
+      ({ timestamp: _t, toolCallId: _c, ...event }) => event
+    );
+  };
+
+  test("detects merging, declining and commenting on Bitbucket PRs", () => {
+    expect(
+      events(
+        bash("twg bb prs merge --pull-request 7 --repo acme/app", "Pull request merged."),
+        bash("twg bb pull-requests decline 8 --workspace acme --repo app", "Declined."),
+        bash(
+          'twg bitbucket prs comment create --pull-request https://bitbucket.org/acme/app/pull-requests/9 --text "LGTM"',
+          "Comment created."
+        ),
+        bash("twg bb prs merge --pull-request 10", "error: PR is not mergeable")
+      )
+    ).toEqual([
+      {
+        kind: "pr",
+        action: "merged",
+        ref: "bitbucket.org/acme/app#7",
+        url: "https://bitbucket.org/acme/app/pull-requests/7",
+        repo: "acme/app",
+        host: "bitbucket.org",
+      },
+      {
+        kind: "pr",
+        action: "closed",
+        ref: "bitbucket.org/acme/app#8",
+        url: "https://bitbucket.org/acme/app/pull-requests/8",
+        repo: "acme/app",
+        host: "bitbucket.org",
+      },
+      {
+        kind: "pr",
+        action: "commented",
+        ref: "bitbucket.org/acme/app#9",
+        url: "https://bitbucket.org/acme/app/pull-requests/9",
+        repo: "acme/app",
+        host: "bitbucket.org",
+      },
+    ]);
+  });
+
+  test("detects comments on Jira work items and JSM requests", () => {
+    expect(
+      events(
+        bash(
+          "twg jira workitem comment create --issue-id TEAM-12 --body 'Done' --site acme",
+          '{"self":"https://acme.atlassian.net/rest/api/3/issue/10002/comment/1"}'
+        ),
+        bash('acli jira workitem comment create --key "TEAM-13" --body "x"', "Comment added"),
+        bash(
+          'twg jsm request create --service-desk AJ --summary "Need access"',
+          '{"issueKey":"AJ-4","_links":{"jiraRest":"https://acme.atlassian.net/rest/api/2/issue/10004"}}'
+        )
+      )
+    ).toEqual([
+      {
+        kind: "issue",
+        action: "commented",
+        ref: "TEAM-12",
+        url: "https://acme.atlassian.net/browse/TEAM-12",
+        host: "acme.atlassian.net",
+      },
+      { kind: "issue", action: "commented", ref: "TEAM-13" },
+      {
+        kind: "issue",
+        action: "created",
+        ref: "AJ-4",
+        url: "https://acme.atlassian.net/browse/AJ-4",
+        host: "acme.atlassian.net",
+      },
+    ]);
+  });
+});

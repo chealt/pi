@@ -299,6 +299,17 @@ describe("artifactEventTag", () => {
     expect(tag({ kind: "issue", action: "commented", ref: "#7", url: "javascript:x" })).toEqual({
       label: "commented on issue #7",
     });
+    expect(
+      tag({
+        kind: "issue",
+        action: "created",
+        ref: "TEAM-13",
+        url: "https://acme.atlassian.net/browse/TEAM-13",
+      })
+    ).toEqual({
+      label: "issue TEAM-13 created",
+      href: "https://acme.atlassian.net/browse/TEAM-13",
+    });
     expect(artifactEventTag({ kind: "pr" })).toBeUndefined();
     expect(artifactEventTag(undefined)).toBeUndefined();
     expect(artifactEventTag(null)).toBeUndefined();
@@ -572,5 +583,26 @@ describe("artifactLinks on Bitbucket", () => {
       { repo: "acme/app", host: "example.com" }
     );
     expect(groups[0].links).toEqual([{ label: "#7" }]);
+  });
+});
+
+describe("artifactLinks for Jira work items", () => {
+  test("labels a work item by its key and links its browse page", () => {
+    const groups = artifactLinks(
+      {
+        issues: [
+          { type: "issue", ref: "TEAM-12", url: "https://acme.atlassian.net/browse/TEAM-12" },
+          { type: "issue", ref: "TEAM-14" },
+        ],
+      },
+      {
+        repo: "chealt/pi",
+        events: [{ kind: "issue", action: "created", ref: "TEAM-14", toolCallId: "c1" }],
+      }
+    );
+    expect(groups[0].links).toEqual([
+      { label: "TEAM-12", href: "https://acme.atlassian.net/browse/TEAM-12" },
+      { label: "TEAM-14", toolCalls: [{ action: "created", anchor: "#tool-c1" }] },
+    ]);
   });
 });

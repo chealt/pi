@@ -123,9 +123,10 @@ scripts), never see it, so they can't sync or act as the token's user.
 
 Each session records the commits, issues and pull requests its `bash`
 calls produced (`git commit`, `git push`, `gh pr create`, `gh issue
-create`, and Bitbucket Cloud API PR/issue creation), and the session page in
-the web UI lists them. Sessions from before that was recorded get them once,
-when a harness first opens after the upgrade
+create`, Bitbucket Cloud API PR/issue creation, and on Bitbucket and Jira
+`twg` and `acli`, see harness-core), and the session page in the web UI
+lists them. Sessions from before that was recorded get them once, when a
+harness first opens after the upgrade
 ([`src/backfill-artifacts.js`](src/backfill-artifacts.js),
 with a marker in `<agentDir>/harness/artifacts-backfill.json`): it records
 them in every local session before the session opens, then re-pushes every
@@ -137,7 +138,8 @@ the metadata of every session, so sessions synced before then get their
 `toolCalls` and `artifactEvents` too; version 4 re-pushes them all again,
 for the times of their tool calls; version 5 resolves commits' abbreviated
 SHAs so their links use the full SHA GitHub serves; version 6 records
-Bitbucket Cloud artifacts and re-pushes every session's metadata.
+Bitbucket Cloud artifacts and re-pushes every session's metadata; version 7
+picks up PRs and Jira work items from `twg` and `acli`.
 `backfillArtifacts: false` skips it.
 
 Switching it off:

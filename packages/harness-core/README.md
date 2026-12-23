@@ -48,9 +48,12 @@ Everything is exported from the package entry, `@chealt/harness-core`.
 `detectArtifacts(messages)` takes a session's messages or entries and returns
 the commits, issues and pull requests its bash tool calls produced, in the
 order they were produced and without duplicates. It reads `git commit`,
-`git push`, `gh pr create` and `gh issue create`, and on Bitbucket Cloud a
-POST to its pull request or issue API; commands that only list or view those
-artifacts are ignored:
+`git push`, `gh pr create` and `gh issue create`, and for Bitbucket Cloud and
+Jira: pushes to bitbucket.org, PRs and issues created through Bitbucket's API
+(a POST to its pull request or issue API) or `twg bb prs create`, and Jira
+work items created with `twg|acli jira workitem create[-bulk]`, `twg|acli jira
+workitem clone` or `twg jsm request create`. Commands that only list or view
+those artifacts are ignored:
 
 ```js
 detectArtifacts(entries, { resolveCommit });
@@ -90,7 +93,14 @@ event per action, each with the `toolCallId` that did it and the
 
 Bitbucket Cloud PRs and issues are detected from POSTs to
 `api.bitbucket.org/2.0/repositories/<owner>/<repo>/pullrequests` or `/issues`
-and the `bitbucket.org` links in their output.
+and the `bitbucket.org` links in their output; they get `created`. On
+Bitbucket Cloud and Jira, `twg bb prs create|merge|decline|comment create`
+give a PR `created`, `merged`, `closed` (declined) and `commented`;
+`twg|acli jira workitem create|clone`, `twg jsm request create` and
+`twg|acli jira workitem comment create` give a Jira work item `created` and
+`commented`. Bitbucket artifacts have `host: "bitbucket.org"` and refs like
+`bitbucket.org/owner/repo#7`; a work item's ref is its key (`TEAM-12`), and
+its URL its `<site>/browse/<key>` page when the output names the site.
 
 The manager records the new ones as a `session_artifact_events` entry too.
 
