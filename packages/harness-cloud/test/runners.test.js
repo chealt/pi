@@ -392,6 +392,11 @@ describe("device presence", () => {
         data: { remote: "git@github.com:chealt/pi.git", branch: "main", uncommitted: 0 },
       },
     ]);
+    await report(call, laptop, { repositories: [{ path: "/project" }] });
+    expect((await call("/v1/runners?sessionId=s1")).body[0]).toMatchObject({
+      available: false,
+      reason: "The repository is not on this device",
+    });
     await report(call, laptop, {
       repositories: [{ path: "/Users/me/pi", remote: "https://github.com/chealt/pi" }],
     });

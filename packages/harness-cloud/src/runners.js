@@ -121,13 +121,18 @@ const sessionRepository = (row) => {
 
 /**
  * The repository of the device's `repositories` that `session` (`{ cwd,
- * remote }`) belongs to: the one with its remote, or else its directory.
+ * remote }`) belongs to: the one with its remote, or, for a session without
+ * one, its directory. A session with a remote never matches another remote
+ * just because its directory has the same path on the device.
  */
-const matchRepository = (repositories, session) =>
-  repositories.find(
-    (repository) => session.remote !== undefined && repository.remote === session.remote
-  ) ??
-  repositories.find((repository) => session.cwd !== undefined && repository.path === session.cwd);
+const matchRepository = (repositories, session) => {
+  if (session.remote !== undefined) {
+    return repositories.find((repository) => repository.remote === session.remote);
+  }
+  return repositories.find(
+    (repository) => session.cwd !== undefined && repository.path === session.cwd
+  );
+};
 
 /**
  * The runners, jobs and session leases API (README: Runners and jobs), for
