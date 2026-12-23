@@ -76,6 +76,15 @@ describe("followDashboard", () => {
     follow.stop();
   });
 
+  test("catches up when the first connection fails before opening", async () => {
+    const { requests, follow, handlers } = setup();
+    handlers().onConnectionChange(false);
+    handlers().onConnectionChange(true);
+    await Bun.sleep(15);
+    expect(requests).toHaveLength(1);
+    follow.stop();
+  });
+
   test("keeps what is shown when the refresh fails or is sent to sign in", async () => {
     const { container, follow } = setup({
       response: () => new Response("error", { status: 500 }),

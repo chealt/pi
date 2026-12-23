@@ -82,15 +82,23 @@ const followDashboard = ({
   };
   doc.addEventListener("visibilitychange", onVisibility);
   let connectedBefore = false;
+  let missed = false;
   const subscription = client?.subscribeSessions?.({
     onSession,
     // On a reconnect, catch up on changes missed while disconnected. The
-    // first connection has nothing to catch up on: the page is fresh.
+    // first connection has nothing to catch up on: the page is fresh. A
+    // failed first connection does, because the page may have been open for
+    // a while before the stream opened.
     onConnectionChange: (connected) => {
-      if (connected && connectedBefore) {
-        onSession();
+      if (connected) {
+        if (connectedBefore || missed) {
+          onSession();
+        }
+        connectedBefore = true;
+        missed = false;
+      } else {
+        missed = true;
       }
-      connectedBefore ||= connected;
     },
     onUnavailable: () => {},
   });
