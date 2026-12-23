@@ -86,7 +86,8 @@ const JIRA_KEY = /^[A-Z][A-Z0-9_]+-\d+$/;
 /**
  * The JQL for the home page dashboard: open issues (status category not
  * Done) in the configured JQL and project, assigned to the API token's user,
- * or one of `keys` (the issues the harness worked on).
+ * or one of `keys` (the issues the harness created or commented on). With no
+ * JQL or project configured, only the user's and the harness's issues.
  */
 const buildDashboardJql = ({ jql, project, keys = [] } = {}) => {
   const scope = buildJql({ jql, project });

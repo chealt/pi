@@ -284,6 +284,35 @@ const jiraIssues = [
   },
 ];
 
+// Only the dashboard's query (statusCategory != Done) finds these: one in
+// review assigned to Ada, one unassigned in OPS.
+const moreJiraIssues = [
+  {
+    id: "10012",
+    key: "OPS-12",
+    fields: {
+      summary: "Review the rollout plan",
+      status: { name: "In Review", statusCategory: { key: "indeterminate" } },
+      assignee: { displayName: "Ada", accountId: viewers.jira },
+      labels: [],
+      project: { name: "Operations" },
+      updated: "2026-01-03T12:00:00Z",
+    },
+  },
+  {
+    id: "10015",
+    key: "OPS-15",
+    fields: {
+      summary: "Archive old runbooks",
+      status: { name: "To Do", statusCategory: { key: "new" } },
+      assignee: null,
+      labels: [],
+      project: { name: "Operations" },
+      updated: "2026-01-03T10:00:00Z",
+    },
+  },
+];
+
 const githubIssues = [
   // The issue the seeded session recorded (issueUrl): the harness worked on it.
   {
@@ -351,7 +380,9 @@ const fetchIssues = async (request) => {
     ) {
       return Response.json({ errorMessages: ["Unexpected JQL"] }, { status: 400 });
     }
-    return Response.json({ issues: jiraIssues });
+    return Response.json({
+      issues: jql.startsWith("statusCategory") ? [...jiraIssues, ...moreJiraIssues] : jiraIssues,
+    });
   }
   // The user's assigned issues across repos: #455, already in chealt/pi.
   if (url.pathname === "/mock/github/issues") {
