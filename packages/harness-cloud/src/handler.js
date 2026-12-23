@@ -10,6 +10,7 @@ import {
 import { COOKIE_NAME, randomToken, readCookie, sha256, verifySigned } from "./auth.js";
 import { createAccounts } from "./accounts.js";
 import { isRunning } from "./running.js";
+import { createRunners } from "./runners.js";
 
 const DEVICE_CODE_TTL_MS = 15 * 60 * 1000;
 const DEVICE_POLL_SECONDS = 5;
@@ -84,8 +85,11 @@ const parseMembers = (value) => {
  *   owned by `github:<org>` (synced by GitHub Actions before sync used
  *   API tokens only).
  *
- * `options` replaces `now` and
- * `webauthn` in tests.
+ * - `env.RUNNER_SECRET_KEY`: encrypts runners' provider tokens; without
+ *   it, `SESSION_SECRET` does.
+ *
+ * `options` replaces `now` and `webauthn` in tests, and `dispatchers`
+ * starts jobs on runners, one per runner kind (see `runners.js`).
  */
 const createCloudHandler = (env, options = {}) => {
   const now = options.now ?? Date.now;
@@ -105,6 +109,16 @@ const createCloudHandler = (env, options = {}) => {
     HttpError,
     webauthn: options.webauthn,
     sendEmail: options.sendEmail,
+  });
+  const runners = createRunners({
+    env,
+    db,
+    now,
+    HttpError,
+    json,
+    readJson,
+    dispatchers: options.dispatchers,
+    onError: options.onError,
   });
 
   // Tokens.
@@ -255,6 +269,10 @@ const createCloudHandler = (env, options = {}) => {
         throw new HttpError(403, "A sync token only pushes sessions");
       }
       return callSession(owner, id, `/entries?from=${url.searchParams.get("from") ?? 0}`);
+    }
+    if (route === "POST entries" || route === "POST agent-events") {
+      // While a runner continues the session, only it writes to it.
+      await runners.assertWriter(owner, id, tokenId);
     }
     if (route === "POST entries") {
       const body = await request.text();
@@ -1130,6 +1148,21 @@ const createCloudHandler = (env, options = {}) => {
     }
     if (pathname === "/v1/tokens" || pathname.startsWith("/v1/tokens/")) {
       return tokensApi(request, url);
+    }
+    if (pathname === "/v1/runners" || pathname.startsWith("/v1/runners/")) {
+      return requirePrincipal(request, url).then((who) => runners.runnersApi(who, request, url));
+    }
+    if (pathname === "/v1/jobs" || pathname.startsWith("/v1/jobs/")) {
+      return requirePrincipal(request, url).then((who) => runners.jobsApi(who, request, url));
+    }
+    const continueMatch = /^\/v1\/sessions\/([^/]+)\/continue$/.exec(pathname);
+    if (continueMatch !== null) {
+      if (method !== "POST") {
+        throw new HttpError(405, "method not allowed");
+      }
+      return requirePrincipal(request, url).then((who) =>
+        runners.continueSession(who, decodeURIComponent(continueMatch[1]), request)
+      );
     }
     if (pathname.startsWith(`${PREKEY_PREFIX}/`)) {
       return prekeysApi(request, url);

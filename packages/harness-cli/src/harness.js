@@ -7,6 +7,7 @@ import { syncDisabled } from "@chealt/harness-sync";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { backfillArtifacts } from "./backfill-artifacts.js";
 import { loadHarnessConfig } from "./config.js";
+import { createGitStateExtension } from "./git-state.js";
 import { commitResolver } from "./resolve-commit.js";
 import { takeSyncEnv } from "./sync-env.js";
 import { createHarnessSync } from "./sync.js";
@@ -74,7 +75,12 @@ const prepare = (options) => {
         : (options.localUi ??
           (() => startLocalUi({ cwd, agentDir, store, configDefaults, stdio: "ignore" }))),
   });
-  const { storeExtensionFactories = [], ...inheritedOptions } = options;
+  const {
+    storeExtensionFactories = [],
+    gitState: _gitState,
+    readGitState: _readGitState,
+    ...inheritedOptions
+  } = options;
   const coreOptions = {
     ...inheritedOptions,
     cwd,
@@ -93,6 +99,17 @@ const prepare = (options) => {
       ...(inheritedOptions.extensionFactories ?? []),
       // Extensions that read the store, such as the editor's prompt history.
       ...storeExtensionFactories.map((create) => create(store)),
+      // Before sync, so the run's last push carries the turn's git state.
+      ...(options.gitState === false
+        ? []
+        : [
+            {
+              name: "git-state",
+              factory: createGitStateExtension(
+                options.readGitState === undefined ? {} : { read: options.readGitState }
+              ),
+            },
+          ]),
       sync.extension,
     ],
   };
@@ -166,6 +183,11 @@ const syncApi = (harness, sync) => {
  * session it read that the sync server already has, so their metadata gets
  * what this version records (`backfill-artifacts.js`).
  * `backfillArtifacts: false` skips it.
+ *
+ * At the end of every turn, it records the working tree's git state
+ * (remote, branch, HEAD and the number of uncommitted files) in the session
+ * when it changed, so the synced metadata has it as `git` (`git-state.js`).
+ * `gitState: false` skips it.
  */
 const openDurableHarness = async (options = {}) => {
   const { coreOptions, sync, closeStore, pushBackfilled } = prepare(options);

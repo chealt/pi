@@ -1,0 +1,593 @@
+import { SESSION_ID_PATTERN } from "@chealt/harness-store/interface";
+import { randomToken } from "./auth.js";
+
+/** Where a session can continue (README: Runners and jobs). */
+const RUNNER_KINDS = Object.freeze(["device", "github", "bitbucket", "cloudflare"]);
+const JOB_STATES = Object.freeze([
+  "queued",
+  "dispatched",
+  "claimed",
+  "running",
+  "done",
+  "failed",
+  "expired",
+]);
+/** States of a job that has not finished, so holds or waits for the session. */
+const OPEN_STATES = Object.freeze(["queued", "dispatched", "claimed", "running"]);
+/** A lease the runner doesn't renew within this lapses and releases the session. */
+const LEASE_TTL_MS = 90 * 1000;
+/** How often runners renew their lease, well within `LEASE_TTL_MS`. */
+const HEARTBEAT_SECONDS = 30;
+const MAX_LABEL_LENGTH = 99;
+const MAX_PROMPT_LENGTH = 100_000;
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
+const toBase64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)));
+const fromBase64 = (text) => Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
+
+/** The AES-GCM key for runner secrets, derived from `secret` with HKDF. */
+const secretKey = async (secret) => {
+  const material = await crypto.subtle.importKey("raw", encoder.encode(secret), "HKDF", false, [
+    "deriveKey",
+  ]);
+  return crypto.subtle.deriveKey(
+    {
+      name: "HKDF",
+      hash: "SHA-256",
+      salt: encoder.encode("chealt-runner-secrets"),
+      info: encoder.encode("v1"),
+    },
+    material,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"]
+  );
+};
+
+/** `v1.<iv>.<ciphertext>`, bound to the runner id. */
+const encryptSecret = async (key, runnerId, plaintext) => {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv, additionalData: encoder.encode(runnerId) },
+    key,
+    encoder.encode(plaintext)
+  );
+  return `v1.${toBase64(iv)}.${toBase64(ciphertext)}`;
+};
+
+const decryptSecret = async (key, runnerId, sealed) => {
+  const [version, iv, ciphertext] = String(sealed).split(".");
+  if (version !== "v1") {
+    throw new Error(`Unknown runner secret version ${version}`);
+  }
+  const plaintext = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: fromBase64(iv), additionalData: encoder.encode(runnerId) },
+    key,
+    fromBase64(ciphertext)
+  );
+  return decoder.decode(plaintext);
+};
+
+const text = (value) => (typeof value === "string" ? value.trim() : "");
+
+/**
+ * The runners, jobs and session leases API (README: Runners and jobs), for
+ * `createCloudHandler`. `dispatchers` maps a runner kind to
+ * `({ job, runner, secret }) => Promise`, which starts `chealt-harness
+ * continue --job <id>` there; a kind without one leaves its jobs `queued`
+ * (a device daemon claims them itself), and a dispatcher that throws fails
+ * the job.
+ */
+const createRunners = ({ env, db, now, HttpError, json, readJson, dispatchers = {}, onError }) => {
+  let keyPromise;
+  const key = () => {
+    const secret = env.RUNNER_SECRET_KEY || env.SESSION_SECRET;
+    if (typeof secret !== "string" || secret === "") {
+      throw new HttpError(501, "Runner secrets are not configured");
+    }
+    keyPromise ??= secretKey(secret);
+    return keyPromise;
+  };
+
+  /** Each kind's settings from a `POST /v1/runners` body: `{ config, secret }`. */
+  const validators = {
+    device: async (body, who) => {
+      const tokenId = text(body.config?.tokenId);
+      const token = await db
+        .prepare(
+          "SELECT id FROM tokens WHERE id = ? AND owner = ? AND kind = 'device' AND revoked_at IS NULL"
+        )
+        .bind(tokenId, who.owner)
+        .first();
+      if (token === null) {
+        throw new HttpError(400, "config.tokenId must be one of your signed-in devices");
+      }
+      return { config: { tokenId }, secret: undefined };
+    },
+    github: async (body) => {
+      const repository = text(body.config?.repository);
+      const workflow = text(body.config?.workflow);
+      if (!/^[\w.-]+\/[\w.-]+$/.test(repository) || workflow === "") {
+        throw new HttpError(400, "expected config { repository: owner/name, workflow, ref? }");
+      }
+      const ref = text(body.config?.ref);
+      return {
+        config: { repository, workflow, ...(ref === "" ? {} : { ref }) },
+        secret: text(body.secret),
+      };
+    },
+    bitbucket: async (body) => {
+      const workspace = text(body.config?.workspace);
+      const repository = text(body.config?.repository);
+      const pipeline = text(body.config?.pipeline);
+      if (workspace === "" || repository === "" || pipeline === "") {
+        throw new HttpError(400, "expected config { workspace, repository, pipeline, ref? }");
+      }
+      const ref = text(body.config?.ref);
+      return {
+        config: { workspace, repository, pipeline, ...(ref === "" ? {} : { ref }) },
+        secret: text(body.secret),
+      };
+    },
+    cloudflare: async (body) => {
+      const raw = text(body.config?.url);
+      let url;
+      try {
+        url = new URL(raw);
+      } catch {
+        url = undefined;
+      }
+      if (url?.protocol !== "https:") {
+        throw new HttpError(400, "expected config { url } with an https Worker URL");
+      }
+      return { config: { url: url.toString() }, secret: text(body.secret) };
+    },
+  };
+
+  const runnerSummary = (row, revokedTokens = new Set()) => {
+    const config = JSON.parse(row.config);
+    const signedOut = row.kind === "device" && revokedTokens.has(config.tokenId);
+    return {
+      id: row.id,
+      kind: row.kind,
+      label: row.label,
+      config,
+      hasSecret: row.secret !== null,
+      createdAt: new Date(row.created_at).toISOString(),
+      available: !signedOut,
+      ...(signedOut ? { reason: "The device was signed out" } : {}),
+    };
+  };
+
+  const jobSummary = (row, lease) => ({
+    id: row.id,
+    sessionId: row.session_id,
+    runnerId: row.runner_id,
+    state: row.state,
+    ...(row.prompt === null ? {} : { prompt: row.prompt }),
+    ...(row.error === null ? {} : { error: row.error }),
+    createdAt: new Date(row.created_at).toISOString(),
+    updatedAt: new Date(row.updated_at).toISOString(),
+    ...(lease === undefined || lease === null
+      ? {}
+      : { leaseExpiresAt: new Date(lease.expires_at).toISOString() }),
+  });
+
+  /** Expire the jobs of lapsed leases, releasing their sessions. */
+  const sweep = async () => {
+    const at = now();
+    await db.batch([
+      db
+        .prepare(
+          `UPDATE jobs SET state = 'expired', error = 'The lease expired', updated_at = ?
+           WHERE state IN ('claimed', 'running')
+             AND id IN (SELECT job_id FROM session_leases WHERE expires_at <= ?)`
+        )
+        .bind(at, at),
+      db.prepare("DELETE FROM session_leases WHERE expires_at <= ?").bind(at),
+    ]);
+  };
+
+  /**
+   * Refuse a write to session `id` of `owner` by any token but the one
+   * holding its lease (a `409 leased`), so only one runner writes to it.
+   */
+  const assertWriter = async (owner, id, tokenId) => {
+    const lease = await db
+      .prepare(
+        "SELECT job_id, token_id FROM session_leases WHERE owner = ? AND session_id = ? AND expires_at > ?"
+      )
+      .bind(owner, id, now())
+      .first();
+    if (lease !== null && lease.token_id !== (tokenId ?? null)) {
+      throw new HttpError(409, `Session ${id} is leased to job ${lease.job_id}`, {
+        code: "leased",
+        jobId: lease.job_id,
+      });
+    }
+  };
+
+  const requireUser = (who, action) => {
+    if (who.kind !== "user") {
+      throw new HttpError(403, `Sign in to ${action}`);
+    }
+  };
+
+  const requirePerson = (who) => {
+    if (who.kind !== "user" && who.kind !== "device") {
+      throw new HttpError(403, "Only users and their devices manage runners and jobs");
+    }
+  };
+
+  // Runners.
+
+  const listRunners = async (who) => {
+    const { results } = await db
+      .prepare("SELECT * FROM runners WHERE owner = ? ORDER BY created_at")
+      .bind(who.owner)
+      .all();
+    const { results: revoked } = await db
+      .prepare(
+        "SELECT id FROM tokens WHERE owner = ? AND kind = 'device' AND revoked_at IS NOT NULL"
+      )
+      .bind(who.owner)
+      .all();
+    const revokedTokens = new Set(revoked.map((row) => row.id));
+    return json(results.map((row) => runnerSummary(row, revokedTokens)));
+  };
+
+  const createRunner = async (who, request) => {
+    requireUser(who, "add a runner");
+    const body = await readJson(request);
+    const kind = text(body?.kind);
+    if (!RUNNER_KINDS.includes(kind)) {
+      throw new HttpError(400, `kind must be one of ${RUNNER_KINDS.join(", ")}`);
+    }
+    const label = text(body.label);
+    if (label === "") {
+      throw new HttpError(400, "Name the runner");
+    }
+    if (label.length > MAX_LABEL_LENGTH) {
+      throw new HttpError(400, `Keep the name under ${MAX_LABEL_LENGTH + 1} characters`);
+    }
+    const { config, secret } = await validators[kind](body, who);
+    if (secret === "") {
+      throw new HttpError(400, `A ${kind} runner needs its token as secret`);
+    }
+    const id = randomToken(9);
+    const sealed = secret === undefined ? null : await encryptSecret(await key(), id, secret);
+    const createdAt = now();
+    await db
+      .prepare(
+        "INSERT INTO runners (id, owner, kind, label, config, secret, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+      )
+      .bind(id, who.owner, kind, label, JSON.stringify(config), sealed, createdAt)
+      .run();
+    return json(
+      runnerSummary({
+        id,
+        kind,
+        label,
+        config: JSON.stringify(config),
+        secret: sealed,
+        created_at: createdAt,
+      }),
+      201
+    );
+  };
+
+  const deleteRunner = async (who, id) => {
+    requireUser(who, "remove a runner");
+    const { meta } = await db
+      .prepare("DELETE FROM runners WHERE id = ? AND owner = ?")
+      .bind(id, who.owner)
+      .run();
+    if ((meta?.changes ?? 0) === 0) {
+      throw new HttpError(404, "No such runner");
+    }
+    return json({ id, deleted: true });
+  };
+
+  const runnersApi = async (who, request, url) => {
+    requirePerson(who);
+    const [, , id, ...rest] = url.pathname.split("/").filter(Boolean).map(decodeURIComponent);
+    if (rest.length > 0) {
+      throw new HttpError(404, "Not found");
+    }
+    if (id === undefined && request.method === "GET") {
+      return listRunners(who);
+    }
+    if (id === undefined && request.method === "POST") {
+      return createRunner(who, request);
+    }
+    if (id !== undefined && request.method === "DELETE") {
+      return deleteRunner(who, id);
+    }
+    throw new HttpError(405, "method not allowed");
+  };
+
+  // Jobs.
+
+  const findJob = async (who, id) => {
+    const row = await db
+      .prepare("SELECT * FROM jobs WHERE id = ? AND owner = ?")
+      .bind(id, who.owner)
+      .first();
+    if (row === null) {
+      throw new HttpError(404, `No job ${id}`);
+    }
+    return row;
+  };
+
+  const leaseOf = (jobId) =>
+    db.prepare("SELECT * FROM session_leases WHERE job_id = ?").bind(jobId).first();
+
+  const readJob = (id) => db.prepare("SELECT * FROM jobs WHERE id = ?").bind(id).first();
+
+  /** Move a queued job to `state`; a runner may have claimed it meanwhile. */
+  const transitionQueued = (id, state, error = null) =>
+    db
+      .prepare(
+        "UPDATE jobs SET state = ?, error = ?, updated_at = ? WHERE id = ? AND state = 'queued'"
+      )
+      .bind(state, error, now(), id)
+      .run();
+
+  /** Start the job on its runner, when its kind has a dispatcher. */
+  const dispatch = async (job, runner) => {
+    const dispatcher = dispatchers[runner.kind];
+    if (dispatcher === undefined) {
+      return job;
+    }
+    try {
+      const secret =
+        runner.secret === null
+          ? undefined
+          : await decryptSecret(await key(), runner.id, runner.secret);
+      await dispatcher({
+        job: jobSummary(job),
+        runner: runnerSummary(runner),
+        secret,
+      });
+      await transitionQueued(job.id, "dispatched");
+      return await readJob(job.id);
+    } catch (error) {
+      onError?.(error);
+      const message = `Dispatch failed: ${error instanceof Error ? error.message : String(error)}`;
+      await transitionQueued(job.id, "failed", message);
+      return await readJob(job.id);
+    }
+  };
+
+  /** `POST /v1/sessions/:id/continue` `{ runnerId, prompt? }`. */
+  const continueSession = async (who, sessionId, request) => {
+    requirePerson(who);
+    if (!SESSION_ID_PATTERN.test(sessionId)) {
+      throw new HttpError(404, `No session ${sessionId}`);
+    }
+    const body = await readJson(request);
+    const session = await db
+      .prepare("SELECT id FROM sessions WHERE owner = ? AND id = ?")
+      .bind(who.owner, sessionId)
+      .first();
+    if (session === null) {
+      throw new HttpError(404, `No session ${sessionId}`);
+    }
+    const runner = await db
+      .prepare("SELECT * FROM runners WHERE id = ? AND owner = ?")
+      .bind(text(body?.runnerId), who.owner)
+      .first();
+    if (runner === null) {
+      throw new HttpError(400, "runnerId must be one of your runners");
+    }
+    const prompt = body.prompt === undefined || body.prompt === null ? "" : body.prompt;
+    if (typeof prompt !== "string" || prompt.length > MAX_PROMPT_LENGTH) {
+      throw new HttpError(
+        400,
+        `prompt must be a string of at most ${MAX_PROMPT_LENGTH} characters`
+      );
+    }
+    await sweep();
+    const at = now();
+    const job = {
+      id: randomToken(9),
+      owner: who.owner,
+      session_id: sessionId,
+      runner_id: runner.id,
+      prompt: prompt.trim() === "" ? null : prompt,
+      state: "queued",
+      error: null,
+      token_id: null,
+      created_at: at,
+      updated_at: at,
+    };
+    // Only insert when no other job of the session is open, atomically.
+    const { meta } = await db
+      .prepare(
+        `INSERT INTO jobs (id, owner, session_id, runner_id, prompt, state, created_at, updated_at)
+         SELECT ?, ?, ?, ?, ?, 'queued', ?, ?
+         WHERE NOT EXISTS (
+           SELECT 1 FROM jobs WHERE owner = ? AND session_id = ?
+           AND state IN (${OPEN_STATES.map(() => "?").join(", ")})
+         )`
+      )
+      .bind(
+        job.id,
+        job.owner,
+        job.session_id,
+        job.runner_id,
+        job.prompt,
+        at,
+        at,
+        who.owner,
+        sessionId,
+        ...OPEN_STATES
+      )
+      .run();
+    if ((meta?.changes ?? 0) === 0) {
+      const open = await db
+        .prepare(
+          `SELECT id, state FROM jobs WHERE owner = ? AND session_id = ?
+           AND state IN (${OPEN_STATES.map(() => "?").join(", ")}) LIMIT 1`
+        )
+        .bind(who.owner, sessionId, ...OPEN_STATES)
+        .first();
+      throw new HttpError(
+        409,
+        open === null
+          ? `Session ${sessionId} already has an open job`
+          : `Session ${sessionId} already has job ${open.id} (${open.state})`,
+        { code: "busy", ...(open === null ? {} : { jobId: open.id }) }
+      );
+    }
+    return json(jobSummary(await dispatch(job, runner)), 201);
+  };
+
+  const listJobs = async (who, url) => {
+    const filters = [];
+    const values = [];
+    for (const [param, column] of [
+      ["sessionId", "session_id"],
+      ["runnerId", "runner_id"],
+      ["state", "state"],
+    ]) {
+      const value = url.searchParams.get(param);
+      if (value !== null) {
+        filters.push(` AND ${column} = ?`);
+        values.push(value);
+      }
+    }
+    const { results } = await db
+      .prepare(
+        `SELECT * FROM jobs WHERE owner = ?${filters.join("")} ORDER BY created_at DESC LIMIT 100`
+      )
+      .bind(who.owner, ...values)
+      .all();
+    return json(results.map((row) => jobSummary(row)));
+  };
+
+  /** The claiming token's job and lease, for heartbeat and finish. */
+  const heldJob = async (who, id) => {
+    const job = await findJob(who, id);
+    if (job.token_id !== who.tokenId) {
+      throw new HttpError(403, `Job ${id} was claimed by another runner`);
+    }
+    const lease = await leaseOf(id);
+    if (lease === null || !["claimed", "running"].includes(job.state)) {
+      throw new HttpError(409, `Job ${id} is ${job.state}; its lease is gone`, {
+        code: "lease_lost",
+        state: job.state,
+      });
+    }
+    return { job, lease };
+  };
+
+  const claimJob = async (who, id) => {
+    if (who.tokenId === undefined) {
+      throw new HttpError(403, "Claim a job with an API token");
+    }
+    await sweep();
+    const job = await findJob(who, id);
+    if (job.state !== "queued" && job.state !== "dispatched") {
+      throw new HttpError(409, `Job ${id} is ${job.state}`, {
+        code: "not_claimable",
+        state: job.state,
+      });
+    }
+    const expiresAt = now() + LEASE_TTL_MS;
+    const { meta } = await db
+      .prepare(
+        `INSERT INTO session_leases (owner, session_id, job_id, token_id, expires_at)
+         VALUES (?, ?, ?, ?, ?) ON CONFLICT (owner, session_id) DO NOTHING`
+      )
+      .bind(job.owner, job.session_id, id, who.tokenId, expiresAt)
+      .run();
+    if ((meta?.changes ?? 0) === 0) {
+      throw new HttpError(409, `Session ${job.session_id} is leased to another job`, {
+        code: "leased",
+      });
+    }
+    const { meta: updated } = await db
+      .prepare(
+        "UPDATE jobs SET state = 'claimed', token_id = ?, updated_at = ? WHERE id = ? AND state IN ('queued', 'dispatched')"
+      )
+      .bind(who.tokenId, now(), id)
+      .run();
+    if ((updated?.changes ?? 0) === 0) {
+      await db.prepare("DELETE FROM session_leases WHERE job_id = ?").bind(id).run();
+      throw new HttpError(409, `Job ${id} was claimed meanwhile`, { code: "not_claimable" });
+    }
+    const claimed = await findJob(who, id);
+    return json({
+      ...jobSummary(claimed, { expires_at: expiresAt }),
+      owner: job.owner,
+      heartbeatSeconds: HEARTBEAT_SECONDS,
+    });
+  };
+
+  const heartbeatJob = async (who, id) => {
+    await sweep();
+    const { job } = await heldJob(who, id);
+    const expiresAt = now() + LEASE_TTL_MS;
+    await db.batch([
+      db.prepare("UPDATE session_leases SET expires_at = ? WHERE job_id = ?").bind(expiresAt, id),
+      db.prepare("UPDATE jobs SET state = 'running', updated_at = ? WHERE id = ?").bind(now(), id),
+    ]);
+    return json({
+      ...jobSummary({ ...job, state: "running", updated_at: now() }, { expires_at: expiresAt }),
+      heartbeatSeconds: HEARTBEAT_SECONDS,
+    });
+  };
+
+  const finishJob = async (who, id, request) => {
+    const body = await readJson(request);
+    await sweep();
+    const { job } = await heldJob(who, id);
+    const ok = body?.ok !== false;
+    const error = ok ? null : text(body?.error).slice(0, 2000) || "The runner failed";
+    await db.batch([
+      db
+        .prepare("UPDATE jobs SET state = ?, error = ?, updated_at = ? WHERE id = ?")
+        .bind(ok ? "done" : "failed", error, now(), id),
+      db.prepare("DELETE FROM session_leases WHERE job_id = ?").bind(id),
+    ]);
+    return json(jobSummary({ ...job, state: ok ? "done" : "failed", error, updated_at: now() }));
+  };
+
+  const jobsApi = async (who, request, url) => {
+    requirePerson(who);
+    const [, , id, action, ...rest] = url.pathname
+      .split("/")
+      .filter(Boolean)
+      .map(decodeURIComponent);
+    if (rest.length > 0) {
+      throw new HttpError(404, "Not found");
+    }
+    const route = `${request.method} ${id === undefined ? "" : ":id"}${action === undefined ? "" : ` ${action}`}`;
+    if (route === "GET ") {
+      await sweep();
+      return listJobs(who, url);
+    }
+    if (route === "GET :id") {
+      await sweep();
+      const job = await findJob(who, id);
+      return json(jobSummary(job, await leaseOf(id)));
+    }
+    if (route === "POST :id claim") {
+      return claimJob(who, id);
+    }
+    if (route === "POST :id heartbeat") {
+      return heartbeatJob(who, id);
+    }
+    if (route === "POST :id finish") {
+      return finishJob(who, id, request);
+    }
+    throw new HttpError(id === undefined || action === undefined ? 405 : 404, "Not found");
+  };
+
+  return { assertWriter, continueSession, jobsApi, runnersApi };
+};
+
+export { HEARTBEAT_SECONDS, JOB_STATES, LEASE_TTL_MS, RUNNER_KINDS, createRunners, decryptSecret };
