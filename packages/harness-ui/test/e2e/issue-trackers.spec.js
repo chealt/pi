@@ -35,11 +35,12 @@ test.describe("issue trackers", () => {
       await captureUi(page, testInfo, "a saved tracker");
 
       // The browser can't read the tokens through the API proxy.
-      for (const path of ["v1/issue-sources/credentials", "v1/./issue-sources/credentials"]) {
-        const leaked = await page.request.get(`/api/${path}`);
-        expect(leaked.status()).toBe(404);
-        expect(await leaked.text()).not.toContain("github-wrong");
-      }
+      const leaked = await page.request.get("/api/v1/issue-sources/credentials");
+      expect(leaked.status()).toBe(404);
+      expect(await leaked.text()).not.toContain("github-wrong");
+      const normalized = await page.request.get("/api/v1/./issue-sources/credentials");
+      expect(normalized.status()).toBe(404);
+      expect(await normalized.text()).not.toContain("github-wrong");
 
       // /issues uses the saved token, which GitHub refuses.
       await page.goto("/issues");
