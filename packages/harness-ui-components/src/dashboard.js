@@ -88,11 +88,16 @@ const mergeSessions = (a, b) => {
   const byId = new Map();
   for (const session of [...list(a), ...list(b)]) {
     const known = byId.get(session?.id);
+    if (known === undefined) {
+      byId.set(session?.id, session);
+      continue;
+    }
     // A session counts as unfinished when any copy says so.
-    byId.set(
-      session?.id,
-      known ? { ...known, ...session, finished: known.finished && session.finished } : session
-    );
+    const finished =
+      known.finished === false || session.finished === false
+        ? false
+        : (session.finished ?? known.finished);
+    byId.set(session?.id, { ...known, ...session, finished });
   }
   return [...byId.values()];
 };

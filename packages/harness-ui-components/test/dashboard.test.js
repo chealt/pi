@@ -67,9 +67,9 @@ describe("dashboard issues", () => {
         issue("x", { assignees: ["me"], updatedAt: "2026-01-02T00:00:00Z", title: "New" }),
         issue("x", {
           title: "Old",
-          sessions: [{ id: "s1", status: "waiting", finished: false }],
+          sessions: [{ id: "s1", status: "idle" }],
         }),
-        issue("x", { sessions: [{ id: "s1", status: "waiting", finished: true }] }),
+        issue("x", { sessions: [{ id: "s1", status: "waiting", finished: false }] }),
       ],
     });
     expect(ids(issues)["in-progress"]).toEqual(["x"]);
