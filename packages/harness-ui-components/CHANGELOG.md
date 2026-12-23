@@ -1,3 +1,10 @@
+# [@chealt/harness-ui-components-v1.28.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.27.0...harness-ui-components-v1.28.0) (2026-12-23)
+
+
+### Features
+
+* **harness-ui:** one side nav with live session counts, and no top bar ([#543](https://github.com/chealt/pi/issues/543)) ([cf94b8c](https://github.com/chealt/pi/commit/cf94b8cb352d11897edcb819f9057e15aa6e931d))
+
 # [@chealt/harness-ui-components-v1.27.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.26.1...harness-ui-components-v1.27.0) (2026-12-23)
 
 
