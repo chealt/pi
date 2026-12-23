@@ -32,8 +32,8 @@ its id, so the list navigates without JavaScript. With an `action`,
 `PromptInput`'s form posts there (`intent` `prompt` or `abort`, and `text`)
 until the element takes over.
 
-A session `status` is `running`, `finished` or `interrupted`. A transcript
-block is `{ type: "text", text }`, `{ type: "thinking", text }` (collapsible)
+A session `status` is `running`, `waiting`, `finished` or `interrupted`. A
+transcript block is `{ type: "text", text }`, `{ type: "thinking", text }` (collapsible)
 or `{ type: "tool", …ToolCall props }`. A tool call `status` is `pending`,
 `done` or `error`, and `startedAt`/`endedAt` (ms) are when it ran, when
 known. A tool call with an id renders with `id="tool-<toolCallId>"`

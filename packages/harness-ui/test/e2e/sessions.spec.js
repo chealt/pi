@@ -1,8 +1,10 @@
 import { captureUi, expect, test } from "./test.js";
 
-// The harness (harness.js) seeds three sessions: "Say hello", answered by
-// the fake model, and two earlier ones with only a prompt ("Proofread the
-// README", "Add a test for the date parser"), each in its own directory.
+// The harness (harness.js) seeds four sessions: "Say hello", answered by
+// the fake model, two earlier ones with only a prompt ("Proofread the
+// README", "Add a test for the date parser") and one whose last reply asks
+// the user a question ("Support week dates in the parser"), each in its own
+// directory.
 
 test.describe("sessions", () => {
   test("lists sessions, with no way to start one", { tag: "@ui" }, async ({ page }) => {
@@ -201,7 +203,7 @@ test.describe("sessions", () => {
     await expect(nav.getByRole("link", { name: "All sessions", exact: true })).not.toHaveAttribute(
       "aria-current"
     );
-    // The fixture's sessions have all finished.
+    // None of the fixture's sessions is running.
     await expect(page.getByText("No sessions are running.")).toBeVisible();
     await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(0);
     await captureUi(page, testInfo, "no running sessions");
