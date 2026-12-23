@@ -1,0 +1,85 @@
+---
+/**
+ * The home page dashboard: what needs the user's attention, then their
+ * issues and pull requests in the order to work on them, from `dashboard()`
+ * (dashboard.js). Every section and bucket shows, with an empty state when
+ * it has nothing.
+ */
+import IssueList from "./IssueList.astro";
+import "./global.css";
+
+type Item = {
+  id: string;
+  source?: string;
+  sourceLabel?: string;
+  identifier?: string;
+  title?: string;
+  url?: string;
+  repo?: string;
+  branch?: string;
+  state?: string;
+  stateType?: string;
+  assignee?: string;
+  labels?: string[];
+  detail?: string;
+};
+type Bucket = { id: string; label: string; empty: string; items: Item[] };
+
+interface Props {
+  /** `dashboard()`'s result. */
+  model: {
+    attention: { kind: string; label: string; item: Item }[];
+    issues: Bucket[];
+    prs: Bucket[];
+  };
+}
+const { model } = Astro.props;
+
+/** What an attention item says: a branch's repo and name, else its title. */
+const name = (item: Item) =>
+  item.title || [item.repo, item.branch].filter(Boolean).join(" ") || item.id;
+const groups = [
+  { id: "issues", label: "Issues", buckets: model.issues },
+  { id: "prs", label: "Pull requests", buckets: model.prs },
+];
+---
+
+<div class="stack">
+  <section class="card stack" aria-labelledby="dashboard-attention">
+    <h2 id="dashboard-attention">Needs attention</h2>
+    {model.attention.length === 0 ? (
+      <p class="caption">Nothing needs your attention.</p>
+    ) : (
+      <ul class="unstyled-list stack">
+        {model.attention.map(({ label, item }) => (
+          <li class="row wrap">
+            <span class="soft-label pill">{label}</span>
+            {item.url ? <a href={item.url}>{name(item)}</a> : <span>{name(item)}</span>}
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+  {groups.map((group) => (
+    <section class="stack" aria-labelledby={`dashboard-${group.id}`}>
+      <h2 id={`dashboard-${group.id}`}>{group.label}</h2>
+      {group.buckets.map((bucket) => (
+        <section class="stack" aria-labelledby={`dashboard-${group.id}-${bucket.id}`}>
+          <h3 id={`dashboard-${group.id}-${bucket.id}`}>
+            {bucket.label} <span class="caption">({bucket.items.length})</span>
+          </h3>
+          <IssueList
+            issues={bucket.items.map((item) => ({
+              ...item,
+              identifier: item.identifier ?? item.id,
+              title: item.title ?? item.id,
+              url: item.url ?? "",
+              source: item.source ?? "",
+            }))}
+            empty={bucket.empty}
+          />
+        </section>
+      ))}
+    </section>
+  ))}
+</div>

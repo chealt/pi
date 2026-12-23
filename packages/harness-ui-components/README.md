@@ -61,6 +61,12 @@ assignee, labels, detail }`) and `empty`: it lists issues as cards linking to
 the tracker, with source and state labels and any assignee, team/project and
 tags. It has no custom element.
 
+`Dashboard.astro` takes `model`, `dashboard()`'s result (see
+[Dashboard](#dashboard)): a "Needs attention" card listing each item with
+its kind and a link, then the Issues and Pull requests sections, each
+bucket a heading with its count over an `IssueList` with the bucket's
+empty text. It has no custom element.
+
 `SessionArtifacts.astro` takes `artifacts` (`{ commits, issues, prs }` from
 a session's metadata), `repo` (`owner/name`) and `host` (`github.com` by
 default, or `bitbucket.org`), so full commit SHAs and `#n` references link

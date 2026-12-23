@@ -2,7 +2,7 @@
 /**
  * The page shell: a header (logo and title; theme toggle, a settings link and the
  * signed-in user's avatar menu) over the page's content, beside a
- * collapsible side nav (Sessions; Devices and Account, each with its own pages).
+ * collapsible side nav (Home; Issues; Sessions; Devices and Account, each with its own pages).
  */
 import Button from "@chealt/harness-ui-components/Button.astro";
 import Form from "@chealt/harness-ui-components/Form.astro";
@@ -74,6 +74,23 @@ const me =
       </svg>
     </Button>
     <nav id="sidebar" class="sidebar" aria-label="Main">
+      <a class="section nav-row hoverable row" href="/" aria-current={current("/")}>
+        <span class="icon-box">
+          <svg
+            class="glyph"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />
+          </svg>
+        </span>
+        <span class="label">Home</span>
+      </a>
       <details open>
         <summary class="section unstyled-summary nav-row hoverable row">
           <span class="icon-box">

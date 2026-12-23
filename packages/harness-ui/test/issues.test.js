@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { fetchGithubIssues, normalizeGithubIssue } from "../src/lib/github.js";
-import { loadIssueSources, sortIssues } from "../src/lib/issues.js";
+import { dashboardIssues, loadIssueSources, sortIssues } from "../src/lib/issues.js";
 
 describe("GitHub issues", () => {
   test("normalizes issues and ignores pull requests", async () => {
@@ -94,6 +94,20 @@ describe("issue sources", () => {
         issues: [{ id: "one" }],
         error: undefined,
       },
+    ]);
+  });
+});
+
+describe("dashboardIssues", () => {
+  test("turns issues into dashboard work items", () => {
+    expect(
+      dashboardIssues([
+        { id: "a", assignee: "ada" },
+        { id: "b", assignee: undefined },
+      ])
+    ).toEqual([
+      { id: "a", assignee: "ada", kind: "issue", assignees: ["ada"] },
+      { id: "b", assignee: undefined, kind: "issue", assignees: [] },
     ]);
   });
 });

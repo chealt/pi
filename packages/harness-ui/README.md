@@ -50,7 +50,7 @@ Runtime env, read on the server only:
 
 The issue-source variables are server-only: tokens are sent only to their
 tracker and never rendered into the page. A source is shown when it is
-configured; with no source configured `/issues` says so.
+configured; with no source configured `/` and `/issues` say so.
 
 Build-time env:
 
@@ -65,8 +65,16 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
 
 ## How it works
 
-- `/` redirects to `/sessions`. Sessions are started from the TUI or CI;
-  the UI doesn't start them.
+- `/` is the home page dashboard (`Dashboard.astro` with `dashboard()` from
+  harness-ui-components): what needs the user's attention, then their
+  issues and pull requests, each bucket in the order to work on them, with
+  an empty state when it has nothing. It reads the configured issue sources
+  on the server; one failing source shows its error while the others still
+  render, and with no source configured it says which variables to set.
+  For now it ranks the open issues of GitHub, Linear and Jira, so only unassigned
+  ones show until it knows who the user is in each source (#466); pull
+  requests, CI and waiting sessions follow (#463). Sessions are started from
+  the TUI or CI; the UI doesn't start them.
 - `/sessions` lists every session (up to harness-cloud's 500) and filters
   them by text (first prompt, id, directory, repository), status, source
   (`metadata.origin.runtime`: local, github-actions, …), repository and, on

@@ -1,4 +1,6 @@
 import { describe, expect, test } from "vitest";
+import { dashboard } from "../index.js";
+import Dashboard from "../src/components/Dashboard.astro";
 import IssueList from "../src/components/IssueList.astro";
 import ModelPicker from "../src/components/ModelPicker.astro";
 import PromptInput from "../src/components/PromptInput.astro";
@@ -74,6 +76,58 @@ describe("Astro components", () => {
     const empty = await parse(IssueList, { issues: [] });
     expect(empty.querySelector(".empty").hidden).toBe(false);
     expect(empty.querySelector(".empty").textContent).toBe("No issues.");
+  });
+
+  test("dashboard shows every section and bucket, with empty states", async () => {
+    const html = await parse(Dashboard, {
+      model: dashboard({
+        issues: [
+          {
+            id: "github:chealt/pi#1",
+            kind: "issue",
+            source: "github",
+            sourceLabel: "GitHub",
+            identifier: "chealt/pi#1",
+            title: "Nobody's issue",
+            url: "https://github.com/chealt/pi/issues/1",
+            stateType: "open",
+          },
+        ],
+      }),
+    });
+    const headings = [...html.querySelectorAll("h2, h3")].map((heading) => heading.textContent);
+    expect(headings).toEqual([
+      "Needs attention",
+      "Issues",
+      "In progress (0)",
+      "For your review (0)",
+      "Assigned to you (0)",
+      "Unassigned (1)",
+      "Pull requests",
+      "Your PRs with failing checks (0)",
+      "Your open PRs (0)",
+      "For your review (0)",
+      "Waiting for a manual step (0)",
+    ]);
+    expect(html.textContent).toContain("Nothing needs your attention.");
+    expect(html.querySelector("a.title").getAttribute("href")).toBe(
+      "https://github.com/chealt/pi/issues/1"
+    );
+    const empties = [...html.querySelectorAll(".empty:not([hidden])")].map((p) => p.textContent);
+    expect(empties).toContain("None of your PRs is failing.");
+    expect(empties).not.toContain("No open issues without an assignee.");
+  });
+
+  test("dashboard lists what needs attention, linked", async () => {
+    const html = await parse(Dashboard, {
+      model: dashboard({
+        ci: [{ id: "ci", repo: "chealt/pi", branch: "main", url: "https://ci.example/1" }],
+      }),
+    });
+    const item = html.querySelector("section li");
+    expect(item.querySelector(".pill").textContent).toBe("Failing default branch");
+    expect(item.querySelector("a").textContent).toBe("chealt/pi main");
+    expect(item.querySelector("a").getAttribute("href")).toBe("https://ci.example/1");
   });
 
   test("session artifacts render links by kind, and nothing without any", async () => {

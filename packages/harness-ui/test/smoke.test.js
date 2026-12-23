@@ -130,11 +130,11 @@ describe("harness-ui", () => {
     expect(missing.status).toBe(404);
   });
 
-  test("sends the home page to the session list, which starts no sessions", async () => {
+  test("shows the dashboard on the home page; the session list starts no sessions", async () => {
     const created = await (await harnessFetch("/sessions", { method: "POST" })).json();
     const home = await fetch(`${appUrl}/`, { redirect: "manual" });
-    expect(home.status).toBe(302);
-    expect(home.headers.get("location")).toBe("/sessions");
+    expect(home.status).toBe(200);
+    expect(await home.text()).toContain("Needs attention");
     const html = await (await fetch(`${appUrl}/sessions`)).text();
     expect(html).toContain(`href="/sessions/${created.id}"`);
     expect(html).not.toContain("New session");

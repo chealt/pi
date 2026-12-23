@@ -1,7 +1,40 @@
 ---
 /**
- * Sessions are started from the TUI or CI, not here: the home page is the
- * session list.
+ * The home page: a dashboard of what needs the user's attention, then their
+ * issues and pull requests in the order to work on them (`dashboard()` from
+ * harness-ui-components). It reads the configured issue sources (GitHub, Linear
+ * and Jira) on the server; one failing source shows its error while the
+ * others still render. Sessions are started from the TUI or CI, not here.
  */
-return Astro.redirect("/sessions", 302);
+import Dashboard from "@chealt/harness-ui-components/Dashboard.astro";
+import { dashboard } from "@chealt/harness-ui-components";
+import Layout from "../layouts/Layout.astro";
+import { issueSources } from "../lib/issue-config.js";
+import { dashboardIssues, loadIssueSources } from "../lib/issues.js";
+
+const sources = issueSources().filter((source) => source.configured);
+const results = await loadIssueSources(sources);
+const model = dashboard({
+  issues: dashboardIssues(results.flatMap((result) => result.issues)),
+});
 ---
+
+<Layout title="Home">
+  <h1>Home</h1>
+  {sources.length === 0 && (
+    <p class="card">
+      No issue sources are configured. Set <span class="mono">LINEAR_API_KEY</span>,
+      <span class="mono">JIRA_BASE_URL</span> with <span class="mono">JIRA_EMAIL</span> and
+      <span class="mono">JIRA_API_TOKEN</span>, or <span class="mono">GITHUB_TOKEN</span> and
+      <span class="mono">GITHUB_REPOSITORY</span> on the server.
+    </p>
+  )}
+  {results
+    .filter((result) => result.error)
+    .map((result) => (
+      <p class="notice" role="alert">
+        Could not load {result.source.label} issues: {result.error}
+      </p>
+    ))}
+  <Dashboard model={model} />
+</Layout>
