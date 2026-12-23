@@ -82,6 +82,15 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   render, and with no source configured it says which variables to set.
   CI follows (#463). Sessions are started from the TUI or
   CI; the UI doesn't start them.
+- The dashboard updates without a reload (`src/scripts/live-dashboard.js`):
+  it fetches `/partials/dashboard`, the same dashboard rendered on the
+  server without the layout (so the sources' tokens stay there), and swaps
+  it in. It does so when a session starts, finishes or starts waiting for
+  the user (the session change stream that keeps the session lists live,
+  a burst of changes refreshing once), every 60 seconds while the tab is
+  visible for what changes outside the harness (checks, reviews, CI,
+  issues), and as soon as the tab is visible again. Polling pauses while
+  the tab is hidden.
 - The dashboard's Issues section (`src/lib/dashboard.js`, shared with
   `/issues?bucket=…`) asks each source, as the user its token belongs to
   (see below), for:

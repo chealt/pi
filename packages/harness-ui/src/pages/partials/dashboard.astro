@@ -1,0 +1,14 @@
+---
+/**
+ * The home page dashboard alone, without the layout: live-dashboard.js
+ * fetches it to update `/` without a reload. The sources' tokens stay on the
+ * server; the browser only gets the rendered view model.
+ */
+import HomeDashboard from "../../components/HomeDashboard.astro";
+
+export const partial = true;
+
+Astro.response.headers.set("cache-control", "no-store");
+---
+
+<HomeDashboard />

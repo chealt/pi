@@ -40,9 +40,9 @@ const freePort = () =>
     });
   });
 
-// A second app instance with no issue sources configured, from the build the
-// fixture preview already made.
-const startEmptyApp = async () => {
+// A second app instance with only the issue sources of `sources` (none by
+// default), from the build the fixture preview already made.
+const startApp = async (sources = {}) => {
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
   const env = { ...process.env };
@@ -57,6 +57,7 @@ const startEmptyApp = async () => {
       PORT: String(port),
       HARNESS_URL: "http://127.0.0.1:4417",
       HARNESS_TOKEN: "e2e",
+      ...sources,
     },
     stdio: "ignore",
   });
@@ -75,7 +76,7 @@ const startEmptyApp = async () => {
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   child.kill();
-  throw new Error("The empty app did not start");
+  throw new Error("The app did not start");
 };
 
 test.describe("dashboard", () => {
@@ -212,7 +213,7 @@ test.describe("dashboard", () => {
     "shows the empty dashboard and how to connect an issue tracker",
     { tag: "@ui" },
     async ({ page }, testInfo) => {
-      const { url, child } = await startEmptyApp();
+      const { url, child } = await startApp();
       try {
         await page.goto(url);
         const setup = page.getByRole("region", { name: "Connect an issue tracker" });
@@ -254,4 +255,44 @@ test.describe("dashboard", () => {
       }
     }
   );
+
+  test("updates when a source changes, without a reload", async ({ page }) => {
+    // GitHub only, through the live mock: PR 470's checks fail until the
+    // test makes them pass.
+    const mock = "http://127.0.0.1:4417/mock/live";
+    await fetch(`${mock}/checks`, { method: "POST", body: "FAILURE" });
+    const { url, child } = await startApp({
+      GITHUB_TOKEN: "github-e2e",
+      GITHUB_REPOSITORY: "chealt/pi",
+      GITHUB_API_URL: `${mock}/github`,
+    });
+    try {
+      await page.clock.install();
+      await page.goto(url);
+      const prs = page.getByRole("region", { name: "Pull requests" });
+      const attention = page.getByRole("region", { name: "Needs attention" });
+      await expect(
+        prs
+          .getByRole("region", { name: "Your PRs with failing checks (1)" })
+          .getByRole("link", { name: "Make the dashboard live" })
+      ).toBeVisible();
+      await expect(attention.getByRole("link", { name: "Make the dashboard live" })).toBeVisible();
+
+      await fetch(`${mock}/checks`, { method: "POST", body: "SUCCESS" });
+      // The dashboard refetches every minute while the page is visible.
+      await page.clock.runFor(60_000);
+      await expect(
+        prs
+          .getByRole("region", { name: "Your open PRs (1)" })
+          .getByRole("link", { name: "Make the dashboard live" })
+      ).toBeVisible();
+      await expect(
+        prs.getByRole("region", { name: "Your PRs with failing checks (0)" })
+      ).toBeVisible();
+      await expect(attention.getByRole("link", { name: "Make the dashboard live" })).toHaveCount(0);
+    } finally {
+      child.kill();
+      await fetch(`${mock}/checks`, { method: "POST", body: "FAILURE" });
+    }
+  });
 });

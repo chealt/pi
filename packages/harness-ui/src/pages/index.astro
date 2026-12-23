@@ -1,53 +1,20 @@
 ---
 /**
  * The home page: a dashboard of what needs the user's attention, then their
- * issues and pull requests in the order to work on them (`loadDashboard`,
- * dashboard.js). Each issue bucket shows up to `BUCKET_LIMIT` issues and
- * links to all of them on `/issues?bucket=…`, each PR bucket likewise on
- * `/pulls?bucket=…`. One failing source shows its
- * error while the others still render. Sessions are started from the TUI or
- * CI, not here.
+ * issues and pull requests in the order to work on them (HomeDashboard.astro).
+ * Each issue bucket links to all of its issues on `/issues?bucket=…`, each
+ * PR bucket likewise on `/pulls?bucket=…`. One failing source shows its
+ * error while the others still render. live-dashboard.js keeps it current
+ * without a reload. Sessions are started from the TUI or CI, not here.
  */
-import Dashboard from "@chealt/harness-ui-components/Dashboard.astro";
-import IssueSourcesSetup from "@chealt/harness-ui-components/IssueSourcesSetup.astro";
+import HomeDashboard from "../components/HomeDashboard.astro";
 import Layout from "../layouts/Layout.astro";
-import { loadDashboard } from "../lib/dashboard.js";
-
-const BUCKET_LIMIT = 10;
-
-const { sources, results, prResults, ciResults, identity, model } = await loadDashboard(
-  Astro.request
-);
 ---
 
 <Layout title="Home">
   <h1>Home</h1>
-  {sources.length === 0 && <IssueSourcesSetup />}
-  {results
-    .filter((result) => result.error)
-    .map((result) => (
-      <p class="notice" role="alert">
-        Could not load {result.source.label} issues: {result.error}
-      </p>
-    ))}
-  {prResults
-    .filter((result) => result.error)
-    .map((result) => (
-      <p class="notice" role="alert">
-        Could not load {result.source.label} pull requests: {result.error}
-      </p>
-    ))}
-  {ciResults
-    .filter((result) => result.error)
-    .map((result) => (
-      <p class="notice" role="alert">
-        Could not load {result.source.label} default-branch CI: {result.error}
-      </p>
-    ))}
-  {identity.errors.map(({ source, error }) => (
-    <p class="notice" role="alert">
-      Could not tell who you are on {source.label}: {error}
-    </p>
-  ))}
-  <Dashboard model={model} limit={BUCKET_LIMIT} issuesHref="/issues" prsHref="/pulls" />
+  <div class="stack" data-live-dashboard="/partials/dashboard">
+    <HomeDashboard />
+  </div>
+  <script src="../scripts/live-dashboard.js"></script>
 </Layout>

@@ -1,0 +1,46 @@
+---
+/**
+ * The home page dashboard with its sources' errors (`loadDashboard`,
+ * dashboard.js): rendered by `/` and by `/partials/dashboard`, which
+ * live-dashboard.js fetches to keep the page current.
+ */
+import Dashboard from "@chealt/harness-ui-components/Dashboard.astro";
+import IssueSourcesSetup from "@chealt/harness-ui-components/IssueSourcesSetup.astro";
+import { loadDashboard } from "../lib/dashboard.js";
+
+/** How many issues or PRs each bucket shows before "Show all". */
+const BUCKET_LIMIT = 10;
+
+const { sources, results, prResults, ciResults, identity, model } = await loadDashboard(
+  Astro.request
+);
+---
+
+{sources.length === 0 && <IssueSourcesSetup />}
+{results
+  .filter((result) => result.error)
+  .map((result) => (
+    <p class="notice" role="alert">
+      Could not load {result.source.label} issues: {result.error}
+    </p>
+  ))}
+{prResults
+  .filter((result) => result.error)
+  .map((result) => (
+    <p class="notice" role="alert">
+      Could not load {result.source.label} pull requests: {result.error}
+    </p>
+  ))}
+{ciResults
+  .filter((result) => result.error)
+  .map((result) => (
+    <p class="notice" role="alert">
+      Could not load {result.source.label} default-branch CI: {result.error}
+    </p>
+  ))}
+{identity.errors.map(({ source, error }) => (
+  <p class="notice" role="alert">
+    Could not tell who you are on {source.label}: {error}
+  </p>
+))}
+<Dashboard model={model} limit={BUCKET_LIMIT} issuesHref="/issues" prsHref="/pulls" />
