@@ -118,6 +118,22 @@ describe("Astro components", () => {
     expect(empties).not.toContain("No open issues without an assignee.");
   });
 
+  test("dashboard shows an empty state in every section and bucket", async () => {
+    const html = await parse(Dashboard, { model: dashboard() });
+    expect(html.textContent).toContain("Nothing needs your attention.");
+    const empties = [...html.querySelectorAll(".empty:not([hidden])")].map((p) => p.textContent);
+    expect(empties).toEqual([
+      "The harness isn't working on any issue.",
+      "No issues wait for your review.",
+      "No other issues are assigned to you.",
+      "No open issues without an assignee.",
+      "None of your PRs is failing.",
+      "You have no other open PRs.",
+      "No PRs wait for your review.",
+      "No PRs wait for a manual step.",
+    ]);
+  });
+
   test("dashboard lists what needs attention, linked", async () => {
     const html = await parse(Dashboard, {
       model: dashboard({

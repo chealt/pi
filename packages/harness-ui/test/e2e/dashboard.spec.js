@@ -1,8 +1,75 @@
+import { spawn } from "node:child_process";
+import { createServer } from "node:net";
+import { join } from "node:path";
 import { captureUi, expect, test } from "./test.js";
 
-// The fixture harness (harness.js) mocks Linear and GitHub with three open
-// issues; only ENG-43 has no assignee. Which bucket each item goes to is
+// The fixture harness (harness.js) mocks GitHub, Linear and Jira with four
+// open issues; only ENG-43 has no assignee. Which bucket each item goes to is
 // covered by harness-ui-components' dashboard unit tests.
+
+const ISSUE_ENV = [
+  "GITHUB_TOKEN",
+  "GITHUB_REPOSITORY",
+  "GITHUB_API_URL",
+  "LINEAR_API_KEY",
+  "LINEAR_TEAM",
+  "LINEAR_PROJECT",
+  "LINEAR_API_URL",
+  "JIRA_BASE_URL",
+  "JIRA_EMAIL",
+  "JIRA_API_TOKEN",
+  "JIRA_JQL",
+  "JIRA_PROJECT",
+];
+
+// An unused port, so a retry after a lost race gets another.
+const freePort = () =>
+  new Promise((resolve, reject) => {
+    const probe = createServer();
+    probe.once("error", reject);
+    probe.listen(0, "127.0.0.1", () => {
+      const { port } = probe.address();
+      probe.close(() => resolve(port));
+    });
+  });
+
+// A second app instance with no issue sources configured, from the build the
+// fixture preview already made.
+const startEmptyApp = async () => {
+  const port = await freePort();
+  const url = `http://127.0.0.1:${port}`;
+  const env = { ...process.env };
+  for (const name of ISSUE_ENV) {
+    delete env[name];
+  }
+  const child = spawn("bun", ["dist/server/entry.mjs"], {
+    cwd: join(import.meta.dirname, "../.."),
+    env: {
+      ...env,
+      HOST: "127.0.0.1",
+      PORT: String(port),
+      HARNESS_URL: "http://127.0.0.1:4417",
+      HARNESS_TOKEN: "e2e",
+    },
+    stdio: "ignore",
+  });
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    if (child.exitCode !== null) {
+      break;
+    }
+    try {
+      const response = await fetch(url);
+      if (response.ok) {
+        return { url, child };
+      }
+    } catch {
+      // Not listening yet.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  child.kill();
+  throw new Error("The empty app did not start");
+};
 
 test.describe("dashboard", () => {
   test(
@@ -37,6 +104,41 @@ test.describe("dashboard", () => {
           .getByText("None of your PRs is failing.")
       ).toBeVisible();
       await captureUi(page, testInfo, "the dashboard");
+    }
+  );
+
+  test(
+    "shows the empty dashboard and which sources to configure",
+    { tag: "@ui" },
+    async ({ page }, testInfo) => {
+      const { url, child } = await startEmptyApp();
+      try {
+        await page.goto(url);
+        await expect(page.getByText("No issue sources are configured.")).toBeVisible();
+        const attention = page.getByRole("region", { name: "Needs attention" });
+        await expect(attention.getByText("Nothing needs your attention.")).toBeVisible();
+        const issues = page.getByRole("region", { name: "Issues", exact: true });
+        for (const [name, text] of [
+          ["In progress (0)", "The harness isn't working on any issue."],
+          ["For your review (0)", "No issues wait for your review."],
+          ["Assigned to you (0)", "No other issues are assigned to you."],
+          ["Unassigned (0)", "No open issues without an assignee."],
+        ]) {
+          await expect(issues.getByRole("region", { name }).getByText(text)).toBeVisible();
+        }
+        const prs = page.getByRole("region", { name: "Pull requests" });
+        for (const [name, text] of [
+          ["Your PRs with failing checks (0)", "None of your PRs is failing."],
+          ["Your open PRs (0)", "You have no other open PRs."],
+          ["For your review (0)", "No PRs wait for your review."],
+          ["Waiting for a manual step (0)", "No PRs wait for a manual step."],
+        ]) {
+          await expect(prs.getByRole("region", { name }).getByText(text)).toBeVisible();
+        }
+        await captureUi(page, testInfo, "the empty dashboard");
+      } finally {
+        child.kill();
+      }
     }
   );
 });
