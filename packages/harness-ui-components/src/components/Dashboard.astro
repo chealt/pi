@@ -77,7 +77,7 @@ const groups = [
     {model.attention.length === 0 ? (
       <p class="caption">Nothing needs your attention.</p>
     ) : (
-      <ul class="alerts unstyled-list">
+      <ul class="alerts auto-grid unstyled-list">
         {model.attention.map(({ kind, label, item, since }) => (
           <li class="alert card stack tight" data-kind={kind}>
             <span class="kind row">
