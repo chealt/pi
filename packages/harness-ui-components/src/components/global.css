@@ -419,10 +419,9 @@
   padding-inline: var(--spacing-lg);
 }
 
-/* A list's note (its empty state, a link to all its items): padded and divided, inset with .inset. */
+/* A list's note (its empty state, a link to all its items): padded; compose with .inset and .ruled. */
 .list-note {
   padding-block: var(--spacing-sm);
-  border-block-end: var(--border);
 }
 
 /*
@@ -436,6 +435,11 @@
   gap: var(--list-row-row-gap, var(--spacing-2xs)) var(--spacing-sm);
   align-items: center;
   padding-block: var(--spacing-sm);
+}
+
+/* A line under an item or note of a list: on the item, as .plain clears a link's own border. */
+.ruled {
+  border-block-end: var(--border);
 }
 
 /* A grid or flex child that may shrink below its content's width. */

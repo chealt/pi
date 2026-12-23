@@ -41,7 +41,7 @@ const control =
     : { href, "aria-current": selected ? "page" : undefined };
 ---
 
-<li class="session" data-session-id={session.id}>
+<li class="session ruled" data-session-id={session.id}>
   <Control class="item list-row plain nav-row hoverable" {...control}>
     <span class="title truncate">{session.title ?? session.id}</span>
     <Status labels={SESSION_STATUS} status={status} quiet />

@@ -1,7 +1,5 @@
 /* One row of an item list: icon, title and age, over a line of details. */
 .item-row {
-  border-block-end: var(--border);
-
   .icon {
     color: var(--label-color, var(--color-text-muted));
   }

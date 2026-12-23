@@ -14,11 +14,9 @@
    * throughout. The age column is as wide as the row is tall.
    */
   --session-row-size: var(--spacing-2xl);
-  --session-status-column: 9rem;
-  --session-detail-column: 20rem;
-  --session-usage-column: 11.5rem;
-
-  border-block-end: var(--border);
+  --session-status-column: calc(var(--spacing-lg) * 9);
+  --session-detail-column: calc(var(--spacing-lg) * 20);
+  --session-usage-column: calc(var(--spacing-lg) * 11.5);
 
   .item {
     --list-row-row-gap: var(--spacing-xs);
