@@ -10,9 +10,10 @@ import { appendArtifactEvents, appendArtifacts, artifactsFromEntries } from "@ch
  * server gets their `toolCalls` and `artifactEvents` metadata (#403). 4:
  * every session again, for their tool calls' times (#412). 5: commit links
  * with full SHAs, the only ones GitHub serves (#435). 6: Bitbucket Cloud
- * artifacts, PRs and issues (#447).
+ * artifacts, PRs and issues (#447). 7: work items and PRs created with
+ * twg/acli (#446).
  */
-const BACKFILL_VERSION = 6;
+const BACKFILL_VERSION = 7;
 const MARKER_PATH = "harness/artifacts-backfill.json";
 
 const KIND_OF_TYPE = { commit: "commits", issue: "issues", pr: "prs" };

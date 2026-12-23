@@ -299,6 +299,17 @@ describe("artifactEventTag", () => {
     expect(tag({ kind: "issue", action: "commented", ref: "#7", url: "javascript:x" })).toEqual({
       label: "commented on issue #7",
     });
+    expect(
+      tag({
+        kind: "issue",
+        action: "created",
+        ref: "TEAM-13",
+        url: "https://acme.atlassian.net/browse/TEAM-13",
+      })
+    ).toEqual({
+      label: "issue TEAM-13 created",
+      href: "https://acme.atlassian.net/browse/TEAM-13",
+    });
     expect(artifactEventTag({ kind: "pr" })).toBeUndefined();
     expect(artifactEventTag(undefined)).toBeUndefined();
     expect(artifactEventTag(null)).toBeUndefined();

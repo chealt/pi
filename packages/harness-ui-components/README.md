@@ -66,7 +66,8 @@ a session's metadata), `repo` (`owner/name`) and `host` (`github.com` by
 default, or `bitbucket.org`), so full commit SHAs and `#n` references link
 to their repository (an artifact's own `repo`/`host` takes precedence over
 the session's; unknown hosts get no link): it lists them as links, grouped
-by kind, and renders nothing when there are none. With `events` (the
+by kind, and renders nothing when there are none. Jira work items are
+labelled by their key, with or without a link. With `events` (the
 session's artifact events, from its synced metadata or, when they're
 missing, its `session_artifact_events` entries), each artifact also links
 to every tool call that touched it in the transcript, labelled with what
@@ -179,7 +180,8 @@ page and the live updates agree:
   timed (`startedAt`, `endedAt`, ms) by its message and `toolResult` entry.
 - `artifactEventTag(event)`: an artifact event as a `{ label, href? }` tag
   for a tool call, e.g. "commit 1a2b3c4", "pushed main", "PR #42 created";
-  only http(s) event URLs become links. Undefined when it isn't an event.
+  only http(s) event URLs become links. Jira work item keys are shown
+  as-is (`issue TEAM-13 created`). Undefined when it isn't an event.
 - `sessionStatus({ running, needsResume })` and `sessionTitle(entries)`.
 - `toolCallAnchor(toolCallId)`: the element id of a tool call in a session
   log (`tool-<toolCallId>`), so other UI can link to it.
@@ -194,14 +196,15 @@ page and the live updates agree:
   their message and `toolResult`) are used instead.
 - `artifactLinks(artifacts, { repo, host, events })`: the `SessionArtifacts`
   groups for a session's `{ commits, issues, prs }`, linking full commit SHAs
-  and `#n` references to GitHub (or `host`, e.g. `bitbucket.org`) when `repo`
-  (`owner/name`) is known, or to an artifact's own `repo` and `host`.
-  Abbreviated commit SHAs aren't linked, since GitHub and Bitbucket serve
-  commit pages by full SHA only; a commit recorded with a URL keeps its link
-  only when that URL has the full SHA. With `events`,
-  an artifact gets `toolCalls: [{ action, anchor }]`: every call that touched
-  it, in log order, once per call and action, each linked to its
-  `#tool-<toolCallId>` anchor (see `toolCallAnchor`).
+  and `#n` references to the artifact's own `repo` and `host`, else to `repo`
+  (`owner/name`) on `host` (`github.com` by default, or `bitbucket.org`);
+  unknown hosts get no links. Work items are labelled by their Jira key, and
+  browse URLs become links. Abbreviated commit SHAs aren't linked, since
+  GitHub and Bitbucket serve commit pages by full SHA only; a commit recorded
+  with a URL keeps its link only when that URL has the full SHA. With
+  `events`, an artifact gets `toolCalls: [{ action, anchor }]`: every call
+  that touched it, in log order, once per call and action, each linked to
+  its `#tool-<toolCallId>` anchor (see `toolCallAnchor`).
 - `pickerValues(config)`: picker values from a harness config, and
   `configUpdate(values)`: the `PATCH /sessions/:id/config` body for them
   (a tool list becomes `tools.allow`).

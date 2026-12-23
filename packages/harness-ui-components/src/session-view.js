@@ -102,7 +102,8 @@ const artifactEventTag = (event) => {
     return withHref(`${action} ${ref}`);
   }
   const noun = EVENT_NOUN[kind] ?? kind;
-  const target = `${noun} #${ref.split("#").pop()}`;
+  const tail = ref.split("#").pop();
+  const target = `${noun} ${ref.includes("#") || /^\d+$/.test(tail) ? `#${tail}` : tail}`;
   return withHref(action === "commented" ? `commented on ${target}` : `${target} ${action}`);
 };
 
