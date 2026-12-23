@@ -1,3 +1,10 @@
+# [@chealt/harness-ui-components-v1.19.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.18.0...harness-ui-components-v1.19.0) (2026-12-23)
+
+
+### Features
+
+* detect PRs and Jira work items created with twg and acli ([#462](https://github.com/chealt/pi/issues/462)) ([6bd1124](https://github.com/chealt/pi/commit/6bd11247bad95a93b7b76c17ee43e1df4077b03b))
+
 # [@chealt/harness-ui-components-v1.18.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.17.0...harness-ui-components-v1.18.0) (2026-12-23)
 
 
