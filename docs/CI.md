@@ -32,6 +32,10 @@ deploy workflows:
   and log tail; it fixes the cause, and the workflow pushes the fix to
   `fix/main-<workflow>` and opens a pull request labelled `main:fix`. While that
   pull request is open, later failures of the same workflow are skipped
+- `.github/workflows/merge-pr.yml` — run by hand with a pull request number,
+  squash-merges it into `main` with `ISSUE_AGENT_TOKEN` once all its required
+  checks pass (GitHub auto-merge). It doesn't update a branch that is behind
+  `main`, and refuses pull requests into other branches
 - `.github/workflows/pr-review.yml` — once every other check of a pull
   request from this repository finished, the durable harness reviews it
   ([prompt](../.github/pr-review.md)) against its base branch (for a

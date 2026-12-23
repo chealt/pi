@@ -1,0 +1,47 @@
+name: Merge PR
+
+# Squash-merges a pull request into main once all its required checks pass.
+# `--auto` leaves the wait to GitHub: a check that is pending or failed keeps
+# the pull request open, and so does a branch that is behind main.
+#
+# It merges with ISSUE_AGENT_TOKEN, because a merge made with GITHUB_TOKEN
+# doesn't start the workflows that run on a push to main.
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        required: true
+        type: number
+
+permissions: {}
+
+jobs:
+  merge:
+    name: Squash-merge when required checks pass
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ inputs.pr }}
+    steps:
+      - name: Require the issue agent token
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Set the ISSUE_AGENT_TOKEN repository secret."
+            exit 1
+          fi
+
+      # Only main has required checks: a pull request into another branch
+      # (a stacked one) would merge right away, without any.
+      - name: Require main as the base branch
+        run: |
+          base=$(gh pr view "$PR" --json baseRefName --jq .baseRefName)
+          if [ "$base" != main ]; then
+            echo "::error::#$PR targets $base, not main."
+            exit 1
+          fi
+
+      - name: Merge, or turn on auto-merge
+        run: gh pr merge "$PR" --squash --auto
