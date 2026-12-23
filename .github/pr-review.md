@@ -35,8 +35,10 @@ Do this, in order:
 Don't run tests, linters, formatters or type checks on your own: the
 checks below already ran them on this commit, and they run again on
 anything the workflow pushes. Run only the commands of a failed check
-(step 2), plus `bun run format` on the files you changed so the pre-commit
-hook accepts your commit.
+(step 2), plus what the pre-commit hook checks, so it accepts your commit:
+`bun run format`, and, when you changed Markdown, `bun run lint:md`. The
+formatter doesn't wrap long lines (80 characters at most), so wrap those
+yourself.
 
 Change only what these steps need. Apart from the commits the rebase
 makes, do not commit, and never push or comment: leave your other changes
