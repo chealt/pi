@@ -1,3 +1,18 @@
+# [@chealt/harness-cli-v1.26.0](https://github.com/chealt/pi/compare/harness-cli-v1.25.2...harness-cli-v1.26.0) (2026-12-23)
+
+
+### Features
+
+* detect sessions waiting for the user's answer ([#508](https://github.com/chealt/pi/issues/508)) ([1522f8d](https://github.com/chealt/pi/commit/1522f8d5dd5b2083b557646847f516f846c563f5))
+
+
+### Dependencies
+
+* **@chealt/harness-core:** ^1.6.0 → ^1.6.1
+* **@chealt/harness-server:** 1.3.0 → 1.4.0
+* **@chealt/harness-store:** 1.3.0 → 1.4.0
+* **@chealt/harness-sync:** 1.14.0 → 1.15.0
+
 # [@chealt/harness-cli-v1.25.2](https://github.com/chealt/pi/compare/harness-cli-v1.25.1...harness-cli-v1.25.2) (2026-12-23)
 
 
