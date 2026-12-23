@@ -135,12 +135,13 @@ const isCreate = (command) =>
   TWG_PR_CREATE.test(command) ||
   (BITBUCKET_CREATE.test(command) && /(?:\s-d\b|\s--data|\s--json\b|-X\s*POST\b)/.test(command));
 
-// Jira work items, created with `twg|acli jira workitem create`, `acli jira
-// workitem create-bulk` or cloned with `twg|acli jira workitem clone`. They
-// print the new item's key, with its
-// `<site>/browse/<key>` page or the REST `self` URL (`<site>/rest/api/...`)
-// the page's site comes from.
-const JIRA_CREATE = /\b(?:twg|acli)\s+jira\s+workitem\s+(?:create(?:-bulk)?|clone)\b/;
+// Jira work items, created with `twg|acli jira workitem create[-bulk]`,
+// cloned with `twg|acli jira workitem clone`, or raised as Jira Service
+// Management requests with `twg jsm request create`. They print the new
+// item's key, with its `<site>/browse/<key>` page or a REST URL
+// (`<site>/rest/api/...`) the page's site comes from.
+const JIRA_CREATE =
+  /\b(?:(?:twg|acli)\s+jira\s+workitem\s+(?:create(?:-bulk)?|clone)|twg\s+jsm\s+request\s+create)\b/;
 const JIRA_KEY = /\b[A-Z][A-Z0-9_]+-\d+\b/g;
 const JIRA_BROWSE = /https:\/\/([\w.-]+)\/browse\/([A-Z][A-Z0-9_]+-\d+)\b/g;
 // OAuth `self` URLs go through api.atlassian.com, which serves no pages.
@@ -296,6 +297,74 @@ const ACTION = {
 const refOf = (repo, number) => (repo ? `${repo}#${number}` : `#${number}`);
 const urlOf = (kind, repo, number) => (repo ? webUrl(GITHUB, repo, kind, number) : undefined);
 
+// twg reports failures as "error: ..." or "Failed to ...".
+const FAILED = /^\s*(?:error:|Error:|Failed to )/m;
+
+// `twg bb prs merge|decline|comment create`, by `--pull-request <n|url>` or
+// (decline) a positional id, in `--repo [workspace/]repo` (with
+// `--workspace`) or a local remote.
+const TWG_PR_ACTION =
+  /\btwg\s+(?:bitbucket|bb)\s+(?:pull-requests|prs)\s+(merge|decline|comment\s+create)\b/;
+const TWG_ACTION = { merge: "merged", decline: "closed" };
+const flag = (command, names) =>
+  command.match(new RegExp(`(?:${names})[\\s=]+["']?([^\\s"']+)`))?.[1];
+
+const twgPrEvents = (command, output) => {
+  const action = command.match(TWG_PR_ACTION);
+  if (!action || FAILED.test(output)) {
+    return [];
+  }
+  const target =
+    flag(command, "--pull-request") ??
+    command.slice(action.index + action[0].length).match(/^\s+(?:-\S+\s+\S+\s+)*?(\d+)\b/)?.[1];
+  const fromUrl = target?.match(/bitbucket\.org\/([\w.-]+\/[\w.-]+?)\/pull-requests\/(\d+)/);
+  const number = fromUrl?.[2] ?? target?.match(/^\d+$/)?.[0];
+  if (number === undefined) {
+    return [];
+  }
+  const repoFlag = flag(command, "-r|--repo")?.replace(/^https:\/\/bitbucket\.org\//, "");
+  const workspace = flag(command, "-w|--workspace");
+  const repo =
+    fromUrl?.[1] ??
+    (repoFlag?.includes("/") ? repoFlag.replace(/\/$/, "") : undefined) ??
+    (repoFlag && workspace ? `${workspace}/${repoFlag}` : undefined) ??
+    [...output.matchAll(BITBUCKET_URL)].find(([, , , n]) => n === number)?.[1];
+  return [
+    {
+      kind: "pr",
+      action: TWG_ACTION[action[1]] ?? "commented",
+      ref: repo ? `${hostRef(BITBUCKET, repo)}#${number}` : `#${number}`,
+      ...(repo && { url: webUrl(BITBUCKET, repo, "pr", number), repo, host: BITBUCKET }),
+    },
+  ];
+};
+
+// `twg jira workitem comment create --issue-id KEY` and `acli jira workitem
+// comment create --key KEY`.
+const JIRA_COMMENT = /\b(?:twg|acli)\s+jira\s+workitem\s+comment\s+create\b/;
+
+const jiraCommentEvents = (command, output) => {
+  if (!JIRA_COMMENT.test(command) || FAILED.test(output)) {
+    return [];
+  }
+  const key = flag(command, "--issue-id|-k|--key");
+  if (!key || !/^[A-Z][A-Z0-9_]+-\d+$/.test(key)) {
+    return [];
+  }
+  const page = output.match(new RegExp(`https://([\\w.-]+)/browse/${key}\\b[^\\s"')]*`));
+  const site = page ? undefined : output.match(JIRA_SELF_ONE)?.[1];
+  const url = page?.[0] ?? (site && `${site}/browse/${key}`);
+  return [
+    {
+      kind: "issue",
+      action: "commented",
+      ref: key,
+      ...(url && { url, host: new URL(url).host }),
+    },
+  ];
+};
+const JIRA_SELF_ONE = /(https:\/\/(?!api\.atlassian\.com\/)[\w.-]+)\/rest\/api\//;
+
 /** The events one `{ command, output }` run produced, without its tool call. */
 const runEvents = ({ command, output }) => {
   const events = [];
@@ -376,6 +445,7 @@ const runEvents = ({ command, output }) => {
       });
     }
   }
+  events.push(...twgPrEvents(command, output), ...jiraCommentEvents(command, output));
   return events;
 };
 
@@ -388,8 +458,10 @@ const runEvents = ({ command, output }) => {
  * - branches: `pushed`, `force-pushed` (`git push`), `rebased` (`git rebase`)
  * - issues and PRs: `created`, `merged`, `closed`, `reopened`, `commented`
  *   (`gh pr|issue create|merge|close|reopen|comment`); `created` also from
- *   `twg bb prs create`, `twg|acli jira workitem create|clone` and Bitbucket's
- *   API
+ *   `twg bb prs create`, `twg|acli jira workitem create|clone`, `twg jsm
+ *   request create` and Bitbucket's API; `merged`, `closed` (declined) and
+ *   `commented` from `twg bb prs merge|decline|comment create`; `commented`
+ *   from `twg|acli jira workitem comment create`
  *
  * @returns {import("@chealt/harness-store").ArtifactEvent[]}
  */

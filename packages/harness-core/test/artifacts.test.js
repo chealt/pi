@@ -561,3 +561,83 @@ test("detects Jira work items cloned with acli, not the originals", () => {
     "https://acme.atlassian.net/browse/TEAM-21",
   ]);
 });
+
+describe("twg and acli actions", () => {
+  const events = (...runs) => {
+    nextId = 0;
+    return detectArtifactEvents(runs.flat()).map(
+      ({ timestamp: _t, toolCallId: _c, ...event }) => event
+    );
+  };
+
+  test("detects merging, declining and commenting on Bitbucket PRs", () => {
+    expect(
+      events(
+        bash("twg bb prs merge --pull-request 7 --repo acme/app", "Pull request merged."),
+        bash("twg bb pull-requests decline 8 --workspace acme --repo app", "Declined."),
+        bash(
+          'twg bitbucket prs comment create --pull-request https://bitbucket.org/acme/app/pull-requests/9 --text "LGTM"',
+          "Comment created."
+        ),
+        bash("twg bb prs merge --pull-request 10", "error: PR is not mergeable")
+      )
+    ).toEqual([
+      {
+        kind: "pr",
+        action: "merged",
+        ref: "bitbucket.org/acme/app#7",
+        url: "https://bitbucket.org/acme/app/pull-requests/7",
+        repo: "acme/app",
+        host: "bitbucket.org",
+      },
+      {
+        kind: "pr",
+        action: "closed",
+        ref: "bitbucket.org/acme/app#8",
+        url: "https://bitbucket.org/acme/app/pull-requests/8",
+        repo: "acme/app",
+        host: "bitbucket.org",
+      },
+      {
+        kind: "pr",
+        action: "commented",
+        ref: "bitbucket.org/acme/app#9",
+        url: "https://bitbucket.org/acme/app/pull-requests/9",
+        repo: "acme/app",
+        host: "bitbucket.org",
+      },
+    ]);
+  });
+
+  test("detects comments on Jira work items and JSM requests", () => {
+    expect(
+      events(
+        bash(
+          "twg jira workitem comment create --issue-id TEAM-12 --body 'Done' --site acme",
+          '{"self":"https://acme.atlassian.net/rest/api/3/issue/10002/comment/1"}'
+        ),
+        bash('acli jira workitem comment create --key "TEAM-13" --body "x"', "Comment added"),
+        bash(
+          'twg jsm request create --service-desk AJ --summary "Need access"',
+          '{"issueKey":"AJ-4","_links":{"jiraRest":"https://acme.atlassian.net/rest/api/2/issue/10004"}}'
+        )
+      )
+    ).toEqual([
+      {
+        kind: "issue",
+        action: "commented",
+        ref: "TEAM-12",
+        url: "https://acme.atlassian.net/browse/TEAM-12",
+        host: "acme.atlassian.net",
+      },
+      { kind: "issue", action: "commented", ref: "TEAM-13" },
+      {
+        kind: "issue",
+        action: "created",
+        ref: "AJ-4",
+        url: "https://acme.atlassian.net/browse/AJ-4",
+        host: "acme.atlassian.net",
+      },
+    ]);
+  });
+});
