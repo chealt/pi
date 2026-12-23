@@ -56,7 +56,7 @@ const optional404 = async <T,>(promise: Promise<T>) => {
   }
 };
 const [listed, jobs] = await Promise.all([
-  optional404(cloud(Astro.request, "/v1/runners")),
+  optional404(cloud(Astro.request, `/v1/runners?sessionId=${encodeURIComponent(sessionId)}`)),
   optional404(cloud(Astro.request, `/v1/jobs?sessionId=${encodeURIComponent(sessionId)}`)),
 ]);
 const runners: Runner[] | undefined = listed === undefined ? undefined : sortRunners(listed);

@@ -8,6 +8,8 @@ import { harnessClient } from "../../../lib/harness.js";
 
 export const partial = true;
 
+Astro.response.headers.set("cache-control", "no-store");
+
 const id = Astro.params.id ?? "";
 const path = `/sessions/${encodeURIComponent(id)}`;
 const sessions = await harnessClient(Astro.request).listSessions();
