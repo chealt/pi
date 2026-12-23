@@ -1,3 +1,10 @@
+# [@chealt/harness-ui-components-v1.30.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.29.0...harness-ui-components-v1.30.0) (2026-12-23)
+
+
+### Features
+
+* **harness-ui:** one-line session rows titled by prompt, and filters that apply as you change them ([#545](https://github.com/chealt/pi/issues/545)) ([d0b8577](https://github.com/chealt/pi/commit/d0b857720797b1ff78c2042e58d066b8a2e97224))
+
 # [@chealt/harness-ui-components-v1.29.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.28.0...harness-ui-components-v1.29.0) (2026-12-23)
 
 
