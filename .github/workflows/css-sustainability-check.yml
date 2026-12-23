@@ -145,6 +145,6 @@ jobs:
         if: steps.changes.outputs.relevant == 'true'
         shell: bash
         run: |
-          verdict=$(grep -E '^VERDICT: ' "$RUNNER_TEMP/report.md" | tail -n 1)
+          verdict=$(grep -oE 'VERDICT: (OK|CHANGES NEEDED)' "$RUNNER_TEMP/report.md" 2>/dev/null | tail -n 1 || true)
           echo "$verdict"
           [ "$verdict" = "VERDICT: OK" ]

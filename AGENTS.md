@@ -49,8 +49,16 @@ package exports.
 ## Delivering an issue
 
 Implement every requirement the issue asks for, including live updates,
-documentation and an end-to-end test or `@ui` screenshot for new UI. Make
-sure the new behaviour is reachable through the real entry points with real
-data: don't build against a field no current code produces, or depend on an
-unmerged or closed pull request. If the issue depends on that, split or
-block it instead.
+documentation and an end-to-end test or `@ui` screenshot for new UI. Before
+opening the pull request, re-read the issue and check off each requirement;
+don't leave one for review to catch.
+
+Update the docs the change makes stale in the same change: the owning
+package's README for changed behaviour, routes, configuration, environment
+variables, exported API or backfill version, plus the architecture guide or
+comments that describe it. Remove claims the change makes false.
+
+Make sure the new behaviour is reachable through the real entry points with
+real data: don't build against a field no current code produces, or depend
+on an unmerged or closed pull request. If the issue depends on that, split
+or block it instead.
