@@ -3,7 +3,7 @@
  *
  * Scans the bash tool calls in a session's messages and the output of the
  * ones that create something: `git commit`, `git push`, `gh pr create`,
- * `gh issue create`, `twg bb prs create`, `twg|acli jira workitem create`
+ * `gh issue create`, `twg bb prs create`, `twg|acli jira workitem create|clone`
  * and, on Bitbucket Cloud, a POST to its pull request or issue API. Jira
  * work items are issues whose `ref` is their key (`PROJ-12`). Remotes and links on github.com and bitbucket.org are
  * recognised; Bitbucket artifacts carry `host: "bitbucket.org"`. Other commands are ignored, so listing or viewing
@@ -135,11 +135,12 @@ const isCreate = (command) =>
   TWG_PR_CREATE.test(command) ||
   (BITBUCKET_CREATE.test(command) && /(?:\s-d\b|\s--data|\s--json\b|-X\s*POST\b)/.test(command));
 
-// Jira work items, created with `twg jira workitem create` or `acli jira
-// workitem create[-bulk]`. They print the new item's key, with its
+// Jira work items, created with `twg|acli jira workitem create`, `acli jira
+// workitem create-bulk` or cloned with `twg|acli jira workitem clone`. They
+// print the new item's key, with its
 // `<site>/browse/<key>` page or the REST `self` URL (`<site>/rest/api/...`)
 // the page's site comes from.
-const JIRA_CREATE = /\b(?:twg|acli)\s+jira\s+workitem\s+create(?:-bulk)?\b/;
+const JIRA_CREATE = /\b(?:twg|acli)\s+jira\s+workitem\s+(?:create(?:-bulk)?|clone)\b/;
 const JIRA_KEY = /\b[A-Z][A-Z0-9_]+-\d+\b/g;
 const JIRA_BROWSE = /https:\/\/([\w.-]+)\/browse\/([A-Z][A-Z0-9_]+-\d+)\b/g;
 // OAuth `self` URLs go through api.atlassian.com, which serves no pages.
@@ -387,7 +388,8 @@ const runEvents = ({ command, output }) => {
  * - branches: `pushed`, `force-pushed` (`git push`), `rebased` (`git rebase`)
  * - issues and PRs: `created`, `merged`, `closed`, `reopened`, `commented`
  *   (`gh pr|issue create|merge|close|reopen|comment`); `created` also from
- *   `twg bb prs create`, `twg|acli jira workitem create` and Bitbucket's API
+ *   `twg bb prs create`, `twg|acli jira workitem create|clone` and Bitbucket's
+ *   API
  *
  * @returns {import("@chealt/harness-store").ArtifactEvent[]}
  */

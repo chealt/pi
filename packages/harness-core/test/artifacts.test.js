@@ -550,3 +550,14 @@ describe("Atlassian CLIs", () => {
     ]);
   });
 });
+
+test("detects Jira work items cloned with acli, not the originals", () => {
+  const messages = bash(
+    'acli jira workitem clone --key "TEAM-1,TEAM-2" --to-project TEAM --yes --json',
+    '[{"key":"TEAM-20","self":"https://acme.atlassian.net/rest/api/3/issue/10020"},{"key":"TEAM-21","self":"https://acme.atlassian.net/rest/api/3/issue/10021"}]'
+  );
+  expect(detectArtifacts(messages).map((artifact) => artifact.url)).toEqual([
+    "https://acme.atlassian.net/browse/TEAM-20",
+    "https://acme.atlassian.net/browse/TEAM-21",
+  ]);
+});
