@@ -12,11 +12,6 @@
     padding-inline-end: var(--spacing-sm);
   }
 
-  .columns {
-    display: grid;
-    gap: var(--spacing-2xl);
-  }
-
   .contents {
     align-self: start;
     font-size: var(--font-size-sm);

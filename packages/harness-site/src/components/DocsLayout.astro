@@ -31,7 +31,7 @@ const { title, description, heading, intro, contents } = Astro.props;
   <main id="main" class="docs-layout section page-top page-width stack">
     <header class="section-head stack">
       <nav aria-label="Breadcrumb">
-        <ol class="breadcrumb unstyled-list row wrap caption">
+        <ol class="unstyled-list row wrap caption">
           <li class="crumb">Docs</li>
           <li class="crumb" aria-current="page">
             {heading}
@@ -41,7 +41,7 @@ const { title, description, heading, intro, contents } = Astro.props;
       <h1 class="heading">{heading}</h1>
       <p class="intro">{intro}</p>
     </header>
-    <div class="columns">
+    <div class="columns stack">
       <nav class="contents stack tight" aria-labelledby="contents-title">
         <h2 class="caption" id="contents-title">
           On this page
