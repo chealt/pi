@@ -5,7 +5,8 @@
  * Workers, from harness-cloud's `GET /v1/runners`, each with whether it can
  * run now and, if not, why. Forms add an on-demand or hosted runner
  * (`POST /v1/runners`) and remove one (`DELETE /v1/runners/:id`); devices
- * add themselves with `chealt-harness daemon`.
+ * add themselves with `chealt-harness daemon`. The list follows changes
+ * live (live-runners.js).
  */
 import Button from "@chealt/harness-ui-components/Button.astro";
 import Form from "@chealt/harness-ui-components/Form.astro";
@@ -142,37 +143,34 @@ const forms: { kind: string; title: string; secret: string; fields: Field[] }[] 
     <p class="caption">Runners need a harness-cloud account.</p>
   ) : (
     <>
-      {runners.length === 0 ? (
-        <p class="caption">
-          No runners yet. Add one below, or run <code>chealt-harness daemon</code> on a device.
-        </p>
-      ) : (
-        <ul class="unstyled-list stack tight" aria-label="Runners">
-          {runners.map((runner) => {
-            const target = runnerTarget(runner);
-            const presence = runnerPresence(runner);
-            return (
-              <li class="card stack tight" data-runner={runner.id}>
-                <div class="row">
-                  <strong>{runner.label}</strong>
-                  <Status labels={RUNNER_STATUS_LABELS} status={runnerStatus(runner)} />
-                </div>
-                <p class="caption">
-                  {RUNNER_KIND_LABELS[runner.kind] ?? runner.kind}
-                  {target !== undefined && <>: {target}</>}.
-                  {presence !== undefined && <> {presence}.</>}
-                </p>
-                {runner.reason !== undefined && <p class="caption">{runner.reason}.</p>}
-                <Form class="row" method="post">
-                  <input type="hidden" name="action" value="remove" />
-                  <input type="hidden" name="id" value={runner.id} />
-                  <Button aria-label={`Remove ${runner.label}`}>Remove</Button>
-                </Form>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <p class="caption" data-runners-empty hidden={runners.length > 0}>
+        No runners yet. Add one below, or run <code>chealt-harness daemon</code> on a device.
+      </p>
+      <ul class="unstyled-list stack tight" aria-label="Runners" data-runner-list>
+        {runners.map((runner) => {
+          const target = runnerTarget(runner);
+          const presence = runnerPresence(runner);
+          return (
+            <li class="card stack tight" data-runner={runner.id}>
+              <div class="row">
+                <strong>{runner.label}</strong>
+                <Status labels={RUNNER_STATUS_LABELS} status={runnerStatus(runner)} />
+              </div>
+              <p class="caption">
+                {RUNNER_KIND_LABELS[runner.kind] ?? runner.kind}
+                {target !== undefined && <>: {target}</>}.
+                {presence !== undefined && <> {presence}.</>}
+              </p>
+              {runner.reason !== undefined && <p class="caption">{runner.reason}.</p>}
+              <Form class="row" method="post">
+                <input type="hidden" name="action" value="remove" />
+                <input type="hidden" name="id" value={runner.id} />
+                <Button aria-label={`Remove ${runner.label}`}>Remove</Button>
+              </Form>
+            </li>
+          );
+        })}
+      </ul>
       <h2>Add a runner</h2>
       {forms.map((form) => (
         <Form class="card stack tight" method="post" aria-label={form.title}>
@@ -212,3 +210,5 @@ const forms: { kind: string; title: string; secret: string; fields: Field[] }[] 
     </>
   )}
 </Layout>
+
+<script src="../scripts/live-runners.js"></script>

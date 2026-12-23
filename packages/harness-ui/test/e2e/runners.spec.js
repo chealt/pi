@@ -20,12 +20,12 @@ test.describe("runners", () => {
       const items = page.getByRole("list", { name: "Runners" }).getByRole("listitem");
 
       const laptop = items.filter({ hasText: "Work laptop" });
-      await expect(laptop).toContainText("Available");
+      await expect(laptop.getByText("Available", { exact: true })).toBeVisible();
       await expect(laptop).toContainText("Device: ada-laptop.");
       await expect(laptop).toContainText("Last seen 4 Jan 2026, 08:59.");
 
       const desktop = items.filter({ hasText: "Home desktop" });
-      await expect(desktop).toContainText("Disabled");
+      await expect(desktop.getByText("Disabled", { exact: true })).toBeVisible();
       await expect(desktop).toContainText("The device's daemon stopped.");
 
       await expect(items.filter({ hasText: "CI runner" })).toContainText(
@@ -74,11 +74,40 @@ test.describe("runners", () => {
         .getByRole("listitem")
         .filter({ hasText: "Edge runner" });
       await expect(edge).toContainText("Cloudflare Worker: runner.example.dev.");
-      await expect(edge).toContainText("Available");
+      await expect(edge.getByText("Available", { exact: true })).toBeVisible();
       await captureUi(page, testInfo, "the added runner and its token");
 
       await edge.getByRole("button", { name: "Remove Edge runner" }).click();
       await expect(page.getByRole("listitem").filter({ hasText: "Edge runner" })).toHaveCount(0);
     }
   );
+
+  test("shows a runner turning disabled with its reason without a reload", async ({
+    page,
+    request,
+  }) => {
+    // Start from an online device: an earlier attempt (a retry, or a reused
+    // local server) may have stopped its daemon.
+    const started = await request.post("http://127.0.0.1:4417/mock/runners/run-buildbox/start");
+    expect(started.ok()).toBe(true);
+    await page.goto("/runners");
+    const buildBox = page
+      .getByRole("list", { name: "Runners" })
+      .getByRole("listitem")
+      .filter({ hasText: "Build box" });
+    await expect(buildBox.getByText("Available", { exact: true })).toBeVisible();
+
+    // Its daemon's heartbeat lapses; the page refreshes when shown again
+    // (and every 10 seconds while shown).
+    const stopped = await request.post("http://127.0.0.1:4417/mock/runners/run-buildbox/stop");
+    expect(stopped.ok()).toBe(true);
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+
+    await expect(buildBox.getByText("Disabled", { exact: true })).toBeVisible();
+    await expect(buildBox).toContainText("The device is offline or asleep.");
+    await expect(buildBox.getByRole("button", { name: "Remove Build box" })).toBeVisible();
+
+    // Leave the fixture online for the other tests.
+    await request.post("http://127.0.0.1:4417/mock/runners/run-buildbox/start");
+  });
 });

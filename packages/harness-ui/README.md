@@ -196,8 +196,12 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   any runner (`DELETE /v1/runners/:id`); harness-cloud's refusals show in an
   alert, and an added runner's own API token is shown once with the
   `tokenSecret` to store it as. Devices add themselves with
-  `chealt-harness daemon`. A harness without harness-cloud has no runners API,
-  and the page says so.
+  `chealt-harness daemon`. The list
+  follows presence and availability live (`src/scripts/live-runners.js`):
+  harness-cloud has no runner change stream, so it asks for the page again
+  every 10 seconds while it's visible and when it shows again, and swaps in
+  the runners whose rendering changed (not one holding the focus). A harness
+  without harness-cloud has no runners API, and the page says so.
 - `/settings` holds the interface language (saved in the `harness-lang`
   cookie and rendered as `<html lang>`; English is the only language so far)
   and the color theme (System, Light or Dark). The header gear links here on
