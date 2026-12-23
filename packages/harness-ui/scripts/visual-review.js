@@ -1,6 +1,7 @@
 // The visual review of a pull request (#230), after chealt/ev-maps'
-// packages/app/scripts/visual-review.js: in the workflow's report job, after
-// publish-test-report.js, from the published HTML report (html-report.js).
+// packages/app/scripts/visual-review.js: in the Visual review workflow
+// (visual-review.yml, #538), after PR review, from the HTML report artifact of
+// the pull request's UI app run (html-report.js).
 // captureUi marks each @ui moment that differs from main's, or that main
 // doesn't have, with a "visual-change" annotation, and Playwright attaches
 // its expected, actual and diff images to the test. This
@@ -18,9 +19,9 @@
 //   bun scripts/visual-review.js
 //
 // From the environment: report-storage.js's R2 and GitHub settings,
-// REPORT_ID (the run and its attempt), COMMIT_SHA (the pull request's
-// head), PULL_REQUEST, SITE_URL (the Worker's origin) and RUN_URL (the
-// run, whose Visual approval job approves the changes). It outputs
+// REPORT_ID (the UI app run and its attempt), COMMIT_SHA (the pull request's
+// head), PULL_REQUEST, SITE_URL (the Worker's origin) and RUN_URL (the Visual
+// review run, whose Visual approval job approves the changes). It outputs
 // visual-changes (their number) and visual-report-url for that job.
 
 import { appendFile } from "node:fs/promises";
