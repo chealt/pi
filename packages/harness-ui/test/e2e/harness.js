@@ -362,6 +362,42 @@ const fetchIssues = async (request) => {
       ],
     });
   }
+  // The dashboard's pull requests (src/lib/github-prs.js): one of the
+  // user's with failing checks and one requesting their review.
+  if (url.pathname === "/mock/github/graphql") {
+    if (request.headers.get("authorization") !== "Bearer github-e2e") {
+      return Response.json({ message: "Bad credentials" }, { status: 401 });
+    }
+    const pr = (number, author, state, reviewer) => ({
+      number,
+      title: `Pull request ${number}`,
+      url: `https://github.com/chealt/pi/pull/${number}`,
+      state: "OPEN",
+      updatedAt: "2026-01-03T00:00:00Z",
+      isDraft: false,
+      author: { login: author },
+      repository: { nameWithOwner: "chealt/pi" },
+      reviewRequests: { nodes: reviewer ? [{ requestedReviewer: { login: reviewer } }] : [] },
+      commits: {
+        nodes: [
+          {
+            commit: {
+              oid: `sha${number}`,
+              statusCheckRollup: { state },
+              checkSuites: { nodes: [] },
+            },
+          },
+        ],
+      },
+    });
+    return Response.json({
+      data: {
+        mine: { nodes: [pr(458, viewers.github, "FAILURE")] },
+        review: { nodes: [pr(460, "ada", "SUCCESS", viewers.github)] },
+        repos: { nodes: [] },
+      },
+    });
+  }
   if (url.pathname === "/mock/github/repos/chealt/pi/issues") {
     if (request.headers.get("authorization") !== "Bearer github-e2e") {
       return Response.json({ message: "Bad credentials" }, { status: 401 });
