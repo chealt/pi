@@ -1,3 +1,10 @@
+# [@chealt/harness-ui-components-v1.22.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.21.0...harness-ui-components-v1.22.0) (2026-12-23)
+
+
+### Features
+
+* detect sessions waiting for the user's answer ([#508](https://github.com/chealt/pi/issues/508)) ([1522f8d](https://github.com/chealt/pi/commit/1522f8d5dd5b2083b557646847f516f846c563f5))
+
 # [@chealt/harness-ui-components-v1.21.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.20.0...harness-ui-components-v1.21.0) (2026-12-23)
 
 
