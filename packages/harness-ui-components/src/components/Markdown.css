@@ -10,9 +10,13 @@
     padding-inline-start: var(--spacing-xl);
   }
 
-  /* Solid, though the transcript is a list around them. */
+  /* Restored, though the transcript is a list around them. */
   :where(ul) {
     list-style: disc;
+  }
+
+  :where(ol) {
+    list-style: decimal;
   }
 
   :where(li + li) {
