@@ -1,3 +1,10 @@
+# [@chealt/harness-cli-v1.23.1](https://github.com/chealt/pi/compare/harness-cli-v1.23.0...harness-cli-v1.23.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **harness-cli:** insert a newline on Shift+Enter in macOS terminals ([#479](https://github.com/chealt/pi/issues/479)) ([bd57b40](https://github.com/chealt/pi/commit/bd57b4088694c3e511c33d0536b2dfc431361867))
+
 # [@chealt/harness-cli-v1.23.0](https://github.com/chealt/pi/compare/harness-cli-v1.22.0...harness-cli-v1.23.0) (2026-12-23)
 
 
