@@ -26,24 +26,27 @@ The sync endpoints implement the protocol in
 `createMemorySyncServer` does: replays are no-ops, a diverging entry is
 `409 conflict` and a push past the end is `409 gap`.
 
-| Request                                            | Who                                                                                                                                                                                                |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET/POST /v1/sync/sessions/:id[/entries]`         | an API token                                                                                                                                                                                       |
-| `GET /sessions[?q=&limit=]`                        | a token or a user cookie                                                                                                                                                                           |
-| `GET /sessions/:id`                                | a token or a user cookie                                                                                                                                                                           |
-| `GET /sessions/events` (SSE), also `/v1/…`         | a token (`?token=`) or a cookie; `session` events (list items) of every owner the reader may read, as harness-server's `GET /sessions/events`                                                      |
-| `GET /sessions/:id/events` (SSE)                   | a token (`?token=`) or a cookie                                                                                                                                                                    |
-| `POST /v1/auth/device`, `/v1/auth/device/token`    | the CLI's device-code login; the token response carries `userId` (the username, the Signal address name and the prekey API's `:userId`) and a Signal `deviceId` (1-127, `409` when all are in use) |
-| `POST /v1/auth/device/approve` `{userCode}`        | a signed-in user approves a code                                                                                                                                                                   |
-| `POST /v1/accounts/email` `{email}`                | the UI: send a confirmation link                                                                                                                                                                   |
-| `POST /v1/accounts/register/options`, `.../verify` | the UI: register, or add a passkey                                                                                                                                                                 |
-| `POST /v1/accounts/login/options`, `.../verify`    | the UI: sign in with a passkey                                                                                                                                                                     |
-| `GET /v1/accounts/me`                              | a signed-in user                                                                                                                                                                                   |
-| `GET /v1/tokens`, `DELETE /v1/tokens/:id`          | a user lists and revokes their device tokens, each with its running sessions and whether it pushed in the last 5 minutes (`syncing`)                                                               |
-| `PATCH /v1/tokens/:id`                             | a signed-in user renames one of their device tokens (trimmed, fewer than 100 characters)                                                                                                           |
-| `PUT /v1/prekeys/:userId/devices/:deviceId`        | the user publishes a device's prekey bundle (with `registrationId` and `kyberPrekey`), replacing the previous one                                                                                  |
-| `GET /v1/prekeys/:userId/devices/:deviceId`        | the user: `{ deviceId, oneTimePrekeyIds }`, to top up one-time prekeys                                                                                                                             |
-| `GET /v1/prekeys/:userId`                          | any signed-in caller: one bundle per device, each consuming a one-time prekey                                                                                                                      |
+| Request                                                                                                        | Who                                                                                                                                                                                                |
+| -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET/POST /v1/sync/sessions/:id[/entries]`                                                                     | an API token                                                                                                                                                                                       |
+| `GET /sessions[?q=&limit=]`                                                                                    | a token or a user cookie                                                                                                                                                                           |
+| `GET /sessions/:id`                                                                                            | a token or a user cookie                                                                                                                                                                           |
+| `GET /sessions/events` (SSE), also `/v1/…`                                                                     | a token (`?token=`) or a cookie; `session` events (list items) of every owner the reader may read, as harness-server's `GET /sessions/events`                                                      |
+| `GET /sessions/:id/events` (SSE)                                                                               | a token (`?token=`) or a cookie                                                                                                                                                                    |
+| `POST /v1/auth/device`, `/v1/auth/device/token`                                                                | the CLI's device-code login; the token response carries `userId` (the username, the Signal address name and the prekey API's `:userId`) and a Signal `deviceId` (1-127, `409` when all are in use) |
+| `POST /v1/auth/device/approve` `{userCode}`                                                                    | a signed-in user approves a code                                                                                                                                                                   |
+| `POST /v1/accounts/email` `{email}`                                                                            | the UI: send a confirmation link                                                                                                                                                                   |
+| `POST /v1/accounts/register/options`, `.../verify`                                                             | the UI: register, or add a passkey                                                                                                                                                                 |
+| `POST /v1/accounts/login/options`, `.../verify`                                                                | the UI: sign in with a passkey                                                                                                                                                                     |
+| `GET /v1/accounts/me`                                                                                          | a signed-in user                                                                                                                                                                                   |
+| `GET /v1/tokens`, `DELETE /v1/tokens/:id`                                                                      | a user lists and revokes their device tokens, each with its running sessions and whether it pushed in the last 5 minutes (`syncing`)                                                               |
+| `PATCH /v1/tokens/:id`                                                                                         | a signed-in user renames one of their device tokens (trimmed, fewer than 100 characters)                                                                                                           |
+| `PUT /v1/prekeys/:userId/devices/:deviceId`                                                                    | the user publishes a device's prekey bundle (with `registrationId` and `kyberPrekey`), replacing the previous one                                                                                  |
+| `GET /v1/prekeys/:userId/devices/:deviceId`                                                                    | the user: `{ deviceId, oneTimePrekeyIds }`, to top up one-time prekeys                                                                                                                             |
+| `GET/POST /v1/runners`, `DELETE /v1/runners/:id`                                                               | see [Runners and jobs](#runners-and-jobs)                                                                                                                                                          |
+| `POST /v1/sessions/:id/continue` `{ runnerId, prompt? }`                                                       | see [Runners and jobs](#runners-and-jobs)                                                                                                                                                          |
+| `GET /v1/jobs[?sessionId=&runnerId=&state=]`, `GET /v1/jobs/:id`, `POST /v1/jobs/:id/claim\|heartbeat\|finish` | see [Runners and jobs](#runners-and-jobs)                                                                                                                                                          |
+| `GET /v1/prekeys/:userId`                                                                                      | any signed-in caller: one bundle per device, each consuming a one-time prekey                                                                                                                      |
 
 A signed-in user creates a sync token for a machine without a browser with
 `POST /v1/tokens` `{ label }`, which returns the token once;
@@ -66,6 +69,41 @@ entries are end-to-end encrypted), which the UI shows as the
 subtitle, and `tokenId`: the id (as in `GET /v1/tokens`) of the token that
 last pushed it, so sessions can be told apart by device, or `null` when
 unknown (a session pushed before devices were recorded). Other methods answer `405`.
+
+## Runners and jobs
+
+A session continues on a **runner**: a `device` (`config: { tokenId }`, one
+of the user's device tokens), a `github` on-demand workflow (`config: {
+repository: "owner/name", workflow, ref? }`, with a fine-grained personal
+access token with Actions: Read and write as `secret`), a `bitbucket`
+custom pipeline (`config: { workspace, repository, pipeline, ref? }`, with
+a repository access token) or a self-hosted `cloudflare` Worker
+(`harness-store-do`, `config: { url }`, with its token). A signed-in user
+adds one with `POST /v1/runners` `{ kind, label, config, secret? }` and
+removes it with `DELETE /v1/runners/:id`; the user and their devices list
+them with `GET /v1/runners`. The secret is stored encrypted (AES-GCM, with
+a key derived from `RUNNER_SECRET_KEY`, or `SESSION_SECRET`) and never
+returned: runners answer `hasSecret`, and `available: false` with a
+`reason` when they can't run (a signed-out device).
+
+`POST /v1/sessions/:id/continue` `{ runnerId, prompt? }` creates a **job**
+for one of the user's sessions (`409 busy` while another job of the session
+hasn't ended) and hands it to the runner kind's dispatcher
+(`createCloudHandler`'s `dispatchers` option, `{ [kind]: ({ job, runner,
+secret }) => Promise }`), which starts `chealt-harness continue --job <id>`
+there. A kind without a dispatcher leaves the job `queued`, for the runner
+to claim on its own; a dispatcher that throws fails the job.
+
+A job is `queued`, `dispatched`, `claimed`, `running`, `done`, `failed` or
+`expired`. The runner claims it with `POST /v1/jobs/:id/claim` (an API
+token of the job's owner), which takes the session's **lease**: until it
+ends, pushes to the session from any other token answer `409 leased`. The
+claim answers the job with `heartbeatSeconds` (30); `POST
+.../heartbeat` renews the lease for 90 seconds and marks the job
+`running`, and `POST .../finish` `{ ok, error? }` ends it as `done` or
+`failed` and releases the session. A lease that isn't renewed in time
+expires: its job becomes `expired`, the session is released, and the
+runner's next heartbeat or finish answers `409 lease_lost`.
 
 ## Auth and ownership
 
@@ -100,7 +138,9 @@ Every session belongs to an owner, and the Durable Object is named
 ## Configuration
 
 Bindings and variables are in [`wrangler.jsonc`](wrangler.jsonc). The
-Worker's one secret is `SESSION_SECRET`, which signs session cookies.
+Worker's one secret is `SESSION_SECRET`, which signs session cookies and,
+unless the optional `RUNNER_SECRET_KEY` secret is set, encrypts runners'
+provider tokens.
 `UI_ORIGIN` is the UI Worker's origin,
 `https://app.harness.chealt.com`: people sign in there, and CLI logins
 are approved there. Passkeys belong to `PASSKEY_RP_ID`, the UI's first

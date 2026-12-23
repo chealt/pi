@@ -1,12 +1,16 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { forgetSyncCredentials } from "@chealt/harness-sync";
+import { forgetSyncCredentials, resolveSyncConfig } from "@chealt/harness-sync";
+import { SqliteSessionStore, JsonlSessionStore } from "@chealt/harness-store";
+import { resolveEncryptedSyncClient } from "@chealt/harness-sync/signal";
 import { loginToSync } from "@chealt/harness-sync/login";
 import { getAgentDir, InteractiveMode } from "@earendil-works/pi-coding-agent";
 import { createHarnessLogger, openDurableHarness, openDurableRuntime } from "../index.js";
 import { createAutosuggestExtension, createPromptHistory } from "./autosuggest.js";
 import { createBrandingExtension } from "./branding.js";
+import { continueJob } from "./continue.js";
+import { DEFAULT_DATABASE_PATH } from "./harness.js";
 import { createFooterExtension } from "./footer.js";
 import { ShiftEnterTerminal } from "./shift-enter.js";
 import { createUpdateBannerExtension } from "./update-banner.js";
@@ -15,6 +19,7 @@ import { createUpgradeAction, createUpgradeExtension } from "./upgrade.js";
 const USAGE = `Usage: chealt-harness [options] [prompt]
        chealt-harness login [--url <url>]
        chealt-harness logout
+       chealt-harness continue --job <id>
 
 Runs the pi coding agent on a durable session store: pi's own TUI when
 interactive, print mode with a prompt.
@@ -23,6 +28,12 @@ interactive, print mode with a prompt.
                       a browser, sign in with your passkey and approve the
                       code. The token is stored in the agent directory.
   logout              Forget the stored token
+  continue --job <id> Run a job that continues a session on this runner:
+                      claim it (leasing the session, so only this runner
+                      writes to it), pull the session, resume it with the
+                      job's prompt while renewing the lease, push it and
+                      finish the job. Needs a signed-in machine or
+                      CHEALT_SYNC_TOKEN.
 
 Options:
   --db <path>         SQLite database
@@ -84,6 +95,7 @@ const VALUE_FLAGS = new Set([
   "--cwd",
   "--output",
   "--url",
+  "--job",
 ]);
 
 const parseArguments = (argv) => {
@@ -217,6 +229,39 @@ const runInteractive = async (parsed, agentDir) => {
   await mode.run();
 };
 
+/** `chealt-harness continue --job <id>` (see `continue.js`). */
+const runContinue = async (parsed, agentDir) => {
+  if (parsed.job === undefined) {
+    throw new Error("continue needs --job <id>");
+  }
+  // Before the harness opens and takes the token out of the environment.
+  const config = resolveSyncConfig({ agentDir });
+  const client = resolveEncryptedSyncClient({ agentDir });
+  if (config === undefined || client === undefined) {
+    throw new Error("Sign in first: chealt-harness login, or set CHEALT_SYNC_TOKEN");
+  }
+  const logger = createHarnessLogger();
+  const job = await continueJob({
+    jobId: parsed.job,
+    url: config.url,
+    token: config.token,
+    client,
+    openStore: () =>
+      parsed.store === undefined
+        ? new SqliteSessionStore(parsed.db ?? resolve(agentDir, DEFAULT_DATABASE_PATH))
+        : new JsonlSessionStore(parsed.store),
+    openHarness: ({ store, sessionId }) =>
+      openDurableHarness({
+        ...openOptions({ ...parsed, session: sessionId }, agentDir),
+        store,
+        mode: "print",
+        logger,
+      }),
+    log: (line) => process.stderr.write(`${line}\n`),
+  });
+  process.stderr.write(`job ${job.id} ${job.state}\n`);
+};
+
 const main = async () => {
   const parsed = parseArguments(process.argv.slice(2));
   if (parsed.help === true) {
@@ -234,6 +279,10 @@ const main = async () => {
   }
   if (parsed.db !== undefined && parsed.store !== undefined) {
     throw new Error("Use either --db or --store, not both");
+  }
+  if (parsed.prompt === "continue") {
+    await runContinue(parsed, agentDir);
+    return;
   }
   const prompt = readPrompt(parsed);
   const interactive = prompt === "" && process.stdin.isTTY;

@@ -49,7 +49,11 @@ ms by that message and by the call's `toolResult` entry; not `tools`, the
 tools config)
 and `artifactEvents` (the session's `session_artifact_events` entries, see
 `artifactEventsFromEntries` in `@chealt/harness-store`) are optional too,
-each left out when empty.
+each left out when empty. So is `git`, `{ remote, branch, head,
+uncommitted }` from the session's last `chealt-harness-git-state` custom
+entry (`HARNESS_GIT_STATE_ENTRY`): the working tree's origin remote, branch
+(both `null` when there is none), HEAD and number of uncommitted files at
+the end of a turn.
 
 `agent-events` sends `{ events: [{ type, … }] }`: live agent events (the
 reply as it's written, tool calls and their results), which the server

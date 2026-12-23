@@ -55,6 +55,12 @@ const ACCESS_PREFIX = "/v1/sync/access";
 /** Path segment for each access-list target kind, and the entry field it fills. */
 const ACCESS_KINDS = { recipients: "recipientId", groups: "groupId" };
 const HARNESS_CONFIG_ENTRY = "chealt-harness-config";
+/**
+ * The custom entry recording the working tree's git state at the end of a
+ * turn: `{ remote, branch, head, uncommitted }` (the number of uncommitted
+ * files). Code isn't carried between runners, so the UI warns from it.
+ */
+const HARNESS_GIT_STATE_ENTRY = "chealt-harness-git-state";
 const PREKEY_PREFIX = "/v1/prekeys";
 /** The account reader key: `GET`/`PUT` `<prefix>/:userId` (docs/architecture.md). */
 const READER_KEY_PREFIX = "/v1/reader-key";
@@ -201,7 +207,8 @@ const toolCallsFromEntries = (entries) => {
  * directory, the effective model, thinking level and tools config, its
  * status and, if it recorded any, its `artifacts` (`{ commits, issues, prs }`
  * from its `session_artifacts` entries), `toolCalls` and `artifactEvents`
- * (from its `session_artifact_events` entries). Those fields are left out
+ * (from its `session_artifact_events` entries) and `git`, the last git
+ * state it recorded (`HARNESS_GIT_STATE_ENTRY`). Those fields are left out
  * when empty, so older clients and servers see the metadata they expect. A
  * session that `ended` is idle, even when its log stops mid-turn (it was
  * handed off or quit during a tool call).
@@ -217,6 +224,9 @@ const sessionMetadata = (entries, origin, { ended = false } = {}) => {
   const hasArtifacts = Object.values(artifacts).some((list) => list.length > 0);
   const toolCalls = toolCallsFromEntries(entries);
   const artifactEvents = artifactEventsFromEntries(entries);
+  const git = entries.findLast(
+    (entry) => entry?.type === "custom" && entry.customType === HARNESS_GIT_STATE_ENTRY
+  )?.data;
   return {
     cwd: header.cwd,
     origin,
@@ -227,6 +237,7 @@ const sessionMetadata = (entries, origin, { ended = false } = {}) => {
     ...(hasArtifacts ? { artifacts } : {}),
     ...(toolCalls.length > 0 ? { toolCalls } : {}),
     ...(artifactEvents.length > 0 ? { artifactEvents } : {}),
+    ...(git === undefined ? {} : { git }),
   };
 };
 
@@ -234,6 +245,7 @@ export {
   ACCESS_KINDS,
   ACCESS_PREFIX,
   HARNESS_CONFIG_ENTRY,
+  HARNESS_GIT_STATE_ENTRY,
   KEY_ID_PATTERN,
   PREKEY_PREFIX,
   READER_KEY_PREFIX,

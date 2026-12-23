@@ -258,6 +258,19 @@ describe("metadata and origin", () => {
 
   test("leaves artifacts out when the session recorded none", () => {
     expect(sessionMetadata(log(1), { runtime: "local" })).not.toHaveProperty("artifacts");
+    expect(sessionMetadata(log(1), { runtime: "local" })).not.toHaveProperty("git");
+  });
+
+  test("records the last git state", () => {
+    const state = (head, uncommitted) => ({
+      type: "custom",
+      id: head,
+      customType: "chealt-harness-git-state",
+      data: { remote: "git@github.com:o/r.git", branch: "main", head, uncommitted },
+    });
+    expect(
+      sessionMetadata([header(), state("abc", 2), state("def", 0)], { runtime: "local" }).git
+    ).toEqual({ remote: "git@github.com:o/r.git", branch: "main", head: "def", uncommitted: 0 });
   });
 
   test("records tool calls in log order and artifact events", () => {

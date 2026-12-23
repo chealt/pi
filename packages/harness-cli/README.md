@@ -149,6 +149,26 @@ Bitbucket Cloud artifacts and re-pushes every session's metadata; version 7
 picks up PRs and Jira work items from `twg` and `acli`.
 `backfillArtifacts: false` skips it.
 
+At the end of every turn, the harness records the working tree's git state
+(origin remote, branch, HEAD and the number of uncommitted files) as a
+custom entry when it changed ([`src/git-state.js`](src/git-state.js)), so
+the synced metadata has it as `git`. Code isn't carried when a session
+continues on another runner, and the UI warns about uncommitted changes
+from it. `gitState: false` skips it.
+
+### Continuing a session on a runner
+
+`chealt-harness continue --job <id>` is what every runner (a device, a
+GitHub workflow, a Bitbucket pipeline or a Cloudflare Worker) runs for a
+job that harness-cloud's `POST /v1/sessions/:id/continue` created: it
+claims the job, which leases the session to this runner's token so nobody
+else pushes to it; pulls the session into the store (`--db` or `--store`);
+resumes it and sends the job's prompt, if any, while it renews the lease;
+pushes it on close and finishes the job, as failed when the run threw. It
+runs in `--cwd` (the current directory by default), and needs a signed-in
+machine or `CHEALT_SYNC_TOKEN` set to a device token: a sync token can't
+pull. See [`src/continue.js`](src/continue.js).
+
 Switching it off:
 
 - at startup: `--no-sync` (`sync: false`), or `CHEALT_SYNC=off`;

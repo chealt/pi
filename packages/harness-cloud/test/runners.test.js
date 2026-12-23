@@ -1,0 +1,298 @@
+import { describe, expect, test } from "bun:test";
+import { createSyncClient } from "@chealt/harness-sync";
+import { COOKIE_NAME, sign } from "../src/auth.js";
+import { LEASE_TTL_MS } from "../src/runners.js";
+import { createTestCloud } from "./fakes.js";
+
+const BASE = "https://cloud.test";
+
+const log = (count) => [
+  { type: "session", id: "s1", cwd: "/project", version: 3, timestamp: "2026-01-01T00:00:00.000Z" },
+  ...Array.from({ length: count }, (_, n) => ({
+    type: "message",
+    id: `e${n}`,
+    message: { role: "user", content: `prompt ${n}` },
+  })),
+];
+
+/** A cloud with a clock the test moves, and alice's cookie and two device tokens. */
+const setup = async (options = {}) => {
+  let clock = Date.parse("2026-01-01T00:00:00Z");
+  const cloud = createTestCloud({ now: () => clock, ...options });
+  const cookie = `${COOKIE_NAME}=${await sign("test-secret", { user: "alice" }, { now: clock })}`;
+  const call = async (path, { method = "GET", body, token } = {}) => {
+    const response = await cloud.fetch(
+      new Request(`${BASE}${path}`, {
+        method,
+        headers: {
+          ...(token === undefined ? { cookie } : { authorization: `Bearer ${token}` }),
+          ...(body === undefined ? {} : { "content-type": "application/json" }),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      })
+    );
+    return { status: response.status, body: await response.json() };
+  };
+  const laptop = await issue(cloud, "laptop");
+  const ci = await issue(cloud, "ci");
+  const clientFor = (token) =>
+    createSyncClient({
+      url: BASE,
+      token,
+      origin: { runtime: "local", host: "mac" },
+      fetch: (url, init) => cloud.fetch(new Request(url, init)),
+    });
+  await clientFor(laptop.token).push("s1", log(1));
+  return {
+    cloud,
+    call,
+    laptop,
+    ci,
+    clientFor,
+    advance: (ms) => {
+      clock += ms;
+    },
+  };
+};
+
+/** A device token for alice, inserted the way a device-code login stores it. */
+const issue = async (cloud, label) => {
+  const token = `chs_${label}`;
+  const id = `tok-${label}`;
+  const { sha256 } = await import("../src/auth.js");
+  cloud.env.DB.raw
+    .query(
+      "INSERT INTO tokens (id, hash, owner, kind, label, created_at) VALUES (?, ?, 'user:alice', 'device', ?, 0)"
+    )
+    .run(id, await sha256(token), label);
+  return { token, id };
+};
+
+const githubRunner = {
+  kind: "github",
+  label: "CI",
+  config: { repository: "chealt/pi", workflow: "continue.yml" },
+  secret: "github_pat_secret",
+};
+
+describe("runners", () => {
+  test("a signed-in user adds, lists and removes runners, never seeing the secret again", async () => {
+    const { cloud, call, laptop } = await setup();
+    const added = await call("/v1/runners", { method: "POST", body: githubRunner });
+    expect(added.status).toBe(201);
+    expect(added.body).toMatchObject({
+      kind: "github",
+      label: "CI",
+      config: { repository: "chealt/pi", workflow: "continue.yml" },
+      hasSecret: true,
+      available: true,
+    });
+    expect(JSON.stringify(added.body)).not.toContain("github_pat_secret");
+    const stored = cloud.env.DB.raw.query("SELECT secret FROM runners").get();
+    expect(stored.secret).toStartWith("v1.");
+    expect(stored.secret).not.toContain("github_pat_secret");
+
+    const device = await call("/v1/runners", {
+      method: "POST",
+      body: { kind: "device", label: "Laptop", config: { tokenId: laptop.id } },
+    });
+    expect(device.body).toMatchObject({ kind: "device", hasSecret: false });
+
+    expect((await call("/v1/runners")).body.map((runner) => runner.label)).toEqual([
+      "CI",
+      "Laptop",
+    ]);
+    expect((await call(`/v1/runners/${added.body.id}`, { method: "DELETE" })).status).toBe(200);
+    expect((await call("/v1/runners")).body.map((runner) => runner.label)).toEqual(["Laptop"]);
+  });
+
+  test("refuses invalid runners and runner changes from tokens", async () => {
+    const { call, laptop } = await setup();
+    const add = (body, token) => call("/v1/runners", { method: "POST", body, token });
+    expect((await add({ ...githubRunner, kind: "gitlab" })).status).toBe(400);
+    expect((await add({ ...githubRunner, secret: "" })).status).toBe(400);
+    expect((await add({ ...githubRunner, config: { repository: "pi" } })).status).toBe(400);
+    expect(
+      (await add({ kind: "cloudflare", label: "W", config: { url: "http://x" }, secret: "t" }))
+        .status
+    ).toBe(400);
+    expect(
+      (await add({ kind: "device", label: "D", config: { tokenId: "someone-else" } })).status
+    ).toBe(400);
+    expect((await add(githubRunner, laptop.token)).status).toBe(403);
+  });
+
+  test("a signed-out device's runner is unavailable, with the reason", async () => {
+    const { call, laptop } = await setup();
+    await call("/v1/runners", {
+      method: "POST",
+      body: { kind: "device", label: "Laptop", config: { tokenId: laptop.id } },
+    });
+    await call(`/v1/tokens/${laptop.id}`, { method: "DELETE" });
+    expect((await call("/v1/runners")).body[0]).toMatchObject({
+      available: false,
+      reason: "The device was signed out",
+    });
+  });
+});
+
+describe("jobs", () => {
+  const continueOn = async (call, runner, body = {}) =>
+    call("/v1/sessions/s1/continue", { method: "POST", body: { runnerId: runner, ...body } });
+
+  test("without a dispatcher, a job stays queued until a runner claims it", async () => {
+    const { call, ci } = await setup();
+    const runner = (await call("/v1/runners", { method: "POST", body: githubRunner })).body;
+    const job = await continueOn(call, runner.id, { prompt: "Fix the tests" });
+    expect(job.status).toBe(201);
+    expect(job.body).toMatchObject({
+      sessionId: "s1",
+      runnerId: runner.id,
+      state: "queued",
+      prompt: "Fix the tests",
+    });
+
+    const claimed = await call(`/v1/jobs/${job.body.id}/claim`, {
+      method: "POST",
+      token: ci.token,
+    });
+    expect(claimed.body).toMatchObject({ state: "claimed", sessionId: "s1", heartbeatSeconds: 30 });
+    expect(
+      (await call(`/v1/jobs/${job.body.id}/heartbeat`, { method: "POST", token: ci.token })).body
+    ).toMatchObject({ state: "running" });
+    const finished = await call(`/v1/jobs/${job.body.id}/finish`, {
+      method: "POST",
+      token: ci.token,
+      body: { ok: true },
+    });
+    expect(finished.body).toMatchObject({ state: "done" });
+    expect((await call(`/v1/jobs?sessionId=s1`)).body.map((item) => item.state)).toEqual(["done"]);
+  });
+
+  test("a dispatcher gets the job, the runner and its decrypted token", async () => {
+    const calls = [];
+    const { call } = await setup({
+      dispatchers: {
+        github: async (dispatch) => {
+          calls.push(dispatch);
+        },
+        cloudflare: async () => {
+          throw new Error("the Worker answered 500");
+        },
+      },
+    });
+    const runner = (await call("/v1/runners", { method: "POST", body: githubRunner })).body;
+    const job = await continueOn(call, runner.id);
+    expect(job.body.state).toBe("dispatched");
+    expect(calls).toEqual([
+      {
+        job: expect.objectContaining({ id: job.body.id, sessionId: "s1", state: "queued" }),
+        runner: expect.objectContaining({ id: runner.id, kind: "github" }),
+        secret: "github_pat_secret",
+      },
+    ]);
+
+    const worker = (
+      await call("/v1/runners", {
+        method: "POST",
+        body: { kind: "cloudflare", label: "W", config: { url: "https://w.test" }, secret: "t" },
+      })
+    ).body;
+    // The first job holds the session until it ends: a second one waits.
+    expect((await continueOn(call, worker.id)).body).toMatchObject({ code: "busy" });
+  });
+
+  test("a failing dispatcher fails the job", async () => {
+    const { call } = await setup({
+      dispatchers: {
+        github: async () => {
+          throw new Error("the workflow is disabled");
+        },
+      },
+    });
+    const runner = (await call("/v1/runners", { method: "POST", body: githubRunner })).body;
+    expect((await continueOn(call, runner.id)).body).toMatchObject({
+      state: "failed",
+      error: "Dispatch failed: the workflow is disabled",
+    });
+  });
+
+  test("the lease lets only the claiming runner write to the session", async () => {
+    const { call, laptop, ci, clientFor } = await setup();
+    const runner = (await call("/v1/runners", { method: "POST", body: githubRunner })).body;
+    const job = (await continueOn(call, runner.id)).body;
+    await call(`/v1/jobs/${job.id}/claim`, { method: "POST", token: ci.token });
+
+    const refused = await call("/v1/sync/sessions/s1/entries", {
+      method: "POST",
+      token: laptop.token,
+      body: { from: 2, entries: log(2).slice(2), metadata: {} },
+    });
+    expect(refused).toMatchObject({ status: 409, body: { code: "leased", jobId: job.id } });
+    expect(await clientFor(ci.token).push("s1", log(2))).toMatchObject({ pushed: 1 });
+    expect(
+      (await call(`/v1/jobs/${job.id}/heartbeat`, { method: "POST", token: laptop.token })).status
+    ).toBe(403);
+
+    await call(`/v1/jobs/${job.id}/finish`, { method: "POST", token: ci.token, body: {} });
+    expect(await clientFor(laptop.token).push("s1", log(3))).toMatchObject({ pushed: 1 });
+  });
+
+  test("a lease that isn't renewed expires the job and releases the session", async () => {
+    const { call, laptop, ci, clientFor, advance } = await setup();
+    const runner = (await call("/v1/runners", { method: "POST", body: githubRunner })).body;
+    const job = (await continueOn(call, runner.id)).body;
+    await call(`/v1/jobs/${job.id}/claim`, { method: "POST", token: ci.token });
+    advance(LEASE_TTL_MS);
+
+    expect(await clientFor(laptop.token).push("s1", log(2))).toMatchObject({ pushed: 1 });
+    const heartbeat = await call(`/v1/jobs/${job.id}/heartbeat`, {
+      method: "POST",
+      token: ci.token,
+    });
+    expect(heartbeat).toMatchObject({
+      status: 409,
+      body: { code: "lease_lost", state: "expired" },
+    });
+    expect((await call(`/v1/jobs/${job.id}`)).body).toMatchObject({
+      state: "expired",
+      error: "The lease expired",
+    });
+    // The session is free for another job.
+    expect((await continueOn(call, runner.id)).status).toBe(201);
+  });
+
+  test("a job is claimed once, and a failure is recorded", async () => {
+    const { call, laptop, ci } = await setup();
+    const runner = (await call("/v1/runners", { method: "POST", body: githubRunner })).body;
+    const job = (await continueOn(call, runner.id)).body;
+    await call(`/v1/jobs/${job.id}/claim`, { method: "POST", token: ci.token });
+    expect(
+      (await call(`/v1/jobs/${job.id}/claim`, { method: "POST", token: laptop.token })).body
+    ).toMatchObject({ code: "not_claimable" });
+    expect(
+      (
+        await call(`/v1/jobs/${job.id}/finish`, {
+          method: "POST",
+          token: ci.token,
+          body: { ok: false, error: "The model is unavailable" },
+        })
+      ).body
+    ).toMatchObject({ state: "failed", error: "The model is unavailable" });
+  });
+
+  test("continue needs one of the user's sessions and runners", async () => {
+    const { call } = await setup();
+    const runner = (await call("/v1/runners", { method: "POST", body: githubRunner })).body;
+    expect(
+      (
+        await call("/v1/sessions/nope/continue", {
+          method: "POST",
+          body: { runnerId: runner.id },
+        })
+      ).status
+    ).toBe(404);
+    expect((await continueOn(call, "nope")).status).toBe(400);
+    expect((await continueOn(call, runner.id, { prompt: 42 })).status).toBe(400);
+  });
+});

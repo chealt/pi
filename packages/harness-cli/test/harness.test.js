@@ -86,6 +86,37 @@ describe("openDurableHarness", () => {
     }
   });
 
+  test("records the git state after a turn when it changed", async () => {
+    const project = temporaryProject();
+    try {
+      const faux = fauxProvider();
+      const options = await harnessOptions({
+        ...project,
+        faux,
+        responses: [fauxAssistantMessage("one"), fauxAssistantMessage("two")],
+      });
+      const state = {
+        remote: "git@github.com:o/r.git",
+        branch: "main",
+        head: "abc",
+        uncommitted: 2,
+      };
+      const harness = await openDurableHarness({ ...options, readGitState: async () => state });
+      try {
+        await harness.prompt("first");
+        await harness.prompt("second");
+        const recorded = harness.store
+          .read(harness.sessionId)
+          .filter((entry) => entry.customType === "chealt-harness-git-state");
+        expect(recorded.map((entry) => entry.data)).toEqual([state]);
+      } finally {
+        await harness.close();
+      }
+    } finally {
+      project.cleanup();
+    }
+  });
+
   test("always lists the rebase-branch skill", async () => {
     const project = temporaryProject();
     try {
