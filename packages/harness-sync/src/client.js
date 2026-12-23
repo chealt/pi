@@ -29,7 +29,7 @@ const trimSlash = (url) => String(url).replace(/\/+$/, "");
 /**
  * A sync client for one server. Uses only `fetch`, so it runs under Bun,
  * Node and Workers. `token` is a string or a (possibly async) function that
- * returns one, so short-lived tokens (GitHub Actions OIDC) can be refreshed.
+ * returns one, so short-lived tokens can be refreshed.
  * Pass a service binding's `fetch` as `fetch` on Cloudflare. `userId` is the
  * owner whose prekeys `uploadPrekeys` and `fetchPrekeyBundles` use by default.
  */

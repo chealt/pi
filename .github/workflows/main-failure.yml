@@ -28,8 +28,6 @@ on:
 permissions:
   contents: read
   actions: read
-  # The sync server exchanges it when CHEALT_SYNC_TOKEN is unset.
-  id-token: write
 
 concurrency:
   group: main-failure-${{ github.event.workflow_run.name }}

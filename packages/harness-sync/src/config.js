@@ -2,7 +2,7 @@ import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:
 import { hostname } from "node:os";
 import { dirname, join } from "node:path";
 import { createSyncClient } from "./client.js";
-import { detectOrigin, githubActionsToken, githubOidcToken, usesGithubOidc } from "./origin.js";
+import { detectOrigin } from "./origin.js";
 
 /** Where `login` stores `{ url, token, userId, deviceId }`, under the agent dir. */
 const SYNC_CREDENTIALS_PATH = "harness/sync.json";
@@ -36,10 +36,7 @@ const readSyncCredentials = (agentDir) => {
  * The sync server and token configured on this machine, or `undefined` when
  * there is none. The URL is `url`, `$CHEALT_SYNC_URL` or the one `login`
  * stored; the token is `$CHEALT_SYNC_TOKEN`, the stored one (for the same
- * URL), or on GitHub Actions the workflow's OIDC token exchanged with the
- * server. With `$CHEALT_SYNC_AUTH=github-oidc` the workflow's OIDC ID token
- * (audience `$CHEALT_SYNC_OIDC_AUDIENCE`, default `harness-cloud`) is sent
- * as the Bearer token directly, refreshed near expiry; no stored secret.
+ * URL). CI sets `$CHEALT_SYNC_TOKEN` to a token created on the UI.
  * `$CHEALT_SYNC=off` disables sync. With the stored token, the result also
  * has the stored `userId` and `deviceId` (this machine's Signal address).
  */
@@ -62,22 +59,8 @@ const resolveSyncConfig = ({ agentDir, env = process.env, url } = {}) => {
     return undefined;
   }
   const saved = readSyncCredentials(agentDir);
-  const explicitUrl = url ?? (env.CHEALT_SYNC_URL || undefined) ?? saved.url;
-  const serverUrl = explicitUrl ?? DEFAULT_SYNC_URL;
-  // CI authenticates only against a server it was pointed at: the default
-  // server is for people who signed in with `login`.
-  if (explicitUrl !== undefined && usesGithubOidc(env)) {
-    return {
-      url: serverUrl,
-      token: githubOidcToken({ env, audience: env.CHEALT_SYNC_OIDC_AUDIENCE || undefined }),
-    };
-  }
-  const token =
-    env.CHEALT_SYNC_TOKEN ||
-    (saved.url === serverUrl ? saved.token : undefined) ||
-    (env.GITHUB_ACTIONS === "true" && explicitUrl !== undefined
-      ? githubActionsToken({ url: serverUrl, env })
-      : undefined);
+  const serverUrl = url ?? (env.CHEALT_SYNC_URL || undefined) ?? saved.url ?? DEFAULT_SYNC_URL;
+  const token = env.CHEALT_SYNC_TOKEN || (saved.url === serverUrl ? saved.token : undefined);
   if (token === undefined) {
     return undefined;
   }

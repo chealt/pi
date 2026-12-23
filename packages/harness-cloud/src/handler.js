@@ -7,17 +7,7 @@ import {
   SYNC_PREFIX,
   validatePrekeyBundle,
 } from "@chealt/harness-sync/protocol";
-import {
-  ACTIONS_TOKEN_TTL_MS,
-  COOKIE_NAME,
-  createOidcVerifier,
-  randomToken,
-  readCookie,
-  repositoryAllowed,
-  repositoryOwner,
-  sha256,
-  verifySigned,
-} from "./auth.js";
+import { COOKIE_NAME, randomToken, readCookie, sha256, verifySigned } from "./auth.js";
 import { createAccounts } from "./accounts.js";
 import { isRunning } from "./running.js";
 
@@ -90,26 +80,15 @@ const parseMembers = (value) => {
  *   its `/device`.
  * - `env.PASSKEY_RP_ID`: the passkeys' relying party ID when set (WebAuthn
  *   related origins); otherwise it is `UI_ORIGIN`'s host.
- * - `env.ALLOWED_REPOSITORIES`: repositories (`owner/repo`, `owner/*`)
- *   whose GitHub Actions may sync.
  * - `env.ORG_MEMBERS`: `org:username` pairs; the user may read sessions
- *   owned by `github:<org>` (GitHub Actions sessions belong to the
- *   repository owner).
- * - `env.REPOSITORY_OWNERS`: `owner/repo[@repository_owner_id]=owner`
- *   pairs (`owner/*` allowed) mapping a repository's GitHub Actions to the
- *   harness-cloud owner they act as. When set, unmapped repositories are
- *   rejected; when empty, they act as `github:<repository_owner>`.
- * - `env.OIDC_AUDIENCE`: the audience of GitHub OIDC tokens.
+ *   owned by `github:<org>` (synced by GitHub Actions before sync used
+ *   API tokens only).
  *
- * `options` replaces `fetch` (for GitHub's JWKS), `now`, `verifyOidc` and
+ * `options` replaces `now` and
  * `webauthn` in tests.
  */
 const createCloudHandler = (env, options = {}) => {
-  const fetchImpl = options.fetch ?? globalThis.fetch;
   const now = options.now ?? Date.now;
-  const verifyOidc =
-    options.verifyOidc ??
-    createOidcVerifier({ audience: env.OIDC_AUDIENCE || undefined, fetch: fetchImpl, now });
   const db = env.DB;
   const members = parseMembers(env.ORG_MEMBERS);
 
@@ -643,35 +622,6 @@ const createCloudHandler = (env, options = {}) => {
     throw new HttpError(404, "Not found");
   };
 
-  // GitHub Actions.
-
-  const githubActions = async (request) => {
-    const { token } = await readJson(request);
-    let claims;
-    try {
-      claims = await verifyOidc(token);
-    } catch (error) {
-      throw new HttpError(401, `invalid GitHub OIDC token: ${error.message}`);
-    }
-    if (!repositoryAllowed(env.ALLOWED_REPOSITORIES, claims.repository)) {
-      throw new HttpError(403, `${claims.repository} may not sync`);
-    }
-    let owner = `github:${String(claims.repository_owner).toLowerCase()}`;
-    if (String(env.REPOSITORY_OWNERS ?? "").trim()) {
-      owner = repositoryOwner(env.REPOSITORY_OWNERS, claims);
-      if (!owner) {
-        throw new HttpError(403, `${claims.repository} is not mapped to an owner`);
-      }
-    }
-    const issued = await issueToken({
-      owner,
-      kind: "github-actions",
-      label: `${claims.repository}#${claims.run_id ?? ""}`,
-      ttlMs: ACTIONS_TOKEN_TTL_MS,
-    });
-    return json({ token: issued.token, expiresAt: issued.expiresAt });
-  };
-
   // Device-code login for the CLI.
 
   const startDevice = async (request, url) => {
@@ -1188,7 +1138,6 @@ const createCloudHandler = (env, options = {}) => {
       return readerKeyApi(request, url);
     }
     const routes = {
-      "POST /v1/auth/github-actions": () => githubActions(request),
       "POST /v1/auth/device": () => startDevice(request, url),
       "POST /v1/auth/device/token": () => pollDevice(request),
       "POST /v1/auth/device/approve": () => approveDevice(request, url),

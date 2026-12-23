@@ -50,11 +50,10 @@ Authentication:
   the TUI), approved in the
   browser on the UI's `/device` by a user signed in with a passkey; token
   stored in the agent directory.
-- GitHub Actions: a `CHEALT_SYNC_TOKEN` secret (a sync token from the UI's
-  `/tokens`) signs in as its owner; otherwise the workflow's OIDC token is
-  exchanged for a short-lived sync token, and allowed repositories are
-  configured on the server. The harness takes both out of the environment
-  its tools get, so the agent and the commands it runs can't use them.
+- CI (GitHub Actions, Bitbucket Pipelines): a `CHEALT_SYNC_TOKEN` secret
+  (a sync token from the UI's `/tokens`) signs in as its owner. The
+  harness takes it out of the environment its tools get, so the agent and
+  the commands it runs can't use it.
 - Machines without a browser: a signed-in user creates a sync token at the
   UI's `/tokens`; it pushes sessions as that user but cannot pull their
   entries or use the read API.
@@ -84,10 +83,8 @@ private keys, and it cannot decrypt anything it stores.
 
 - **Account.** An account is the principal that cloud auth already
   establishes (`packages/harness-cloud/src/auth.js` and `accounts.js`): a
-  passkey account (session cookie or device-code login), or a GitHub
-  Actions repository (OIDC claims checked by `createOidcVerifier` and
-  `repositoryAllowed`). The account id is stable (the account's id, or
-  `repo:<owner>/<repo>`); it becomes the Signal _service id_.
+  passkey account (session cookie, device-code login or a sync token). The
+  account id is stable; it becomes the Signal _service id_.
 - **Device.** Each place that runs the harness (a Mac, a Cloudflare
   deployment, a CI runner) is a Signal device with its own device id under
   its account. On first login the device generates a Curve25519 identity key

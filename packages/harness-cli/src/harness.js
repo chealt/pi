@@ -65,7 +65,7 @@ const prepare = (options) => {
     client: fixed,
     enabled: options.sync !== false && (fixed !== undefined || !syncDisabled()),
     logger: options.logger,
-    // The sync token and OIDC variables, which the agent's tools don't get.
+    // The sync token, which the agent's tools don't get.
     env: takeSyncEnv(),
     // The TUI runs the web UI locally while it is not syncing to the cloud.
     startLocalUi:
@@ -154,9 +154,9 @@ const syncApi = (harness, sync) => {
  * every turn (before each model request), after every run and before closing
  * (`CHEALT_SYNC_URL`, the one `login` stored, or the deployed harness-cloud)
  * whenever this machine is signed in (`chealt-harness login`,
- * `CHEALT_SYNC_TOKEN`, or the workflow's OIDC token on GitHub Actions).
- * Opening takes the token and the OIDC variables out of `process.env`
- * (`sync-env.js`), so the agent's tools never see them.
+ * or `CHEALT_SYNC_TOKEN`).
+ * Opening takes the token out of `process.env`
+ * (`sync-env.js`), so the agent's tools never see it.
  * Pass `sync: false` (or set `CHEALT_SYNC=off`) to start with it off, or a
  * sync client to use that one. `setSync` switches it while running.
  *

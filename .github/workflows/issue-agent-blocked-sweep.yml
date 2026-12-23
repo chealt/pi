@@ -18,8 +18,6 @@ on:
 permissions:
   contents: read
   issues: write
-  # The sync server exchanges it when CHEALT_SYNC_TOKEN is unset.
-  id-token: write
 
 concurrency:
   group: issue-agent-blocked-sweep

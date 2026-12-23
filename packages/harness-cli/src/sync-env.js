@@ -1,15 +1,10 @@
 /**
- * The environment variables that sign sync in: a sync token, and on GitHub
- * Actions what mints the workflow's OIDC tokens. The harness takes them out
+ * The environment variable that signs sync in: the sync token. The harness takes it out
  * of `process.env` the first time it opens, so the agent's tools, and
  * everything they run (tests, a pull request's scripts), can't act as the
- * token's user; only the harness's own sync reads them.
+ * token's user; only the harness's own sync reads it.
  */
-const SYNC_SECRETS = [
-  "CHEALT_SYNC_TOKEN",
-  "ACTIONS_ID_TOKEN_REQUEST_URL",
-  "ACTIONS_ID_TOKEN_REQUEST_TOKEN",
-];
+const SYNC_SECRETS = ["CHEALT_SYNC_TOKEN"];
 
 let taken;
 

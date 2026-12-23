@@ -14,8 +14,6 @@ on:
 permissions:
   contents: read
   pull-requests: write
-  # The sync server exchanges it when CHEALT_SYNC_TOKEN is unset.
-  id-token: write
 
 concurrency:
   group: css-sustainability-check-${{ github.event.pull_request.number }}
@@ -104,8 +102,7 @@ jobs:
       # that read (no bash: the diff is in the prompt), and without
       # --approve, so nothing of the repository's own pi setup (.pi) runs.
       # The session is stored for this run only, and pushed to the cloud
-      # sync server with the CHEALT_SYNC_TOKEN secret, or with the
-      # workflow's OIDC token when the CHEALT_SYNC_URL variable is set.
+      # sync server with the CHEALT_SYNC_TOKEN secret.
       - name: Check the CSS with the harness
         if: steps.changes.outputs.relevant == 'true'
         shell: bash

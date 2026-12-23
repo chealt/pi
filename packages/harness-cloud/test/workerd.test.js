@@ -30,7 +30,6 @@ beforeAll(async () => {
       d1Databases: ["DB"],
       bindings: {
         SESSION_SECRET: "test-secret",
-        ALLOWED_REPOSITORIES: "chealt/pi",
         UI_ORIGIN: "https://ui.test",
         EMAIL_FROM: "harness@chealt.test",
       },

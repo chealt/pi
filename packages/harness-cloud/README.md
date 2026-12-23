@@ -33,7 +33,6 @@ The sync endpoints implement the protocol in
 | `GET /sessions/:id`                                | a token or a user cookie                                                                                                                                                                           |
 | `GET /sessions/events` (SSE), also `/v1/…`         | a token (`?token=`) or a cookie; `session` events (list items) of every owner the reader may read, as harness-server's `GET /sessions/events`                                                      |
 | `GET /sessions/:id/events` (SSE)                   | a token (`?token=`) or a cookie                                                                                                                                                                    |
-| `POST /v1/auth/github-actions` `{token}`           | a GitHub Actions OIDC token                                                                                                                                                                        |
 | `POST /v1/auth/device`, `/v1/auth/device/token`    | the CLI's device-code login; the token response carries `userId` (the username, the Signal address name and the prekey API's `:userId`) and a Signal `deviceId` (1-127, `409` when all are in use) |
 | `POST /v1/auth/device/approve` `{userCode}`        | a signed-in user approves a code                                                                                                                                                                   |
 | `POST /v1/accounts/email` `{email}`                | the UI: send a confirmation link                                                                                                                                                                   |
@@ -92,14 +91,11 @@ Every session belongs to an owner, and the Durable Object is named
 - **Sync tokens**: a signed-in user creates one at `/tokens` for CI or
   another machine without a browser. It pushes sessions owned by that user
   but cannot pull their entries, use the read API or change the reader key.
-- **GitHub Actions** exchange the workflow's OIDC token (audience
-  `OIDC_AUDIENCE`, verified against GitHub's JWKS) for a one-hour token,
-  only for repositories in `ALLOWED_REPOSITORIES` (`owner/repo` or
-  `owner/*`). Their sessions belong to `github:<repository owner>`;
-  `ORG_MEMBERS` (`org:username` pairs) lets users read them. When a
-  workflow provides a `CHEALT_SYNC_TOKEN` secret (a sync token from the
-  UI's `/tokens`) instead, it takes precedence, and its sessions belong
-  to that user.
+- **CI** (GitHub Actions, Bitbucket Pipelines) signs in with a
+  `CHEALT_SYNC_TOKEN` secret, a sync token from the UI's `/tokens`; its
+  sessions belong to that user. There is no OIDC exchange. Sessions that
+  GitHub Actions synced before belong to `github:<repository owner>`;
+  `ORG_MEMBERS` (`org:username` pairs) lets users read them.
 
 ## Configuration
 
@@ -130,10 +126,8 @@ checks pass. It applies the D1 migrations remotely, then runs
 survives deploys.
 
 Workflows that sync sign in with a `CHEALT_SYNC_TOKEN` secret (a sync
-token from the UI's `/tokens`), or with GitHub OIDC (`id-token: write`)
-when it is unset.
-They read the server from the `CHEALT_SYNC_URL` repository variable; the
-OIDC fallback needs it, while the token alone uses the deployed
+token from the UI's `/tokens`). They read the server from the
+`CHEALT_SYNC_URL` repository variable, else use the deployed
 harness-cloud. To sync locally:
 
 ```sh
