@@ -3,8 +3,12 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { appendArtifacts } from "@chealt/harness-store/interface";
-import { createMemorySyncServer } from "@chealt/harness-sync";
+import { createMemorySyncServer, createSyncClient } from "@chealt/harness-sync";
+import { COOKIE_NAME, sha256, sign } from "../../harness-cloud/src/auth.js";
+import { createProviders } from "../../harness-cloud/src/providers.js";
+import { createTestCloud } from "../../harness-cloud/test/fakes.js";
 import { HarnessObject } from "../src/harness-object.js";
+import { createHarnessWorker } from "../src/worker.js";
 import { durableObjectContext } from "./fakes.js";
 import { testOptions } from "./fixtures/worker.js";
 
@@ -127,6 +131,98 @@ describe("HarnessObject", () => {
     expect(synced.entries).toEqual(harness.store.read("s1"));
     expect(synced.metadata.origin).toMatchObject({ runtime: "cloudflare" });
     expect(synced.metadata).not.toHaveProperty("artifacts");
+  });
+
+  test("continues a session as a registered harness-cloud runner", async () => {
+    const workerUrl = "https://runner.example.workers.dev";
+    let runner;
+    const worker = createHarnessWorker();
+    // harness-cloud's real Cloudflare provider, calling the Worker in front of `runner`.
+    const providers = createProviders({
+      fetch: (url, init) =>
+        worker.fetch(new Request(url, init), {
+          HARNESS_TOKEN: "worker-token",
+          HARNESS_CLOUD: binding,
+          HARNESS_RUNNER_TOKEN: "runner-token",
+          HARNESS: { idFromName: (name) => name, get: () => runner.harness },
+        }),
+    });
+    const cloud = createTestCloud(providers);
+    const binding = { fetch: (input, init) => cloud.fetch(new Request(input, init)) };
+    const cookie = `${COOKIE_NAME}=${await sign("test-secret", { user: "alice" })}`;
+    const api = async (path, method = "GET", body) => {
+      const response = await cloud.fetch(
+        new Request(`https://harness-cloud${path}`, {
+          method,
+          headers: { cookie, "content-type": "application/json" },
+          body: body === undefined ? undefined : JSON.stringify(body),
+        })
+      );
+      return { status: response.status, body: await response.json() };
+    };
+    cloud.env.DB.raw
+      .query(
+        "INSERT INTO tokens (id, hash, owner, kind, label, created_at) VALUES ('tok-laptop', ?, 'user:alice', 'device', 'laptop', 0)"
+      )
+      .run(await sha256("chs_laptop"));
+
+    // A session from another machine, synced to the cloud.
+    const laptop = object({
+      responses: ["hello"],
+      env: { HARNESS_CLOUD: binding, HARNESS_SYNC_TOKEN: "chs_laptop" },
+    });
+    await laptop.call("POST", "/sessions", { id: "s1" });
+    await laptop.call("POST", "/sessions/s1/prompt", { text: "hi" });
+    await laptop.harness.alarm();
+
+    // Registered by URL and token: the cloud checks the Worker first.
+    expect(
+      (
+        await api("/v1/runners", "POST", {
+          kind: "cloudflare",
+          label: "Worker",
+          config: { url: workerUrl },
+          secret: "wrong",
+        })
+      ).body
+    ).toMatchObject({ code: "token_refused" });
+    const registered = await api("/v1/runners", "POST", {
+      kind: "cloudflare",
+      label: "Worker",
+      config: { url: workerUrl },
+      secret: "worker-token",
+    });
+    expect(registered.status).toBe(201);
+    runner = object({
+      responses: ["continued"],
+      env: { HARNESS_CLOUD: binding, HARNESS_RUNNER_TOKEN: registered.body.token },
+    });
+
+    const job = await api("/v1/sessions/s1/continue", "POST", {
+      runnerId: registered.body.id,
+      prompt: "go on",
+    });
+    expect(job.body.state).toBe("dispatched");
+    expect(runner.ctx.alarm.at).not.toBeNull();
+    await runner.harness.alarm();
+
+    expect((await api(`/v1/jobs/${job.body.id}`)).body.state).toBe("done");
+    expect(lastText(runner.harness.store.read("s1"))).toBe("continued");
+    const pulled = await createSyncClient({
+      url: "https://harness-cloud",
+      token: "chs_laptop",
+      origin: { runtime: "local", host: "mac" },
+      fetch: binding.fetch,
+    }).pull("s1", { read: () => undefined, write: () => {} });
+    // Pushed back with the runner's token while it held the lease.
+    expect(pulled.sequence).toBe(runner.harness.store.read("s1").length);
+    expect(runner.ctx.sql.exec("SELECT * FROM harness_jobs").toArray()).toEqual([]);
+  });
+
+  test("refuses jobs without a runner token", async () => {
+    const { call, ctx } = object();
+    expect((await call("POST", "/runner/jobs", { jobId: "j1", sessionId: "s1" })).status).toBe(503);
+    expect(ctx.alarm.at).toBeNull();
   });
 
   test("stores session artifacts and syncs them in the metadata", async () => {

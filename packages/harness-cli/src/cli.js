@@ -26,7 +26,7 @@ const USAGE = `Usage: chealt-harness [options] [prompt]
        chealt-harness logout
        chealt-harness continue --job <id>
        chealt-harness daemon [--repo <dir,dir>]
-       chealt-harness runner list|add github|add bitbucket|remove <id>|template <kind>
+       chealt-harness runner list|add github|add bitbucket|add cloudflare|remove <id>|template <kind>
 
 Runs the pi coding agent on a durable session store: pi's own TUI when
 interactive, print mode with a prompt.
@@ -54,13 +54,16 @@ interactive, print mode with a prompt.
                       owner/name, --workflow, default chealt-continue.yml)
                       or a Bitbucket custom pipeline (--workspace,
                       --repository, --pipeline, default chealt-continue),
-                      on --ref or the default branch, named --label; remove
+                      on --ref or the default branch; or a self-hosted
+                      harness-store-do Worker (--url), named --label; remove
                       one by id; or print a kind's workflow or pipeline
                       template. Asks for what is missing and the provider
-                      token (or reads $CHEALT_RUNNER_SECRET), which the
-                      cloud checks before saving; prints the runner's own
-                      token for the CI secret CHEALT_SYNC_TOKEN, and writes
-                      the template into --cwd (--write, --no-write, or asks).
+                      token (or reads $CHEALT_RUNNER_SECRET; the Worker's
+                      HARNESS_TOKEN), which the cloud checks before saving;
+                      prints the runner's own token for the CI secret
+                      CHEALT_SYNC_TOKEN (the Worker's HARNESS_RUNNER_TOKEN),
+                      and writes the template into --cwd (--write,
+                      --no-write, or asks).
 
 Options:
   --db <path>         SQLite database
@@ -299,6 +302,7 @@ const runRunner = async (parsed, agentDir) => {
         workspace: parsed.workspace,
         pipeline: parsed.pipeline,
         ref: parsed.ref,
+        url: parsed.url,
         secret: process.env.CHEALT_RUNNER_SECRET || undefined,
         write: parsed.write ?? (process.stdin.isTTY ? undefined : false),
       },

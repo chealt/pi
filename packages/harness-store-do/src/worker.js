@@ -9,6 +9,34 @@ const json = (body, status = 200) =>
     headers: { "content-type": "application/json; charset=utf-8" },
   });
 
+/** `GET /runner` and `POST /runner/jobs`: harness-cloud's runner API. */
+const runnerRoute = async (request, env, rest, stub) => {
+  if (rest === undefined && request.method === "GET") {
+    return json({
+      runner: "chealt-harness",
+      ready: env.HARNESS_CLOUD !== undefined && Boolean(env.HARNESS_RUNNER_TOKEN),
+    });
+  }
+  if (rest !== "jobs" || request.method !== "POST") {
+    return json({ error: "Not found" }, 404);
+  }
+  const body = await request.json().catch(() => undefined);
+  const { jobId, sessionId } = body ?? {};
+  if (typeof jobId !== "string" || jobId === "" || typeof sessionId !== "string") {
+    return json({ error: "expected { jobId, sessionId }" }, 400);
+  }
+  if (!SESSION_ID_PATTERN.test(sessionId)) {
+    return json({ error: "sessionId must be a session id" }, 400);
+  }
+  return stub(sessionId).fetch(
+    new Request(new URL("/runner/jobs", request.url), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jobId, sessionId }),
+    })
+  );
+};
+
 /**
  * The Worker in front of the `HarnessObject`s: it checks the bearer token
  * and sends each session's requests to that session's Durable Object, so
@@ -18,6 +46,11 @@ const json = (body, status = 200) =>
  *   object.
  * - `/sessions/<id>` and below go to the session's object.
  * - `GET /models` and `GET /tools` go to a shared object.
+ * - `GET /runner` answers `{ runner: "chealt-harness", ready }`, so
+ *   harness-cloud can check a runner registration's URL and token, and
+ *   `POST /runner/jobs` `{ jobId, sessionId }` hands a harness-cloud job to
+ *   the session's object, which continues it (`ready`: the Worker has the
+ *   `HARNESS_CLOUD` binding and a `HARNESS_RUNNER_TOKEN`).
  * - `GET /sessions` is not served: objects do not know about each other.
  *   List sessions on harness-cloud, which every object syncs to.
  *
@@ -39,6 +72,9 @@ const createHarnessWorker = ({ binding = "HARNESS", tokenVar = "HARNESS_TOKEN" }
     const namespace = env[binding];
     const stub = (name) => namespace.get(namespace.idFromName(name));
     const [resource, rawId] = url.pathname.split("/").filter(Boolean);
+    if (resource === "runner") {
+      return runnerRoute(request, env, rawId, stub);
+    }
     if ((resource === "models" || resource === "tools") && rawId === undefined) {
       return stub(CATALOG_OBJECT).fetch(request);
     }

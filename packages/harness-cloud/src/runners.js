@@ -3,10 +3,12 @@ import { randomToken } from "./auth.js";
 
 /** Where a session can continue (README: Runners and jobs). */
 const RUNNER_KINDS = Object.freeze(["device", "github", "bitbucket", "cloudflare"]);
-/** Kinds that run in CI and claim their jobs with a `runner` API token of their own. */
-const CI_KINDS = Object.freeze(["github", "bitbucket"]);
+/** Kinds that claim their jobs with a `runner` API token of their own. */
+const TOKEN_KINDS = Object.freeze(["github", "bitbucket", "cloudflare"]);
 /** The CI secret or variable a CI runner's API token goes in. */
 const RUNNER_TOKEN_SECRET = "CHEALT_SYNC_TOKEN";
+/** The Worker secret a cloudflare runner's API token goes in (harness-store-do). */
+const WORKER_TOKEN_SECRET = "HARNESS_RUNNER_TOKEN";
 const JOB_STATES = Object.freeze([
   "queued",
   "dispatched",
@@ -218,10 +220,16 @@ const createRunners = ({
       } catch {
         url = undefined;
       }
-      if (url?.protocol !== "https:") {
+      if (url?.protocol !== "https:" || url.username !== "" || url.password !== "") {
         throw new HttpError(400, "expected config { url } with an https Worker URL");
       }
-      return { config: { url: url.toString() }, secret: text(body.secret) };
+      if (url.search !== "" || url.hash !== "") {
+        throw new HttpError(400, "config.url takes no query or fragment");
+      }
+      return {
+        config: { url: `${url.origin}${url.pathname.replace(/\/+$/, "")}` },
+        secret: text(body.secret),
+      };
     },
   };
 
@@ -425,7 +433,7 @@ const createRunners = ({
     const id = randomToken(9);
     const sealed = secret === undefined ? null : await encryptSecret(await key(), id, secret);
     const issued =
-      CI_KINDS.includes(kind) && issueToken !== undefined
+      TOKEN_KINDS.includes(kind) && issueToken !== undefined
         ? await issueToken({ owner: who.owner, kind: "runner", label: `Runner: ${label}` })
         : undefined;
     const createdAt = now();
@@ -456,7 +464,12 @@ const createRunners = ({
           token_id: issued?.id ?? null,
         }),
         // Shown once: the runner's API token, for the CI secret.
-        ...(issued === undefined ? {} : { token: issued.token, tokenSecret: RUNNER_TOKEN_SECRET }),
+        ...(issued === undefined
+          ? {}
+          : {
+              token: issued.token,
+              tokenSecret: kind === "cloudflare" ? WORKER_TOKEN_SECRET : RUNNER_TOKEN_SECRET,
+            }),
       },
       201
     );
@@ -904,7 +917,7 @@ const createRunners = ({
 };
 
 export {
-  CI_KINDS,
+  TOKEN_KINDS,
   HEARTBEAT_SECONDS,
   JOB_STATES,
   LEASE_TTL_MS,
@@ -912,6 +925,7 @@ export {
   PRESENCE_TTL_MS,
   RUNNER_KINDS,
   RUNNER_TOKEN_SECRET,
+  WORKER_TOKEN_SECRET,
   createRunners,
   decryptSecret,
   normalizeRemote,

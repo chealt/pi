@@ -82,7 +82,9 @@ repository: "owner/name", workflow, ref? }`, with a fine-grained personal
 access token with Actions: Read and write as `secret`), a `bitbucket`
 custom pipeline (`config: { workspace, repository, pipeline, ref? }`, with
 a repository access token) or a self-hosted `cloudflare` Worker
-(`harness-store-do`, `config: { url }`, with its token). A signed-in user
+([`harness-store-do`](../harness-store-do/README.md#run-as-a-runner),
+`config: { url }`, an https URL without credentials, query or fragment,
+with the Worker's `HARNESS_TOKEN` as `secret`). A signed-in user
 adds one with `POST /v1/runners` `{ kind, label, config, secret? }` and
 removes it with `DELETE /v1/runners/:id`; the user and their devices list
 them with `GET /v1/runners`. The secret is stored encrypted (AES-GCM, with
@@ -92,15 +94,18 @@ returned: runners answer `hasSecret`, and `available: false` with a
 [Device presence](#device-presence)). Signed-in devices may add and remove runners too, so
 `chealt-harness runner` and the TUI's `/runner` can; sync tokens can't.
 
-The Worker checks a `github` or `bitbucket` token against the provider
-before saving the runner (`400 token_refused` when it can't see the
-workflow or repository) and starts their jobs itself
-([`src/providers.js`](src/providers.js)): GitHub's `workflow_dispatch` of
-the workflow with a `job_id` input, or Bitbucket's custom pipeline with a
-`CHEALT_JOB_ID` variable, on `ref` or the repository's default branch.
-Adding one also issues the runner its own `runner` API token, answered
-once as `token` (with `tokenSecret: "CHEALT_SYNC_TOKEN"`, the CI secret to
-store it in): it pulls and pushes the owner's sessions and claims, renews
+The Worker checks a `github`, `bitbucket` or `cloudflare` token before
+saving the runner (`400 token_refused` when the provider can't see the
+workflow or repository, or the URL isn't a runner Worker that takes the
+token: `GET <url>/runner` must answer `{ runner: "chealt-harness" }`) and
+starts their jobs itself ([`src/providers.js`](src/providers.js)):
+GitHub's `workflow_dispatch` of the workflow with a `job_id` input,
+Bitbucket's custom pipeline with a `CHEALT_JOB_ID` variable, on `ref` or
+the repository's default branch, or `POST <url>/runner/jobs` `{ jobId,
+sessionId }` to the Worker. Adding one also issues the runner its own
+`runner` API token, answered once as `token` (with `tokenSecret`, where to
+store it: the CI secret `CHEALT_SYNC_TOKEN`, or the Worker secret
+`HARNESS_RUNNER_TOKEN`): it pulls and pushes the owner's sessions and claims, renews
 and finishes only its runner's jobs, and removing the runner revokes it.
 The templates are in the harness-cli
 [README](../harness-cli/README.md#on-demand-runners).

@@ -26,12 +26,48 @@ and resumes it after an eviction, and a Worker that serves the
   `POST /sessions` picks the session id (or takes `id` from the body) and
   creates the session in a new object. `GET /models` and `GET /tools` go to
   a shared object. `GET /sessions` answers `405`, because objects do not
-  know about each other: list sessions on harness-cloud.
+  know about each other: list sessions on harness-cloud. `GET /runner` and
+  `POST /runner/jobs` serve harness-cloud (see Run as a runner).
 
 Sessions sync to [harness-cloud](../harness-cloud) in the background, through
 the `HARNESS_CLOUD` service binding with a harness-cloud API token in
 `HARNESS_SYNC_TOKEN` (create one with `chealt-harness login`). They are
 tagged with the `cloudflare` origin. Without both, sessions do not sync.
+
+## Run as a runner
+
+A deployed Worker can continue sessions for anyone who registers it in
+their harness-cloud workspace by its URL and token (harness-cloud README:
+Runners and jobs). To set one up:
+
+1. Deploy the Worker (below), with its `HARNESS_TOKEN` and the model
+   provider's API key, and the `HARNESS_CLOUD` service binding to
+   harness-cloud. Use your own deploy of this package, outside this
+   repository: the Worker runs with your provider keys and bills your
+   Cloudflare account.
+2. Register it: `chealt-harness runner add cloudflare --url
+   https://<worker>.workers.dev`, or `/runner add cloudflare` in the TUI,
+   or `POST /v1/runners` `{ kind: "cloudflare", label, config: { url },
+   secret: <HARNESS_TOKEN> }`. harness-cloud checks the URL and token with
+   `GET /runner`, stores the token encrypted, and answers a runner API
+   token once.
+3. `wrangler secret put HARNESS_RUNNER_TOKEN` with that token.
+   `GET /runner` then answers `ready: true`.
+
+Continuing a session on the runner makes harness-cloud call
+`POST /runner/jobs` `{ jobId, sessionId }`. The Worker hands the job to the
+session's object, which records it and starts it from its alarm: it claims
+the job with `HARNESS_RUNNER_TOKEN` (leasing the session to it), pulls the
+session from harness-cloud, resumes it and sends the job's prompt while
+renewing the lease, pushes it and finishes the job, as failed when the run
+throws. Each step is recorded, so an eviction picks the job up where it
+stopped. With `HARNESS_RUNNER_TOKEN` set, sessions sync with that token
+instead of `HARNESS_SYNC_TOKEN`, since only the lease holder may write a
+leased session.
+
+Remove the runner (`chealt-harness runner remove <id>`) to revoke its
+token; rotate `HARNESS_TOKEN` and register the Worker again to change the
+other one.
 
 ## Configure
 
@@ -58,7 +94,7 @@ export default createHarnessWorker();
 ```
 
 The options are `cwd`, `configDefaults`, `harnessOptions` (any
-`openDurableHarness` option), `sync`, `retryMs`, `maxResumeAttempts` and
+`openDurableHarness` option), `sync`, `runner`, `retryMs`, `maxResumeAttempts` and
 `onError`. They are documented in `src/harness-object.js`.
 
 ## Deploy
@@ -68,6 +104,7 @@ Deploys are automated in #22. By hand:
 ```sh
 wrangler secret put HARNESS_TOKEN
 wrangler secret put HARNESS_SYNC_TOKEN   # optional
+wrangler secret put HARNESS_RUNNER_TOKEN # optional: as a registered runner
 wrangler secret put ANTHROPIC_API_KEY    # or another provider's key
 wrangler deploy
 ```

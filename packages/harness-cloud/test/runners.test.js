@@ -125,6 +125,53 @@ describe("runners", () => {
     expect((await add(githubRunner, sync.body.token)).status).toBe(403);
   });
 
+  test("registers a Cloudflare runner Worker by URL and token", async () => {
+    const verified = [];
+    const { cloud, call } = await setup({
+      verifiers: {
+        cloudflare: async (check) => {
+          verified.push(check);
+        },
+      },
+    });
+    const add = (config, secret = "worker-token") =>
+      call("/v1/runners", {
+        method: "POST",
+        body: { kind: "cloudflare", label: "W", config, secret },
+      });
+    for (const url of [
+      "http://w.test",
+      "https://user:pass@w.test",
+      "https://w.test/?token=x",
+      "not a url",
+    ]) {
+      expect((await add({ url })).status).toBe(400);
+    }
+    expect((await add({ url: "https://w.test" }, "")).status).toBe(400);
+
+    const added = await add({ url: "https://w.test/harness/" });
+    expect(added.status).toBe(201);
+    expect(verified).toEqual([
+      { config: { url: "https://w.test/harness" }, secret: "worker-token" },
+    ]);
+    // The Worker gets its own token to claim jobs with, shown once.
+    expect(added.body).toMatchObject({
+      kind: "cloudflare",
+      config: { url: "https://w.test/harness" },
+      hasSecret: true,
+      available: true,
+      tokenSecret: "HARNESS_RUNNER_TOKEN",
+      token: expect.stringMatching(/^chs_/),
+    });
+    expect(JSON.stringify(added.body)).not.toContain("worker-token");
+    expect(cloud.env.DB.raw.query("SELECT secret FROM runners").get().secret).not.toContain(
+      "worker-token"
+    );
+    const [listed] = (await call("/v1/runners")).body;
+    expect(listed).toMatchObject({ id: added.body.id, kind: "cloudflare", available: true });
+    expect(listed.token).toBeUndefined();
+  });
+
   test("checks the provider token before saving the runner", async () => {
     const checked = [];
     const { cloud, call } = await setup({

@@ -238,9 +238,18 @@ into `--cwd` (`--write`, `--no-write`):
   the pipeline from `chealt-harness runner template bitbucket` (add
   `--pipeline <name>` for a custom pipeline name).
 
+A self-hosted [harness-store-do](../harness-store-do/README.md#run-as-a-runner)
+Worker can be a runner too: `chealt-harness runner add cloudflare --url
+https://…` asks for the Worker's `HARNESS_TOKEN`, which the cloud checks
+against the Worker before it saves the runner. Store the printed token as
+the Worker's `HARNESS_RUNNER_TOKEN` secret (`wrangler secret put
+HARNESS_RUNNER_TOKEN`). The cloud then hands the Worker each job, and the
+session's Durable Object continues it.
+
 `chealt-harness runner list` lists the runners, and
 `chealt-harness runner remove <id>` removes one. In the TUI, `/runner`
-(`/runner add github`, `/runner add bitbucket`, `/runner remove <id>`)
+(`/runner add github`, `/runner add bitbucket`, `/runner add cloudflare`,
+`/runner remove <id>`)
 does the same, asking in dialogs. See [`src/runner.js`](src/runner.js).
 
 Switching it off:
