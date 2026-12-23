@@ -55,7 +55,7 @@ const artifactsElement = (doc, artifacts, { repo, host, events } = {}) => {
     return null;
   }
   const section = doc.createElement("section");
-  section.className = "session-artifacts index-card card stack tight";
+  section.className = "session-artifacts index-card tabular card stack tight";
   section.setAttribute("aria-label", "Artifacts");
   for (const group of groups) {
     const row = doc.createElement("div");
@@ -105,7 +105,7 @@ const toolsUsedElement = (doc, toolCalls, entries) => {
     return null;
   }
   const section = doc.createElement("section");
-  section.className = "session-tools index-card card stack tight";
+  section.className = "session-tools index-card tabular card stack tight";
   section.setAttribute("aria-label", "Tools used");
   for (const group of groups) {
     const row = doc.createElement("div");
@@ -197,7 +197,7 @@ const sessionUsageElement = (doc, usage) => {
     return null;
   }
   const section = doc.createElement("section");
-  section.className = "session-usage index-card card stack tight";
+  section.className = "session-usage index-card tabular card stack tight";
   section.setAttribute("aria-label", "Usage");
   for (const row of usageRows(usage)) {
     const group = doc.createElement("div");

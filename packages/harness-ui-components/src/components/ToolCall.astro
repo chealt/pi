@@ -39,7 +39,7 @@ const output = status === "pending" ? undefined : failed ? (error ?? result) : r
   data-ended-at={endedAt}
   id={id === undefined ? undefined : toolCallAnchor(id)}
 >
-  <details class="details" open={failed}>
+  <details open={failed}>
     <summary class="unstyled-summary disclosure row hoverable">
       <span class="name mono">{name}</span>
       <span class="args truncate mono">{toolSummary(args)}</span>

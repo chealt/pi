@@ -25,7 +25,7 @@ const groups = artifactLinks(artifacts, { repo, host, events });
 ---
 
 {groups.length > 0 && (
-  <section class="session-artifacts index-card card stack tight" aria-label="Artifacts">
+  <section class="session-artifacts index-card tabular card stack tight" aria-label="Artifacts">
     {groups.map((group) => (
       <div class="group row wrap" data-kind={group.kind}>
         <h2 class="label caption">{group.label}</h2>

@@ -9,8 +9,9 @@
     --stack-gap: var(--side-layout-gap);
   }
 
-  .info[open] > .toggle {
-    margin-block-end: var(--spacing-md);
+  /* Clear of the toggle above it. */
+  .aside {
+    padding-block-start: var(--spacing-md);
   }
 
   /* An empty panel takes no room or gap. */
@@ -39,9 +40,13 @@
       overflow-y: auto;
     }
 
-    /* Always open here (side-layout.js). */
+    /* Always open here (side-layout.js), without the toggle. */
     .toggle {
       display: none;
+    }
+
+    .aside {
+      padding-block-start: 0;
     }
   }
 }

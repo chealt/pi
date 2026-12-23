@@ -688,10 +688,9 @@
  */
 .index-card {
   --card-padding: var(--spacing-md);
-  --label-min-inline-size: 6rem;
+  --label-min-inline-size: calc(var(--spacing-lg) * 6);
 
   font-size: var(--font-size-sm);
-  font-variant-numeric: tabular-nums;
 
   /* Lowered with :where(), so a component's own .group alignment wins. */
   :where(.group) {
