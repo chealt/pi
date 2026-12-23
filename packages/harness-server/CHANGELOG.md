@@ -1,3 +1,11 @@
+# [@chealt/harness-server-v1.2.3](https://github.com/chealt/pi/compare/harness-server-v1.2.2...harness-server-v1.2.3) (2026-12-23)
+
+
+### Dependencies
+
+* **@chealt/harness-core:** 1.4.1 → 1.5.0
+* **@chealt/harness-store:** ^1.2.0 → ^1.3.0
+
 # [@chealt/harness-server-v1.2.2](https://github.com/chealt/pi/compare/harness-server-v1.2.1...harness-server-v1.2.2) (2026-12-22)
 
 
