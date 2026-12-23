@@ -5,10 +5,13 @@
     --label-color: var(--color-error);
   }
 
-  [data-checks="pending"],
+  [data-checks="pending"] {
+    --label-color: var(--color-running);
+  }
+
   [data-review="review_required"],
   .soft-label.manual {
-    --label-color: var(--color-running);
+    --label-color: var(--color-waiting);
   }
 
   [data-checks="passing"],
