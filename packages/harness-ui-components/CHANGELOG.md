@@ -1,3 +1,10 @@
+# [@chealt/harness-ui-components-v1.24.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.23.0...harness-ui-components-v1.24.0) (2026-12-23)
+
+
+### Features
+
+* **harness-ui:** dashboard Issues section with candidate issues, review rule and bucket links ([#515](https://github.com/chealt/pi/issues/515)) ([73cf68f](https://github.com/chealt/pi/commit/73cf68f3644ec8d03744dbe6a9c60bc434de7c71))
+
 # [@chealt/harness-ui-components-v1.23.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.22.0...harness-ui-components-v1.23.0) (2026-12-23)
 
 
