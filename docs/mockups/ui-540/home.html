@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width" />
+  <title>Home</title>
+  <link rel="stylesheet" href="mock.css" />
+  <script>
+    const t = new URLSearchParams(location.search).get("theme");
+    if (t) document.documentElement.dataset.theme = t;
+  </script>
+  <div class="app">
+    <aside class="side">
+      <div class="brand row"><span class="mark">π</span>Harness</div>
+      <nav class="nav">
+        <a href="home.html" class="" aria-current="page"
+          ><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg
+          ><span>Home</span><span class="n num tag tinted bad">3</span></a
+        ><a href="#" class=""
+          ><svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="12" cy="12" r="1.5" fill="currentColor" /></svg
+          ><span>Issues</span></a
+        ><a href="#" class=""
+          ><svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="6" cy="6" r="2.5" />
+            <circle cx="6" cy="18" r="2.5" />
+            <circle cx="18" cy="18" r="2.5" />
+            <path d="M6 8.5v7M18 15.5V9a3 3 0 0 0-3-3h-3" /></svg
+          ><span>Pull requests</span></a
+        ><a href="sessions.html" class=""
+          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg
+          ><span>Sessions</span></a
+        ><a href="#" class="sub"
+          ><span>Running</span><span class="n num row run"><i class="dot live"></i>2</span></a
+        ><a href="#" class="sub"
+          ><span>Waiting for you</span><span class="n num row wait"><i class="dot"></i>1</span></a
+        ><a href="#" class=""
+          ><svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="7" rx="1.5" />
+            <rect x="3" y="13" width="18" height="7" rx="1.5" />
+            <path d="M7 7.5h.01M7 16.5h.01" /></svg
+          ><span>Runners</span></a
+        >
+      </nav>
+      <nav class="nav foot">
+        <a href="#" class=""
+          ><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+            <circle cx="16" cy="7" r="2" />
+            <circle cx="8" cy="17" r="2" /></svg
+          ><span>Settings</span></a
+        ><a href="#"><span class="avatar">AB</span><span>atikenny</span></a>
+      </nav>
+    </aside>
+    <main class="main">
+      <header class="head">
+        <button class="btn quiet icon menu" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        </button>
+        <h1 class="grow">Home</h1>
+      </header>
+      <section class="urgent">
+        <div class="row">
+          <h2>Needs attention</h2>
+          <span class="tag tinted bad">3</span>
+        </div>
+        <ul class="alerts">
+          <li>
+            <a class="alert bad" href="#"
+              ><span class="row kind"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="m9 9 6 6M15 9l-6 6" /></svg
+                >Build failing on main<span
+                  class="num muted"
+                  style="margin-inline-start: auto; font-weight: 500"
+                  >12m</span
+                ></span
+              ><span class="title cut">Release harness-ui</span
+              ><span class="muted cut">chealt/pi</span></a
+            >
+          </li>
+          <li>
+            <a class="alert bad" href="#"
+              ><span class="row kind"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="6" cy="6" r="2.5" />
+                  <circle cx="6" cy="18" r="2.5" />
+                  <circle cx="18" cy="18" r="2.5" />
+                  <path d="M6 8.5v7M18 15.5V9a3 3 0 0 0-3-3h-3" /></svg
+                >Failing pull request<span
+                  class="num muted"
+                  style="margin-inline-start: auto; font-weight: 500"
+                  >41m</span
+                ></span
+              ><span class="title cut">Redesign the issue tracker docs page</span
+              ><span class="muted cut">chealt/pi#529</span></a
+            >
+          </li>
+          <li>
+            <a class="alert wait" href="#"
+              ><span class="row kind"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8h.01" /></svg
+                >Waiting for your answer<span
+                  class="num muted"
+                  style="margin-inline-start: auto; font-weight: 500"
+                  >2h</span
+                ></span
+              ><span class="title cut">Fix the conflicts on the runners stack</span
+              ><span class="muted cut">local · chealt/pi</span></a
+            >
+          </li>
+        </ul>
+      </section>
+      <div class="cols">
+        <section>
+          <header class="col-head">
+            <h2 class="grow">Issues</h2>
+            <a class="btn quiet" href="#"
+              >View all<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 7 5 5-5 5" /></svg
+            ></a>
+          </header>
+          <h3 class="group"><b>In progress</b><span class="num">2</span></h3>
+          <ul>
+            <li>
+              <a class="work" href="#"
+                ><span class="tone run" style="display: grid"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7.5a4.5 4.5 0 0 1 0 9z" fill="currentColor" /></svg></span
+                ><span class="title cut">Save issue tracker tokens in the harness UI</span
+                ><span class="muted num">3h</span
+                ><span class="sub"
+                  ><span class="cut">chealt/pi#536</span><span class="tag">1 session</span></span
+                ></a
+              >
+            </li>
+            <li>
+              <a class="work" href="#"
+                ><span class="tone run" style="display: grid"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7.5a4.5 4.5 0 0 1 0 9z" fill="currentColor" /></svg></span
+                ><span class="title cut">Rotate the staging API keys</span
+                ><span class="muted num">1d</span
+                ><span class="sub"
+                  ><span class="cut">OPS-7</span><span class="tag">security</span></span
+                ></a
+              >
+            </li>
+          </ul>
+          <h3 class="group"><b>For your review</b><span class="num">1</span></h3>
+          <ul>
+            <li>
+              <a class="work" href="#"
+                ><span class="tone wait" style="display: grid"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" />
+                    <circle cx="12" cy="12" r="1.5" fill="currentColor" /></svg></span
+                ><span class="title cut">Show tokens and cost for every session</span
+                ><span class="muted num">5h</span
+                ><span class="sub"
+                  ><span class="cut">chealt/pi#524</span><span class="tag">2 sessions</span></span
+                ></a
+              >
+            </li>
+          </ul>
+          <h3 class="group"><b>Assigned to you</b><span class="num">6</span></h3>
+          <ul>
+            <li>
+              <a class="work" href="#"
+                ><span class="tone idle" style="display: grid"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" />
+                    <circle cx="12" cy="12" r="1.5" fill="currentColor" /></svg></span
+                ><span class="title cut">Modernize the harness app's UI</span
+                ><span class="muted num">9m</span
+                ><span class="sub"
+                  ><span class="cut">chealt/pi#540</span><span class="tag">UX</span></span
+                ></a
+              >
+            </li>
+            <li>
+              <a class="work" href="#"
+                ><span class="tone idle" style="display: grid"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" />
+                    <circle cx="12" cy="12" r="1.5" fill="currentColor" /></svg></span
+                ><span class="title cut">Tidy the onboarding docs</span
+                ><span class="muted num">2d</span
+                ><span class="sub"><span class="cut">ENG-43</span></span></a
+              >
+            </li>
+            <li>
+              <a class="work" href="#"
+                ><span class="tone idle" style="display: grid"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" />
+                    <circle cx="12" cy="12" r="1.5" fill="currentColor" /></svg></span
+                ><span class="title cut">Visual comparison after the PR review</span
+                ><span class="muted num">2d</span
+                ><span class="sub"
+                  ><span class="cut">chealt/pi#538</span><span class="tag">devops</span></span
+                ></a
+              >
+            </li>
+          </ul>
+        </section>
+        <section>
+          <header class="col-head">
+            <h2 class="grow">Pull requests</h2>
+            <a class="btn quiet" href="#"
+              >View all<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 7 5 5-5 5" /></svg
+            ></a>
+          </header>
+          <h3 class="group"><b>Yours, failing</b><span class="num">1</span></h3>
+          <ul>
+            <li>
+              <a class="work" href="#"
+                ><span class="tone bad" style="display: grid"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="6" cy="6" r="2.5" />
+                    <circle cx="6" cy="18" r="2.5" />
+                    <circle cx="18" cy="18" r="2.5" />
+                    <path d="M6 8.5v7M18 15.5V9a3 3 0 0 0-3-3h-3" /></svg></span
+                ><span class="title cut">Redesign the issue tracker docs page</span
+                ><span class="muted num">41m</span
+                ><span class="sub"
+                  ><span class="cut">chealt/pi#529</span
+                  ><span class="tag tinted bad">Checks failing</span></span
+                ></a
+              >
+            </li>
+          </ul>
+          <h3 class="group"><b>Waiting for your review</b><span class="num">1</span></h3>
+          <ul>
+            <li>
+              <a class="work" href="#"
+                ><span class="tone wait" style="display: grid"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="6" cy="6" r="2.5" />
+                    <circle cx="6" cy="18" r="2.5" />
+                    <circle cx="18" cy="18" r="2.5" />
+                    <path d="M6 8.5v7M18 15.5V9a3 3 0 0 0-3-3h-3" /></svg></span
+                ><span class="title cut">Bump the Astro toolchain</span
+                ><span class="muted num">4h</span
+                ><span class="sub"
+                  ><span class="cut">chealt/pi#541</span
+                  ><span class="tag tinted ok">Checks passing</span></span
+                ></a
+              >
+            </li>
+          </ul>
+          <h3 class="group"><b>Yours, open</b><span class="num">4</span></h3>
+          <ul>
+            <li>
+              <a class="work" href="#"
+                ><span class="tone ok" style="display: grid"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="6" cy="6" r="2.5" />
+                    <circle cx="6" cy="18" r="2.5" />
+                    <circle cx="18" cy="18" r="2.5" />
+                    <path d="M6 8.5v7M18 15.5V9a3 3 0 0 0-3-3h-3" /></svg></span
+                ><span class="title cut">Show tokens in, tokens out and cost</span
+                ><span class="muted num">1h</span
+                ><span class="sub"
+                  ><span class="cut">chealt/pi#525</span
+                  ><span class="tag tinted wait">Manual step</span></span
+                ></a
+              >
+            </li>
+            <li>
+              <a class="work" href="#"
+                ><span class="tone run" style="display: grid"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="6" cy="6" r="2.5" />
+                    <circle cx="6" cy="18" r="2.5" />
+                    <circle cx="18" cy="18" r="2.5" />
+                    <path d="M6 8.5v7M18 15.5V9a3 3 0 0 0-3-3h-3" /></svg></span
+                ><span class="title cut">Read-only Runners page</span
+                ><span class="muted num">2h</span
+                ><span class="sub"
+                  ><span class="cut">chealt/pi#530</span
+                  ><span class="tag tinted run">Checks pending</span></span
+                ></a
+              >
+            </li>
+            <li>
+              <a class="work" href="#"
+                ><span class="tone ok" style="display: grid"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="6" cy="6" r="2.5" />
+                    <circle cx="6" cy="18" r="2.5" />
+                    <circle cx="18" cy="18" r="2.5" />
+                    <path d="M6 8.5v7M18 15.5V9a3 3 0 0 0-3-3h-3" /></svg></span
+                ><span class="title cut">Keep the dashboard current</span
+                ><span class="muted num">3h</span
+                ><span class="sub"
+                  ><span class="cut">chealt/pi#521</span
+                  ><span class="tag tinted ok">Approved</span></span
+                ></a
+              >
+            </li>
+          </ul>
+        </section>
+      </div>
+    </main>
+  </div>
+</html>
