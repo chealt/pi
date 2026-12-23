@@ -55,8 +55,8 @@ configured; with no source configured `/` and `/issues` say so.
 The dashboard treats the user as whoever each source's token belongs to:
 GitHub's `GET /user` (`login`), Linear's `viewer` (`id`) and Jira's
 `GET /rest/api/3/myself` (`accountId`), asked once per page. Issues carry
-`assignees` and `author` as those ids, so "Assigned to you" and the review
-buckets match the right person in each source. A source that can't tell
+`assignees` and `author` as those ids, so "Assigned to you" matches the right
+person in each source and later the review buckets. A source that can't tell
 shows a notice, and its issues count as nobody's.
 
 Build-time env:
