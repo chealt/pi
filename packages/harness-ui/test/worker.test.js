@@ -101,8 +101,11 @@ const harnessCloud = async (request) => {
       },
     ]);
   }
-  // The session page's Continue control: no runners, and no jobs.
-  if (url.pathname === "/v1/runners" || url.pathname === "/v1/jobs") {
+  // The session page's Continue control asks for the runners and jobs.
+  if (url.pathname === "/v1/runners" && request.method === "GET") {
+    return Response.json([]);
+  }
+  if (url.pathname === "/v1/jobs" && request.method === "GET") {
     return Response.json([]);
   }
   if (url.pathname === "/sessions") {
