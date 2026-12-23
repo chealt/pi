@@ -5,7 +5,10 @@
     font-weight: var(--font-weight-medium);
   }
 
+  /* Without a fieldset's own frame and minimum width. */
   .field {
+    min-inline-size: 0;
+    margin-inline: 0;
     border-inline: none;
     border-block-end: none;
   }

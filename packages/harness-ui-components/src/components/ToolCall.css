@@ -3,13 +3,6 @@
     border-color: var(--color-error);
   }
 
-  /* Done is what most calls are: plain text, so running and failed stand out. */
-  [data-status="done"] {
-    --status-color: var(--color-text-muted);
-
-    background: none;
-  }
-
   .name {
     font-weight: var(--font-weight-bold);
   }

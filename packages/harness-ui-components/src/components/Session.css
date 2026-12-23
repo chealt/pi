@@ -24,10 +24,6 @@
     --nav-row-radius: 0;
 
     min-block-size: var(--session-row-size);
-
-    &:focus-visible {
-      --focus-shadow: inset var(--focus-ring);
-    }
   }
 
   .title {
@@ -35,7 +31,7 @@
     font-weight: var(--font-weight-medium);
   }
 
-  .status-label {
+  .status {
     grid-row: 2;
     justify-self: start;
   }
@@ -114,7 +110,7 @@
 
     /* One line, a column each, in the markup's order. */
     > .title,
-    > .status-label,
+    > .status,
     > .detail,
     > .usage,
     > .age {
@@ -125,7 +121,7 @@
       grid-column: 1;
     }
 
-    > .status-label {
+    > .status {
       grid-column: 2;
     }
 
