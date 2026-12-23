@@ -18,7 +18,9 @@ in this project once you trust it (pi asks on the first start here).
   github/gh-stack`), vendored from
   [github/gh-stack](https://github.com/github/gh-stack) v0.3.0 as is. Update
   it by copying the new version over it (`gh skill install github/gh-stack
-  gh-stack --agent claude-code --scope project` in a scratch repository).
+  gh-stack --agent claude-code --scope project` in a scratch repository),
+  and bump the `--pin` in the issue agent and PR review workflows, which
+  install the extension at the same version.
 
 ## Extensions
 

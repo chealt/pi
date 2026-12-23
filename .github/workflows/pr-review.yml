@@ -160,6 +160,18 @@ jobs:
         if: steps.pr.outputs.skip == 'false'
         run: bun install --frozen-lockfile
 
+      # gh stack, for pull requests that depend on unmerged ones (AGENTS.md,
+      # the gh-stack skill), pinned to the skill's version, with the git
+      # settings the skill's setup asks for.
+      - name: Install gh stack
+        if: steps.pr.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh extension install github/gh-stack --pin v0.3.0
+          git config rerere.enabled true
+          git config remote.pushDefault origin
+
       - name: Write pi credentials
         if: steps.pr.outputs.skip == 'false'
         env:
