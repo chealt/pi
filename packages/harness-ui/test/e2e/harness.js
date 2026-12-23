@@ -651,7 +651,14 @@ const addRunner = async (request) => {
     available: true,
   };
   runners.push(runner);
-  return Response.json(runner, { status: 201 });
+  return Response.json(
+    {
+      ...runner,
+      token: `runner-token-${kind}`,
+      tokenSecret: kind === "cloudflare" ? "HARNESS_RUNNER_TOKEN" : "CHEALT_SYNC_TOKEN",
+    },
+    { status: 201 }
+  );
 };
 
 const fetchCloud = (request) => {

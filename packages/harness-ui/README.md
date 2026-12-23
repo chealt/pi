@@ -194,8 +194,10 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   add a hosted Cloudflare runner (Worker URL and token), a GitHub Actions
   workflow or a Bitbucket custom pipeline (`POST /v1/runners`), and remove
   any runner (`DELETE /v1/runners/:id`); harness-cloud's refusals show in an
-  alert. Devices add themselves with `chealt-harness daemon`. A harness
-  without harness-cloud has no runners API, and the page says so.
+  alert, and an added runner's own API token is shown once with the
+  `tokenSecret` to store it as. Devices add themselves with
+  `chealt-harness daemon`. A harness without harness-cloud has no runners API,
+  and the page says so.
 - `/settings` holds the interface language (saved in the `harness-lang`
   cookie and rendered as `<html lang>`; English is the only language so far)
   and the color theme (System, Light or Dark). The header gear links here on

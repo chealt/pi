@@ -55,7 +55,9 @@ test.describe("runners", () => {
       await retry.getByRole("textbox", { name: "Worker URL" }).fill("https://runner.example.dev");
       await retry.getByLabel("Worker token").fill("worker-token");
       await retry.getByRole("button", { name: "Add runner" }).click();
-      await expect(page.getByRole("status")).toHaveText("Added Edge runner.");
+      await expect(page.getByRole("status")).toContainText("Added “Edge runner”.");
+      await expect(page.getByRole("status")).toContainText("HARNESS_RUNNER_TOKEN");
+      await expect(page.getByRole("status")).toContainText("runner-token-cloudflare");
       await expect(page.getByRole("alert")).toBeHidden();
       const edge = page
         .getByRole("list", { name: "Runners" })
@@ -63,6 +65,7 @@ test.describe("runners", () => {
         .filter({ hasText: "Edge runner" });
       await expect(edge).toContainText("Cloudflare Worker: runner.example.dev.");
       await expect(edge).toContainText("Available");
+      await captureUi(page, testInfo, "the added runner and its token");
 
       await edge.getByRole("button", { name: "Remove Edge runner" }).click();
       await expect(page.getByRole("listitem").filter({ hasText: "Edge runner" })).toHaveCount(0);

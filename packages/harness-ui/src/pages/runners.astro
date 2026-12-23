@@ -34,8 +34,10 @@ type Runner = {
   host?: string;
 };
 
+type AddedRunner = Runner & { token?: string; tokenSecret?: string };
+
 let notice: string | undefined;
-let added: string | undefined;
+let added: AddedRunner | undefined;
 if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();
   try {
@@ -47,7 +49,7 @@ if (Astro.request.method === "POST") {
         method: "POST",
         body: runnerFromForm(form),
       });
-      added = runner.label;
+      added = runner;
     }
   } catch (error: any) {
     if (error.status === 401) {
@@ -74,6 +76,12 @@ type Field = {
   type?: "text" | "url";
   placeholder?: string;
   optional?: boolean;
+};
+
+const TOKEN_LOCATIONS: Record<string, string> = {
+  github: "the repository's Actions secrets",
+  bitbucket: "the repository's secured Pipelines variables",
+  cloudflare: "the Worker's secrets",
 };
 
 const forms: { kind: string; title: string; secret: string; fields: Field[] }[] = [
@@ -116,9 +124,20 @@ const forms: { kind: string; title: string; secret: string; fields: Field[] }[] 
   <p class="notice" role="alert" hidden={notice === undefined}>
     {notice}
   </p>
-  <p role="status" hidden={added === undefined}>
-    Added {added}.
-  </p>
+  {added !== undefined && (
+    <section class="stack card raised" role="status">
+      <p>Added “{added.label}”.</p>
+      {added.token !== undefined && (
+        <>
+          <p>
+            Copy its token now: it is not shown again. Store it as <code>{added.tokenSecret}</code>{" "}
+            in {TOKEN_LOCATIONS[added.kind] ?? "the runner's secrets"}.
+          </p>
+          <code class="mono">{added.token}</code>
+        </>
+      )}
+    </section>
+  )}
   {runners === undefined ? (
     <p class="caption">Runners need a harness-cloud account.</p>
   ) : (
