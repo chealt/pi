@@ -248,6 +248,46 @@ const sessionMetadata = (entries, origin, { ended = false } = {}) => {
   };
 };
 
+/** The tools that change files in the working tree. */
+const FILE_CHANGING_TOOLS = new Set(["edit", "write"]);
+
+const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
+
+/**
+ * The warning to show before continuing a session elsewhere: code isn't
+ * carried between runners, so uncommitted changes stay where they were
+ * made. From the session's metadata (`sessionMetadata`):
+ *
+ * - its recorded git state, when it has one: `{ source: "git",
+ *   uncommitted, message }`, or `undefined` when nothing is uncommitted;
+ * - otherwise an estimate from the transcript, the file edits it made:
+ *   `{ source: "transcript", edits, message }`, or `undefined` without any.
+ */
+const uncommittedCodeWarning = (metadata) => {
+  const git = metadata?.git;
+  if (isObject(git) && Number.isSafeInteger(git.uncommitted)) {
+    if (git.uncommitted <= 0) {
+      return undefined;
+    }
+    const where = typeof git.branch === "string" ? ` on ${git.branch}` : "";
+    return {
+      source: "git",
+      uncommitted: git.uncommitted,
+      message: `${plural(git.uncommitted, "uncommitted file")}${where} won't be carried over; commit and push them first.`,
+    };
+  }
+  const toolCalls = Array.isArray(metadata?.toolCalls) ? metadata.toolCalls : [];
+  const edits = toolCalls.filter((call) => FILE_CHANGING_TOOLS.has(call?.name)).length;
+  if (edits === 0) {
+    return undefined;
+  }
+  return {
+    source: "transcript",
+    edits,
+    message: `The session made ${plural(edits, "file edit")} and didn't record its git state; any uncommitted changes won't be carried over.`,
+  };
+};
+
 export {
   ACCESS_KINDS,
   ACCESS_PREFIX,
@@ -261,6 +301,7 @@ export {
   sameEntry,
   sessionMetadata,
   sessionStatus,
+  uncommittedCodeWarning,
   validateFetchedPrekeyBundle,
   validatePrekeyBundle,
 };
