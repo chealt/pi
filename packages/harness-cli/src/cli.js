@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { resolve } from "node:path";
+import { createInterface } from "node:readline/promises";
 import { forgetSyncCredentials, resolveSyncConfig } from "@chealt/harness-sync";
 import { SqliteSessionStore, JsonlSessionStore } from "@chealt/harness-store";
 import { resolveEncryptedSyncClient } from "@chealt/harness-sync/signal";
@@ -14,6 +15,7 @@ import { createBrandingExtension } from "./branding.js";
 import { continueJob } from "./continue.js";
 import { describeRepositories, runDaemon } from "./daemon.js";
 import { DEFAULT_DATABASE_PATH } from "./harness.js";
+import { createRunnerClient, createRunnerExtension, runRunnerCommand } from "./runner.js";
 import { createFooterExtension } from "./footer.js";
 import { ShiftEnterTerminal } from "./shift-enter.js";
 import { createUpdateBannerExtension } from "./update-banner.js";
@@ -24,6 +26,7 @@ const USAGE = `Usage: chealt-harness [options] [prompt]
        chealt-harness logout
        chealt-harness continue --job <id>
        chealt-harness daemon [--repo <dir,dir>]
+       chealt-harness runner list|add github|add bitbucket|remove <id>|template <kind>
 
 Runs the pi coding agent on a durable session store: pi's own TUI when
 interactive, print mode with a prompt.
@@ -46,6 +49,18 @@ interactive, print mode with a prompt.
                       repository. Needs a device signed in with login.
   --repo <dir,dir>    The repositories the daemon offers (default: the
                       current directory)
+  runner              Manage the on-demand runners that continue sessions:
+                      list them; add a GitHub Actions workflow (--repository
+                      owner/name, --workflow, default chealt-continue.yml)
+                      or a Bitbucket custom pipeline (--workspace,
+                      --repository, --pipeline, default chealt-continue),
+                      on --ref or the default branch, named --label; remove
+                      one by id; or print a kind's workflow or pipeline
+                      template. Asks for what is missing and the provider
+                      token (or reads $CHEALT_RUNNER_SECRET), which the
+                      cloud checks before saving; prints the runner's own
+                      token for the CI secret CHEALT_SYNC_TOKEN, and writes
+                      the template into --cwd (--write, --no-write, or asks).
 
 Options:
   --db <path>         SQLite database
@@ -109,6 +124,12 @@ const VALUE_FLAGS = new Set([
   "--url",
   "--job",
   "--repo",
+  "--label",
+  "--repository",
+  "--workflow",
+  "--workspace",
+  "--pipeline",
+  "--ref",
 ]);
 
 const parseArguments = (argv) => {
@@ -122,6 +143,8 @@ const parseArguments = (argv) => {
       parsed.resume = true;
     } else if (argument === "--no-sync") {
       parsed.sync = false;
+    } else if (argument === "--write" || argument === "--no-write") {
+      parsed.write = argument === "--write";
     } else if (argument === "--approve") {
       parsed.approve = true;
     } else if (VALUE_FLAGS.has(argument)) {
@@ -138,6 +161,7 @@ const parseArguments = (argv) => {
     }
   }
   parsed.prompt = positional.join(" ");
+  parsed.positional = positional;
   return parsed;
 };
 
@@ -208,12 +232,20 @@ const runInteractive = async (parsed, agentDir) => {
   // The harness pins its pi version, so pi's "run pi update" notice does not apply.
   process.env.PI_SKIP_VERSION_CHECK ??= "1";
   let getSession = () => undefined;
+  // Before the harness opens and takes the token out of the environment.
+  const initialRunnerClient = runnerClient(agentDir);
   const { runtime, harness } = await openDurableRuntime({
     ...openOptions(parsed, agentDir),
     extensionFactories: [
       { name: "branding", factory: createBrandingExtension() },
       { name: "upgrade", factory: createUpgradeExtension({ valueFlags: VALUE_FLAGS }) },
       { name: "update-banner", factory: createUpdateBannerExtension() },
+      {
+        name: "runner",
+        factory: createRunnerExtension({
+          getClient: () => runnerClient(agentDir) ?? initialRunnerClient,
+        }),
+      },
       {
         name: "footer",
         factory: createFooterExtension({
@@ -240,6 +272,43 @@ const runInteractive = async (parsed, agentDir) => {
     });
   }
   await mode.run();
+};
+
+/** The runners API of the signed-in cloud, or undefined when signed out. */
+const runnerClient = (agentDir) => {
+  const config = resolveSyncConfig({ agentDir });
+  return config === undefined ? undefined : createRunnerClient(config);
+};
+
+/** `chealt-harness runner ...` (see `runner.js`). */
+const runRunner = async (parsed, agentDir) => {
+  const client = runnerClient(agentDir);
+  if (client === undefined) {
+    throw new Error("Sign in first: chealt-harness login");
+  }
+  const lines = createInterface({ input: process.stdin, output: process.stderr });
+  try {
+    const text = await runRunnerCommand({
+      args: parsed.positional.slice(1),
+      options: {
+        label: parsed.label,
+        repository: parsed.repository,
+        workflow: parsed.workflow,
+        workspace: parsed.workspace,
+        pipeline: parsed.pipeline,
+        ref: parsed.ref,
+        secret: process.env.CHEALT_RUNNER_SECRET || undefined,
+        write: parsed.write ?? (process.stdin.isTTY ? undefined : false),
+      },
+      client,
+      ask: (question) => lines.question(`${question} `),
+      confirm: async (question) => /^y/i.test(await lines.question(`${question} [y/N] `)),
+      cwd: resolve(parsed.cwd ?? process.cwd()),
+    });
+    process.stdout.write(`${text}\n`);
+  } finally {
+    lines.close();
+  }
 };
 
 /** `chealt-harness continue --job <id>` (see `continue.js`). */
@@ -329,6 +398,10 @@ const main = async () => {
   }
   if (parsed.db !== undefined && parsed.store !== undefined) {
     throw new Error("Use either --db or --store, not both");
+  }
+  if (parsed.positional[0] === "runner") {
+    await runRunner(parsed, agentDir);
+    return;
   }
   if (parsed.prompt === "continue") {
     await runContinue(parsed, agentDir);

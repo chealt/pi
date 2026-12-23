@@ -208,6 +208,36 @@ shows as unavailable within 45 seconds, and one whose daemon exits (Ctrl-C,
 directories can't continue on it. It needs the device signed in with
 `chealt-harness login`. See [`src/daemon.js`](src/daemon.js).
 
+### On-demand runners
+
+A GitHub repository or a Bitbucket repository can be a runner: the cloud
+starts its workflow or pipeline when a job needs it, and that runs
+`chealt-harness continue --job <id>` in the repository's checkout.
+`chealt-harness runner add github` (`--repository owner/name`, `--workflow`,
+default `chealt-continue.yml`) or `chealt-harness runner add bitbucket`
+(`--workspace`, `--repository`, `--pipeline`, default `chealt-continue`)
+adds one, on `--ref` or the default branch, named `--label`. It asks for
+what is missing and for the provider token: a fine-grained GitHub token
+with Actions: Read and write on the repository, or a Bitbucket repository
+access token with Pipelines: Write (or `$CHEALT_RUNNER_SECRET`). The cloud
+checks the token before it saves the runner, stores it encrypted, and
+answers the runner's own API token, printed once: store it as the
+`CHEALT_SYNC_TOKEN` secret (GitHub) or secured variable (Bitbucket), with
+your model provider's API key. It only runs that runner's jobs, and is
+revoked when you remove the runner. The command offers to write the template
+into `--cwd` (`--write`, `--no-write`):
+
+- GitHub: `.github/workflows/chealt-continue.yml`, a `workflow_dispatch`
+  workflow with a `job_id` input;
+- Bitbucket: `bitbucket-pipelines.yml` with a `chealt-continue` custom
+  pipeline taking a `CHEALT_JOB_ID` variable. When the file exists, merge
+  the pipeline from `chealt-harness runner template bitbucket`.
+
+`chealt-harness runner list` lists the runners, and
+`chealt-harness runner remove <id>` removes one. In the TUI, `/runner`
+(`/runner add github`, `/runner add bitbucket`, `/runner remove <id>`)
+does the same, asking in dialogs. See [`src/runner.js`](src/runner.js).
+
 Switching it off:
 
 - at startup: `--no-sync` (`sync: false`), or `CHEALT_SYNC=off`;

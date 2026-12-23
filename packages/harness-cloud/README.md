@@ -85,7 +85,22 @@ removes it with `DELETE /v1/runners/:id`; the user and their devices list
 them with `GET /v1/runners`. The secret is stored encrypted (AES-GCM, with
 a key derived from `RUNNER_SECRET_KEY`, or `SESSION_SECRET`) and never
 returned: runners answer `hasSecret`, and `available: false` with a
-`reason` when they can't run (see [Device presence](#device-presence)).
+`reason` when they can't run (a revoked runner token, or see
+[Device presence](#device-presence)). Signed-in devices may add and remove runners too, so
+`chealt-harness runner` and the TUI's `/runner` can; sync tokens can't.
+
+The Worker checks a `github` or `bitbucket` token against the provider
+before saving the runner (`400 token_refused` when it can't see the
+workflow or repository) and starts their jobs itself
+([`src/providers.js`](src/providers.js)): GitHub's `workflow_dispatch` of
+the workflow with a `job_id` input, or Bitbucket's custom pipeline with a
+`CHEALT_JOB_ID` variable, on `ref` or the repository's default branch.
+Adding one also issues the runner its own `runner` API token, answered
+once as `token` (with `tokenSecret: "CHEALT_SYNC_TOKEN"`, the CI secret to
+store it in): it pulls and pushes the owner's sessions and claims, renews
+and finishes only its runner's jobs, and removing the runner revokes it.
+The templates are in the harness-cli
+[README](../harness-cli/README.md#on-demand-runners).
 
 `POST /v1/sessions/:id/continue` `{ runnerId, prompt? }` creates a **job**
 for one of the user's sessions (`409 busy` while another job of the session
