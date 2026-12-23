@@ -1,3 +1,15 @@
+# [@chealt/harness-cli-v1.25.0](https://github.com/chealt/pi/compare/harness-cli-v1.24.0...harness-cli-v1.25.0) (2026-12-23)
+
+
+### Features
+
+* **harness-cloud:** runners, jobs and session leases; chealt-harness continue --job ([#503](https://github.com/chealt/pi/issues/503)) ([e6433d1](https://github.com/chealt/pi/commit/e6433d16e9e3f9a2f1a269592301b1e326f7cd6a))
+
+
+### Dependencies
+
+* **@chealt/harness-sync:** 1.13.1 → 1.14.0
+
 # [@chealt/harness-cli-v1.24.0](https://github.com/chealt/pi/compare/harness-cli-v1.23.1...harness-cli-v1.24.0) (2026-12-23)
 
 
