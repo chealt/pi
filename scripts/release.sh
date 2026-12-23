@@ -30,6 +30,20 @@ retry_delay="${RELEASE_RETRY_DELAY:-60}"
 rejected_push='protected branch hook declined|GH006: Protected branch update failed'
 transient_github='No server is currently available to service your request|status: (500|502|503|504)'
 transient_git='ssh: connect to host|Connection timed out|Connection reset by peer|Could not resolve host|Network is unreachable|Could not read from remote repository|RPC failed|early EOF'
+
+# Start the next attempt from the same main. semantic-release commits and tags
+# locally before it pushes, so drop any tag it created for the failed attempt.
+reset_to_start() {
+  local start="$1"
+  local tag
+  if [ "$(git rev-parse HEAD)" != "$start" ]; then
+    while IFS= read -r tag; do
+      [ -n "$tag" ] && git tag -d "$tag" >/dev/null
+    done < <(git tag --points-at HEAD)
+  fi
+  git reset --hard "$start"
+}
+
 for attempt in $(seq 1 "$attempts"); do
   "$script_dir/git-retry.sh" pull --ff-only origin main
   start="$(git rev-parse HEAD)"
@@ -53,7 +67,7 @@ for attempt in $(seq 1 "$attempts"); do
       echo "::warning::GitHub rejected the release push on $(git rev-parse --short "$start") while main did not move; retrying in $retry_delay seconds."
       # The attempt committed the changelog and version locally but did not
       # push or tag them, so start the next attempt from the same main.
-      git reset --hard "$start"
+      reset_to_start "$start"
       sleep "$retry_delay"
       continue
     fi
@@ -63,7 +77,7 @@ for attempt in $(seq 1 "$attempts"); do
       echo "::warning::GitHub API was unavailable while releasing $(git rev-parse --short "$start") while main did not move; retrying in $retry_delay seconds."
       # semantic-release failed before committing or tagging anything, so start
       # the next attempt from the same main.
-      git reset --hard "$start"
+      reset_to_start "$start"
       sleep "$retry_delay"
       continue
     fi
@@ -71,7 +85,7 @@ for attempt in $(seq 1 "$attempts"); do
       [ "$attempt" -lt "$attempts" ] &&
       grep -Eqi "$transient_git" "$log"; then
       echo "::warning::Could not reach GitHub while releasing $(git rev-parse --short "$start") while main did not move; retrying in $retry_delay seconds."
-      git reset --hard "$start"
+      reset_to_start "$start"
       sleep "$retry_delay"
       continue
     fi
