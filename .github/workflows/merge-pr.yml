@@ -11,14 +11,10 @@ name: Merge PR
 # doesn't start the workflows that run on a push to main.
 on:
   pull_request:
+    # Only main has required checks: a pull request into another branch (a
+    # stacked one) would merge right away, without any.
     branches: [main]
     types: [opened, reopened, ready_for_review, edited]
-  workflow_dispatch:
-    inputs:
-      pr:
-        description: Pull request number
-        required: true
-        type: number
 
 permissions: {}
 
@@ -27,31 +23,20 @@ jobs:
     name: Squash-merge when required checks pass
     # `edited` also covers titles and descriptions: only a new base counts.
     if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (!github.event.pull_request.draft &&
+      !github.event.pull_request.draft &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.action != 'edited' || github.event.changes.base))
+      (github.event.action != 'edited' || github.event.changes.base)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
       GH_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
       GH_REPO: ${{ github.repository }}
-      PR: ${{ github.event.pull_request.number || inputs.pr }}
+      PR: ${{ github.event.pull_request.number }}
     steps:
       - name: Require the issue agent token
         run: |
           if [ -z "$GH_TOKEN" ]; then
             echo "::error::Set the ISSUE_AGENT_TOKEN repository secret."
-            exit 1
-          fi
-
-      # Only main has required checks: a pull request into another branch
-      # (a stacked one) would merge right away, without any.
-      - name: Require main as the base branch
-        run: |
-          base=$(gh pr view "$PR" --json baseRefName --jq .baseRefName)
-          if [ "$base" != main ]; then
-            echo "::error::#$PR targets $base, not main."
             exit 1
           fi
 
