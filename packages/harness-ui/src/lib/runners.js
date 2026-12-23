@@ -1,0 +1,96 @@
+import { formatTimestamp } from "./sessions.js";
+
+/**
+ * How the Runners page presents harness-cloud's `GET /v1/runners`: each
+ * continuation target's kind, where it runs, and whether it can run now.
+ */
+
+/** Each runner kind's name on the page. */
+const RUNNER_KIND_LABELS = Object.freeze({
+  device: "Device",
+  github: "GitHub Actions",
+  bitbucket: "Bitbucket Pipelines",
+  cloudflare: "Cloudflare Worker",
+});
+
+/** The `Status.astro` labels: an available runner is `done`, a disabled one `interrupted`. */
+const RUNNER_STATUS_LABELS = Object.freeze({ done: "Available", interrupted: "Disabled" });
+
+/**
+ * A runner's `Status.astro` status.
+ *
+ * @param {{ available: boolean }} runner
+ * @returns {"done" | "interrupted"}
+ */
+const runnerStatus = (runner) => (runner.available ? "done" : "interrupted");
+
+/**
+ * Where a runner runs, from its kind and config: a device's host, a
+ * repository's workflow or pipeline, or a Worker's host. Undefined when the
+ * config doesn't say.
+ *
+ * @param {{ kind: string, config?: Record<string, string>, host?: string }} runner
+ * @returns {string | undefined}
+ */
+const runnerTarget = ({ kind, config = {}, host }) => {
+  const at = (where, ref) => (ref === undefined ? where : `${where} on ${ref}`);
+  if (kind === "device") {
+    return host;
+  }
+  if (kind === "github" && config.repository !== undefined && config.workflow !== undefined) {
+    return at(`${config.repository} · ${config.workflow}`, config.ref);
+  }
+  if (
+    kind === "bitbucket" &&
+    config.workspace !== undefined &&
+    config.repository !== undefined &&
+    config.pipeline !== undefined
+  ) {
+    return at(`${config.workspace}/${config.repository} · ${config.pipeline}`, config.ref);
+  }
+  if (kind === "cloudflare" && config.url !== undefined) {
+    try {
+      return new URL(config.url).host;
+    } catch {
+      return config.url;
+    }
+  }
+  return undefined;
+};
+
+/**
+ * A runner's presence for the page: when a device's daemon last reported,
+ * if it has, else undefined.
+ *
+ * @param {{ lastSeenAt?: string }} runner
+ * @returns {string | undefined}
+ */
+const runnerPresence = (runner) => {
+  const seen = formatTimestamp(runner.lastSeenAt);
+  return seen === undefined ? undefined : `Last seen ${seen}`;
+};
+
+/**
+ * The runners in the page's order: by kind (devices first, as listed in
+ * `RUNNER_KIND_LABELS`), then by label.
+ *
+ * @template {{ kind: string, label: string }} T
+ * @param {T[]} runners
+ * @returns {T[]}
+ */
+const sortRunners = (runners) => {
+  const kinds = Object.keys(RUNNER_KIND_LABELS);
+  const rank = (kind) => (kinds.includes(kind) ? kinds.indexOf(kind) : kinds.length);
+  return runners.toSorted(
+    (a, b) => rank(a.kind) - rank(b.kind) || a.label.localeCompare(b.label, "en")
+  );
+};
+
+export {
+  RUNNER_KIND_LABELS,
+  RUNNER_STATUS_LABELS,
+  runnerPresence,
+  runnerStatus,
+  runnerTarget,
+  sortRunners,
+};

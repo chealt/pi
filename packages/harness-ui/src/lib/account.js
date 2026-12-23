@@ -1,5 +1,5 @@
 import { HARNESS_URL } from "astro:env/server";
-import { SESSION_COOKIE, harnessFetch } from "./harness.js";
+import { SESSION_COOKIE, harnessConfig, harnessFetch, viaBinding } from "./harness.js";
 
 /** A path on this origin to return to after signing in; anything else is `/`. */
 const safeReturn = (value) => {
@@ -28,7 +28,9 @@ const safeReturn = (value) => {
 
 /**
  * A JSON request to harness-cloud as the user of `request`, through the
- * service binding. Rejects with the answer's `error` and `status`, so a
+ * service binding. Without one, it goes to `HARNESS_URL` with
+ * `HARNESS_TOKEN`, as the `/api` proxy does, so a harness without
+ * harness-cloud's API answers 404 rather than 401. Rejects with the answer's `error` and `status`, so a
  * `401` sends the user to sign in (see `middleware.js`).
  *
  * @param {Request} request
@@ -37,9 +39,13 @@ const safeReturn = (value) => {
  * @returns {Promise<any>}
  */
 const cloud = async (request, path, { method = "GET", body } = {}) => {
+  const { token } = harnessConfig();
   const response = await harnessFetch(request)(new URL(path, HARNESS_URL), {
     method,
-    headers: body === undefined ? {} : { "content-type": "application/json" },
+    headers: {
+      ...(body === undefined ? {} : { "content-type": "application/json" }),
+      ...(token === undefined || viaBinding() ? {} : { authorization: `Bearer ${token}` }),
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const data = await response.json().catch(() => ({}));

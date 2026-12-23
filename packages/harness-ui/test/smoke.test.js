@@ -176,6 +176,14 @@ describe("harness-ui", () => {
     expect(html).toMatch(/<button[^>]*data-theme-toggle[^>]*aria-pressed="false"/);
   });
 
+  test("says runners need harness-cloud on a harness without it", async () => {
+    // harness-server has no /v1/runners: a 404 with the token, not a 401
+    // that would send the user to sign in.
+    const page = await fetch(`${appUrl}/runners`, { redirect: "manual" });
+    expect(page.status).toBe(200);
+    expect(await page.text()).toContain("Runners need a harness-cloud account.");
+  });
+
   test("renders settings without accounts and saves the language cookie", async () => {
     const page = await fetch(`${appUrl}/settings`);
     expect(page.status).toBe(200);
