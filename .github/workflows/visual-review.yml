@@ -14,10 +14,19 @@ name: Visual review
 #
 # Dispatched with repository_dispatch (types: [visual-review]) and
 # client_payload { pr, sha }, rather than workflow_run, so a review's push
-# can be followed by the new commit's review without chaining runs.
+# can be followed by the new commit's review without chaining runs. Merging
+# into main requires the "Visual review" status, so every run ends with one:
+# a run that can't compare reports a failure. Run the workflow by hand with a
+# pull request number to compare its head commit again.
 on:
   repository_dispatch:
     types: [visual-review]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -25,7 +34,7 @@ permissions:
 # A newer commit's review dispatches a new comparison, which cancels an
 # older approval still waiting for a reviewer.
 concurrency:
-  group: visual-review-${{ github.event.client_payload.pr }}
+  group: visual-review-${{ github.event.client_payload.pr || inputs.pr }}
   cancel-in-progress: true
 
 jobs:
@@ -43,36 +52,44 @@ jobs:
       visual-report-url: ${{ steps.visual.outputs.visual-report-url }}
       ui-run-id: ${{ steps.report.outputs.ui-run-id }}
     steps:
+      # Only the commit the review just finished, not one a newer push
+      # replaced while the dispatch was in flight. Run by hand, the head
+      # commit. First, so a crash in any later step can report its status.
+      - name: Find the reviewed commit
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.client_payload.pr || inputs.pr }}
+          REVIEWED: ${{ github.event.client_payload.sha }}
+        run: |
+          set -euo pipefail
+          [ -n "$PR" ] || {
+            echo "::error::The dispatch has no pull request."
+            exit 1
+          }
+          [ -n "$REVIEWED" ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || {
+            echo "::error::The dispatch has no commit."
+            exit 1
+          }
+          sha=$(gh pr view "$PR" --json headRefOid --jq .headRefOid)
+          if [ -n "$REVIEWED" ] && [ "$sha" != "$REVIEWED" ]; then
+            echo "Pull request #$PR moved on to $sha; not comparing $REVIEWED." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v7
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
 
-      # Only the commit the review just finished, not one a newer push
-      # replaced while the dispatch was in flight.
-      - name: Find the reviewed commit
-        id: target
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.client_payload.pr }}
-          REVIEWED: ${{ github.event.client_payload.sha }}
-        run: |
-          set -euo pipefail
-          [ -n "$PR" ] && [ -n "$REVIEWED" ] || {
-            echo "::error::The dispatch has no pull request or commit."
-            exit 1
-          }
-          sha=$(gh pr view "$PR" --json headRefOid --jq .headRefOid)
-          if [ "$sha" != "$REVIEWED" ]; then
-            echo "Pull request #$PR moved on to $sha; not comparing $REVIEWED." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
-
       # The HTML report artifact of the successful UI app run on that
       # commit, if harness-ui ran at all. No artifact means no harness-ui
-      # files changed: the status is green without a comparison.
+      # files changed: the status is green without a comparison. Without a
+      # successful run, or once its report expired, there is nothing to
+      # compare yet: the status fails and says what to run.
       - name: Find the UI app report
         id: report
         if: steps.target.outputs.sha
@@ -81,17 +98,25 @@ jobs:
           SHA: ${{ steps.target.outputs.sha }}
         run: |
           set -euo pipefail
+          cannot_compare() {
+            gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" \
+              -f state=failure -f context="Visual review" -f description="$1" \
+              -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/visual-review.yml" >/dev/null
+            echo "$1" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          }
           run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/harness-ui.yml/runs?head_sha=$SHA&event=pull_request&per_page=100" \
             --jq '[.workflow_runs[] | select(.conclusion == "success")] | sort_by(.created_at) | reverse | .[0] // empty')
           if [ -z "$run" ]; then
-            echo "No successful UI app run for $SHA; skipping the visual review." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
+            cannot_compare "No successful UI app run: rerun it, then run the Visual review workflow for this PR."
           fi
           id=$(jq -r .id <<<"$run")
           attempt=$(jq -r .run_attempt <<<"$run")
-          if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts" \
-            --jq '.artifacts[] | select(.name == "harness-ui-playwright-report" and .expired == false) | .name' |
-            grep -q .; then
+          expired=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts?name=harness-ui-playwright-report" \
+            --jq '.artifacts | sort_by(.created_at) | last | .expired | tostring')
+          if [ "$expired" = true ]; then
+            cannot_compare "The UI app report expired: rerun it, then run the Visual review workflow for this PR."
+          elif [ "$expired" = false ]; then
             gh run download "$id" --repo "$GITHUB_REPOSITORY" \
               --name harness-ui-playwright-report --dir packages/harness-ui/playwright-report
             echo "report-id=$id-$attempt" >> "$GITHUB_OUTPUT"
@@ -114,10 +139,22 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           REPORT_ID: ${{ steps.report.outputs.report-id }}
           COMMIT_SHA: ${{ steps.target.outputs.sha }}
-          PULL_REQUEST: ${{ github.event.client_payload.pr }}
+          PULL_REQUEST: ${{ github.event.client_payload.pr || inputs.pr }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SITE_URL: https://app.harness.chealt.com
         run: bun scripts/visual-review.js
+
+      # A crash above would leave the required status missing.
+      - name: Report the failed review
+        if: failure() && steps.target.outputs.sha
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.target.outputs.sha }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" \
+            -f state=failure -f context="Visual review" \
+            -f description="The visual review run failed; rerun it." \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >/dev/null
 
   # The durable harness looks at the changed screenshots (main's, the pull
   # request's and the diff) and the pull request's diff and issues, and
@@ -194,7 +231,7 @@ jobs:
       - name: Describe the pull request
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.client_payload.pr }}
+          PR: ${{ github.event.client_payload.pr || inputs.pr }}
         run: |
           set -euo pipefail
           gh pr view "$PR" --json title,body,baseRefName,closingIssuesReferences > "$RUNNER_TEMP/pr.json"
@@ -235,7 +272,7 @@ jobs:
           CHANGES: ${{ needs.prepare.outputs.visual-changes }}
           REPORT_URL: ${{ needs.prepare.outputs.visual-report-url }}
           SHA: ${{ needs.prepare.outputs.sha }}
-          PR: ${{ github.event.client_payload.pr }}
+          PR: ${{ github.event.client_payload.pr || inputs.pr }}
           MARKER: <!-- visual-approval -->
         run: |
           set -euo pipefail
@@ -305,7 +342,7 @@ jobs:
       - name: Link directly to the Visual approval job
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.client_payload.pr }}
+          PR_NUMBER: ${{ github.event.client_payload.pr || inputs.pr }}
         run: |
           repo="repos/$GITHUB_REPOSITORY"
           run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
