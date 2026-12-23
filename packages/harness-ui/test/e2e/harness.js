@@ -548,8 +548,10 @@ const fetchIssues = async (request) => {
 
 // harness-cloud's GET /v1/runners for /runners, as it answers with device
 // presence: an online device, one whose daemon stopped (disabled, with the
-// reason), and an on-demand GitHub Actions runner.
-const runners = [
+// reason), and an on-demand GitHub Actions runner. Each signed-in session
+// gets its own copy, so parallel tests that add runners don't see each
+// other's.
+const baseRunners = [
   {
     id: "run-gh",
     kind: "github",
@@ -584,10 +586,113 @@ const runners = [
   },
 ];
 
+const runnerLists = new Map();
+
+/** The runner list of the signed-in session of `request`, seeded from `baseRunners`. */
+const runnersFor = (request) => {
+  const key = request.headers.get("cookie") ?? "";
+  let list = runnerLists.get(key);
+  if (list === undefined) {
+    list = baseRunners.map((runner) => ({ ...runner, config: { ...runner.config } }));
+    runnerLists.set(key, list);
+  }
+  return list;
+};
+
+// POST and DELETE change the list, with harness-cloud's checks for the
+// runner kinds the page adds (README: Runners and jobs).
+const addRunner = async (request, list) => {
+  const body = await request.json().catch(() => ({}));
+  const text = (value) => (typeof value === "string" ? value.trim() : "");
+  const refuse = (error) => Response.json({ error }, { status: 400 });
+  const kind = text(body.kind);
+  if (!["device", "github", "bitbucket", "cloudflare"].includes(kind)) {
+    return refuse("kind must be one of device, github, bitbucket, cloudflare");
+  }
+  const label = text(body.label);
+  if (label === "") {
+    return refuse("Name the runner");
+  }
+  if (label.length > 99) {
+    return refuse("Keep the name under 100 characters");
+  }
+  const input = body.config ?? {};
+  let config;
+  if (kind === "cloudflare") {
+    let url;
+    try {
+      url = new URL(text(input.url));
+    } catch {
+      url = undefined;
+    }
+    if (url?.protocol !== "https:" || url.username !== "" || url.password !== "") {
+      return refuse("expected config { url } with an https Worker URL");
+    }
+    if (url.search !== "" || url.hash !== "") {
+      return refuse("config.url takes no query or fragment");
+    }
+    config = { url: `${url.origin}${url.pathname.replace(/\/+$/, "")}` };
+  } else if (kind === "github") {
+    const repository = text(input.repository);
+    const workflow = text(input.workflow);
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repository) || workflow === "") {
+      return refuse("expected config { repository: owner/name, workflow, ref? }");
+    }
+    const ref = text(input.ref);
+    config = { repository, workflow, ...(ref === "" ? {} : { ref }) };
+  } else if (kind === "bitbucket") {
+    const workspace = text(input.workspace);
+    const repository = text(input.repository);
+    const pipeline = text(input.pipeline);
+    if (workspace === "" || repository === "" || pipeline === "") {
+      return refuse("expected config { workspace, repository, pipeline, ref? }");
+    }
+    const ref = text(input.ref);
+    config = { workspace, repository, pipeline, ...(ref === "" ? {} : { ref }) };
+  } else {
+    return refuse("config.tokenId must be one of your signed-in devices");
+  }
+  const secret = text(body.secret);
+  if (secret === "") {
+    return refuse(`A ${kind} runner needs its token as secret`);
+  }
+  const runner = {
+    id: `run-${list.length + 1}-${Date.now()}`,
+    kind,
+    label,
+    config,
+    hasSecret: true,
+    createdAt: new Date().toISOString(),
+    available: true,
+  };
+  list.push(runner);
+  return Response.json(
+    {
+      ...runner,
+      token: `runner-token-${kind}`,
+      tokenSecret: kind === "cloudflare" ? "HARNESS_RUNNER_TOKEN" : "CHEALT_SYNC_TOKEN",
+    },
+    { status: 201 }
+  );
+};
+
 const fetchCloud = (request) => {
   const url = new URL(request.url);
   if (url.pathname === "/v1/runners" && request.method === "GET") {
-    return Response.json(runners);
+    return Response.json(runnersFor(request));
+  }
+  if (url.pathname === "/v1/runners" && request.method === "POST") {
+    return addRunner(request, runnersFor(request));
+  }
+  const removing = url.pathname.match(/^\/v1\/runners\/([^/]+)$/);
+  if (removing && request.method === "DELETE") {
+    const list = runnersFor(request);
+    const index = list.findIndex((runner) => runner.id === decodeURIComponent(removing[1]));
+    if (index === -1) {
+      return Response.json({ error: "No such runner" }, { status: 404 });
+    }
+    const [{ id }] = list.splice(index, 1);
+    return Response.json({ id, deleted: true });
   }
   return undefined;
 };
@@ -596,7 +701,7 @@ const server = Bun.serve({
   hostname: "127.0.0.1",
   port,
   fetch: async (request) =>
-    fetchCloud(request) ?? (await fetchIssues(request)) ?? handler.fetch(request),
+    (await fetchCloud(request)) ?? (await fetchIssues(request)) ?? handler.fetch(request),
 });
 console.warn(`End-to-end harness on ${server.url.href}`);
 
