@@ -9,5 +9,6 @@ describe("ago", () => {
     expect(ago(now, now)).toBe("just now");
     expect(ago(null, now)).toBe("never");
     expect(ago(undefined, now)).toBe("never");
+    expect(ago("not a date", now)).toBe("never");
   });
 });
