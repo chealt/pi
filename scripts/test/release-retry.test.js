@@ -1,8 +1,12 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
+
+// Each test creates and pushes several git repositories; 5 seconds is too
+// short for that on a loaded CI runner.
+setDefaultTimeout(30_000);
 
 const release = join(import.meta.dir, "..", "release.sh");
 
