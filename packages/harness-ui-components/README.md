@@ -82,10 +82,12 @@ harness.chealt.com. It has no custom element.
 `Dashboard.astro` takes `model`, `dashboard()`'s result (see
 [Dashboard](#dashboard)), and optionally `limit` (how many items a bucket
 shows), `issuesHref` and `prsHref` (the pages listing a whole bucket, given
-`?bucket=<id>`): a "Needs attention" card listing each item with its kind
-and a link, then the Issues and Pull requests sections, each bucket a
-heading with its count over an `IssueList` or `PullRequestList` with the
-bucket's empty text. It has no custom element.
+`?bucket=<id>`): a "Needs attention" card listing each item with its kind,
+a link, the failing workflows for a branch and how long it has been in its
+state ("Failing for 3 hours", from `durationSince`), or "Nothing needs your
+attention." when there are none, then the Issues and Pull requests sections,
+each bucket a heading with its count over an `IssueList` or
+`PullRequestList` with the bucket's empty text. It has no custom element.
 
 `SessionArtifacts.astro` takes `artifacts` (`{ commits, issues, prs }` from
 a session's metadata), `repo` (`owner/name`) and `host` (`github.com` by
@@ -237,6 +239,9 @@ page and the live updates agree:
 - `pickerValues(config)`: picker values from a harness config, and
   `configUpdate(values)`: the `PATCH /sessions/:id/config` body for them
   (a tool list becomes `tools.allow`).
+- `durationSince(since, now)`: how long ago an ISO date was from `now` (ms,
+  default `Date.now()`), in its largest whole unit ("3 days", "1 hour",
+  "less than a minute"); `undefined` for a missing or invalid date.
 
 `@chealt/harness-ui-components/live` wires a server-rendered page to a session:
 
@@ -307,9 +312,11 @@ It returns `{ attention, issues, prs }`:
 - `prs`: the `PR_BUCKETS`, each in the same `{ id, label, empty, items }`
   shape: the user's PRs with `failing` checks, the user's other `open` PRs,
   PRs requesting the user's `review`, and PRs waiting for a `manual` step.
-- `attention`: `{ kind, label, item }` in rank order (`ATTENTION_KINDS`):
-  failing default branches (`ci`, `{ id, repo, branch, url, updatedAt }`),
-  the user's failing PRs, then sessions whose `status` is `waiting`.
+- `attention`: `{ kind, label, item, since }` in rank order
+  (`ATTENTION_KINDS`): failing default branches (`ci`, `{ id, repo, branch,
+  url, detail, updatedAt, since }`), the user's failing PRs, then sessions
+  whose `status` is `waiting`. `since` is when the item got into that state:
+  a branch's `since`, a PR's `checksSince`, else its `updatedAt`.
 
 Only open items are ranked; an item found through several queries (the
 same `id`) is merged and appears once, in its highest bucket, and items
