@@ -1,4 +1,5 @@
 import { needsResume, openDurableHarness, validateHarnessConfig } from "@chealt/harness-core";
+import { artifactEventsFromEntries, artifactsFromEntries } from "@chealt/harness-store";
 import { MemorySessionStore, SESSION_ID_PATTERN } from "@chealt/harness-store/interface";
 import { ObservableSessionStore } from "./observable-store.js";
 
@@ -289,18 +290,37 @@ const createHarnessHandler = (options = {}) => {
   };
 
   /** A session's item in `GET /sessions`, or undefined when it has no header. */
+  /**
+   * What a session recorded it produced, as synced metadata carries it:
+   * `{ artifacts?, artifactEvents? }`, each left out when empty, or
+   * undefined when it has neither.
+   */
+  const listMetadata = (id) => {
+    const entries = store.read(id) ?? [];
+    const artifacts = artifactsFromEntries(entries);
+    const artifactEvents = artifactEventsFromEntries(entries);
+    const metadata = {
+      ...(Object.values(artifacts).some((list) => list.length > 0) ? { artifacts } : {}),
+      ...(artifactEvents.length > 0 ? { artifactEvents } : {}),
+    };
+    return Object.keys(metadata).length > 0 ? metadata : undefined;
+  };
+
   const listItem = (id) => {
     const sessionHeader = header(id);
-    return sessionHeader === undefined
-      ? undefined
-      : {
-          id,
-          cwd: sessionHeader.cwd,
-          timestamp: sessionHeader.timestamp,
-          prompt: firstPrompt(id),
-          open: sessions.get(id)?.harness !== undefined,
-          running: isRunning(id),
-        };
+    if (sessionHeader === undefined) {
+      return undefined;
+    }
+    const metadata = listMetadata(id);
+    return {
+      id,
+      cwd: sessionHeader.cwd,
+      timestamp: sessionHeader.timestamp,
+      prompt: firstPrompt(id),
+      open: sessions.get(id)?.harness !== undefined,
+      running: isRunning(id),
+      ...(metadata ? { metadata } : {}),
+    };
   };
 
   const listSessions = () =>

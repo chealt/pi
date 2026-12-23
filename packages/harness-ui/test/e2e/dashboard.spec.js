@@ -3,11 +3,12 @@ import { createServer } from "node:net";
 import { join } from "node:path";
 import { captureUi, expect, test } from "./test.js";
 
-// The fixture harness (harness.js) mocks GitHub, Linear and Jira with four
+// The fixture harness (harness.js) mocks GitHub, Linear and Jira with five
 // open issues. The tokens belong to "atikenny" on GitHub and Ada on Linear
 // and Jira: #455 and ENG-42 are assigned to them, ENG-43 to nobody, OPS-7 to
 // Grace. Which bucket each item goes to is covered by harness-ui-components'
-// dashboard unit tests.
+// dashboard unit tests. The seeded session recorded #301, which is still
+// open: in progress.
 
 const ISSUE_ENV = [
   "GITHUB_TOKEN",
@@ -98,11 +99,10 @@ test.describe("dashboard", () => {
       ]);
       // Assigned to someone else: not the user's to pick up.
       await expect(page.getByRole("link", { name: "Rotate the API keys" })).toHaveCount(0);
+      const inProgress = page.getByRole("region", { name: "In progress (1)" });
       await expect(
-        page
-          .getByRole("region", { name: "In progress (0)" })
-          .getByText("The harness isn't working on any issue.")
-      ).toBeVisible();
+        inProgress.getByRole("link", { name: "Detect session artifacts" })
+      ).toHaveAttribute("href", "https://github.com/chealt/pi/issues/301");
 
       const prs = page.getByRole("region", { name: "Pull requests" });
       await expect(

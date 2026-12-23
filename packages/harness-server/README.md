@@ -93,6 +93,12 @@ has not opened yet is opened from the store on first use, so after a restart
 - `config`: the config after a `PATCH`.
 - `error`: `{ message }` when a run fails.
 
+A `GET /sessions` item is `{ id, cwd, timestamp, prompt, open, running }`,
+plus `metadata: { artifacts?, artifactEvents? }` when the session recorded
+issues, pull requests or commits it produced (`session_artifacts` and
+`session_artifact_events` entries), shaped like the synced metadata
+harness-cloud lists, so the UI's dashboard reads both the same way.
+
 ### Session list events
 
 `GET /sessions/events` sends a `session` event with a session's list item

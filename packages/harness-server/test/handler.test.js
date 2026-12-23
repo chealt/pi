@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { appendArtifactEvents, appendArtifacts } from "@chealt/harness-store";
 import { MemorySessionStore } from "@chealt/harness-store/interface";
 import { ModelRuntime, SettingsManager } from "@earendil-works/pi-coding-agent";
 import {
@@ -138,6 +139,27 @@ describe("createHarnessHandler", () => {
     const list = await request(handler, "GET", "/sessions");
     expect(list.body.map((item) => item.id)).toEqual([id]);
     expect(list.body[0].prompt).toBe("hi");
+  });
+
+  test("lists what each session produced, as synced metadata carries it", async () => {
+    const { handler, store } = await setup();
+    const worked = (await request(handler, "POST", "/sessions", {})).body.id;
+    const idle = (await request(handler, "POST", "/sessions", {})).body.id;
+    const url = "https://github.com/chealt/pi/issues/7";
+    appendArtifacts(store, worked, { issues: [url] });
+    appendArtifactEvents(store, worked, [
+      { kind: "issue", action: "created", ref: "chealt/pi#7", url, toolCallId: "c1" },
+    ]);
+
+    const list = (await request(handler, "GET", "/sessions")).body;
+    expect(list.find((item) => item.id === worked).metadata).toEqual({
+      artifacts: { commits: [], issues: [url], prs: [] },
+      artifactEvents: [
+        { kind: "issue", action: "created", ref: "chealt/pi#7", url, toolCallId: "c1" },
+      ],
+    });
+    // Nothing produced: no metadata, as before.
+    expect(list.find((item) => item.id === idle)).not.toHaveProperty("metadata");
   });
 
   test("creates a session with the id the caller picks", async () => {

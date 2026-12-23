@@ -17,7 +17,7 @@ test.describe("issues", () => {
         "aria-current",
         "page"
       );
-      await expect(page.getByRole("status")).toHaveText("4 issues");
+      await expect(page.getByRole("status")).toHaveText("5 issues");
 
       const linear = page
         .getByRole("main")

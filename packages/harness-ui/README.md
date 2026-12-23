@@ -79,9 +79,17 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   on the server; one failing source shows its error while the others still
   render, and with no source configured it says which variables to set.
   For now it ranks the open issues of GitHub, Linear and Jira, as the user
-  each source's token belongs to (see below); pull requests, CI and waiting
-  sessions follow (#463). Sessions are started from
-  the TUI or CI; the UI doesn't start them.
+  each source's token belongs to (see below), and puts first the ones the
+  harness worked on and hasn't finished; pull requests, CI and waiting
+  sessions follow (#463). Sessions are started from the TUI or CI; the UI
+  doesn't start them.
+- What the harness worked on comes from the most recent 500 sessions
+  (`src/lib/harness-work.js`): each session's `origin.repo` and the
+  repositories of its artifacts are the repos the user works in, and the
+  issues and PRs its artifacts and artifact events name are matched to the
+  sources' issues by source and identifier (`owner/repo#n`, a Jira or
+  Linear key). A session hasn't finished an open issue while it is running,
+  interrupted or waiting for the user, or until it merged or closed it.
 - `/sessions` lists every session (up to harness-cloud's 500) and filters
   them by text (first prompt, id, directory, repository), status, source
   (`metadata.origin.runtime`: local, github-actions,
