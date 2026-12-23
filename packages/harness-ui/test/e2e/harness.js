@@ -584,6 +584,18 @@ const baseRunners = [
     lastSeenAt: "2026-01-03T18:00:00.000Z",
     host: "ada-desktop",
   },
+  // runners.spec.js's live test stops its daemon (POST /mock/runners/:id/stop).
+  {
+    id: "run-buildbox",
+    kind: "device",
+    label: "Build box",
+    config: { tokenId: "tok-buildbox" },
+    hasSecret: false,
+    createdAt: "2026-01-01T09:00:00.000Z",
+    available: true,
+    lastSeenAt: "2026-01-04T08:59:30.000Z",
+    host: "build-box",
+  },
 ];
 
 const runnerLists = new Map();
@@ -683,6 +695,17 @@ const fetchCloud = (request) => {
   }
   if (url.pathname === "/v1/runners" && request.method === "POST") {
     return addRunner(request, runnersFor(request));
+  }
+  // A device's heartbeat lapsing: harness-cloud then lists it disabled
+  // with the reason (#489).
+  const stopping = url.pathname.match(/^\/mock\/runners\/([^/]+)\/stop$/);
+  if (stopping && request.method === "POST") {
+    const runner = runners.find((candidate) => candidate.id === stopping[1]);
+    if (runner === undefined) {
+      return Response.json({ error: "No such runner" }, { status: 404 });
+    }
+    Object.assign(runner, { available: false, reason: "The device is offline or asleep" });
+    return Response.json(runner);
   }
   const removing = url.pathname.match(/^\/v1\/runners\/([^/]+)$/);
   if (removing && request.method === "DELETE") {
