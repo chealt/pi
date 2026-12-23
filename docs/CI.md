@@ -49,9 +49,13 @@ deploy workflows:
 - `.github/workflows/visual-review.yml` — dispatched after PR review; takes
   the reviewed commit's Playwright report from its UI app run, compares its
   screenshots with `main`'s, sets the **Visual review** status and comments
-  the changes on the pull request. When screenshots changed, its **Visual
-  approval** job waits on the `harness-ui-visual-review` environment for a
-  reviewer and then turns the status green
+  the changes on the pull request. When screenshots changed, its **AI
+  visual approval** job runs the durable harness
+  ([prompt](../.github/visual-approval.md)) against the changed screenshots,
+  the pull request and its diff, and turns the status green only for clearly
+  intentional changes; otherwise its **Visual approval** job waits on the
+  `harness-ui-visual-review` environment for a person and turns the status
+  green
 - `.github/workflows/security.yml` — weekly and on demand, the durable
   harness reviews `main` for security issues and fixes them in place. It
   never opens issues; when it changes something, the workflow pushes
