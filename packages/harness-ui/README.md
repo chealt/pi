@@ -42,6 +42,11 @@ Runtime env, read on the server only:
 | `LINEAR_TEAM`       |                                  | Optional Linear team key or id filter                         |
 | `LINEAR_PROJECT`    |                                  | Optional Linear project id or name filter                     |
 | `LINEAR_API_URL`    | `https://api.linear.app/graphql` | Override for tests or a compatible GraphQL endpoint           |
+| `JIRA_BASE_URL`     |                                  | Jira site base URL, e.g. `https://site.atlassian.net`         |
+| `JIRA_EMAIL`        |                                  | Jira account email for Basic auth                             |
+| `JIRA_API_TOKEN`    |                                  | Jira API token for the read-only issues on `/issues`          |
+| `JIRA_JQL`          |                                  | Optional JQL filter for the issues                            |
+| `JIRA_PROJECT`      |                                  | Optional Jira project key filter (combined with `JIRA_JQL`)   |
 
 The issue-source variables are server-only: tokens are sent only to their
 tracker and never rendered into the page. A source is shown when it is
@@ -94,8 +99,9 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   `HARNESS_URL` and adds the token, so the token never leaves the server.
 - `/issues` lists read-only issues from every configured source, normalized
   into one view model and ordered by update time: GitHub REST issues (open,
-  across `GITHUB_REPOSITORY`) and Linear GraphQL issues (optionally filtered
-  by team and project). Each item links to its tracker and shows its source,
+  across `GITHUB_REPOSITORY`), Linear GraphQL issues (optionally filtered by
+  team and project) and Jira REST issues (optionally filtered by JQL and
+  project). Each item links to its tracker and shows its source,
   state, assignee, project/team and labels. A source that fails shows its own
   error while the other sources still render; an empty list and an
   unconfigured page have their own messages.
