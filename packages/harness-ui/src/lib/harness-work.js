@@ -31,13 +31,17 @@ const DONE_ACTIONS = new Set(["merged", "closed"]);
 const WORKING = new Set(["running", "interrupted", "waiting"]);
 
 /**
- * The issue or PR an artifact (a URL, or `{ ref, url }`) or artifact event
- * names, as `{ source, kind, identifier, url }` matching the issue sources'
- * normalized `source` and `identifier`, or undefined.
+ * The issue or PR an artifact (a URL, or `{ ref, url, title? }`) or artifact
+ * event names, as `{ source, kind, identifier, url?, title? }` matching the
+ * issue sources' normalized `source` and `identifier`, or undefined.
  */
 const workItem = (kind, artifact) => {
   const url = typeof artifact === "string" ? artifact : artifact?.url;
   const ref = typeof artifact === "string" ? undefined : artifact?.ref;
+  const title =
+    typeof artifact === "object" && typeof artifact?.title === "string" && artifact.title !== ""
+      ? artifact.title
+      : undefined;
   const page = typeof url === "string" ? url.match(REPO_PAGE) : null;
   if (page) {
     const [, host, repo, , number] = page;
@@ -46,6 +50,7 @@ const workItem = (kind, artifact) => {
       kind,
       identifier: `${repo}#${number}`,
       url: page[0],
+      ...(title ? { title } : {}),
     };
   }
   const key = (typeof url === "string" && (url.match(JIRA_PAGE) ?? url.match(LINEAR_PAGE))) || null;
@@ -55,6 +60,7 @@ const workItem = (kind, artifact) => {
       kind,
       identifier: key[1],
       url: key[0],
+      ...(title ? { title } : {}),
     };
   }
   if (typeof ref !== "string") {
@@ -62,13 +68,25 @@ const workItem = (kind, artifact) => {
   }
   const bitbucket = ref.match(BITBUCKET_REF);
   if (bitbucket) {
-    return { source: "bitbucket", kind, identifier: `${bitbucket[1]}#${bitbucket[2]}` };
+    return {
+      source: "bitbucket",
+      kind,
+      identifier: `${bitbucket[1]}#${bitbucket[2]}`,
+      ...(title ? { title } : {}),
+    };
   }
   const github = ref.match(GITHUB_REF);
   if (github) {
-    return { source: "github", kind, identifier: `${github[1]}#${github[2]}` };
+    return {
+      source: "github",
+      kind,
+      identifier: `${github[1]}#${github[2]}`,
+      ...(title ? { title } : {}),
+    };
   }
-  return JIRA_KEY.test(ref) ? { source: "jira", kind, identifier: ref } : undefined;
+  return JIRA_KEY.test(ref)
+    ? { source: "jira", kind, identifier: ref, ...(title ? { title } : {}) }
+    : undefined;
 };
 
 /** A listed session's status: `running`, `interrupted`, `waiting` or `idle`. */
@@ -92,8 +110,8 @@ const list = (value) => (Array.isArray(value) ? value : []);
  *
  * - `repos`: `{ host, repo }` for each session's `origin.repo` and the
  *   repositories of its artifacts, most recently used first;
- * - `items`: `{ source, kind, identifier, url?, updatedAt?, sessions }`, an
- *   issue or PR with every session that recorded it, each `{ id, status,
+ * - `items`: `{ source, kind, identifier, url?, title?, updatedAt?, sessions }`,
+ *   an issue or PR with every session that recorded it, each `{ id, status,
  *   done }` (`done`: it merged or closed it). `updatedAt` is the latest
  *   session or event time that touched it.
  */
@@ -155,12 +173,14 @@ const harnessWork = (sessions, { limit = 500 } = {}) => {
       if (item.url !== undefined) {
         known.url ??= item.url;
       }
-      const at =
-        (typeof artifact === "object" && artifact?.timestamp) ||
-        session.updatedAt ||
-        session.timestamp;
-      if (typeof at === "string" && (known.updatedAt === undefined || at > known.updatedAt)) {
-        known.updatedAt = at;
+      for (const at of [
+        typeof artifact === "object" ? artifact?.timestamp : undefined,
+        session.updatedAt,
+        session.timestamp,
+      ]) {
+        if (typeof at === "string" && (known.updatedAt === undefined || at > known.updatedAt)) {
+          known.updatedAt = at;
+        }
       }
       const entry = known.sessions.find((candidate) => candidate.id === session.id);
       const done = DONE_ACTIONS.has(action);

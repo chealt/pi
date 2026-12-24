@@ -161,6 +161,33 @@ describe("harnessWork", () => {
     ]);
   });
 
+  test("keeps an artifact's title and the latest session or event time", () => {
+    const [item] = harnessWork([
+      {
+        id: "titled",
+        timestamp: "2026-01-01T00:00:00Z",
+        updatedAt: "2026-01-04T00:00:00Z",
+        metadata: {
+          artifacts: {
+            issues: [
+              {
+                ref: "chealt/pi#7",
+                url: "https://github.com/chealt/pi/issues/7",
+                title: "Support week dates",
+                timestamp: "2026-01-03T00:00:00Z",
+              },
+            ],
+          },
+        },
+      },
+    ]).items;
+    expect(item).toMatchObject({
+      identifier: "chealt/pi#7",
+      title: "Support week dates",
+      updatedAt: "2026-01-04T00:00:00Z",
+    });
+  });
+
   test("clears done when a session reopens the item", () => {
     const [item] = harnessWork([
       {
@@ -244,6 +271,28 @@ describe("sessionItems", () => {
       fromSessions: true,
       checks: "none",
       review: "none",
+    });
+  });
+
+  test("uses a recorded title over the identifier", () => {
+    const [issue] = sessionItems(
+      {
+        items: [
+          {
+            source: "jira",
+            kind: "issue",
+            identifier: "TEAM-12",
+            title: "Support week dates",
+            sessions: [{ id: "s1", status: "idle", done: false }],
+          },
+        ],
+      },
+      "issue"
+    );
+    expect(issue).toMatchObject({
+      sourceLabel: "Jira",
+      identifier: "TEAM-12",
+      title: "Support week dates",
     });
   });
 
