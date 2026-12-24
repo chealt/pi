@@ -246,13 +246,13 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   add a hosted Cloudflare runner (Worker URL and token), a GitHub Actions
   workflow or a Bitbucket custom pipeline (`POST /v1/runners`), replace a
   runner's access token (`PATCH /v1/runners/:id`; the page only shows its
-  last four characters and, when known, its expiry), and remove
-  any runner (`DELETE /v1/runners/:id`). The GitHub and Bitbucket forms show
-  the workflow or pipeline to commit (`runnerTemplate` in harness-sync), with
-  a Copy button, and an added runner's has its own names; harness-cloud's
-  refusals show in an
-  alert, and an added runner's own API token is shown once with the
-  `tokenSecret` to store it as. Devices add themselves with
+  last four characters and, when known, its expiry), and remove any runner
+  (`DELETE /v1/runners/:id`). The GitHub and Bitbucket forms show the
+  workflow or pipeline to commit (`runnerTemplate` in harness-sync), with a
+  Copy button, and an added runner's template uses its own workflow or
+  pipeline name; harness-cloud's refusals show in an alert, and an added
+  runner's own API token is shown once with the `tokenSecret` to store it
+  as. Devices add themselves with
   `chealt-harness daemon`. The list
   follows presence and availability live (`src/scripts/live-runners.js`):
   harness-cloud has no runner change stream, so it asks for the page again

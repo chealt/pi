@@ -97,13 +97,15 @@ characters) and `secretExpiresAt` (when the provider says, as GitHub does),
 and `available: false` with a `reason` when they can't run (a revoked runner
 token, a provider token that expired or that the provider answered `401` to
 on a dispatch, until it is replaced, or see
-[Device presence](#device-presence)). Signed-in devices may add and remove runners too, so
-`chealt-harness runner` and the TUI's `/runner` can; sync tokens can't.
+[Device presence](#device-presence)). Signed-in devices may add, change and
+remove runners too, so `chealt-harness runner` and the TUI's `/runner` can;
+sync tokens can't.
 
 The Worker checks a `github`, `bitbucket` or `cloudflare` token before
-saving the runner (`400 token_refused` when the provider can't see the
-workflow or repository, or the URL isn't a runner Worker that takes the
-token: `GET <url>/runner` must answer `{ runner: "chealt-harness" }`) and
+saving or replacing it on the runner (`400 token_refused` when the provider
+can't see the workflow or repository, or the URL isn't a runner Worker that
+takes the token: `GET <url>/runner` must answer
+`{ runner: "chealt-harness" }`) and
 starts their jobs itself ([`src/providers.js`](src/providers.js)):
 GitHub's `workflow_dispatch` of the workflow with a `job_id` input,
 Bitbucket's custom pipeline with a `CHEALT_JOB_ID` variable, on `ref` or

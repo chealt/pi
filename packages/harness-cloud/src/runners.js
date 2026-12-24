@@ -151,8 +151,9 @@ const matchRepository = (repositories, session) => {
  * continue --job <id>` there; a kind without one leaves its jobs `queued`
  * (a device daemon claims them itself), and a dispatcher that throws fails
  * the job. `verifiers` maps a kind to `({ config, secret }) => Promise`,
- * which throws when the provider refuses the token, before the runner is
- * saved, and may answer `{ expiresAt }`. `issueToken` issues the API token a CI runner claims its jobs with.
+ * which throws when the provider refuses the token before the runner is
+ * saved or replaced, and may answer `{ expiresAt }`. `issueToken` issues the
+ * API token a CI runner claims its jobs with.
  */
 const createRunners = ({
   env,
