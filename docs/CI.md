@@ -27,8 +27,8 @@ deploy workflows:
   reason, the comments since and the push
   ([prompt](../.github/issue-agent-blocked-sweep.md)), and removes stale
   labels so the issue agent retries
-- `.github/workflows/fix-pr-conflicts.yml` — after every push to `main` (and
-  on demand), finds open, non-draft pull requests from this repository whose
+- `.github/workflows/fix-pr-conflicts.yml` — after every push to `main`,
+  finds open, non-draft pull requests from this repository whose
   branch conflicts with its base branch, and rebases and resolves the
   conflicts with the durable harness
   ([prompt](../.github/fix-pr-conflicts.md)). Each fixed branch is
