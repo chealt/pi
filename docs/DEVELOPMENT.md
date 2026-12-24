@@ -15,7 +15,9 @@ Markdown lint; fix it with `bun run format` (`bun run format:md` for
 Markdown only).
 
 Before pushing, run `bun run lint` and `bun run format:check`, plus the tests
-of the packages you changed. Changes to `harness-ui` or
+of the packages you changed. When CSS changes, run
+`packages/pi-config/skills/css-sustainability/scripts/check.sh`; it runs the
+pull request's CSS check locally. Changes to `harness-ui` or
 `harness-ui-components` styles, colors or UI also need
 `bun run --cwd packages/harness-ui test:e2e`: axe checks WCAG contrast in
 both themes, and the `@ui` screenshots show the new UI.

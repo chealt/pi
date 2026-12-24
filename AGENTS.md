@@ -36,10 +36,14 @@ what doesn't depend on unmerged work: branch it from `main`.
 
 Run `bun run format` and `bun run lint` (the pre-commit hook rejects
 unformatted staged files), and run the tests of the packages you changed.
-For changes to `harness-ui` or `harness-ui-components` styles, colors or
-UI, also run `bun run --cwd packages/harness-ui test:e2e`: its axe check
-catches WCAG contrast failures in light and dark themes, and its `@ui`
-screenshots show the change.
+When CSS changes, also run
+`packages/pi-config/skills/css-sustainability/scripts/check.sh` before
+pushing: it runs the pull request's CSS check locally and prints the report,
+so findings cost a fix push instead of a review round. For changes to
+`harness-ui` or `harness-ui-components` styles, colors or UI, also run
+`bun run --cwd packages/harness-ui test:e2e`: its axe check catches WCAG
+contrast failures in light and dark themes, and its `@ui` screenshots show
+the change.
 
 Read the guidance that covers what you touch before writing it:
 `docs/CSS_GUIDELINES.md` and the `css-sustainability` skill for CSS,
