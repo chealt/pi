@@ -1,0 +1,294 @@
+name: Fix PR conflicts
+
+# After every push to main, find open pull requests from this repository
+# whose branch conflicts with its base branch, and rebase and resolve them
+# with the durable harness (.github/fix-pr-conflicts.md). Each fixed branch
+# is force-pushed with a lease on the commit that was checked out, so a newer
+# push wins and gets checked by the next run. Pushes to a pull request branch
+# run its own checks and PR review; they do not trigger this workflow again.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number (all open pull requests when empty)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: fix-pr-conflicts
+  cancel-in-progress: false
+
+jobs:
+  find:
+    name: Find conflicting pull requests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      INPUT_PR: ${{ inputs.pr }}
+      # A cap on harness runs per push, so many conflicted pull requests stay
+      # cheap.
+      MAX_PRS: "20"
+    outputs:
+      prs: ${{ steps.conflicts.outputs.prs }}
+      count: ${{ steps.conflicts.outputs.count }}
+    steps:
+      - name: Require the issue agent token
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Set the ISSUE_AGENT_TOKEN repository secret."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Find conflicts
+        id: conflicts
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(number headRefName baseRefName headRefOid isDraft isCrossRepository state)
+          if [ -n "$INPUT_PR" ]; then
+            gh pr view "$INPUT_PR" --json "$(IFS=,; echo "${files[*]}")" > "$RUNNER_TEMP/prs.json"
+            jq -s '.' "$RUNNER_TEMP/prs.json" > "$RUNNER_TEMP/open.json"
+          else
+            gh pr list --state open --limit 1000 --json "$(IFS=,; echo "${files[*]}")" > "$RUNNER_TEMP/open.json"
+          fi
+
+          conflicts='[]'
+          count=0
+          echo "| Pull request | Status |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| --- | --- |" >> "$GITHUB_STEP_SUMMARY"
+          while IFS= read -r pr; do
+            number=$(jq -r .number <<<"$pr")
+            branch=$(jq -r .headRefName <<<"$pr")
+            base=$(jq -r .baseRefName <<<"$pr")
+            sha=$(jq -r .headRefOid <<<"$pr")
+            if ! git fetch --quiet origin \
+              "refs/heads/$base:refs/remotes/origin/$base" \
+              "refs/heads/$branch:refs/remotes/origin/$branch"; then
+              echo "| #$number | skipped: could not fetch $base or $branch |" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            if [ "$(git rev-parse "refs/remotes/origin/$branch")" != "$sha" ]; then
+              echo "| #$number | skipped: branch moved on |" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            if git merge-base --is-ancestor "origin/$base" "$sha"; then
+              continue
+            fi
+            # Whether the branch conflicts with its base, without merging
+            # anything: a branch that doesn't is left as it is (GitHub merges
+            # it cleanly).
+            if git merge-tree --write-tree --name-only --no-messages "origin/$base" "$sha" >/dev/null 2>&1; then
+              continue
+            fi
+            if [ "$count" -ge "$MAX_PRS" ]; then
+              echo "| #$number | skipped: over $MAX_PRS pull requests |" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            count=$((count + 1))
+            entry=$(jq -cn \
+              --argjson number "$number" \
+              --arg branch "$branch" \
+              --arg base "$base" \
+              --arg sha "$sha" \
+              '{number: $number, branch: $branch, base: $base, sha: $sha}')
+            conflicts=$(jq -c --argjson entry "$entry" '. + [$entry]' <<<"$conflicts")
+            echo "| #$number | conflicts with \`$base\` |" >> "$GITHUB_STEP_SUMMARY"
+          done < <(jq -c \
+            '.[] | select(.state == "OPEN" and .isDraft == false and .isCrossRepository == false)' \
+            "$RUNNER_TEMP/open.json")
+          echo "prs=$conflicts" >> "$GITHUB_OUTPUT"
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+
+  fix:
+    name: Fix conflicts in PR #${{ matrix.pr.number }}
+    needs: find
+    if: ${{ needs.find.outputs.count != '0' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        pr: ${{ fromJSON(needs.find.outputs.prs) }}
+    env:
+      GH_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      MODEL: deepseek/deepseek-flash
+      BOT_EMAIL: pi-pr-conflicts@users.noreply.github.com
+      NUMBER: ${{ matrix.pr.number }}
+      BRANCH: ${{ matrix.pr.branch }}
+      BASE: ${{ matrix.pr.base }}
+      SHA: ${{ matrix.pr.sha }}
+    steps:
+      - name: Require the issue agent token
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Set the ISSUE_AGENT_TOKEN repository secret."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          # The rebase is pushed with this token, so the pull request's checks
+          # run again.
+          token: ${{ secrets.ISSUE_AGENT_TOKEN }}
+          ref: ${{ matrix.pr.branch }}
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Configure git
+        run: |
+          git config user.name "pi PR conflicts"
+          git config user.email "$BOT_EMAIL"
+          git config rerere.enabled true
+
+      - name: Write pi credentials
+        env:
+          PI_AUTH_JSON: ${{ secrets.PI_AUTH_JSON }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          RADIUS_API_KEY: ${{ secrets.RADIUS_API_KEY }}
+        run: |
+          mkdir -p "$HOME/.pi/agent"
+          if [ -n "$PI_AUTH_JSON" ]; then
+            printf '%s' "$PI_AUTH_JSON" > "$HOME/.pi/agent/auth.json"
+          elif [ -n "$DEEPSEEK_API_KEY" ] || [ -n "$RADIUS_API_KEY" ]; then
+            node -e '
+              const fs = require("node:fs");
+              fs.writeFileSync(process.env.HOME + "/.pi/agent/auth.json", JSON.stringify({
+                ...(process.env.DEEPSEEK_API_KEY ? { deepseek: { type: "api_key", key: process.env.DEEPSEEK_API_KEY } } : {}),
+                ...(process.env.RADIUS_API_KEY ? { radius: { type: "api_key", key: process.env.RADIUS_API_KEY } } : {})
+              }));
+            '
+          else
+            echo "::error::Set the PI_AUTH_JSON, DEEPSEEK_API_KEY or RADIUS_API_KEY repository secret."
+            exit 1
+          fi
+          chmod 600 "$HOME/.pi/agent/auth.json"
+
+      - name: Describe the conflicts
+        id: describe
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin "$BASE"
+          skip() {
+            echo "$1" >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+          current=$(git rev-parse HEAD)
+          if [ "$current" != "$SHA" ]; then
+            skip "#$NUMBER moved on from $SHA to $current."
+          fi
+          if git merge-base --is-ancestor "origin/$BASE" HEAD; then
+            skip "#$NUMBER is already up to date with $BASE."
+          fi
+          if tree=$(git merge-tree --write-tree --name-only --no-messages "origin/$BASE" HEAD); then
+            skip "#$NUMBER no longer conflicts with $BASE."
+          fi
+          conflicts=$(tail -n +2 <<<"$tree" | sed '/^$/d')
+          {
+            cat .github/fix-pr-conflicts.md
+            gh pr view "$NUMBER" --json title,body,closingIssuesReferences > "$RUNNER_TEMP/pr.json"
+            jq -r '"\n## Pull request #'"$NUMBER"': \(.title)\n\n\(.body)\n"' "$RUNNER_TEMP/pr.json"
+            for issue in $(jq -r '.closingIssuesReferences[].number' "$RUNNER_TEMP/pr.json"); do
+              gh issue view "$issue" --json number,title,body \
+                --jq '"\n## Closes #\(.number): \(.title)\n\n\(.body)\n"'
+            done
+            printf '\n## Base branch\n\n`%s`. Rebase onto `origin/%s`.\n' "$BASE" "$BASE"
+            printf '\n## Conflicting files\n\n'
+            printf -- '- `%s`\n' $conflicts
+            printf '\n## Commits on the branch\n\n```\n'
+            git log --oneline "origin/$BASE..HEAD"
+            printf '\n```\n\n## Diff against %s\n\n```\n' "$BASE"
+            git diff --stat "origin/$BASE...HEAD"
+            printf '```\n'
+          } > "$RUNNER_TEMP/prompt.md"
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - name: Resolve with the harness
+        if: steps.describe.outputs.skip == 'false'
+        env:
+          GITHUB_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
+          CHEALT_SYNC_URL: ${{ vars.CHEALT_SYNC_URL }}
+          CHEALT_SYNC_TOKEN: ${{ secrets.CHEALT_SYNC_TOKEN }}
+        run: >-
+          bun packages/harness-cli/src/cli.js
+          --store "$RUNNER_TEMP/harness"
+          --model "$MODEL"
+          --thinking low
+          --output "$RUNNER_TEMP/summary.md"
+          < "$RUNNER_TEMP/prompt.md"
+
+      - name: Push the rebased branch
+        id: push
+        if: steps.describe.outputs.skip == 'false'
+        shell: bash
+        run: |
+          set -euo pipefail
+          note=""
+          pushed=false
+          if [ -e "$(git rev-parse --git-path rebase-merge)" ] || [ -e "$(git rev-parse --git-path rebase-apply)" ]; then
+            git rebase --abort || true
+            note="The rebase wasn't finished, so nothing was pushed."
+          elif [ -n "$(git rev-list --merges "origin/$BASE..HEAD")" ]; then
+            # The branch is rebased, never merged into (AGENTS.md).
+            note="The branch has merge commits, so nothing was pushed."
+          elif ! git merge-base --is-ancestor "origin/$BASE" HEAD; then
+            note="The branch was not rebased onto \`$BASE\`, so nothing was pushed."
+          elif ! git merge-tree --write-tree --name-only --no-messages "origin/$BASE" HEAD >/dev/null 2>&1; then
+            note="The branch still conflicts with \`$BASE\`, so nothing was pushed."
+          elif git grep -nE '^(<<<<<<<|>>>>>>>) ' -- . >/dev/null; then
+            note="Conflict markers are left, so nothing was pushed."
+          else
+            if [ -n "$(git status --porcelain)" ]; then
+              if ! { git add -A && git commit -m "fix: resolve merge conflicts with $BASE"; }; then
+                note="The pre-commit hook rejected these changes, so nothing was pushed."
+              fi
+            fi
+            if [ -z "$note" ] && [ "$(git rev-parse HEAD)" != "$SHA" ]; then
+              if output=$(git push --force-with-lease="$BRANCH:$SHA" origin "HEAD:$BRANCH" 2>&1); then
+                pushed=true
+                note="Rebased onto \`$BASE\` and pushed $(git rev-parse --short HEAD)."
+              else
+                note="The branch moved on since $SHA, so nothing was pushed."
+              fi
+            elif [ -z "$note" ]; then
+              note="The harness made no changes, so nothing was pushed."
+            fi
+          fi
+          {
+            echo "<!-- pr-conflicts:$SHA -->"
+            cat "$RUNNER_TEMP/summary.md" 2>/dev/null || true
+            if [ -n "$note" ]; then printf '\n\n%s\n' "$note"; fi
+            printf '\n<sub>By chealt-harness (%s) with .github/fix-pr-conflicts.md, after main changed.</sub>\n' "$MODEL"
+          } > "$RUNNER_TEMP/comment.md"
+          # Only comment when a rebase was pushed, so runs that find nothing
+          # new stay quiet.
+          if [ "$pushed" = true ]; then
+            gh pr comment "$NUMBER" --body-file "$RUNNER_TEMP/comment.md"
+          fi
+          echo "pushed=$pushed" >> "$GITHUB_OUTPUT"
+          echo "#$NUMBER: $note" >> "$GITHUB_STEP_SUMMARY"

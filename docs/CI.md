@@ -27,6 +27,14 @@ deploy workflows:
   reason, the comments since and the push
   ([prompt](../.github/issue-agent-blocked-sweep.md)), and removes stale
   labels so the issue agent retries
+- `.github/workflows/fix-pr-conflicts.yml` — after every push to `main` (and
+  on demand), finds open, non-draft pull requests from this repository whose
+  branch conflicts with its base branch, and rebases and resolves the
+  conflicts with the durable harness
+  ([prompt](../.github/fix-pr-conflicts.md)). Each fixed branch is
+  force-pushed with a lease on the checked-out commit, and the pull request
+  is commented. A push to a pull request branch runs its checks and PR
+  review, not this workflow again
 - `.github/workflows/main-failure.yml` — when a package workflow fails on
   a push to `main`, runs the durable harness on `main` with the failed jobs
   and log tail; it fixes the cause, and the workflow pushes the fix to
