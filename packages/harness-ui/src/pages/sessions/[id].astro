@@ -37,19 +37,23 @@ import ContinueControl from "../../components/ContinueControl.astro";
 import Layout from "../../layouts/Layout.astro";
 import { cloud } from "../../lib/account.js";
 import { harnessClient, viaBinding } from "../../lib/harness.js";
+import { PROMPT_FORM_ID } from "../../lib/runners.js";
 import { configFromForm, listItems, pageTitle } from "../../lib/sessions.js";
 
 const id = Astro.params.id ?? "";
 const path = `/sessions/${encodeURIComponent(id)}`;
 const client = harnessClient(Astro.request);
 let notice: string | undefined;
+/** The prompt of a post that failed, to show it again. */
+let unsent: string | undefined;
 
 if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();
-  const intent = form.get("intent");
+  const text = String(form.get("text") ?? "").trim();
+  // A Continue button (ContinueControl.astro) posts the prompt's form.
+  const intent = form.has("runnerId") ? "continue" : form.get("intent");
   try {
     if (intent === "prompt") {
-      const text = String(form.get("text") ?? "").trim();
       if (text !== "") {
         await client.prompt(id, text);
       }
@@ -60,7 +64,7 @@ if (Astro.request.method === "POST") {
     } else if (intent === "continue") {
       await cloud(Astro.request, `/v1/sessions/${encodeURIComponent(id)}/continue`, {
         method: "POST",
-        body: { runnerId: String(form.get("runnerId") ?? "") },
+        body: { runnerId: String(form.get("runnerId")), ...(text === "" ? {} : { prompt: text }) },
       });
     } else if (intent === "config") {
       await client.updateConfig(id, configUpdate(configFromForm(form)));
@@ -68,6 +72,7 @@ if (Astro.request.method === "POST") {
     return Astro.redirect(path, 303);
   } catch (error: any) {
     notice = error.message;
+    unsent = text;
     Astro.response.status = error.status ?? 500;
   }
 }
@@ -179,7 +184,7 @@ const status = sessionStatus({
         </Fragment>
         <ContinueControl
           sessionId={id}
-          action={path}
+          formId={PROMPT_FORM_ID}
           src={`${path}/continue`}
           origin={session.metadata?.origin ?? summary?.metadata?.origin}
           tokenId={summary?.tokenId}
@@ -214,7 +219,7 @@ const status = sessionStatus({
             Resume
           </Button>
         </Form>
-        <PromptInput running={running} action={path} sticky>
+        <PromptInput running={running} action={path} formId={PROMPT_FORM_ID} value={unsent} sticky>
           <ModelPicker slot="options" models={models} value={values.model} hideLabel />
           <ThinkingPicker slot="options" value={values.thinking} hideLabel />
           <Fragment slot="options">

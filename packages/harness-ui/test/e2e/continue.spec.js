@@ -30,12 +30,22 @@ test.describe("continue", () => {
       await expect(picker.getByRole("button", { name: "CI runner" })).toBeEnabled();
       const desktop = picker.getByRole("button", { name: "Home desktop" });
       await expect(desktop).toBeDisabled();
-      await expect(desktop).toHaveAccessibleDescription("The device's daemon stopped.");
+      await expect(desktop).toHaveAccessibleDescription(/^The device's daemon stopped\. /);
+      await expect(picker.getByRole("button", { name: "CI runner" })).toHaveAccessibleDescription(
+        "2 uncommitted files on readme won't be carried over; commit and push them first."
+      );
+      // The laptop, where the session ran, still has the files.
+      await expect(picker.getByRole("button", { name: "Work laptop" })).toHaveAccessibleDescription(
+        ""
+      );
+      await page.getByRole("textbox", { name: "Prompt" }).fill("Now check the links");
       await captureUi(page, testInfo, "the target picker open");
 
       await origin.click();
       await expect(page).toHaveURL(/\/sessions\/seeded-docs$/);
       await expect(control).toContainText("Continuing on Work laptop: queued.");
+      const jobs = await page.request.get("/api/v1/jobs?sessionId=seeded-docs");
+      expect(await jobs.json()).toMatchObject([{ prompt: "Now check the links" }]);
       // The session holds its lease until the job ends: nothing else can continue it.
       const held = control.getByRole("button", { name: "Continue on Work laptop" });
       await expect(held).toBeDisabled();

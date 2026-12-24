@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test";
 import {
   RUNNER_STATUS_LABELS,
   continuation,
+  continueWarning,
+  groupRunners,
   originRunner,
   runnerFromForm,
   runnerPresence,
@@ -192,5 +194,30 @@ describe("runnerToken", () => {
       /^Access token ending in wxyz, expires 1 Feb 2026/
     );
     expect(runnerToken({ secretExpiresAt })).toMatch(/^Access token expires 1 Feb 2026/);
+  });
+});
+
+describe("continueWarning", () => {
+  test("is the runners' warning once, and says when it is an estimate", () => {
+    const warning = { source: "git", message: "2 uncommitted files won't be carried over." };
+    expect(continueWarning([{}, { warning }, { warning }])).toBe(warning.message);
+    expect(continueWarning([{ warning: { ...warning, source: "transcript" } }])).toBe(
+      `Estimated: ${warning.message}`
+    );
+    expect(continueWarning([{}])).toBeUndefined();
+  });
+});
+
+describe("groupRunners", () => {
+  test("groups the runners by kind, devices first", () => {
+    const groups = groupRunners([
+      { kind: "github", label: "CI" },
+      { kind: "device", label: "Mac" },
+      { kind: "device", label: "Box" },
+    ]);
+    expect(groups.map(({ label, runners }) => [label, runners.map((r) => r.label)])).toEqual([
+      ["Device", ["Box", "Mac"]],
+      ["GitHub Actions", ["CI"]],
+    ]);
   });
 });

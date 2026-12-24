@@ -145,6 +145,15 @@ const matchRepository = (repositories, session) => {
 };
 
 /**
+ * `uncommittedCodeWarning` for continuing the session of index row `row` on
+ * `runner`, or undefined: the device that pushed the session has its files.
+ */
+const continueWarning = (row, { kind, config }) =>
+  kind === "device" && row.token_id !== null && config.tokenId === row.token_id
+    ? undefined
+    : uncommittedCodeWarning(row.metadata === null ? undefined : JSON.parse(row.metadata));
+
+/**
  * The runners, jobs and session leases API (README: Runners and jobs), for
  * `createCloudHandler`. `dispatchers` maps a runner kind to
  * `({ job, runner, secret }) => Promise`, which starts `chealt-harness
@@ -328,7 +337,7 @@ const createRunners = ({
 
   const findSession = (owner, sessionId) =>
     db
-      .prepare("SELECT id, cwd, metadata FROM sessions WHERE owner = ? AND id = ?")
+      .prepare("SELECT id, cwd, metadata, token_id FROM sessions WHERE owner = ? AND id = ?")
       .bind(owner, sessionId)
       .first();
 
@@ -394,12 +403,16 @@ const createRunners = ({
 
   // Runners.
 
-  /** `GET /v1/runners[?sessionId=]`: with a session, availability is for continuing it. */
+  /**
+   * `GET /v1/runners[?sessionId=]`: with a session, availability is for
+   * continuing it, and a runner has the `warning` of doing so there.
+   */
   const listRunners = async (who, url) => {
     const sessionId = url.searchParams.get("sessionId");
     let session;
+    let row = null;
     if (sessionId !== null) {
-      const row = await findSession(who.owner, sessionId);
+      row = await findSession(who.owner, sessionId);
       if (row === null) {
         throw new HttpError(404, `No session ${sessionId}`);
       }
@@ -410,7 +423,13 @@ const createRunners = ({
       .bind(who.owner)
       .all();
     const context = await availabilityContext(who.owner, session);
-    return json(results.map((row) => runnerSummary(row, context)));
+    return json(
+      results.map((runner) => {
+        const summary = runnerSummary(runner, context);
+        const warning = row === null ? undefined : continueWarning(row, summary);
+        return warning === undefined ? summary : { ...summary, warning };
+      })
+    );
   };
 
   /**
@@ -730,9 +749,7 @@ const createRunners = ({
         { code: "busy", ...(open === null ? {} : { jobId: open.id }) }
       );
     }
-    const warning = uncommittedCodeWarning(
-      session.metadata === null ? undefined : JSON.parse(session.metadata)
-    );
+    const warning = continueWarning(session, target);
     return json(
       { ...jobSummary(await dispatch(job, runner)), ...(warning === undefined ? {} : { warning }) },
       201

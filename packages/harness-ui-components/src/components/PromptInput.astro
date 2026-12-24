@@ -16,6 +16,10 @@ interface Props {
    * `abort`) and `text`. Without it the form only works through the element.
    */
   action?: string;
+  /** The form's id, for a button elsewhere (`form={formId}`) that posts the prompt with its own name and value. */
+  formId?: string;
+  /** The text it starts with, e.g. of a post that failed. */
+  value?: string;
   /** Keeps the input at the bottom of the viewport while the page scrolls. */
   sticky?: boolean;
 }
@@ -24,6 +28,8 @@ const {
   disabled = false,
   placeholder = "Ask pi…",
   action,
+  formId,
+  value,
   sticky = false,
 } = Astro.props;
 const posts = action !== undefined;
@@ -34,7 +40,12 @@ const posts = action !== undefined;
   running={running || undefined}
   disabled={disabled || undefined}
 >
-  <form class="form stack card raised" method={posts ? "post" : undefined} action={action}>
+  <form
+    id={formId}
+    class="form stack card raised"
+    method={posts ? "post" : undefined}
+    action={action}
+  >
     <label class="label stack">
       <span class="visually-hidden">Prompt</span>
       <textarea
@@ -43,7 +54,7 @@ const posts = action !== undefined;
         rows="3"
         placeholder={placeholder}
         disabled={disabled}
-      ></textarea>
+      >{value}</textarea>
     </label>
     <div class="row">
       <div class="options row shrink">

@@ -265,7 +265,10 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   main button continues on the session's origin: the device runner of the
   device that pushed it, or the GitHub, Bitbucket or Cloudflare runner of
   its CI origin (`originRunner`). "Continue elsewhere" picks any runner,
-  with unavailable ones disabled and their reason. Below it is the latest
+  grouped by kind, with unavailable ones disabled and their reason, and
+  warns about uncommitted code that won't be carried over (an estimate when
+  the session has no recorded git state). Both post the prompt's form, so a
+  typed prompt is the job's. Below it is the latest
   continuation; while that job is open, the session holds its lease, and
   the buttons wait for it to end. The control follows runner availability
   and the job's state live, from `/sessions/:id/continue`

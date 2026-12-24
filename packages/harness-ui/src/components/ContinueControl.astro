@@ -3,8 +3,9 @@
  * The split Continue button of a session: the main button continues it on
  * its origin (`originRunner`), and the disclosure beside it picks any of
  * the user's runners, the unavailable ones disabled with harness-cloud's
- * reason. Both post `intent=continue` with the `runnerId` to the session
- * page. Below, the latest continuation (`continuation`); while it's open,
+ * reason. Both post the session page's prompt form with the `runnerId`, so
+ * the typed prompt goes along. The picker groups the runners by kind and
+ * warns about the uncommitted code that stays behind. Below, the latest continuation (`continuation`); while it's open,
  * the session holds its lease and can't continue elsewhere. Renders
  * nothing without harness-cloud's runners API (a local harness).
  *
@@ -13,20 +14,24 @@
  * availability and the job's state follow without a reload.
  */
 import Button from "@chealt/harness-ui-components/Button.astro";
-import Form from "@chealt/harness-ui-components/Form.astro";
+import Status from "@chealt/harness-ui-components/Status.astro";
 import { cloud } from "../lib/account.js";
 import {
   RUNNER_KIND_LABELS,
+  RUNNER_KIND_NOTES,
+  RUNNER_STATUS_LABELS,
   continuation,
+  continueWarning,
+  groupRunners,
   originRunner,
+  runnerStatus,
   runnerTarget,
-  sortRunners,
 } from "../lib/runners.js";
 
 interface Props {
   sessionId: string;
-  /** The session page, which handles the post. */
-  action: string;
+  /** The session page's prompt form, which the buttons post. */
+  formId: string;
   /** Where live-runners.js asks for this control again. */
   src: string;
   origin?: { runtime?: string; repo?: string };
@@ -41,9 +46,10 @@ type Runner = {
   available: boolean;
   reason?: string;
   host?: string;
+  warning?: { source: string; message: string };
 };
 
-const { sessionId, action, src, origin, tokenId } = Astro.props;
+const { sessionId, formId, src, origin, tokenId } = Astro.props;
 
 const optional404 = async <T,>(promise: Promise<T>) => {
   try {
@@ -59,7 +65,7 @@ const [listed, jobs] = await Promise.all([
   optional404(cloud(Astro.request, `/v1/runners?sessionId=${encodeURIComponent(sessionId)}`)),
   optional404(cloud(Astro.request, `/v1/jobs?sessionId=${encodeURIComponent(sessionId)}`)),
 ]);
-const runners: Runner[] | undefined = listed === undefined ? undefined : sortRunners(listed);
+const runners: Runner[] | undefined = listed;
 const home = runners === undefined ? undefined : originRunner(runners, { origin, tokenId });
 const latest = runners === undefined ? undefined : continuation(jobs ?? [], runners);
 const busy = latest?.open === true;
@@ -67,19 +73,20 @@ const why = (runner: Runner) =>
   runner.available ? (busy ? "Wait for the open continuation to end" : undefined) : runner.reason;
 const homeReason =
   home === undefined ? "The session's origin isn't one of your runners" : why(home);
-const describe = (runner: Runner) => {
-  const target = runnerTarget(runner);
-  const kind = RUNNER_KIND_LABELS[runner.kind] ?? runner.kind;
-  return target === undefined ? kind : `${kind}: ${target}`;
-};
+const warning = continueWarning(runners ?? []);
+const describe = (runner: Runner) =>
+  [runnerTarget(runner), RUNNER_KIND_NOTES[runner.kind as keyof typeof RUNNER_KIND_NOTES]]
+    .filter(Boolean)
+    .join(" · ");
+const describedBy = (...ids: (string | undefined)[]) => ids.filter(Boolean).join(" ") || undefined;
 ---
 
 {runners !== undefined && (
   <ul class="unstyled-list" aria-label="Continue" data-runner-list data-runners-src={src}>
     <li class="stack tight" data-runner="continue">
-      <Form class="row wrap" method="post" action={action}>
-        <input type="hidden" name="intent" value="continue" />
+      <div class="row wrap">
         <Button
+          form={formId}
           name="runnerId"
           value={home?.id ?? ""}
           disabled={homeReason !== undefined}
@@ -89,37 +96,60 @@ const describe = (runner: Runner) => {
         </Button>
         <details class="card collapsible">
           <summary class="unstyled-summary disclosure row hoverable">Continue elsewhere</summary>
-          <ul class="card-body unstyled-list stack tight" aria-label="Continue on">
-            {runners.length === 0 && (
-              <li class="caption">
-                No runners yet. Add one on the <a href="/runners">Runners</a> page.
-              </li>
+          <div class="card-body stack">
+            <p class="caption">A prompt you typed below is sent along.</p>
+            {warning !== undefined && (
+              <p class="notice" id="continue-warning">
+                {warning}
+              </p>
             )}
-            {runners.map((runner) => {
-              const reason = why(runner);
-              const reasonId = `continue-reason-${runner.id}`;
-              return (
+            {runners.length === 0 && (
+              <p class="caption">
+                No runners yet. Add one on the <a href="/runners">Runners</a> page.
+              </p>
+            )}
+            <ul class="unstyled-list stack" aria-label="Continue on">
+              {groupRunners(runners).map((group) => (
                 <li class="stack tight">
-                  <Button
-                    name="runnerId"
-                    value={runner.id}
-                    disabled={reason !== undefined}
-                    aria-describedby={reason === undefined ? undefined : reasonId}
-                  >
-                    {runner.label}
-                  </Button>
-                  <span class="caption">{describe(runner)}</span>
-                  {reason !== undefined && (
-                    <span class="caption" id={reasonId}>
-                      {reason}.
-                    </span>
-                  )}
+                  <span class="caption">{group.label}</span>
+                  <ul class="unstyled-list stack tight" aria-label={group.label}>
+                    {(group.runners as Runner[]).map((runner) => {
+                      const reason = why(runner);
+                      const reasonId = `continue-reason-${runner.id}`;
+                      return (
+                        <li class="stack tight">
+                          <div class="row">
+                            <Button
+                              class="secondary"
+                              form={formId}
+                              name="runnerId"
+                              value={runner.id}
+                              disabled={reason !== undefined}
+                              aria-describedby={describedBy(
+                                reason && reasonId,
+                                runner.warning && "continue-warning"
+                              )}
+                            >
+                              {runner.label}
+                            </Button>
+                            <Status labels={RUNNER_STATUS_LABELS} status={runnerStatus(runner)} />
+                          </div>
+                          {describe(runner) && <span class="caption">{describe(runner)}</span>}
+                          {reason !== undefined && (
+                            <span class="caption" id={reasonId}>
+                              {reason}.
+                            </span>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </li>
-              );
-            })}
-          </ul>
+              ))}
+            </ul>
+          </div>
         </details>
-      </Form>
+      </div>
       {homeReason !== undefined && (
         <p class="caption" id="continue-home-reason">
           {homeReason}.
