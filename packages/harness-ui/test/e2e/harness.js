@@ -636,7 +636,22 @@ const cloudFor = (request) => {
         // harness-cloud only continues sessions it knows, so it has the one
         // without an origin runner too.
         sessions: [
-          { id: "seeded-docs", cwd: join(cwd, "docs"), entries: store.read("seeded-docs") },
+          {
+            id: "seeded-docs",
+            cwd: join(cwd, "docs"),
+            entries: [
+              ...store.read("seeded-docs"),
+              // The laptop's last turn left two files uncommitted.
+              {
+                type: "custom",
+                id: "seeded-docs-git",
+                parentId: "seeded-docs-prompt",
+                timestamp: "2026-01-01T08:00:00.000Z",
+                customType: "chealt-harness-git-state",
+                data: { remote: null, branch: "readme", head: "abc", uncommitted: 2 },
+              },
+            ],
+          },
           {
             id: "seeded-question",
             cwd: join(cwd, "parser"),

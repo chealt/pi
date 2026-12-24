@@ -131,7 +131,10 @@ carried over, so the answer has a `warning` (`{ source, message }`, from
 `uncommittedCodeWarning` in `@chealt/harness-sync`) when the session may
 leave changes behind: `source: "git"` with `uncommitted`, the files its
 last recorded git state hadn't committed, or, without a recorded git
-state, `source: "transcript"` with `edits`, the file edits it made.
+state, `source: "transcript"` with `edits`, the file edits it made. `GET
+/v1/runners?sessionId=<id>` has the same `warning` on each runner, before
+continuing there. The device that pushed the session has its files, so it
+has none.
 
 A job is `queued`, `dispatched`, `claimed`, `running`, `done`, `failed` or
 `expired`. The runner claims it with `POST /v1/jobs/:id/claim` (an API

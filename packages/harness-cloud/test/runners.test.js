@@ -519,6 +519,17 @@ describe("jobs", () => {
         data: { remote: null, branch: "fix", head: "abc", uncommitted: 2 },
       },
     ]);
+    // The laptop pushed the session, so it still has the files.
+    await call("/v1/runners", {
+      method: "POST",
+      body: { kind: "device", label: "Laptop", config: { tokenId: laptop.id } },
+    });
+    const listed = (await call("/v1/runners?sessionId=s1")).body;
+    expect(listed.map(({ label, warning }) => [label, warning?.uncommitted])).toEqual([
+      ["CI", 2],
+      ["Laptop", undefined],
+    ]);
+    expect((await call("/v1/runners")).body[0].warning).toBeUndefined();
     expect((await continueOn(call, runner.id)).body.warning).toMatchObject({
       source: "git",
       uncommitted: 2,

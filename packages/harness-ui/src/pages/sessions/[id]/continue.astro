@@ -5,6 +5,7 @@
  */
 import ContinueControl from "../../../components/ContinueControl.astro";
 import { harnessClient } from "../../../lib/harness.js";
+import { PROMPT_FORM_ID } from "../../../lib/runners.js";
 
 export const partial = true;
 
@@ -21,7 +22,7 @@ if (summary === undefined) {
 
 <ContinueControl
   sessionId={id}
-  action={path}
+  formId={PROMPT_FORM_ID}
   src={`${path}/continue`}
   origin={summary.metadata?.origin}
   tokenId={summary.tokenId}
