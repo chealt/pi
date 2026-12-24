@@ -9,12 +9,6 @@ name: Fix PR conflicts
 on:
   push:
     branches: [main]
-  workflow_dispatch:
-    inputs:
-      pr:
-        description: Pull request number (all open pull requests when empty)
-        required: false
-        type: string
 
 permissions:
   contents: read
@@ -32,7 +26,6 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
       GH_REPO: ${{ github.repository }}
-      INPUT_PR: ${{ inputs.pr }}
       # A cap on harness runs per push, so many conflicted pull requests stay
       # cheap.
       MAX_PRS: "20"
@@ -56,13 +49,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          files=(number headRefName baseRefName headRefOid isDraft isCrossRepository state)
-          if [ -n "$INPUT_PR" ]; then
-            gh pr view "$INPUT_PR" --json "$(IFS=,; echo "${files[*]}")" > "$RUNNER_TEMP/prs.json"
-            jq -s '.' "$RUNNER_TEMP/prs.json" > "$RUNNER_TEMP/open.json"
-          else
-            gh pr list --state open --limit 1000 --json "$(IFS=,; echo "${files[*]}")" > "$RUNNER_TEMP/open.json"
-          fi
+          gh pr list --state open --limit 1000 \
+            --json number,headRefName,baseRefName,headRefOid,isDraft,isCrossRepository \
+            > "$RUNNER_TEMP/open.json"
 
           conflicts='[]'
           count=0
@@ -106,7 +95,7 @@ jobs:
             conflicts=$(jq -c --argjson entry "$entry" '. + [$entry]' <<<"$conflicts")
             echo "| #$number | conflicts with \`$base\` |" >> "$GITHUB_STEP_SUMMARY"
           done < <(jq -c \
-            '.[] | select(.state == "OPEN" and .isDraft == false and .isCrossRepository == false)' \
+            '.[] | select(.isDraft == false and .isCrossRepository == false)' \
             "$RUNNER_TEMP/open.json")
           echo "prs=$conflicts" >> "$GITHUB_OUTPUT"
           echo "count=$count" >> "$GITHUB_OUTPUT"
@@ -210,7 +199,8 @@ jobs:
           fi
           conflicts=$(tail -n +2 <<<"$tree" | sed '/^$/d')
           {
-            cat .github/fix-pr-conflicts.md
+            # From the workflow's own commit on main: the branch can predate it.
+            git show "$GITHUB_SHA:.github/fix-pr-conflicts.md"
             gh pr view "$NUMBER" --json title,body,closingIssuesReferences > "$RUNNER_TEMP/pr.json"
             jq -r '"\n## Pull request #'"$NUMBER"': \(.title)\n\n\(.body)\n"' "$RUNNER_TEMP/pr.json"
             for issue in $(jq -r '.closingIssuesReferences[].number' "$RUNNER_TEMP/pr.json"); do
