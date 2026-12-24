@@ -82,6 +82,16 @@ is slow. `client.pushAgentEvents(id, events)` sends a batch.
 server, useful as a fake in your tests. It keeps the agent events it got
 per session in `agentEvents`.
 
+## Runner templates
+
+`@chealt/harness-sync/protocol` exports the workflow and pipeline that an
+on-demand runner's repository needs, written by `chealt-harness runner add`
+and shown on the UI's Runners page: `runnerTemplate(kind, { workflow,
+pipeline })` returns `{ path, content }` for a `github` or `bitbucket`
+runner. `githubWorkflow()`, `bitbucketPipeline(name)`, `GITHUB_WORKFLOW_PATH`,
+`BITBUCKET_PIPELINE_PATH`, `DEFAULT_WORKFLOW` and `DEFAULT_PIPELINE` are
+exported too.
+
 ## Use it
 
 ```js
