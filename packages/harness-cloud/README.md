@@ -140,8 +140,12 @@ runner's next heartbeat or finish answers `409 lease_lost`.
 
 A device runner is available only while the device runs `chealt-harness
 daemon`, which reports with its device token to `POST /v1/presence` `{
-state?: "online" | "stopped", host?, repositories: [{ path, remote? }] }`
-every 15 seconds (`heartbeatSeconds`). The answer lists `jobs`: the queued
+state?: "online" | "stopped", host?, repositories: [{ path, remote? }],
+register? }` every 15 seconds (`heartbeatSeconds`). The first report of a
+daemon that starts has `register: true`, which adds the device to the
+runners (named after the device) unless it is one, so a device needs no
+`POST /v1/runners`; one the user removes comes back when its daemon starts
+again. The answer lists `jobs`: the queued
 jobs of the device's runners, each with `cwd`, the device's clone of the
 session's repository, for the daemon to run. A device runner answers
 `lastSeenAt` and `host`, and is unavailable with a `reason` when:

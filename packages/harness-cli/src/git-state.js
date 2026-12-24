@@ -34,6 +34,9 @@ const readGitState = async (cwd) => {
   };
 };
 
+/** The `origin` remote of the repository at `cwd`, or undefined. */
+const readRemote = async (cwd) => (await git(cwd, ["remote", "get-url", "origin"])) || undefined;
+
 const sameState = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
@@ -66,4 +69,4 @@ const createGitStateExtension =
     });
   };
 
-export { createGitStateExtension, readGitState };
+export { createGitStateExtension, readGitState, readRemote };
