@@ -1,0 +1,19 @@
+---
+/** How long ago something was (`ago`), with its exact date on hover. */
+import { ago } from "../lib/ago.js";
+
+interface Props {
+  date?: number | string | null;
+}
+const { date } = Astro.props;
+const time = date == null ? Number.NaN : new Date(date).getTime();
+const iso = Number.isNaN(time) ? undefined : new Date(time).toISOString();
+---
+
+{iso === undefined ? (
+  "never"
+) : (
+  <time datetime={iso} title={iso}>
+    {ago(date)}
+  </time>
+)}

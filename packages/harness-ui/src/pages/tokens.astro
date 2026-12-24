@@ -8,6 +8,8 @@
 import Button from "@chealt/harness-ui-components/Button.astro";
 import Form from "@chealt/harness-ui-components/Form.astro";
 import TextField from "@chealt/harness-ui-components/TextField.astro";
+import Ago from "../components/Ago.astro";
+import SettingsSection from "../components/SettingsSection.astro";
 import Layout from "../layouts/Layout.astro";
 import { cloud } from "../lib/account.js";
 import { viaBinding } from "../lib/harness.js";
@@ -39,62 +41,78 @@ if (Astro.request.method === "POST") {
   }
 }
 const tokens = await cloud(Astro.request, "/v1/tokens?kind=sync");
-const when = (ms: number | null) => (ms === null ? "never" : new Date(ms).toLocaleString("en"));
+type Token = {
+  id: string;
+  label: string | null;
+  created_at: number;
+  last_seen_at: number | null;
+  revoked_at: number | null;
+};
 ---
 
 <Layout title="Sync tokens">
-  <p class="caption">
-    A sync token lets a machine without a browser, such as CI, push its sessions to your account.
-    Set it as <code>CHEALT_SYNC_TOKEN</code>. It cannot list them or read their entries.
-  </p>
   {created && (
-    <section class="stack card raised" role="status" data-created-token>
+    <section class="stack card" role="status" data-created-token>
       <p>Created “{created.label}”. Copy it now: it is not shown again.</p>
-      <code class="mono">{created.token}</code>
+      <code class="mono pre-wrap">{created.token}</code>
     </section>
   )}
-  <Form class="stack card raised" method="post">
-    <p class="notice" role="alert" hidden={notice === undefined}>
-      {notice}
-    </p>
-    <TextField
-      label="Name"
-      name="label"
-      required
-      maxlength="100"
-      autocomplete="off"
-      placeholder="GitHub Actions"
-    />
-    <div class="row">
-      <Button>Create a token</Button>
-    </div>
-  </Form>
-  {tokens.length > 0 && (
-    <ul class="unstyled-list stack tight">
-      {tokens.map(
-        (token: {
-          id: string;
-          label: string | null;
-          created_at: number;
-          last_seen_at: number | null;
-          revoked_at: number | null;
-        }) => (
-          <li class="card stack tight" data-token={token.id}>
-            <strong>{token.label ?? "Token"}</strong>
-            <p class="caption">
-              Created {when(token.created_at)}, last synced {when(token.last_seen_at)}.
-              {token.revoked_at !== null && <> Revoked {when(token.revoked_at)}.</>}
-            </p>
+  <SettingsSection
+    title="New token"
+    description="Lets a machine without a browser, such as CI, push its sessions to your account. It cannot list them or read their entries."
+  >
+    <Form class="stack" method="post">
+      <p class="notice" role="alert" hidden={notice === undefined}>
+        {notice}
+      </p>
+      <TextField
+        label="Name"
+        name="label"
+        required
+        maxlength="100"
+        autocomplete="off"
+        placeholder="GitHub Actions"
+      />
+      <div class="row">
+        <Button>Create a token</Button>
+      </div>
+      <p class="caption">
+        Set it as <code class="mono">CHEALT_SYNC_TOKEN</code>.
+      </p>
+    </Form>
+  </SettingsSection>
+  <SettingsSection title="Your tokens" description="Revoking one stops whatever uses it at once.">
+    {tokens.length === 0 ? (
+      <p class="caption">No sync tokens yet.</p>
+    ) : (
+      <ul class="entries card unstyled-list">
+        {tokens.map((token: Token) => (
+          <li class="item entry row" data-token={token.id}>
+            <div class="stack tight shrink">
+              <span class="name truncate">{token.label ?? "Token"}</span>
+              <p class="caption">
+                Created <Ago date={token.created_at} /> · last synced{" "}
+                <Ago date={token.last_seen_at} />
+                {token.revoked_at !== null && (
+                  <>
+                    {" · Revoked "}
+                    <Ago date={token.revoked_at} />
+                  </>
+                )}
+              </p>
+            </div>
             {token.revoked_at === null && (
-              <Form class="row" method="post">
+              <Form method="post">
                 <input type="hidden" name="intent" value="revoke" />
                 <input type="hidden" name="id" value={token.id} />
-                <Button>Revoke</Button>
+                <Button class="secondary" aria-label={`Revoke ${token.label ?? "token"}`}>
+                  Revoke
+                </Button>
               </Form>
             )}
           </li>
-        )
-      )}
-    </ul>
-  )}
+        ))}
+      </ul>
+    )}
+  </SettingsSection>
 </Layout>

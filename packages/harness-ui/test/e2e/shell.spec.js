@@ -50,4 +50,13 @@ test.describe("the side nav", () => {
     await page.mouse.click(380, 600);
     await expect(nav).toBeHidden();
   });
+
+  test("shows a page for an address without one", { tag: "@ui" }, async ({ page }, testInfo) => {
+    const response = await page.goto("/nope");
+    expect(response.status()).toBe(404);
+    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+    await captureUi(page, testInfo, "page not found");
+    await page.getByRole("main").getByRole("link", { name: "Go to Home" }).click();
+    await expect(page).toHaveURL(/\/$/);
+  });
 });

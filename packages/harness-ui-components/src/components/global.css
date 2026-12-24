@@ -64,6 +64,12 @@
 
   --control-size: 2rem;
   /*
+   * The app's page width. The session list's rows go on one line from it: the
+   * @container condition in Session.css repeats that number (conditions can't
+   * read var()); change both together.
+   */
+  --page-width: 52rem;
+  /*
    * SideLayout: its panel, the gap beside it, and the width from which the
    * panel sits beside the content: 48rem of content + 20rem + 1.5rem. The
    * @container condition in SideLayout.css repeats that number (conditions
@@ -463,6 +469,14 @@
   font-size: var(--font-size-xs);
 }
 
+/* A submit button that isn't the page's main action: outlined, as other buttons. */
+.secondary {
+  --button-background: var(--color-raised);
+  --button-background-hover: var(--color-hover);
+  --button-color: var(--color-text);
+  --button-border: var(--color-border-strong);
+}
+
 /* A small outlined label: a tag, what a tool call did. */
 .chip {
   padding-inline: var(--spacing-sm);
@@ -517,6 +531,11 @@
 .pre-wrap {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* A link within a sentence: underlined at rest, not only on hover. */
+.underlined {
+  text-decoration: underline;
 }
 
 /* A rounded, tinted background. */

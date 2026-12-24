@@ -22,10 +22,12 @@ interface Props {
   heading?: string;
   /** A wider page, for content with a side panel. */
   wide?: boolean;
+  /** A short form on its own, e.g. signing in. */
+  narrow?: boolean;
   /** Content that reaches the panel's edges: rows, which inset themselves. */
   flush?: boolean;
 }
-const { title, heading = title, wide = false, flush = false } = Astro.props;
+const { title, heading = title, wide = false, narrow = false, flush = false } = Astro.props;
 // Accounts exist only on the Worker, in front of harness-cloud.
 const accounts = viaBinding();
 const path = Astro.url.pathname;
@@ -35,8 +37,8 @@ const me =
   accounts && Astro.cookies.has(SESSION_COOKIE)
     ? await cloud(Astro.request, "/v1/accounts/me").catch(() => undefined)
     : undefined;
-// Signed out there are no sessions to count.
-const counts = !accounts || me !== undefined;
+// Signed out there is nothing to go to but signing in.
+const signedIn = !accounts || me !== undefined;
 // harness-cloud's most per request, so the nav counts cover every session.
 const SESSION_LIMIT = 500;
 ---
@@ -68,7 +70,7 @@ const SESSION_LIMIT = 500;
       id="sidebar"
       class="sidebar"
       aria-label="Main"
-      data-session-limit={counts ? SESSION_LIMIT : undefined}
+      data-session-limit={signedIn ? SESSION_LIMIT : undefined}
     >
       <a class="brand plain row" href="/" title="Harness">
         <span class="icon-box brand-mark" aria-hidden="true">
@@ -86,33 +88,42 @@ const SESSION_LIMIT = 500;
         <span class="label">Harness</span>
       </a>
       <ul class="links unstyled-list stack">
-        <NavLink href="/" label="Home" icon="home" current={path === "/"} />
-        <NavLink href="/issues" label="Issues" icon="issue" current={path === "/issues"} />
-        <NavLink href="/pulls" label="Pull requests" icon="pr" current={path === "/pulls"} />
-        <NavLink
-          href="/sessions"
-          label="Sessions"
-          icon="session"
-          current={path.startsWith("/sessions") && path !== "/sessions/running" && !waiting}
-        />
-        <NavLink
-          href="/sessions/running"
-          label="Running"
-          current={path === "/sessions/running"}
-          count={counts ? "running" : undefined}
-        />
-        <NavLink
-          href="/sessions?status=waiting"
-          label="Waiting for you"
-          current={waiting}
-          count={counts ? "waiting" : undefined}
-        />
-        <NavLink href="/runners" label="Runners" icon="runner" current={path === "/runners"} />
-        {accounts && (
+        {signedIn && (
           <>
-            <NavLink href="/devices" label="Devices" icon="device" current={path === "/devices"} />
-            <NavLink href="/device" label="Approve a device" current={path === "/device"} />
-            <NavLink href="/tokens" label="Sync tokens" current={path === "/tokens"} />
+            <NavLink href="/" label="Home" icon="home" current={path === "/"} />
+            <NavLink href="/issues" label="Issues" icon="issue" current={path === "/issues"} />
+            <NavLink href="/pulls" label="Pull requests" icon="pr" current={path === "/pulls"} />
+            <NavLink
+              href="/sessions"
+              label="Sessions"
+              icon="session"
+              current={path.startsWith("/sessions") && path !== "/sessions/running" && !waiting}
+            />
+            <NavLink
+              href="/sessions/running"
+              label="Running"
+              current={path === "/sessions/running"}
+              count="running"
+            />
+            <NavLink
+              href="/sessions?status=waiting"
+              label="Waiting for you"
+              current={waiting}
+              count="waiting"
+            />
+            <NavLink href="/runners" label="Runners" icon="runner" current={path === "/runners"} />
+            {accounts && (
+              <>
+                <NavLink
+                  href="/devices"
+                  label="Devices"
+                  icon="device"
+                  current={path === "/devices"}
+                />
+                <NavLink href="/device" label="Approve a device" current={path === "/device"} />
+                <NavLink href="/tokens" label="Sync tokens" current={path === "/tokens"} />
+              </>
+            )}
           </>
         )}
       </ul>
@@ -153,7 +164,7 @@ const SESSION_LIMIT = 500;
         <slot name="actions" />
       </header>
       <main class:list={["content", { flush }]}>
-        <div class:list={["page", { stack: !flush, wide, flush }]}>
+        <div class:list={["page", { stack: !flush, wide, narrow, flush }]}>
           <slot />
         </div>
       </main>

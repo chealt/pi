@@ -11,6 +11,7 @@ import Form from "@chealt/harness-ui-components/Form.astro";
 import Select from "@chealt/harness-ui-components/Select.astro";
 import Radio from "@chealt/harness-ui-components/Radio.astro";
 import TextField from "@chealt/harness-ui-components/TextField.astro";
+import SettingsSection from "../components/SettingsSection.astro";
 import Layout from "../layouts/Layout.astro";
 import { cloud } from "../lib/account.js";
 import { viaBinding } from "../lib/harness.js";
@@ -79,31 +80,44 @@ const status =
 ---
 
 <Layout title="Settings">
-  <Form class="stack card raised" method="post" action="/settings">
-    <h2>Language</h2>
-    <Select label="Interface language" name="language">
-      {LANGUAGES.map(({ code, name }) => (
-        <option value={code} selected={code === language}>
-          {name}
-        </option>
-      ))}
-    </Select>
-    <div class="row">
-      <Button>Save language</Button>
-    </div>
-  </Form>
-  <section class="stack card raised">
-    <h2 id="theme-heading">Color theme</h2>
-    <div class="stack tight" role="radiogroup" aria-labelledby="theme-heading">
+  <SettingsSection
+    title="Color theme"
+    description="System follows your device. Saved in this browser."
+    headingId="theme-heading"
+  >
+    <div class="segmented" role="radiogroup" aria-labelledby="theme-heading">
       {themes.map(({ value, label }) => (
-        <Radio name="theme" value={value} data-theme-choice checked={value === "system"}>
+        <Radio
+          class="option"
+          name="theme"
+          value={value}
+          data-theme-choice
+          checked={value === "system"}
+        >
           {label}
         </Radio>
       ))}
     </div>
-  </section>
-  <section class="stack card raised" aria-labelledby="issue-trackers">
-    <h2 id="issue-trackers">Issue trackers</h2>
+  </SettingsSection>
+  <SettingsSection title="Language" description="What the app's own text is in.">
+    <Form class="stack" method="post" action="/settings">
+      <Select label="Interface language" name="language">
+        {LANGUAGES.map(({ code, name }) => (
+          <option value={code} selected={code === language}>
+            {name}
+          </option>
+        ))}
+      </Select>
+      <div class="row">
+        <Button class="secondary">Save language</Button>
+      </div>
+    </Form>
+  </SettingsSection>
+  <SettingsSection
+    title="Issue trackers"
+    description="Issues, pull requests and the dashboard come from these. Tokens are stored encrypted and never sent back to the browser."
+    headingId="issue-trackers"
+  >
     <p class="notice" role="alert" hidden={notice === undefined}>
       {notice}
     </p>
@@ -126,10 +140,6 @@ const status =
       </>
     ) : (
       <>
-        <p class="caption">
-          Issues and the dashboard list your issues from these. Tokens are stored encrypted and
-          never sent back to the browser.
-        </p>
         {TRACKER_FORMS.map((tracker) => {
           const current = saved.find((entry) => entry.source === tracker.source);
           const state = trackerState(saved, tracker.source, environment);
@@ -167,7 +177,7 @@ const status =
                   Save {tracker.label}
                 </Button>
                 {current !== undefined && (
-                  <Button name="intent" value="remove-tracker" type="submit" formnovalidate>
+                  <Button class="secondary" name="intent" value="remove-tracker" formnovalidate>
                     Disconnect {tracker.label}
                   </Button>
                 )}
@@ -177,5 +187,5 @@ const status =
         })}
       </>
     )}
-  </section>
+  </SettingsSection>
 </Layout>

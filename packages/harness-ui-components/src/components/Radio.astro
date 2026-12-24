@@ -12,6 +12,6 @@ const { class: className, ...props } = Astro.props;
 ---
 
 <label class:list={["row", className]}>
-  <input type="radio" {...props} />
+  <input class="input" type="radio" {...props} />
   <slot />
 </label>

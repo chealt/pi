@@ -1,0 +1,23 @@
+---
+/** One group of settings: its name and what it's for, beside its controls (the content) where there's room. */
+import "@chealt/harness-ui-components/global.css";
+import "./SettingsSection.css";
+
+interface Props {
+  title: string;
+  description?: string;
+  /** An id for the heading: it names the section, and links and controls can point at it. */
+  headingId?: string;
+}
+const { title, description, headingId } = Astro.props;
+---
+
+<section class="settings-section" aria-labelledby={headingId}>
+  <div class="about stack tight">
+    <h2 id={headingId}>{title}</h2>
+    {description && <p class="caption">{description}</p>}
+  </div>
+  <div class="stack shrink">
+    <slot />
+  </div>
+</section>

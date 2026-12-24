@@ -5,6 +5,8 @@
  */
 import Button from "@chealt/harness-ui-components/Button.astro";
 import Form from "@chealt/harness-ui-components/Form.astro";
+import Ago from "../components/Ago.astro";
+import SettingsSection from "../components/SettingsSection.astro";
 import Layout from "../layouts/Layout.astro";
 import { cloud } from "../lib/account.js";
 import { viaBinding } from "../lib/harness.js";
@@ -13,29 +15,40 @@ if (!viaBinding()) {
   return new Response("Not found", { status: 404 });
 }
 const me = await cloud(Astro.request, "/v1/accounts/me");
-const when = (iso?: string) => (iso === undefined ? "never" : new Date(iso).toLocaleString("en"));
 ---
 
-<Layout title="Account" heading={me.username}>
-  {me.email && <p class="caption">{me.email}</p>}
-  <section class="stack card raised">
-    <h2>Passkeys</h2>
-    <ul class="unstyled-list stack tight">
-      {me.passkeys.map((passkey: { id: string; createdAt: string; lastUsedAt?: string }) => (
-        <li class="card">
-          Added {when(passkey.createdAt)}, last used {when(passkey.lastUsedAt)}
-        </li>
-      ))}
-    </ul>
+<Layout title="Account">
+  <SettingsSection title="Profile" description="How you sign in.">
+    <div class="stack tight">
+      <strong>{me.username}</strong>
+      {me.email && <p class="caption">{me.email}</p>}
+    </div>
+    <Form method="post" action="/auth/logout">
+      <Button class="secondary">Sign out</Button>
+    </Form>
+  </SettingsSection>
+  <SettingsSection
+    title="Passkeys"
+    description="Add one per device you sign in from, so losing one doesn't lock you out."
+  >
+    {me.passkeys.length > 0 && (
+      <ul class="entries card unstyled-list">
+        {me.passkeys.map((passkey: { id: string; createdAt: string; lastUsedAt?: string }) => (
+          <li class="item stack tight">
+            <span class="name">Passkey</span>
+            <p class="caption">
+              Added <Ago date={passkey.createdAt} /> · last used <Ago date={passkey.lastUsedAt} />
+            </p>
+          </li>
+        ))}
+      </ul>
+    )}
     <Form class="stack" data-passkey="register">
       <p class="notice" role="alert" hidden></p>
       <div class="row">
-        <Button>Add a passkey</Button>
+        <Button class="secondary">Add a passkey</Button>
       </div>
     </Form>
-  </section>
-  <Form class="card raised" method="post" action="/auth/logout">
-    <Button>Sign out</Button>
-  </Form>
+  </SettingsSection>
   <script src="../scripts/passkey.js"></script>
 </Layout>

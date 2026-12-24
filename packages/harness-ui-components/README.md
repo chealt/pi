@@ -86,6 +86,13 @@ another list of rows. `BucketList.astro` (`kind`, `buckets`, `limit`, `href`
 and `level`) shows a dashboard section's buckets. Rows and headings are
 `.inset` and reach their container's edges.
 
+`EmptyState.astro` takes an `icon` and a `title` for a page or list with
+nothing to show, and what to do about it as its content; `SessionList` shows
+one, with its `empty` slot as that content.
+
+A submit button is filled with the accent; `class="secondary"` outlines one
+that isn't the page's main action.
+
 `Icon.astro` takes a `name` and draws a line icon in its text's size and
 color.
 

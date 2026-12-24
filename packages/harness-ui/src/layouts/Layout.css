@@ -1,10 +1,10 @@
 /*
  * The app's page styles: the shell (the side nav beside the page's panel; an
  * overlay on small screens, collapsible to icons on wider ones) and the few
- * classes the pages share (.notice, .config). Reusable component styles
- * belong in harness-ui-components. The shell classes are unique, so they sit
- * at the top level; state on <html> is wrapped in :where() so it adds no
- * specificity.
+ * classes the pages share (.notice, .config, .filters, .segmented, .entries).
+ * Reusable component styles belong in harness-ui-components. The shell
+ * classes are unique, so they sit at the top level; state on <html> is
+ * wrapped in :where() so it adds no specificity.
  */
 :root {
   --page-header-size: calc(var(--control-size) + var(--spacing-lg));
@@ -15,7 +15,7 @@
   /* The overlay leaves some of the page in view. */
   --sidebar-overlay-max-width: 85vw;
   --sidebar-collapsed-width: 3.5rem;
-  --page-width: 48rem;
+  --page-narrow-width: 24rem;
   /* Room for content beside a side panel (SideLayout, global.css). */
   --page-wide-width: var(--side-layout-min-inline-size);
   --field-min-width: 12rem;
@@ -39,6 +39,64 @@
 
   &:not(:has(> *)) {
     display: none;
+  }
+}
+
+/* A choice of a few, side by side: radios drawn as one control. */
+.segmented {
+  display: flex;
+  place-self: start;
+  padding: var(--spacing-2xs);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+
+  .option {
+    position: relative;
+    padding: var(--spacing-xs) var(--spacing-md);
+    border-radius: var(--radius-sm);
+    color: var(--color-text-muted);
+    font-weight: var(--font-weight-medium);
+    cursor: pointer;
+
+    &:has(:checked) {
+      background: var(--color-raised);
+      color: var(--color-text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    &:has(:focus-visible) {
+      box-shadow: var(--focus-ring);
+    }
+  }
+
+  /* Unseen over its whole label, which shows which one is on. */
+  .input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    appearance: none;
+    cursor: pointer;
+  }
+}
+
+/* What an account has (devices, tokens, passkeys): a card with a row each. */
+.entries {
+  --card-padding: 0;
+
+  .item {
+    padding: var(--spacing-md) var(--spacing-lg);
+
+    & + & {
+      border-block-start: var(--border);
+    }
+  }
+
+  .entry {
+    justify-content: space-between;
+  }
+
+  .name {
+    font-weight: var(--font-weight-medium);
   }
 }
 
@@ -201,6 +259,11 @@
     max-inline-size: var(--page-wide-width);
   }
 
+  &.narrow {
+    max-inline-size: var(--page-narrow-width);
+    padding-block-start: var(--spacing-2xl);
+  }
+
   &.flush {
     max-inline-size: none;
   }
@@ -272,5 +335,12 @@
 
   .content {
     padding: var(--content-padding, var(--spacing-xl));
+  }
+}
+
+/* A page fades into the next one, where the browser can. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
   }
 }

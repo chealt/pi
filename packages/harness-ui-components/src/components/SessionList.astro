@@ -1,5 +1,6 @@
 ---
 /** Sessions with their status; `<pi-session-list class="session-list" data-base-path={basePath} data-limit={limit}>` handles selection. */
+import EmptyState from "./EmptyState.astro";
 import Session from "./Session.astro";
 import "./global.css";
 import "./SessionList.css";
@@ -21,7 +22,7 @@ interface Props {
   basePath?: string;
   /** At most this many sessions, also when the list updates live (`sync`). */
   limit?: number;
-  /** What it says when it has no sessions. */
+  /** What it says when it has no sessions; the `empty` slot adds what to do. */
   empty?: string;
   /** Whether each session shows its `detail` tags. */
   details?: boolean;
@@ -45,9 +46,11 @@ const href = (id: string) =>
   data-limit={limit}
   data-details={details ? "true" : undefined}
 >
-  <p class="empty inset list-note ruled caption" hidden={sessions.length > 0}>
-    {empty}
-  </p>
+  <div class="empty" hidden={sessions.length > 0}>
+    <EmptyState icon="session" title={empty}>
+      <slot name="empty" />
+    </EmptyState>
+  </div>
   <ul class="unstyled-list" data-session-list>
     {sessions.map((session) => (
       <Session

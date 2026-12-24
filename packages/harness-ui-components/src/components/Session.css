@@ -102,7 +102,10 @@
   }
 }
 
-/* One line once the list is wide enough; conditions can't read a variable. */
+/*
+ * One line once the list is as wide as --page-width (global.css), whose
+ * number this repeats; change both together.
+ */
 @container session-list (inline-size >= 52rem) {
   .session .item {
     grid-template-columns:
