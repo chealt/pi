@@ -1,3 +1,10 @@
+# [@chealt/harness-ui-components-v1.33.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.32.0...harness-ui-components-v1.33.0) (2026-12-24)
+
+
+### Features
+
+* **harness-ui:** show Bitbucket pull requests and pipelines on the dashboard ([#556](https://github.com/chealt/pi/issues/556)) ([881130d](https://github.com/chealt/pi/commit/881130d4f365023d3dcbbbb953dccde90bc5316e))
+
 # [@chealt/harness-ui-components-v1.32.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.31.0...harness-ui-components-v1.32.0) (2026-12-24)
 
 
