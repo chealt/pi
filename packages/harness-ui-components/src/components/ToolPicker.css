@@ -1,17 +1,29 @@
-/* Tools as switches, one per row: the name, its description, the switch. */
+/* Tools behind a header with how many are on: a row each, its name and switch. */
 .tool-picker {
+  .heading {
+    flex: 1;
+    font-weight: var(--font-weight-medium);
+  }
+
+  /* Without a fieldset's own frame and minimum width. */
   .field {
-    margin: 0;
-    padding: 0;
-    border: none;
+    min-inline-size: 0;
+    margin-inline: 0;
+    border-inline: none;
+    border-block-end: none;
   }
 
   .option {
-    justify-content: space-between;
-    cursor: pointer;
+    --row-align: start;
   }
 
-  .text {
-    --stack-gap: 0;
+  .about {
+    flex: 1;
+    /* The name lines up with the switch beside it. */
+    line-height: var(--control-size);
+
+    > .caption {
+      line-height: var(--line-height);
+    }
   }
 }

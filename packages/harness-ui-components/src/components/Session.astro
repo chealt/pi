@@ -44,7 +44,9 @@ const control =
 <li class="session ruled" data-session-id={session.id}>
   <Control class="item list-row plain nav-row hoverable" {...control}>
     <span class="title truncate">{session.title ?? session.id}</span>
-    <Status labels={SESSION_STATUS} status={status} quiet />
+    <span class="status">
+      <Status labels={SESSION_STATUS} status={status} quiet />
+    </span>
     <span class="detail row shrink" hidden={!details || session.detail === undefined}>
       {tags.map(({ kind, text, className }) => (
         <span class={className} data-kind={kind}>

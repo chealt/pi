@@ -22,6 +22,7 @@
   --font-weight-bold: 600;
   --font-weight-heavy: 700;
   --line-height: 1.5;
+  --line-height-reading: 1.65;
   --line-height-tight: 1.25;
   --line-height-code: 1.5;
   --line-height-none: 1;
@@ -91,6 +92,8 @@
     0 0.0625rem 0.125rem light-dark(oklch(20% 0.02 270 / 5%), oklch(0% 0 0 / 25%)),
     0 0.25rem 1rem light-dark(oklch(20% 0.02 270 / 6%), oklch(0% 0 0 / 25%));
   --focus-ring: 0 0 0 0.1875rem color-mix(in oklch, var(--color-accent) 30%, transparent);
+  /* Inside the edge, for what a clipping parent or a neighbour would cut. */
+  --focus-ring-inset: inset var(--focus-ring);
 
   --duration: 150ms;
   /* Looping animations read this, so reduced motion pauses them all. */
@@ -152,7 +155,7 @@
   -webkit-font-smoothing: antialiased;
 }
 
-:where(h1, h2, h3) {
+:where(h1, h2, h3, h4, h5, h6) {
   margin: 0;
   line-height: var(--line-height-tight);
   letter-spacing: var(--letter-spacing-tight);
@@ -168,7 +171,7 @@
   font-weight: var(--font-weight-bold);
 }
 
-:where(h3) {
+:where(h3, h4, h5, h6) {
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-bold);
 }
@@ -338,7 +341,7 @@
   padding: var(--spacing-sm) var(--spacing-md);
 
   &:focus-visible {
-    --focus-shadow: inset var(--focus-ring);
+    --focus-shadow: var(--focus-ring-inset);
   }
 }
 
@@ -685,7 +688,9 @@
  */
 .index-card {
   --card-padding: var(--spacing-md);
-  --label-min-inline-size: 7rem;
+  --label-min-inline-size: calc(var(--spacing-lg) * 6);
+
+  font-size: var(--font-size-sm);
 
   /* Lowered with :where(), so a component's own .group alignment wins. */
   :where(.group) {

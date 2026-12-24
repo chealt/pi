@@ -6,7 +6,7 @@ import "./Status.css";
 interface Props {
   labels: Record<string, string>;
   status: string;
-  /** Keep the resting (finished) state as plain text, so the others stand out. */
+  /** Keep the resting state (finished or done) as plain text, so the others stand out. */
   quiet?: boolean;
 }
 const { labels, status, quiet = false } = Astro.props;

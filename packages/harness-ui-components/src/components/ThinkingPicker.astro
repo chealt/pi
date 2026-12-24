@@ -8,18 +8,20 @@ interface Props {
   levels?: string[];
   value?: string;
   disabled?: boolean;
+  /** Hides the label, for a composer's options; the choices then name themselves. */
+  hideLabel?: boolean;
 }
-const { levels = THINKING_LEVELS, value, disabled = false } = Astro.props;
+const { levels = THINKING_LEVELS, value, disabled = false, hideLabel = false } = Astro.props;
 ---
 
 <pi-thinking-picker class="thinking-picker">
-  <Select label="Thinking" name="thinking" disabled={disabled}>
+  <Select label="Thinking" name="thinking" disabled={disabled} hideLabel={hideLabel}>
     <option value="" selected={!value}>
-      Default
+      {hideLabel ? "Default thinking" : "Default"}
     </option>
     {levels.map((level) => (
       <option value={level} selected={level === value}>
-        {level}
+        {hideLabel ? `Thinking: ${level}` : level}
       </option>
     ))}
   </Select>

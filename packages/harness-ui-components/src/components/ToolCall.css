@@ -13,11 +13,6 @@
     color: var(--color-text-muted);
   }
 
-  /* The expanded call shows the full result instead. */
-  .details[open] + .preview {
-    display: none;
-  }
-
   /* What the call did to commits, branches, issues and PRs. */
   .events {
     --row-gap: var(--spacing-xs);

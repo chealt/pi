@@ -20,7 +20,7 @@ const groups = toolCallLinks(toolCalls, entries);
 ---
 
 {groups.length > 0 && (
-  <section class="session-tools index-card card stack tight" aria-label="Tools used">
+  <section class="session-tools index-card tabular card stack tight" aria-label="Tools used">
     {groups.map((group) => (
       <div class="group row">
         <h2 class="label caption mono">{group.name}</h2>

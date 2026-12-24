@@ -44,8 +44,9 @@
     --status-color: var(--color-error);
   }
 
-  /* The resting state stays plain text, so the others stand out. */
-  &.quiet[data-status="finished"] {
+  /* The resting state, a finished session or a done tool call, stays plain text, so the others stand out. */
+  &.quiet:is([data-status="finished"], [data-status="done"]) {
+    --status-color: var(--color-text-muted);
     --pill-padding-inline-start: 0;
 
     background: none;

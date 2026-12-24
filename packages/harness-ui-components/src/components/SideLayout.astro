@@ -1,9 +1,10 @@
 ---
 /**
  * Content with a side panel: the panel (the `aside` slot) sits above the
- * content on narrow screens and beside it, sticky, on wide ones, so what it
- * shows stays in view while the content scrolls. Without panel content the
- * content takes the full width.
+ * content on narrow screens, collapsed to its label once the page's script
+ * runs, and beside it, sticky, on wide ones, so what it shows stays in view
+ * while the content scrolls. Without panel content the content takes the
+ * full width.
  */
 import "./global.css";
 import "./SideLayout.css";
@@ -17,11 +18,20 @@ const { label } = Astro.props;
 
 <div class="side-layout">
   <div class="panes stack">
-    <aside class="aside stack shrink" aria-label={label}>
-      <slot name="aside" />
+    <aside class="side shrink" aria-label={label}>
+      <details class="info" open>
+        <summary class="toggle unstyled-summary disclosure row surface caption">{label}</summary>
+        <div class="aside stack shrink">
+          <slot name="aside" />
+        </div>
+      </details>
     </aside>
     <div class="main stack shrink">
       <slot />
     </div>
   </div>
 </div>
+
+<script>
+  import "../side-layout.js";
+</script>

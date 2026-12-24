@@ -55,8 +55,8 @@ const mountPage = async () => {
 };
 
 const texts = (root) =>
-  [...root.querySelectorAll(".messages > li")].map(
-    (item) => item.querySelector(".blocks").textContent
+  [...root.querySelectorAll(".messages .message")].map((item) =>
+    item.querySelector(".blocks").textContent.trim()
   );
 
 const entry = (message) => ({ type: "message", message });
@@ -543,7 +543,7 @@ describe("connectSession", () => {
     connectSession({ root, client, sessionId: "s" });
     const { stream } = client;
     const lines = () =>
-      [...root.querySelectorAll(".messages > li > .usage")].map((line) =>
+      [...root.querySelectorAll(".messages .message > .usage")].map((line) =>
         line.hidden ? "" : line.textContent.trim()
       );
     const card = () =>

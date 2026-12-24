@@ -170,12 +170,12 @@ describe("custom elements", () => {
     const call = element.addToolCall({ id: "t1", name: "read", arguments: { path: "a" } });
     element.appendText("Hel");
     element.appendText("lo");
-    const message = element.querySelectorAll(".messages > li")[1];
+    const message = element.querySelectorAll(".messages .message")[1];
     expect(message.getAttribute("aria-busy")).toBe("true");
     expect(message.querySelectorAll(".thinking")).toHaveLength(1);
     expect(message.querySelector(".thinking .body").textContent).toBe("Let me look");
     expect(message.querySelector(".thinking .preview").textContent).toBe("Let me look");
-    expect(message.querySelector(".text").textContent).toBe("Hello");
+    expect(message.querySelector(".text").textContent.trim()).toBe("Hello");
     expect(call.querySelector(".name").textContent).toBe("read");
     expect(call.id).toBe("tool-t1");
     expect(visibleStatus(call)).toBe("Running");
@@ -204,6 +204,22 @@ describe("custom elements", () => {
     expect(untimed.dataset.startedAt).toBeUndefined();
     expect(untimed.dataset.endedAt).toBeUndefined();
     expect(given.dataset.endedAt).toBe("2000");
+  });
+
+  test("transcript renders streamed Markdown as it grows", async () => {
+    const element = await mount(Transcript, {}, "pi-transcript");
+    element.addMessage("assistant");
+    for (const delta of ["Run `bun", " test`:\n\n```js\nconst a", " = 1;\n```\n\nDone <b>x</b>"]) {
+      element.appendText(delta);
+    }
+    const text = element.querySelector(".text");
+    expect(element.querySelectorAll(".text")).toHaveLength(1);
+    expect(text.querySelector("p code").textContent).toBe("bun test");
+    expect(text.querySelector("pre code").textContent).toBe("const a = 1;\n");
+    expect(text.querySelector("b")).toBeNull();
+    element.addMessage("user");
+    element.appendText("**go**");
+    expect(element.querySelector(".message.user .text").textContent).toBe("**go**");
   });
 
   test("prompt input sends, toggles running and aborts", async () => {
@@ -235,6 +251,11 @@ describe("custom elements", () => {
     element.addEventListener("pi-abort", () => events.push("abort"));
     element.querySelector("[data-action=abort]").click();
     expect(events).toEqual(["abort"]);
+    // Both its buttons submit: only sending is off while running.
+    element.running = false;
+    element.running = true;
+    expect(element.querySelector("[data-action=abort]").disabled).toBe(false);
+    expect(element.querySelector(".send").disabled).toBe(true);
   });
 
   test("linked session list sets the link of added sessions", async () => {
@@ -278,6 +299,14 @@ describe("custom elements", () => {
     await Promise.resolve();
     expect(scrollTo).toHaveBeenCalled();
 
+    // The page got shorter around a reader at its end: not scrolling up.
+    const height = vi
+      .spyOn(document.documentElement, "scrollHeight", "get")
+      .mockReturnValue(400 + window.innerHeight);
+    scrollY.mockReturnValue(400);
+    window.dispatchEvent(new Event("scroll"));
+    expect(follow.checked).toBe(true);
+
     scrollY.mockReturnValue(100);
     window.dispatchEvent(new Event("scroll"));
     expect(follow.checked).toBe(false);
@@ -292,5 +321,6 @@ describe("custom elements", () => {
     element.remove();
     scrollTo.mockRestore();
     scrollY.mockRestore();
+    height.mockRestore();
   });
 });

@@ -184,15 +184,19 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
 - `/sessions/running` lists only the sessions running right now, following
   new sessions live with the status filter fixed to `running`, and links to
   all sessions.
-- `/sessions/:id` renders the whole session on the server: the transcript
-  (tool calls tagged with the artifacts they produced, and tokens in/out and
-  cost on each message and turn) and, beside it, the session's artifacts,
-  token use and cost and tools used, and the tool picker (above it on narrow
-  screens), plus config and whether the last run needs resuming, so a reload
-  or a link needs no client fetch. An end-to-end encrypted session's
-  artifacts, token use and tools used are decrypted in the browser after
-  render and shown then. The tools used and token use cards follow the log
-  as calls and replies arrive.
+- `/sessions/:id` renders the whole session on the server: the session's
+  status in the page header; the transcript, where replies are formatted
+  Markdown with highlighted code (user text stays plain) and tool calls open
+  to their arguments and result, tagged with the artifacts they produced,
+  with tokens in/out and cost on each message and turn; and, beside it, the
+  session's token use and cost, artifacts and tools used, then the tools as
+  a compact list with descriptions on demand (above it and collapsed to its
+  label on narrow screens), plus the model and thinking pickers in the
+  composer and whether the last run needs resuming, so a reload or a link
+  needs no client fetch. An end-to-end encrypted session's artifacts, token
+  use and tools used are decrypted in the browser after render and shown
+  then. The tools used and token use cards follow the log as calls and
+  replies arrive.
 - Prompting, aborting, resuming and changing the config are form posts to
   the page, so they work before JavaScript loads. Once it loads,
   `connectSession` from `@chealt/harness-ui-components/live` sends them through

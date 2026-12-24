@@ -7,7 +7,7 @@
     border-radius: var(--radius-lg);
     /* The tail sits at the inline end, the side the bubble aligns to. */
     border-end-end-radius: var(--radius-sm);
-    background: var(--color-accent-soft);
+    background: var(--color-surface);
 
     .role {
       display: none;
@@ -23,8 +23,20 @@
     --stack-gap: var(--spacing-md);
   }
 
-  /* While it's being written, a cursor after its last text. */
-  &[aria-busy="true"] .text:last-child::after {
+  > .usage {
+    font-size: var(--font-size-xs);
+  }
+
+  /* One turn: the messages between two prompts are a single reply. */
+  &.assistant + &.assistant .role {
+    display: none;
+  }
+
+  /* While it's being written, a cursor after its last text: on plain text
+     itself, on the last rendered Markdown child, or on an empty Markdown block. */
+  &[aria-busy="true"] .text:last-child:not(.markdown)::after,
+  &[aria-busy="true"] .markdown:last-child:empty::after,
+  &[aria-busy="true"] .text:last-child > :last-child::after {
     content: "▍";
     color: var(--color-accent);
     animation: pi-blink var(--duration-blink) steps(2) infinite var(--animation-play-state);

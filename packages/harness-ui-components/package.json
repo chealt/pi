@@ -27,6 +27,7 @@
   "type": "module",
   "sideEffects": [
     "./src/elements/*.js",
+    "./src/side-layout.js",
     "*.css"
   ],
   "exports": {
@@ -47,6 +48,10 @@
     "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --ignore-path ../../.prettierignore .",
     "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --ignore-path ../../.prettierignore --check .",
     "release": "semantic-release"
+  },
+  "dependencies": {
+    "highlight.js": "^11.13.0",
+    "markdown-it": "^15.2.1"
   },
   "devDependencies": {
     "@semantic-release/changelog": "^7.0.0",

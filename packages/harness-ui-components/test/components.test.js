@@ -22,6 +22,29 @@ const parse = async (component, props) => parseHtml(await render(component, prop
 const visibleStatus = (root) => root.querySelector(".status-label > :not([hidden])").textContent;
 
 describe("Astro components", () => {
+  test("show an assistant's text as Markdown and a user's as it is", async () => {
+    const html = await parse(Transcript, {
+      messages: [
+        { role: "user", blocks: [{ type: "text", text: "**go**" }] },
+        { role: "assistant", blocks: [{ type: "text", text: "**done**" }] },
+      ],
+    });
+    const [user, assistant] = html.querySelectorAll(".messages .text");
+    expect(user.textContent).toBe("**go**");
+    expect(assistant.querySelector("strong").textContent).toBe("done");
+  });
+
+  test("a composer's pickers name themselves", async () => {
+    const model = await parse(ModelPicker, { hideLabel: true });
+    expect(model.querySelector("option").textContent.trim()).toBe("Default model");
+    expect(model.querySelector("label span").className).toBe("visually-hidden");
+    const thinking = await parse(ThinkingPicker, { hideLabel: true, levels: ["low"] });
+    expect([...thinking.querySelectorAll("option")].map((o) => o.textContent.trim())).toEqual([
+      "Default thinking",
+      "Thinking: low",
+    ]);
+  });
+
   test("escape text", async () => {
     const html = await render(Transcript, {
       messages: [{ role: "user", blocks: [{ type: "text", text: "<b>hi</b>" }] }],
@@ -345,7 +368,7 @@ describe("Astro components", () => {
         },
       ],
     });
-    const [user, assistant] = html.querySelectorAll(".messages > li");
+    const [user, assistant] = html.querySelectorAll(".messages .message");
     expect(user.getAttribute("aria-busy")).toBeNull();
     expect(assistant.getAttribute("aria-busy")).toBe("true");
     const thinking = assistant.querySelector(".thinking");
@@ -357,7 +380,7 @@ describe("Astro components", () => {
     expect(preview.getAttribute("aria-hidden")).toBe("true");
     expect(thinking.querySelector(".body").textContent).toBe("Hmm");
     expect(assistant.querySelector("pi-tool-call").dataset.status).toBe("done");
-    expect(html.querySelectorAll("pi-transcript > template").length).toBe(5);
+    expect(html.querySelectorAll("pi-transcript > template").length).toBe(6);
   });
 
   test("side layout puts the aside slot in a labelled panel before the content", async () => {
@@ -368,9 +391,11 @@ describe("Astro components", () => {
         { default: "<p>log</p>", aside: "<p>info</p>" }
       )
     );
-    const aside = html.querySelector(".side-layout .panes > aside.aside");
+    const aside = html.querySelector(".side-layout .panes > aside");
     expect(aside.getAttribute("aria-label")).toBe("Session information");
-    expect(aside.textContent.trim()).toBe("info");
+    expect(aside.querySelector("details").open).toBe(true);
+    expect(aside.querySelector("summary").textContent).toBe("Session information");
+    expect(aside.querySelector(".aside").textContent.trim()).toBe("info");
     expect(html.querySelector(".side-layout .panes > .main").textContent.trim()).toBe("log");
     expect(aside.nextElementSibling.classList.contains("main")).toBe(true);
   });
@@ -382,14 +407,14 @@ describe("Astro components", () => {
     expect(pending.querySelector(".output").hidden).toBe(true);
     const done = await parse(ToolCall, { name: "bash", status: "done", result: { ok: true } });
     expect(done.querySelector("[data-kind=result]").textContent).toContain('"ok": true');
-    expect(done.querySelector(".preview").hidden).toBe(false);
+    expect(done.querySelector("details").open).toBe(false);
     const failed = await parse(ToolCall, { name: "bash", status: "error", error: "boom" });
     expect(failed.querySelector("details").open).toBe(true);
     expect(failed.querySelector("[data-kind=error]").textContent).toBe("boom");
     expect(failed.querySelector(".output").classList.contains("error")).toBe(true);
   });
 
-  test("tool call header and preview follow the TUI log", async () => {
+  test("tool call header follows the TUI log, with the full result behind it", async () => {
     const long = Array.from({ length: 12 }, (_, index) => `line ${index}`).join("\n");
     const html = await parse(ToolCall, {
       id: "toolu_1",
@@ -402,9 +427,6 @@ describe("Astro components", () => {
     expect(html.querySelector("pi-tool-call").id).toBe("tool-toolu_1");
     expect(html.querySelector(".name").textContent).toBe("bash");
     expect(html.querySelector(".args").textContent).toBe("ls -la");
-    expect(html.querySelector(".preview").textContent).toBe(
-      `${long.split("\n").slice(0, 10).join("\n")}\n... (2 more lines)`
-    );
     expect(html.querySelector(".output").textContent).toBe(long);
     expect(html.querySelector("details").open).toBe(false);
   });
@@ -468,5 +490,9 @@ describe("Astro components", () => {
     const rows = tools.querySelectorAll("li");
     expect(rows[0].querySelector(".caption").textContent).toBe("Read a file");
     expect(rows[1].querySelector(".caption")).toBeNull();
+    expect(switches.map((input) => input.getAttribute("aria-label"))).toEqual(["read", "bash"]);
+    expect(tools.querySelector("[data-tool-count]").parentElement.textContent.trim()).toBe(
+      "1 of 2 on"
+    );
   });
 });

@@ -18,15 +18,26 @@ interface Props {
   streaming?: boolean;
 }
 const { messages = [], streaming = false } = Astro.props;
+const turns = [];
+messages.forEach((message, index) => {
+  if (message.role === "user" || turns.length === 0) {
+    turns.push([]);
+  }
+  turns.at(-1).push({ message, streaming: streaming && index === messages.length - 1 });
+});
 ---
 
 <pi-transcript class="transcript">
   <ol class="messages unstyled-list stack" aria-live="polite">
-    {messages.map((message, index) => (
-      <Message message={message} streaming={streaming && index === messages.length - 1} />
+    {turns.map((turn) => (
+      <li class="turn stack">
+        {turn.map(({ message, streaming: busy }) => (
+          <Message message={message} streaming={busy} />
+        ))}
+      </li>
     ))}
   </ol>
-  <label class="row" data-follow hidden>
+  <label class="follow caption row" data-follow hidden>
     <input type="checkbox" checked />
     Follow output
   </label>
@@ -38,6 +49,9 @@ const { messages = [], streaming = false } = Astro.props;
   </template>
   <template data-template="text">
     <Block block={{ type: "text", text: "" }} />
+  </template>
+  <template data-template="markdown">
+    <Block block={{ type: "text", text: "" }} markdown />
   </template>
   <template data-template="thinking">
     <Block block={{ type: "thinking", text: "" }} />

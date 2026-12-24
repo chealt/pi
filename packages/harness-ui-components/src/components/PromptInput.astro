@@ -1,5 +1,8 @@
 ---
-/** A multi-line prompt with send and abort; see `<pi-prompt-input>`. */
+/**
+ * A multi-line prompt with send and abort; see `<pi-prompt-input>`. The
+ * `options` slot sits beside the buttons, for the model and thinking pickers.
+ */
 import "./global.css";
 import "./PromptInput.css";
 
@@ -42,7 +45,10 @@ const posts = action !== undefined;
         disabled={disabled}
       ></textarea>
     </label>
-    <div class="actions row">
+    <div class="row">
+      <div class="options row shrink">
+        <slot name="options" />
+      </div>
       <button
         type={posts ? "submit" : "button"}
         class="abort"

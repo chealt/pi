@@ -51,6 +51,11 @@ test.describe("sessions", () => {
       const lastEventId = new URL((await stream).url()).searchParams.get("lastEventId");
       expect(lastEventId).not.toBeNull();
       await expect(page.getByText("Hello! The fixture session is ready.")).toHaveCount(1);
+      // Above the transcript, the side panel's cards are behind its label.
+      await page
+        .getByRole("complementary", { name: "Session information" })
+        .getByText("Session information")
+        .click();
       const artifacts = page.getByRole("region", { name: "Artifacts" });
       await expect(artifacts.getByRole("link", { name: "0123456", exact: true })).toHaveAttribute(
         "href",
@@ -140,11 +145,17 @@ test.describe("sessions", () => {
       );
       await expect(toolsUsed.getByRole("link", { name: "bash call 1, 6.0 s" })).toBeVisible();
       await expect(toolsUsed.getByRole("link", { name: "read call 2, 1.0 s" })).toBeVisible();
-      await expect(info.getByRole("group", { name: "Tools" })).toBeVisible();
-      await expect(page.getByRole("group", { name: "Tools" })).toHaveCount(1);
-      await expect(
-        info.getByRole("group", { name: "Tools" }).getByRole("switch").first()
-      ).toBeVisible();
+      // The tools are collapsed to how many are on; a name opens what it does.
+      const tools = info.getByRole("group", { name: "Tools" });
+      await expect(tools.getByRole("switch", { name: "read" })).toBeHidden();
+      const heading = info.getByText(/^\d+ of \d+ on$/);
+      await heading.click();
+      await expect(tools.getByRole("switch", { name: "read" })).toBeChecked();
+      const about = tools.getByText(/^Read the contents of a file/);
+      await expect(about).toBeHidden();
+      await tools.getByText("read", { exact: true }).click();
+      await expect(about).toBeVisible();
+      await heading.click();
       const reply = page.getByText("Hello! The fixture session is ready.");
       const [panel, log] = [await info.boundingBox(), await reply.boundingBox()];
       expect(panel.x).toBeGreaterThan(log.x + log.width - 1);
@@ -178,7 +189,20 @@ test.describe("sessions", () => {
       const status = page.locator("[data-session-status] .status-label");
       await expect(status).toHaveAttribute("data-status", "waiting");
       await expect(status.locator(":not([hidden])")).toHaveText("Waiting for you");
+      // Its reply is Markdown, with highlighted code.
+      const reply = page.getByRole("list").filter({ hasText: "The parser reads" });
+      await expect(reply.locator("strong")).toHaveText("src/parse.js");
+      await expect(reply.getByRole("group", { name: "js" }).locator(".hljs-keyword")).toHaveCount(
+        2
+      );
+      // Above the transcript, the session information is collapsed.
+      const info = page.getByRole("complementary", { name: "Session information" });
+      await expect(info.getByText(/^\d+ of \d+ on$/)).toBeHidden();
+      // Collapsing it shortened the page, which isn't scrolling up.
+      await expect(page.getByRole("checkbox", { name: "Follow output" })).toBeChecked();
       await captureUi(page, testInfo, "session waiting for its user");
+      await info.getByText("Session information").click();
+      await expect(info.getByText(/^\d+ of \d+ on$/)).toBeVisible();
     }
   );
 

@@ -7,14 +7,16 @@ interface Props {
   models?: { id: string; name: string; provider: string; available?: boolean }[];
   value?: string;
   disabled?: boolean;
+  /** Hides the label, for a composer's options; the choices then name themselves. */
+  hideLabel?: boolean;
 }
-const { models = [], value, disabled = false } = Astro.props;
+const { models = [], value, disabled = false, hideLabel = false } = Astro.props;
 ---
 
 <pi-model-picker class="model-picker">
-  <Select label="Model" name="model" disabled={disabled}>
+  <Select label="Model" name="model" disabled={disabled} hideLabel={hideLabel}>
     <option value="" selected={!value}>
-      Default
+      {hideLabel ? "Default model" : "Default"}
     </option>
     {models.map((model) => (
       <option value={model.id} selected={model.id === value} disabled={model.available === false}>
