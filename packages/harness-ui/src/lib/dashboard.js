@@ -24,12 +24,13 @@ const loadHarnessWork = async (request) =>
   );
 
 /**
- * `{ sources, results, prResults, ciResults, identity, model }`: the
- * configured sources, each one's `{ source, issues, error }`, each PR
- * source's `{ source, prs, error }`, each CI source's `{ source, ci, error }`, `loadUser`'s `{ user, errors }` and
- * `dashboard()`'s result. Issues and pull requests recorded by sessions are
- * included even without a configured source, and don't duplicate a source's
- * own item.
+ * `{ sources, results, prResults, ciResults, identity, model, work, sessions }`:
+ * the configured sources, each one's `{ source, issues, error }`, each PR
+ * source's `{ source, prs, error }`, each CI source's `{ source, ci, error }`,
+ * `loadUser`'s `{ user, errors }`, `dashboard()`'s result, the harness work
+ * (`harnessWork`) and the listed sessions. Issues and pull requests recorded
+ * by sessions are included even without a configured source, and don't
+ * duplicate a source's own item.
  */
 const loadDashboard = async (request) => {
   const sources = issueSources(await savedIssueSources(request)).filter(

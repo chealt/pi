@@ -19,6 +19,10 @@ interface Props {
     identifier?: string;
     title?: string;
     url?: string;
+    source?: string;
+    sourceLabel?: string;
+    /** Found in a session's artifacts rather than a tracker. */
+    fromSessions?: boolean;
     draft?: boolean;
     checks?: Checks;
     review?: Review;
@@ -54,6 +58,11 @@ const REVIEWS: Record<Exclude<Review, "none">, string> = {
       <span slot="meta" class="identifier">
         {pr.identifier ?? pr.id}
       </span>
+      {pr.fromSessions && (pr.sourceLabel ?? pr.source) && (
+        <span slot="meta" class="source">
+          {pr.sourceLabel ?? pr.source}
+        </span>
+      )}
       {checks !== "none" && (
         <span slot="meta" class="soft-label pill" data-checks={checks}>
           {CHECKS[checks]}

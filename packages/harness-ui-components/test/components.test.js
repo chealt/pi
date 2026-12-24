@@ -111,6 +111,9 @@ describe("Astro components", () => {
           identifier: "chealt/pi#12",
           title: "Fix the build",
           url: "https://github.com/chealt/pi/pull/12",
+          fromSessions: true,
+          source: "github",
+          sourceLabel: "GitHub",
           checks: "failing",
           review: "changes_requested",
           waitingOnManualStep: true,
@@ -130,6 +133,7 @@ describe("Astro components", () => {
     expect(item.querySelector(".pill[data-review]").textContent.trim()).toBe("Changes requested");
     expect(item.querySelector(".manual")).not.toBeNull();
     expect(item.querySelector(".identifier").textContent.trim()).toBe("chealt/pi#12");
+    expect(item.querySelector(".source").textContent.trim()).toBe("GitHub");
     const sessions = [...item.querySelectorAll(".sessions a")];
     expect(sessions.map((link) => link.getAttribute("href"))).toEqual(["/sessions/abcdef123456"]);
     expect(html.querySelector(".empty").hidden).toBe(true);
