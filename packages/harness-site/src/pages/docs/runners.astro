@@ -1,0 +1,260 @@
+---
+import Callout from "../../components/Callout.astro";
+import DocsLayout from "../../components/DocsLayout.astro";
+import Tabs from "../../components/Tabs.astro";
+import Terminal from "../../components/Terminal.astro";
+import "./docs.css";
+
+const login = "chealt-harness login";
+const daemon = "chealt-harness daemon install --root ~/Code";
+const github = "chealt-harness runner add github --repository your-org/your-repo --write";
+const githubSecrets =
+  "gh secret set CHEALT_SYNC_TOKEN --repo your-org/your-repo\ngh secret set ANTHROPIC_API_KEY --repo your-org/your-repo";
+const bitbucket =
+  "chealt-harness runner add bitbucket --workspace your-workspace --repository your-repo --write";
+const deploy = `git clone https://github.com/chealt/pi && cd pi && bun install
+cd packages/harness-store-do
+bunx wrangler deploy --config wrangler.runner.jsonc
+bunx wrangler secret put HARNESS_TOKEN --config wrangler.runner.jsonc
+bunx wrangler secret put ANTHROPIC_API_KEY --config wrangler.runner.jsonc`;
+const register = "chealt-harness runner add cloudflare --url https://your-worker.workers.dev";
+const runnerSecret = "bunx wrangler secret put HARNESS_RUNNER_TOKEN --config wrangler.runner.jsonc";
+---
+
+<DocsLayout
+  title="Continue sessions on runners: pi durable harness docs"
+  description="Continue a pi session on another device, in GitHub Actions, Bitbucket Pipelines or your own Cloudflare Worker: how to set up each runner."
+  heading="Continue sessions on runners"
+  intro="Start a session in one place and pick it up in another. A runner is somewhere a session can continue: one of your devices, a GitHub Actions workflow, a Bitbucket pipeline or your own Cloudflare Worker."
+  path="/docs/runners"
+  contents={[
+    { href: "#continue-title", label: "Continue a session" },
+    {
+      href: "#setup-title",
+      label: "Set up a runner",
+      children: [
+        { href: "#device", label: "Your device" },
+        { href: "#github-actions", label: "GitHub Actions" },
+        { href: "#bitbucket-pipelines", label: "Bitbucket Pipelines" },
+        { href: "#cloudflare-worker", label: "Cloudflare Worker" },
+      ],
+    },
+    { href: "#manage-title", label: "Manage runners" },
+  ]}
+>
+  <section class="docs-section stack" aria-labelledby="continue-title">
+    <h2 class="item-title" id="continue-title">
+      Continue a session
+    </h2>
+    <p>
+      Open a synced session in <a href="https://app.harness.chealt.com">the app</a>. The Continue
+      button picks it up where it last ran, and "Continue elsewhere" lists your other runners. A
+      prompt you typed is sent along.
+    </p>
+    <p>
+      Only one runner works on a session at a time. A runner that can't take it now is disabled,
+      with the reason.
+    </p>
+    <Callout title="Code doesn't come along">
+      <p>
+        The conversation moves; your files don't. Commit and push first. The app warns you about
+        uncommitted changes.
+      </p>
+    </Callout>
+  </section>
+
+  <section class="docs-section stack" aria-labelledby="setup-title">
+    <h2 class="item-title" id="setup-title">
+      Set up a runner
+    </h2>
+    <p>Install the harness and sign in first; every kind of runner needs your account.</p>
+    <Terminal name="Sign in" copy={login}>
+      <pre class="screen mono pre-wrap"><code><span class="prompt">$</span> {login}</code></pre>
+    </Terminal>
+    <Tabs
+      label="Runner"
+      tabs={[
+        { id: "device", name: "Your device" },
+        { id: "github-actions", name: "GitHub Actions" },
+        { id: "bitbucket-pipelines", name: "Bitbucket Pipelines" },
+        { id: "cloudflare-worker", name: "Cloudflare Worker" },
+      ]}
+    >
+      <div class="stack" slot="device">
+        <h3 class="item-title">Your device</h3>
+        <p>
+          The daemon keeps the device available and runs sessions in its clone of their repository.
+          Install it with the directory your clones are in. It starts now and at every login, on
+          macOS and Linux.
+        </p>
+        <Terminal name="Device" copy={daemon}>
+          <pre class="screen mono pre-wrap"><code><span class="prompt">$</span> {daemon}</code></pre>
+        </Terminal>
+        <p>
+          The device adds itself to your runners. It shows as unavailable within 45 seconds of going
+          to sleep, and for sessions whose repository it has no clone of.
+        </p>
+        <Callout title="Sign in to your model provider in the TUI">
+          <p>
+            Use <code class="mono">/login</code>. The daemon doesn't see API keys set in your shell.
+          </p>
+        </Callout>
+      </div>
+      <div class="stack" slot="github-actions">
+        <h3 class="item-title">GitHub Actions</h3>
+        <ol class="steps step-list unstyled-list stack">
+          <li class="step">
+            <span class="number brand-fill" aria-hidden="true">
+              1
+            </span>
+            <p>
+              Create a
+              <a href="https://github.com/settings/personal-access-tokens/new">
+                fine-grained personal access token
+              </a>
+              for the repository, with Actions: Read and write. It starts the workflow.
+            </p>
+          </li>
+          <li class="step">
+            <span class="number brand-fill" aria-hidden="true">
+              2
+            </span>
+            <p>
+              Commit <code class="mono">.github/workflows/chealt-continue.yml</code> to the default
+              branch: <code class="mono">chealt-harness runner template github</code> prints it, and
+              the app's Runners page shows it.
+            </p>
+          </li>
+          <li class="step">
+            <span class="number brand-fill" aria-hidden="true">
+              3
+            </span>
+            <p>Add the runner in the repository's directory, and give it the token when it asks.</p>
+          </li>
+          <li class="step">
+            <span class="number brand-fill" aria-hidden="true">
+              4
+            </span>
+            <p>
+              Store the token it prints and your model provider's key as Actions secrets. It is
+              shown only once.
+            </p>
+          </li>
+        </ol>
+        <Terminal name="Add the runner" copy={github}>
+          <pre class="screen mono pre-wrap"><code><span class="prompt">$</span> {github}</code></pre>
+        </Terminal>
+        <Terminal name="Store the secrets" copy={githubSecrets}>
+          <pre class="screen mono pre-wrap"><code>{githubSecrets}</code></pre>
+        </Terminal>
+      </div>
+      <div class="stack" slot="bitbucket-pipelines">
+        <h3 class="item-title">Bitbucket Pipelines</h3>
+        <ol class="steps step-list unstyled-list stack">
+          <li class="step">
+            <span class="number brand-fill" aria-hidden="true">
+              1
+            </span>
+            <p>
+              In the repository's settings, create a repository access token with Repositories: Read
+              and Pipelines: Write. It starts the pipeline.
+            </p>
+          </li>
+          <li class="step">
+            <span class="number brand-fill" aria-hidden="true">
+              2
+            </span>
+            <p>
+              Add the runner in the repository's directory, and give it the token when it asks. It
+              writes <code class="mono">bitbucket-pipelines.yml</code>; if you have one, add the
+              custom pipeline from
+              <code class="mono">chealt-harness runner template bitbucket</code>.
+            </p>
+          </li>
+          <li class="step">
+            <span class="number brand-fill" aria-hidden="true">
+              3
+            </span>
+            <p>Commit the pipeline to the main branch and enable Pipelines.</p>
+          </li>
+          <li class="step">
+            <span class="number brand-fill" aria-hidden="true">
+              4
+            </span>
+            <p>
+              Store the token it prints as the secured repository variable
+              <code class="mono">CHEALT_SYNC_TOKEN</code>, and your model provider's key, such as
+              <code class="mono">ANTHROPIC_API_KEY</code>.
+            </p>
+          </li>
+        </ol>
+        <Terminal name="Add the runner" copy={bitbucket}>
+          <pre class="screen mono pre-wrap"><code><span class="prompt">$</span> {bitbucket}</code></pre>
+        </Terminal>
+      </div>
+      <div class="stack" slot="cloudflare-worker">
+        <h3 class="item-title">Cloudflare Worker</h3>
+        <p>
+          It runs in your own Cloudflare account, which it bills. A Worker has no file system, shell
+          or git, so it suits sessions that don't need the code.
+        </p>
+        <ol class="steps step-list unstyled-list stack">
+          <li class="step">
+            <span class="number brand-fill" aria-hidden="true">
+              1
+            </span>
+            <p>
+              Deploy it, after setting <code class="mono">HARNESS_MODEL</code> in
+              <code class="mono">wrangler.runner.jsonc</code>. For
+              <code class="mono">HARNESS_TOKEN</code>, make up a long random value.
+            </p>
+          </li>
+          <li class="step">
+            <span class="number brand-fill" aria-hidden="true">
+              2
+            </span>
+            <p>
+              Add it as a runner with its URL and that <code class="mono">HARNESS_TOKEN</code>.
+            </p>
+          </li>
+          <li class="step">
+            <span class="number brand-fill" aria-hidden="true">
+              3
+            </span>
+            <p>
+              Store the token it prints as the Worker's
+              <code class="mono">HARNESS_RUNNER_TOKEN</code>. The runner then becomes available.
+            </p>
+          </li>
+        </ol>
+        <Terminal name="Deploy" copy={deploy}>
+          <pre class="screen mono pre-wrap"><code>{deploy}</code></pre>
+        </Terminal>
+        <Terminal name="Add the runner" copy={register}>
+          <pre class="screen mono pre-wrap"><code><span class="prompt">$</span> {register}</code></pre>
+        </Terminal>
+        <Terminal name="Store its token" copy={runnerSecret}>
+          <pre class="screen mono pre-wrap"><code><span class="prompt">$</span> {runnerSecret}</code></pre>
+        </Terminal>
+      </div>
+    </Tabs>
+  </section>
+
+  <section class="docs-section stack" aria-labelledby="manage-title">
+    <h2 class="item-title" id="manage-title">
+      Manage runners
+    </h2>
+    <p>
+      <a href="https://app.harness.chealt.com/runners">The Runners page</a> lists them with their
+      status. Add and remove them there, with <code class="mono">chealt-harness runner</code>, or
+      with <code class="mono">/runner</code> in the TUI. When an access token expires or stops
+      working, the runner is disabled until you replace the token on that page.
+    </p>
+    <Callout title="Tokens are stored encrypted" kind="security">
+      <p>
+        The app shows only a token's last four characters. A runner's own token only runs that
+        runner's jobs, and stops working when you remove the runner.
+      </p>
+    </Callout>
+  </section>
+</DocsLayout>

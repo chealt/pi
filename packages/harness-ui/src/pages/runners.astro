@@ -235,6 +235,9 @@ const hasTemplate = (kind: string) => kind === "github" || kind === "bitbucket";
           })}
         </ul>
       </SettingsSection>
+      <p>
+        <a href="https://harness.chealt.com/docs/runners">How to set up a runner</a>
+      </p>
       {forms.map((form) => (
         <SettingsSection title={form.title} description={form.description}>
           <Form class="stack" method="post" aria-label={form.title}>

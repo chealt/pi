@@ -253,7 +253,8 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   pipeline name; harness-cloud's refusals show in an alert, and an added
   runner's own API token is shown once with the `tokenSecret` to store it
   as. Devices add themselves with
-  `chealt-harness daemon`. The list
+  `chealt-harness daemon`. The page links to
+  [the setup docs](https://harness.chealt.com/docs/runners). The list
   follows presence and availability live (`src/scripts/live-runners.js`):
   harness-cloud has no runner change stream, so it asks for the page again
   every 10 seconds while it's visible and when it shows again, and swaps in
