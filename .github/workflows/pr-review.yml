@@ -231,7 +231,8 @@ jobs:
           echo "conflicts=$([ "$conflicts" = none ] && echo false || echo true)" >> "$GITHUB_ENV"
           gh pr view "$NUMBER" --json title,body,closingIssuesReferences > "$RUNNER_TEMP/pr.json"
           {
-            cat .github/pr-review.md
+            # From the workflow's own commit on main: the branch can predate it.
+            git show "$GITHUB_SHA:.github/pr-review.md"
             jq -r '"\n## Pull request #'"$NUMBER"': \(.title)\n\n\(.body)\n"' "$RUNNER_TEMP/pr.json"
             for issue in $(jq -r '.closingIssuesReferences[].number' "$RUNNER_TEMP/pr.json"); do
               gh issue view "$issue" --json number,title,body \

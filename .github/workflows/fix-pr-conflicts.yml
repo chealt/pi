@@ -210,7 +210,8 @@ jobs:
           fi
           conflicts=$(tail -n +2 <<<"$tree" | sed '/^$/d')
           {
-            cat .github/fix-pr-conflicts.md
+            # From the workflow's own commit on main: the branch can predate it.
+            git show "$GITHUB_SHA:.github/fix-pr-conflicts.md"
             gh pr view "$NUMBER" --json title,body,closingIssuesReferences > "$RUNNER_TEMP/pr.json"
             jq -r '"\n## Pull request #'"$NUMBER"': \(.title)\n\n\(.body)\n"' "$RUNNER_TEMP/pr.json"
             for issue in $(jq -r '.closingIssuesReferences[].number' "$RUNNER_TEMP/pr.json"); do
