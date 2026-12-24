@@ -1,3 +1,16 @@
+# [@chealt/harness-v0.6.20](https://github.com/chealt/pi/compare/v0.6.19...v0.6.20) (2026-12-24)
+
+
+### Bug Fixes
+
+* **harness-core:** don't answer the tool calls of failed replies when reopening a session ([#568](https://github.com/chealt/pi/issues/568)) ([90dd35a](https://github.com/chealt/pi/commit/90dd35a20134157dbd5f07c9fd9018ee89a4e5ce))
+
+
+### Dependencies
+
+* **@chealt/harness-cli:** 1.32.0 → 1.32.1
+* **@chealt/harness-core:** 1.6.2 → 1.6.3
+
 # [@chealt/harness-v0.6.19](https://github.com/chealt/pi/compare/v0.6.18...v0.6.19) (2026-12-24)
 
 
