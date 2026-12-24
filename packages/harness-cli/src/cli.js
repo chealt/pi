@@ -55,7 +55,7 @@ interactive, print mode with a prompt.
                       and removes it.
   --repo <dir,dir>    The repositories the daemon offers (default: the
                       current directory)
-  --root <dir,dir>    Offer every git clone up to 3 directories under these
+  --root <dir,dir>    Offer every git clone up to 3 directories under each root
   runner              Manage the on-demand runners that continue sessions:
                       list them; add a GitHub Actions workflow (--repository
                       owner/name, --workflow, default chealt-continue.yml)
