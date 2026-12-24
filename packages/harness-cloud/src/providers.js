@@ -5,9 +5,10 @@
  * harness-store-do Worker that continues the session in a Durable Object. For each kind,
  * `verify({ config, secret })` checks the provider token before the runner
  * is saved, answering `{ expiresAt }` (ms) when the provider says when the
- * token expires, and `dispatch({ job, runner, secret })` starts the workflow or
- * pipeline with the job's id. Both throw an `Error` the provider's answer
- * explains.
+ * token expires, `dispatch({ job, runner, secret })` starts the workflow or
+ * pipeline with the job's id, and `health({ config, secret })` answers why
+ * the runner can't take a job now, or undefined. Verify and dispatch throw
+ * an `Error` the provider's answer explains.
  */
 
 const GITHUB_API = "https://api.github.com";
