@@ -30,9 +30,11 @@ and resumes it after an eviction, and a Worker that serves the
   `POST /runner/jobs` serve harness-cloud (see Run as a runner).
 
 Sessions sync to [harness-cloud](../harness-cloud) in the background, through
-the `HARNESS_CLOUD` service binding with a harness-cloud API token in
-`HARNESS_SYNC_TOKEN` (create one with `chealt-harness login`). They are
-tagged with the `cloudflare` origin. Without both, sessions do not sync.
+the `HARNESS_CLOUD` service binding, or at the `HARNESS_CLOUD_URL` when
+there is none (a binding only works within one Cloudflare account), with a
+harness-cloud API token in `HARNESS_SYNC_TOKEN` (create one with
+`chealt-harness login`). They are tagged with the `cloudflare` origin.
+Without a token and a way to reach harness-cloud, sessions do not sync.
 
 ## Run as a runner
 
@@ -40,19 +42,36 @@ A deployed Worker can continue sessions for anyone who registers it in
 their harness-cloud workspace by its URL and token (harness-cloud README:
 Runners and jobs). To set one up:
 
-1. Deploy the Worker (below), with its `HARNESS_TOKEN` and the model
-   provider's API key, and the `HARNESS_CLOUD` service binding to
-   harness-cloud. Use your own deploy of this package, outside this
-   repository: the Worker runs with your provider keys and bills your
-   Cloudflare account.
+1. Deploy it to your own Cloudflare account, which it bills, with your
+   model provider's key. Set `HARNESS_MODEL` in
+   [`wrangler.runner.jsonc`](wrangler.runner.jsonc) first, and
+   `HARNESS_CLOUD_URL` if you host your own harness-cloud:
+
+   ```sh
+   git clone https://github.com/chealt/pi && cd pi && bun install
+   cd packages/harness-store-do
+   bunx wrangler deploy --config wrangler.runner.jsonc
+   # A long random value you make up, e.g. from openssl rand -hex 32:
+   bunx wrangler secret put HARNESS_TOKEN --config wrangler.runner.jsonc
+   bunx wrangler secret put ANTHROPIC_API_KEY --config wrangler.runner.jsonc
+   ```
+
+   There is no one-click deploy: it needs this package on npm, which isn't
+   published yet.
+
 2. Register it: `chealt-harness runner add cloudflare --url
-   https://<worker>.workers.dev`, or `/runner add cloudflare` in the TUI,
-   or `POST /v1/runners` `{ kind: "cloudflare", label, config: { url },
-   secret: <HARNESS_TOKEN> }`. harness-cloud checks the URL and token with
-   `GET /runner`, stores the token encrypted, and answers a runner API
-   token once.
-3. `wrangler secret put HARNESS_RUNNER_TOKEN` with that token.
-   `GET /runner` then answers `ready: true`.
+   https://<worker>.workers.dev`, or `/runner add cloudflare` in the TUI, or
+   the UI's Runners page, with the `HARNESS_TOKEN`. harness-cloud checks the
+   URL and token with `GET /runner`, stores the token encrypted, and answers
+   a runner API token once.
+
+3. Set that token: `bunx wrangler secret put HARNESS_RUNNER_TOKEN --config
+   wrangler.runner.jsonc`. `GET /runner` then answers `ready: true`, and
+   harness-cloud, which asks it at most every 30 seconds, shows the runner
+   as available.
+
+A Worker has no file system, shell or git: it continues the conversation,
+with only the tools it is configured with.
 
 Continuing a session on the runner makes harness-cloud call
 `POST /runner/jobs` `{ jobId, sessionId }`. The Worker hands the job to the
@@ -66,8 +85,8 @@ instead of `HARNESS_SYNC_TOKEN`, since only the lease holder may write a
 leased session.
 
 Remove the runner (`chealt-harness runner remove <id>`) to revoke its
-token; rotate `HARNESS_TOKEN` and register the Worker again to change the
-other one.
+token. To change `HARNESS_TOKEN`, set the new one on the Worker and replace
+the runner's token on the UI's Runners page.
 
 ## Configure
 

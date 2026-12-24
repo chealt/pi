@@ -347,6 +347,41 @@ describe("runners", () => {
     expect((await replace("anything", device.id)).status).toBe(400);
   });
 
+  test("a self-hosted runner's health decides whether it's available, checked now and then", async () => {
+    let reason = "The Worker can't be reached";
+    let checks = 0;
+    const { call, advance } = await setup({
+      healthChecks: {
+        cloudflare: async ({ config, secret }) => {
+          expect([config.url, secret]).toEqual(["https://w.example.dev", "worker-token"]);
+          checks += 1;
+          return reason;
+        },
+      },
+    });
+    const { body: runner } = await call("/v1/runners", {
+      method: "POST",
+      body: {
+        kind: "cloudflare",
+        label: "Worker",
+        config: { url: "https://w.example.dev" },
+        secret: "worker-token",
+      },
+    });
+    expect((await call("/v1/runners")).body[0]).toMatchObject({ available: false, reason });
+    const refused = await call("/v1/sessions/s1/continue", {
+      method: "POST",
+      body: { runnerId: runner.id },
+    });
+    expect(refused).toMatchObject({ status: 409, body: { code: "unavailable", reason } });
+    expect(checks).toBe(1);
+
+    reason = undefined;
+    advance(30_000);
+    expect((await call("/v1/runners")).body[0].available).toBe(true);
+    expect(checks).toBe(2);
+  });
+
   test("a signed-out device's runner is unavailable, with the reason", async () => {
     const { call, laptop } = await setup();
     await call("/v1/runners", {

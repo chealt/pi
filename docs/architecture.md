@@ -59,7 +59,8 @@ Authentication:
 - Machines without a browser: a signed-in user creates a sync token at the
   UI's `/tokens`; it pushes sessions as that user but cannot pull their
   entries or use the read API.
-- Cloudflare: service binding.
+- Cloudflare: service binding, or `HARNESS_CLOUD_URL` with a sync or runner
+  token.
 - UI users: WebAuthn passkeys on the UI's origin, verified by harness-cloud
   (#101). Anyone registers after confirming an email address by a
   single-use link.

@@ -27,27 +27,37 @@ const json = (body, status = 200) =>
   });
 
 /**
+ * How to reach harness-cloud: the `HARNESS_CLOUD` service binding, which
+ * only works in harness-cloud's own Cloudflare account, or its public URL in
+ * `HARNESS_CLOUD_URL`. `{ url, fetch }`, or undefined with neither.
+ */
+const cloudAccess = (env, { binding = env.HARNESS_CLOUD, url } = {}) => {
+  if (binding !== undefined) {
+    return {
+      url: (url ?? DEFAULT_SYNC_URL).replace(/\/+$/, ""),
+      fetch: (input, init) => binding.fetch(input, init),
+    };
+  }
+  const publicUrl = url ?? env.HARNESS_CLOUD_URL;
+  return publicUrl
+    ? { url: publicUrl.replace(/\/+$/, ""), fetch: (input, init) => fetch(input, init) }
+    : undefined;
+};
+
+/**
  * The harness-cloud runner this object continues jobs as, when the Worker
- * has the `HARNESS_CLOUD` binding and a `HARNESS_RUNNER_TOKEN`.
+ * can reach harness-cloud (`cloudAccess`) and has a `HARNESS_RUNNER_TOKEN`.
  */
 const defaultRunner = (env, runner) => {
   if (runner === false) {
     return undefined;
   }
-  const binding = runner?.binding ?? env.HARNESS_CLOUD;
+  const access = cloudAccess(env, runner);
   const token = runner?.token ?? env.HARNESS_RUNNER_TOKEN;
-  if (binding === undefined || !token) {
-    return undefined;
-  }
-  return {
-    binding,
-    url: (runner?.url ?? DEFAULT_SYNC_URL).replace(/\/+$/, ""),
-    token,
-    fetch: (input, init) => binding.fetch(input, init),
-  };
+  return access === undefined || !token ? undefined : { ...access, token };
 };
 
-/** The continuous sync to harness-cloud, when the Worker has a binding for it. */
+/** The continuous sync to harness-cloud, when the Worker can reach it. */
 const defaultSync = (env, sync, runner) => {
   if (sync === false) {
     return undefined;
@@ -55,19 +65,22 @@ const defaultSync = (env, sync, runner) => {
   if (sync?.client !== undefined) {
     return sync.client;
   }
-  const binding = sync?.binding ?? runner?.binding ?? env.HARNESS_CLOUD;
+  const access =
+    sync?.binding === undefined && sync?.url === undefined && runner !== undefined
+      ? runner
+      : cloudAccess(env, sync);
   // A registered runner pushes with its runner token: while it holds a
   // session's lease, harness-cloud takes writes from that token only.
   const token =
     sync?.token ?? runner?.token ?? (env.HARNESS_RUNNER_TOKEN || env.HARNESS_SYNC_TOKEN);
-  if (binding === undefined || !token) {
+  if (access === undefined || !token) {
     return undefined;
   }
   return createSyncClient({
-    url: sync?.url ?? runner?.url ?? DEFAULT_SYNC_URL,
+    url: access.url,
     token,
     origin: detectOrigin(env, { runtime: "cloudflare", host: sync?.host }),
-    fetch: (input, init) => binding.fetch(input, init),
+    fetch: access.fetch,
   });
 };
 
@@ -104,11 +117,12 @@ const defaultSync = (env, sync, runner) => {
  *   `/tmp/pi-agent`.
  * - `sync`: `false`, `{ client }` or `{ binding, token, url, host }`. By
  *   default sessions sync to harness-cloud through the `HARNESS_CLOUD`
- *   service binding with the `HARNESS_SYNC_TOKEN` secret, when both are set.
+ *   service binding, or at `HARNESS_CLOUD_URL` without one, with the
+ *   `HARNESS_SYNC_TOKEN` secret.
  * - `runner`: `false` or `{ binding, token, url }`. By default the object
  *   continues harness-cloud jobs (README: Run as a runner) through the
- *   `HARNESS_CLOUD` binding with the `HARNESS_RUNNER_TOKEN` secret, when
- *   both are set; sessions then sync with that token too.
+ *   same binding or URL with the `HARNESS_RUNNER_TOKEN` secret, when it is
+ *   set; sessions then sync with that token too.
  * - `retryMs`, `maxResumeAttempts`: how resumes after an eviction retry.
  * - `onError(error)`: background failures (runs, sync).
  */

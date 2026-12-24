@@ -95,9 +95,9 @@ const fakeWebauthn = () => {
 /**
  * Ada's harness-cloud at `now` (the fixture's clock), with her runners:
  * "Work laptop" online, "Home desktop" whose daemon stopped, "Build box"
- * online (runners.spec.js lets its heartbeat lapse), and a GitHub Actions
- * "CI runner". `sessions` (`{ id, entries }`) are pushed by the laptop, so
- * they continue there.
+ * online (runners.spec.js lets its heartbeat lapse), a GitHub Actions
+ * "CI runner" and a hosted Cloudflare "Hosted Worker". `sessions` (`{ id,
+ * entries }`) are pushed by the laptop, so they continue there.
  */
 const createE2eCloud = async ({ now, setNow, sessions = [] }) => {
   const sent = [];
@@ -179,6 +179,16 @@ const createE2eCloud = async ({ now, setNow, sessions = [] }) => {
       label: "CI runner",
       config: { repository: "chealt/pi", workflow: "harness-runner.yml" },
       secret: "github-e2e",
+    },
+    headers: asAda,
+  });
+  await call("/v1/runners", {
+    method: "POST",
+    body: {
+      kind: "cloudflare",
+      label: "Hosted Worker",
+      config: { url: "https://worker.example.dev" },
+      secret: "worker-e2e",
     },
     headers: asAda,
   });

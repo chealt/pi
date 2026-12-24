@@ -130,6 +130,24 @@ describe("Bitbucket Pipelines runner", () => {
 });
 
 describe("Cloudflare runner Worker", () => {
+  test("its health check says why it can't take a job", async () => {
+    const health = (fetch) =>
+      createProviders({ fetch }).healthChecks.cloudflare({
+        config: { url: "https://runner.example.dev" },
+        secret: "t",
+      });
+    const answer = (status, body) => async () => Response.json(body, { status });
+    expect(await health(answer(200, { runner: "chealt-harness", ready: true }))).toBeUndefined();
+    expect(await health(answer(200, { runner: "chealt-harness", ready: false }))).toContain(
+      "HARNESS_RUNNER_TOKEN"
+    );
+    expect(await health(answer(401, {}))).toContain("refused its access token");
+    expect(await health(answer(502, {}))).toContain("HTTP 502");
+    expect(await health(async () => Promise.reject(new Error("timeout")))).toBe(
+      "The Worker can't be reached"
+    );
+  });
+
   const config = { url: "https://runner.example.workers.dev" };
 
   test("checks the URL is a runner Worker that takes the token", async () => {
