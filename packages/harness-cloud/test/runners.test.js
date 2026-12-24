@@ -501,6 +501,30 @@ describe("device presence", () => {
     });
   });
 
+  test("a daemon that starts registers its device as a runner, once", async () => {
+    const { call, laptop } = await setup();
+    await report(call, laptop, { register: true });
+    await report(call, laptop, { register: true });
+    const { body: runners } = await call("/v1/runners");
+    expect(runners).toHaveLength(1);
+    expect(runners[0]).toMatchObject({
+      kind: "device",
+      label: "laptop",
+      config: { tokenId: laptop.id },
+      available: true,
+    });
+    const job = await call("/v1/sessions/s1/continue", {
+      method: "POST",
+      body: { runnerId: runners[0].id },
+    });
+    expect(job.status).toBe(201);
+    expect((await report(call, laptop)).body.jobs).toMatchObject([{ cwd: "/project" }]);
+    // Removing it sticks while the daemon keeps reporting.
+    await call(`/v1/runners/${runners[0].id}`, { method: "DELETE" });
+    await report(call, laptop);
+    expect((await call("/v1/runners")).body).toEqual([]);
+  });
+
   test("a device that stops heartbeating is offline once the presence expires", async () => {
     const { call, laptop, advance } = await setup();
     await addLaptop(call, laptop);

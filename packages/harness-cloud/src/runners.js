@@ -875,10 +875,40 @@ const createRunners = ({
     });
   };
 
+  /** Make the device of token `tokenId` a runner, unless it is one already. */
+  const registerDevice = async (who, host) => {
+    const token = await db
+      .prepare("SELECT label FROM tokens WHERE id = ?")
+      .bind(who.tokenId)
+      .first();
+    const label = text(token?.label).slice(0, MAX_LABEL_LENGTH) || host || "Device";
+    await db
+      .prepare(
+        `INSERT INTO runners (id, owner, kind, label, config, created_at)
+         SELECT ?, ?, 'device', ?, ?, ?
+         WHERE NOT EXISTS (
+           SELECT 1 FROM runners WHERE owner = ? AND kind = 'device'
+           AND json_extract(config, '$.tokenId') = ?
+         )`
+      )
+      .bind(
+        randomToken(9),
+        who.owner,
+        label,
+        JSON.stringify({ tokenId: who.tokenId }),
+        now(),
+        who.owner,
+        who.tokenId
+      )
+      .run();
+  };
+
   /**
    * `POST /v1/presence` `{ state?: "online" | "stopped", host?,
-   * repositories: [{ path, remote? }] }`, from a device's daemon every
-   * `PRESENCE_HEARTBEAT_SECONDS`. Answers the queued jobs for it to run.
+   * repositories: [{ path, remote? }], register? }`, from a device's daemon
+   * every `PRESENCE_HEARTBEAT_SECONDS`. `register: true`, which the daemon
+   * sends when it starts, adds the device to the runners. Answers the queued
+   * jobs for it to run.
    */
   const presenceApi = async (who, request) => {
     if (request.method !== "POST") {
@@ -912,6 +942,9 @@ const createRunners = ({
         state === "stopped" ? at : null
       )
       .run();
+    if (body?.register === true && state === "online") {
+      await registerDevice(who, host);
+    }
     return json({
       state,
       heartbeatSeconds: PRESENCE_HEARTBEAT_SECONDS,

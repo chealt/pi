@@ -199,16 +199,29 @@ runs in `--cwd` (the current directory by default), and needs a signed-in
 machine or `CHEALT_SYNC_TOKEN` set to a device token or a CI runner's own
 token: a sync token can't pull. See [`src/continue.js`](src/continue.js).
 
-A device runs `chealt-harness daemon [--repo <dir,dir>]` to stay available
-for continuing sessions: it reports its presence and the repositories it
-offers (each `--repo` directory with its `origin` remote; the current
-directory by default) to the sync server every 15 seconds, and runs the
+A device runs `chealt-harness daemon [--repo <dir,dir>] [--root <dir,dir>]`
+to stay available for continuing sessions. When it starts, it adds the
+device to your runners. It reports its presence and the repositories it
+offers, each with its `origin` remote, to the sync server every 15 seconds:
+the `--repo` directories and the git clones up to three directories under
+each `--root`, found when it starts (the current directory without either;
+200 at most). It runs the
 jobs queued for its device runner with `continue --job` in the clone of the
 session's repository. A device that stops reporting (asleep, offline)
 shows as unavailable within 45 seconds, and one whose daemon exits (Ctrl-C,
-`SIGTERM`) at once; a session whose repository isn't among its `--repo`
-directories can't continue on it. It needs the device signed in with
+`SIGTERM`) at once; a session whose repository it doesn't offer can't
+continue on it. It needs the device signed in with
 `chealt-harness login`. See [`src/daemon.js`](src/daemon.js).
+
+`chealt-harness daemon install`, with the same options, runs it in the
+background and at every login: a launchd agent on macOS (logging to
+`~/Library/Logs/chealt-harness-daemon.log`) or a systemd user unit on Linux
+(`journalctl --user -u chealt-harness-daemon.service`). Install again to
+change the options, and `chealt-harness daemon uninstall` stops and removes
+it. The service only gets your `PATH`, not the rest of your shell's
+environment: sign in to your model provider with `/login` in the TUI instead
+of an API key variable. See
+[`src/daemon-service.js`](src/daemon-service.js).
 
 ### On-demand runners
 
