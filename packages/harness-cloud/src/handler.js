@@ -91,7 +91,8 @@ const parseMembers = (value) => {
  *
  * `options` replaces `now` and `webauthn` in tests; `dispatchers` starts
  * jobs on runners and `verifiers` checks a runner's provider token before
- * it is saved, one per runner kind (see `runners.js` and `providers.js`).
+ * it is saved or replaced, one per runner kind (see `runners.js` and
+ * `providers.js`).
  */
 const createCloudHandler = (env, options = {}) => {
   const now = options.now ?? Date.now;

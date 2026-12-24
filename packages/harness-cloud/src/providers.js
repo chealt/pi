@@ -4,13 +4,17 @@
  * both running `chealt-harness continue --job <id>`, and a self-hosted
  * harness-store-do Worker that continues the session in a Durable Object. For each kind,
  * `verify({ config, secret })` checks the provider token before the runner
- * is saved, and `dispatch({ job, runner, secret })` starts the workflow or
+ * is saved, answering `{ expiresAt }` (ms) when the provider says when the
+ * token expires, and `dispatch({ job, runner, secret })` starts the workflow or
  * pipeline with the job's id. Both throw an `Error` the provider's answer
  * explains.
  */
 
 const GITHUB_API = "https://api.github.com";
 const BITBUCKET_API = "https://api.bitbucket.org/2.0";
+
+/** When the token of a GitHub request expires, e.g. `2026-12-31 00:00:00 UTC`. */
+const GITHUB_EXPIRY_HEADER = "github-authentication-token-expiration";
 
 /** The input and variable that carry the job id to the workflow or pipeline. */
 const GITHUB_JOB_INPUT = "job_id";
@@ -33,7 +37,11 @@ const providerError = async (provider, response, what) => {
         : response.status === 404
           ? "not found, or the token can't see it"
           : `HTTP ${response.status}`;
-  return new Error(`${provider} ${what}: ${reason}${detail === "" ? "" : ` (${detail})`}`);
+  // `refused`: the token itself no longer works, whatever it is used for.
+  return Object.assign(
+    new Error(`${provider} ${what}: ${reason}${detail === "" ? "" : ` (${detail})`}`),
+    { refused: response.status === 401 }
+  );
 };
 
 const createGithubProvider = ({ fetch }) => {
@@ -65,6 +73,8 @@ const createGithubProvider = ({ fetch }) => {
       if (!response.ok) {
         throw await providerError("GitHub", response, `workflow ${config.workflow}`);
       }
+      const expiresAt = Date.parse(response.headers.get(GITHUB_EXPIRY_HEADER) ?? "");
+      return Number.isNaN(expiresAt) ? undefined : { expiresAt };
     },
     dispatch: async ({ job, runner, secret }) => {
       const { config } = runner;

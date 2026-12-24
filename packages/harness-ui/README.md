@@ -244,15 +244,21 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   kind and target, when a device's daemon was last seen, and Available or
   Disabled with harness-cloud's reason (`src/lib/runners.js`). Form posts
   add a hosted Cloudflare runner (Worker URL and token), a GitHub Actions
-  workflow or a Bitbucket custom pipeline (`POST /v1/runners`), and remove
-  any runner (`DELETE /v1/runners/:id`); harness-cloud's refusals show in an
-  alert, and an added runner's own API token is shown once with the
-  `tokenSecret` to store it as. Devices add themselves with
+  workflow or a Bitbucket custom pipeline (`POST /v1/runners`), replace a
+  runner's access token (`PATCH /v1/runners/:id`; the page only shows its
+  last four characters and, when known, its expiry), and remove any runner
+  (`DELETE /v1/runners/:id`). The GitHub and Bitbucket forms show the
+  workflow or pipeline to commit (`runnerTemplate` in harness-sync), with a
+  Copy button, and an added runner's template uses its own workflow or
+  pipeline name; harness-cloud's refusals show in an alert, and an added
+  runner's own API token is shown once with the `tokenSecret` to store it
+  as. Devices add themselves with
   `chealt-harness daemon`. The list
   follows presence and availability live (`src/scripts/live-runners.js`):
   harness-cloud has no runner change stream, so it asks for the page again
   every 10 seconds while it's visible and when it shows again, and swaps in
-  the runners whose rendering changed (not one holding the focus). A harness
+  the runners whose rendering changed (not one holding the focus; details
+  the user opened stay open). A harness
   without harness-cloud has no runners API, and the page says so.
 - On a session's page, a split Continue button (`src/components/ContinueControl.astro`)
   continues it through harness-cloud (`POST /v1/sessions/:id/continue`). The

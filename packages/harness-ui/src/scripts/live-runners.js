@@ -14,11 +14,15 @@ const INTERVAL_MS = 10_000;
 /** The runners list in `root`: the `<ul data-runner-list>`. */
 const runnerList = (root) => root.querySelector("[data-runner-list]");
 
+/** An item's rendering, whether or not the user opened its `<details>`. */
+const rendering = (item) => item.outerHTML.replaceAll(' open=""', "");
+
 /**
  * Make `list`'s runners (`<li data-runner>`) those of `fresh`, in its
  * order: new ones are added, gone ones removed, and changed ones replaced,
  * except one holding the focus (`active`), which waits for the next
- * refresh so a keyboard user doesn't lose their place. `adopt` brings a
+ * refresh so a keyboard user doesn't lose their place. `<details>` the user
+ * opened stay open. `adopt` brings a
  * fresh node into `list`'s document. Returns whether anything changed.
  */
 const syncRunners = (list, fresh, { active, adopt = (node) => node } = {}) => {
@@ -39,9 +43,13 @@ const syncRunners = (list, fresh, { active, adopt = (node) => node } = {}) => {
     const existing = current.get(id);
     const keep =
       existing !== undefined &&
-      (existing.outerHTML === item.outerHTML ||
+      (rendering(existing) === rendering(item) ||
         (active !== undefined && active !== null && existing.contains(active)));
     if (existing !== undefined && !keep) {
+      const opened = [...(existing.querySelectorAll?.("details") ?? [])].map(({ open }) => open);
+      for (const [at, details] of [...(item.querySelectorAll?.("details") ?? [])].entries()) {
+        details.open ||= opened[at] === true;
+      }
       existing.remove();
       changed = true;
     }

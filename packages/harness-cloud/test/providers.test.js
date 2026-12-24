@@ -38,6 +38,25 @@ describe("GitHub Actions runner", () => {
     );
   });
 
+  test("tells when the token expires, and that a refused one no longer works", async () => {
+    const answer = (status, headers) => async () => new Response("{}", { status, headers });
+    const expiring = createProviders({
+      fetch: answer(200, { "github-authentication-token-expiration": "2027-01-31 08:00:00 UTC" }),
+    });
+    expect(await expiring.verifiers.github({ config, secret: "t" })).toEqual({
+      expiresAt: Date.parse("2027-01-31T08:00:00Z"),
+    });
+    const lasting = createProviders({ fetch: answer(200) });
+    expect(await lasting.verifiers.github({ config, secret: "t" })).toBeUndefined();
+
+    const dispatch = (status) =>
+      createProviders({ fetch: answer(status) })
+        .dispatchers.github({ job, runner: { config: { ...config, ref: "dev" } }, secret: "t" })
+        .catch((error) => error.refused);
+    expect(await dispatch(401)).toBe(true);
+    expect(await dispatch(403)).toBe(false);
+  });
+
   test("dispatches the workflow on the default branch with the job id", async () => {
     const api = mockApi({
       "GET https://api.github.com/repos/chealt/app": [200, { default_branch: "trunk" }],
