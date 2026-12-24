@@ -105,7 +105,7 @@ With
 `settingsHref`, for an app whose users save their own trackers, it links
 there first. It has no custom element.
 
-`TrackerLogo.astro` takes `tracker` (`"github"`, `"linear"` or `"jira"`):
+`TrackerLogo.astro` takes `tracker` (`"github"`, `"linear"`, `"jira"` or `"bitbucket"`):
 the tracker's logo as a decorative `.glyph` in the text color. The setup
 card and harness-site's docs use it.
 

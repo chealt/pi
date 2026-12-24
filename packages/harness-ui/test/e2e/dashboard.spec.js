@@ -27,6 +27,10 @@ const ISSUE_ENV = [
   "JIRA_API_TOKEN",
   "JIRA_JQL",
   "JIRA_PROJECT",
+  "BITBUCKET_EMAIL",
+  "BITBUCKET_API_TOKEN",
+  "BITBUCKET_REPOSITORY",
+  "BITBUCKET_API_URL",
 ];
 
 // An unused port, so a retry after a lost race gets another.
@@ -317,6 +321,53 @@ test.describe("dashboard", () => {
           "https://github.com/chealt/pi/pull/325"
         );
         await captureUi(page, testInfo, "the pull requests page without trackers");
+      } finally {
+        child.kill();
+      }
+    }
+  );
+
+  test(
+    "shows Bitbucket pull requests and a failing main branch",
+    { tag: "@ui" },
+    async ({ page }, testInfo) => {
+      const { url, child } = await startApp({
+        BITBUCKET_EMAIL: "ada@example.com",
+        BITBUCKET_API_TOKEN: "bitbucket-e2e",
+        BITBUCKET_REPOSITORY: "acme/shop",
+        BITBUCKET_API_URL: "http://127.0.0.1:4417/mock/bitbucket",
+      });
+      try {
+        await page.goto(url);
+        const attention = page.getByRole("region", { name: "Needs attention" });
+        await expect(attention.getByRole("listitem").getByRole("link")).toHaveText([
+          "acme/shop main",
+          "Speed up the checkout",
+          "Support week dates in the parser",
+        ]);
+        await expect(attention.getByRole("link", { name: "acme/shop main" })).toHaveAttribute(
+          "href",
+          "https://bitbucket.org/acme/shop/pipelines/results/81"
+        );
+        const prs = page.getByRole("region", { name: "Pull requests" });
+        const failing = prs.getByRole("region", { name: "Your PRs with failing checks (1)" });
+        await expect(failing.getByRole("link", { name: "Speed up the checkout" })).toHaveAttribute(
+          "href",
+          "https://bitbucket.org/acme/shop/pull-requests/1"
+        );
+        const open = prs.getByRole("region", { name: "Your open PRs (1)" });
+        await expect(open.getByRole("link", { name: "Show the delivery date" })).toBeVisible();
+        await expect(open.getByText("Checks passing")).toBeVisible();
+        const review = prs.getByRole("region", { name: "For your review (1)" });
+        await expect(review.getByRole("link", { name: "Validate the address form" })).toBeVisible();
+        await expect(review.getByText("Checks pending")).toBeVisible();
+        await captureUi(page, testInfo, "the dashboard with Bitbucket", {
+          mask: [page.locator("time")],
+        });
+
+        // Bitbucket has no issues to list, so the page still offers a tracker.
+        await page.goto(`${url}/issues`);
+        await expect(page.getByRole("region", { name: "Connect an issue tracker" })).toBeVisible();
       } finally {
         child.kill();
       }
