@@ -16,6 +16,7 @@
  * - `checks` (PRs): `"failing"`, `"pending"`, `"passing"` or `"none"`
  * - `review` (PRs): `"approved"`, `"changes_requested"`, `"review_required"` or `"none"`
  * - `waitingOnManualStep` (PRs): a workflow or deployment waits for approval
+ * - `fromSessions`: found in a session's artifacts rather than a tracker
  * - `sessions`: harness sessions that worked on it, `{ id, status, finished }`
  *
  * `user` maps each source to the user's id in it, e.g.
@@ -75,7 +76,7 @@ const issueBucket = (item, user) => {
 
 const prBucket = (item, user) => {
   const me = userIn(user, item);
-  if (me !== undefined && item.author === me) {
+  if ((me !== undefined && item.author === me) || item.fromSessions === true) {
     return item.checks === "failing" ? "failing" : "open";
   }
   if (isMine(item.reviewRequestedFrom, user, item)) {

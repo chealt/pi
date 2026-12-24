@@ -11,7 +11,8 @@ import IssueList from "@chealt/harness-ui-components/IssueList.astro";
 import IssueSourcesSetup from "@chealt/harness-ui-components/IssueSourcesSetup.astro";
 import { viaBinding } from "../lib/harness.js";
 import Layout from "../layouts/Layout.astro";
-import { loadDashboard } from "../lib/dashboard.js";
+import { loadDashboard, loadHarnessWork } from "../lib/dashboard.js";
+import { sessionItems, uniqueWorkItems, withSessions } from "../lib/harness-work.js";
 import { issueSources, savedIssueSources } from "../lib/issue-config.js";
 import { loadIssueSources, sortIssues } from "../lib/issues.js";
 
@@ -31,8 +32,18 @@ if (bucket) {
   sources = issueSources(await savedIssueSources(Astro.request)).filter(
     (source) => source.configured
   );
-  results = await loadIssueSources(sources);
-  issues = sortIssues(results.flatMap((result) => result.issues));
+  const [loaded, work] = await Promise.all([
+    loadIssueSources(sources),
+    loadHarnessWork(Astro.request),
+  ]);
+  results = loaded;
+  const sourceIssues = results.flatMap((result) => result.issues);
+  issues = sortIssues(
+    withSessions(
+      [...sourceIssues, ...uniqueWorkItems(sessionItems(work, "issue"), sourceIssues)],
+      work
+    )
+  );
 }
 ---
 
@@ -43,7 +54,7 @@ if (bucket) {
         All issues
       </a>
     )}
-    {sources.length > 0 && (
+    {issues.length > 0 && (
       <p class="caption" role="status">
         {issues.length} {issues.length === 1 ? "issue" : "issues"}
       </p>
@@ -66,7 +77,7 @@ if (bucket) {
       </p>
     ))}
   </div>
-  {sources.length > 0 && (
+  {(sources.length > 0 || issues.length > 0) && (
     <IssueList issues={issues} empty={bucket ? bucket.empty : "No issues found."} />
   )}
 </Layout>

@@ -228,7 +228,7 @@ test.describe("dashboard", () => {
   });
 
   test(
-    "shows the empty dashboard and how to connect an issue tracker",
+    "shows issues and PRs from sessions and how to connect an issue tracker",
     { tag: "@ui" },
     async ({ page }, testInfo) => {
       const { url, child } = await startApp();
@@ -273,9 +273,15 @@ test.describe("dashboard", () => {
         await expect(
           attention.getByRole("link", { name: "Support week dates in the parser" })
         ).toBeVisible();
+        // Even without a tracker token, the seeded session's issue and PR
+        // come from its artifacts.
         const issues = page.getByRole("region", { name: "Issues", exact: true });
+        const inProgress = issues.getByRole("region", { name: "In progress (1)" });
+        await expect(inProgress.getByRole("link", { name: "chealt/pi#301" })).toHaveAttribute(
+          "href",
+          "https://github.com/chealt/pi/issues/301"
+        );
         for (const [name, text] of [
-          ["In progress (0)", "The harness isn't working on any issue."],
           ["For your review (0)", "No issues wait for your review."],
           ["Assigned to you (0)", "No other issues are assigned to you."],
           ["Unassigned (0)", "No open issues without an assignee."],
@@ -283,20 +289,34 @@ test.describe("dashboard", () => {
           await expect(issues.getByRole("region", { name }).getByText(text)).toBeVisible();
         }
         const prs = page.getByRole("region", { name: "Pull requests" });
+        const open = prs.getByRole("region", { name: "Your open PRs (1)" });
+        await expect(open.getByRole("link", { name: "chealt/pi#325" })).toHaveAttribute(
+          "href",
+          "https://github.com/chealt/pi/pull/325"
+        );
         for (const [name, text] of [
           ["Your PRs with failing checks (0)", "None of your PRs is failing."],
-          ["Your open PRs (0)", "You have no other open PRs."],
           ["For your review (0)", "No PRs wait for your review."],
           ["Waiting for a manual step (0)", "No PRs wait for a manual step."],
         ]) {
           await expect(prs.getByRole("region", { name }).getByText(text)).toBeVisible();
         }
-        await captureUi(page, testInfo, "the empty dashboard");
+        await captureUi(page, testInfo, "the dashboard without trackers");
         await page.goto(`${url}/issues`);
         await expect(
           page.getByRole("region", { name: "Connect an issue tracker" }).getByRole("listitem")
         ).not.toHaveCount(0);
+        await expect(page.getByRole("link", { name: "chealt/pi#301" })).toHaveAttribute(
+          "href",
+          "https://github.com/chealt/pi/issues/301"
+        );
         await captureUi(page, testInfo, "the issues page without trackers");
+        await page.goto(`${url}/pulls`);
+        await expect(page.getByRole("link", { name: "chealt/pi#325" })).toHaveAttribute(
+          "href",
+          "https://github.com/chealt/pi/pull/325"
+        );
+        await captureUi(page, testInfo, "the pull requests page without trackers");
       } finally {
         child.kill();
       }

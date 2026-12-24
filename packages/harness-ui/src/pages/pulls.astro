@@ -1,7 +1,8 @@
 ---
 /**
  * The user's pull requests by the home page's PR buckets, from the same data
- * as the dashboard (`loadDashboard`); with `?bucket=<id>` (one of
+ * as the dashboard (`loadDashboard`), including the ones recorded by
+ * sessions without a configured tracker; with `?bucket=<id>` (one of
  * `PR_BUCKETS`) only that bucket's.
  */
 import { PR_BUCKETS } from "@chealt/harness-ui-components";
@@ -32,7 +33,7 @@ const count = buckets.reduce(
         All pull requests
       </a>
     )}
-    {sources.length > 0 && (
+    {count > 0 && (
       <p class="caption" role="status">
         {count} {count === 1 ? "pull request" : "pull requests"}
       </p>
@@ -50,7 +51,7 @@ const count = buckets.reduce(
         </p>
       ))}
   </div>
-  {sources.length > 0 &&
+  {(sources.length > 0 || count > 0) &&
     (bucket ? (
       <PullRequestList prs={buckets[0].items} empty={bucket.empty} />
     ) : (

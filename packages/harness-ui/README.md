@@ -53,7 +53,10 @@ tracker and never rendered into the page. A source is shown when it is
 configured; with no source configured `/` and `/issues` show a setup card
 (`IssueSourcesSetup.astro`) listing each tracker's variables and linking to
 [the setup docs](https://harness.chealt.com/docs/issue-sources), and, on the
-Worker, to the settings.
+Worker, to the settings. Issues and pull requests recorded by synced sessions
+still show on `/`, `/issues` and `/pulls` without any tracker configured,
+labeled by their source and identifier, and don't duplicate a configured
+source's own item.
 
 With harness-cloud, a signed-in user saves their own trackers on
 `/settings` (Issue trackers: a form per tracker with its settings and
@@ -103,8 +106,10 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   issues), and as soon as the tab is visible again. Polling pauses while
   the tab is hidden.
 - The dashboard's Issues section (`src/lib/dashboard.js`, shared with
-  `/issues?bucket=…`) asks each source, as the user its token belongs to
-  (see below), for:
+  `/issues?bucket=…`) also includes the issues recorded in session artifacts
+  and artifact events (from what the harness worked on, below), even when no
+  source is configured. It asks each configured source, as the user its token
+  belongs to (see below), for:
   - **GitHub:** the open issues of `GITHUB_REPOSITORY` and of the repos the
     user works in (from the sessions, see below), up to 10 repos, plus the
     open issues assigned to the user in any repo (`GET /issues?filter=assigned`);
@@ -127,8 +132,11 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   that worked on it. A bucket shows its 10 most recently updated issues and
   links to `/issues?bucket=<id>` (`in-progress`, `review`, `assigned`,
   `unassigned`) for all of them.
-- The dashboard's pull requests (`src/lib/github-prs.js`) come from one
-  GitHub GraphQL request per dashboard render with the GitHub token (the
+- The dashboard's pull requests include the PRs recorded in session artifacts
+  and artifact events (under "Your open PRs" unless a source supplies more
+  detail), even without a GitHub token. Configured GitHub PRs
+  (`src/lib/github-prs.js`) come from one GraphQL request per dashboard render
+  with the GitHub token (the
   user's saved one, else `GITHUB_TOKEN`; GitHub Enterprise's `/api/graphql`
   when `GITHUB_API_URL` ends in `/api/v3`): the user's open PRs
   (`author:<login>`), the open PRs requesting their review
@@ -245,9 +253,10 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   into one view model and ordered by update time: GitHub REST issues (open,
   across `GITHUB_REPOSITORY`), Linear GraphQL issues (optionally filtered by
   team and project) and Jira REST issues (optionally filtered by JQL and
-  project). Each item links to its tracker and shows its source,
-  state, assignee, project/team and labels. A source that fails shows its own
-  error while the other sources still render; an empty list and an
+  project), plus the issues recorded in sessions' artifacts when a source
+  doesn't already supply them. Each item links to its tracker and shows its
+  source, state, assignee, project/team and labels. A source that fails shows
+  its own error while the other sources still render; an empty list and an
   unconfigured page have their own messages. With `?bucket=<id>` it lists
   every issue of that home page bucket instead.
 
