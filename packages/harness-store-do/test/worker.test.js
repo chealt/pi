@@ -72,6 +72,20 @@ describe("createHarnessWorker", () => {
     const { calls, send } = setup();
     const check = await send("GET", "/runner");
     expect(await check.json()).toEqual({ runner: "chealt-harness", ready: false });
+    const ready = async (env) => {
+      const request = new Request("https://harness/runner", {
+        headers: { authorization: "Bearer secret" },
+      });
+      const answer = await createHarnessWorker().fetch(request, {
+        HARNESS_TOKEN: "secret",
+        ...env,
+      });
+      return (await answer.json()).ready;
+    };
+    const HARNESS_CLOUD_URL = "https://cloud.example.dev";
+    expect(await ready({ HARNESS_CLOUD_URL })).toBe(false);
+    expect(await ready({ HARNESS_RUNNER_TOKEN: "r" })).toBe(false);
+    expect(await ready({ HARNESS_CLOUD_URL, HARNESS_RUNNER_TOKEN: "r" })).toBe(true);
     expect((await send("GET", "/runner", undefined, "wrong")).status).toBe(401);
     await send("POST", "/runner/jobs", { jobId: "j1", sessionId: "s1", extra: 1 });
     expect(calls).toEqual([

@@ -1,0 +1,23 @@
+{
+  // A Cloudflare runner of your own (README: Run as a runner), deployed to
+  // your account: it reaches harness-cloud at its public URL, since a service
+  // binding only works within one account.
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "chealt-harness-runner",
+  "main": "src/main.js",
+  "compatibility_date": "2026-05-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "define": { "import.meta.url": "\"file:///bundle/worker.js\"" },
+  "durable_objects": {
+    "bindings": [{ "name": "HARNESS", "class_name": "Harness" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Harness"] }],
+  "vars": {
+    "HARNESS_CLOUD_URL": "https://chealt-harness-cloud.chealt.workers.dev",
+    // provider/model, e.g. "anthropic/claude-sonnet-4-5".
+    "HARNESS_MODEL": "",
+    "HARNESS_TOOLS": "",
+  },
+  // Secrets: HARNESS_TOKEN, HARNESS_RUNNER_TOKEN and the model provider's
+  // API key (see the README).
+}

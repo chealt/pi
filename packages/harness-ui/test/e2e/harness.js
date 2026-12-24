@@ -398,8 +398,69 @@ const fetchLiveGithub = async (request, url) => {
   return Response.json([]);
 };
 
+// A Bitbucket for the app dashboard.spec.js starts with only Bitbucket: one of
+// the user's PRs failing its builds, one passing, one they review, and a
+// failing pipeline on main.
+const fetchBitbucket = (request, url) => {
+  if (request.headers.get("authorization") !== `Basic ${btoa("ada@example.com:bitbucket-e2e")}`) {
+    return Response.json({ type: "error" }, { status: 401 });
+  }
+  const hoursAgo = (hours) => new RealDate(RealDate.now() - hours * 3_600_000).toISOString();
+  const me = { uuid: "{ada}" };
+  const grace = { uuid: "{grace}" };
+  const pr = (id, title, author, reviewers) => ({
+    id,
+    title,
+    state: "OPEN",
+    draft: false,
+    updated_on: `2026-01-0${id}T00:00:00Z`,
+    author,
+    links: { html: { href: `https://bitbucket.org/acme/shop/pull-requests/${id}` } },
+    source: { commit: { hash: `sha${id}` }, repository: { full_name: "acme/shop" } },
+    destination: { repository: { full_name: "acme/shop" } },
+    reviewers,
+    participants: [],
+  });
+  const mine = [
+    pr(1, "Speed up the checkout", me, [grace]),
+    pr(2, "Show the delivery date", me, [grace]),
+  ];
+  const status = (state) => ({ values: [{ key: "build", state, updated_on: hoursAgo(2) }] });
+  const answers = {
+    "/user": me,
+    "/workspaces/acme/pullrequests/{ada}": { values: mine },
+    "/repositories/acme/shop/pullrequests": {
+      values: [...mine, pr(3, "Validate the address form", grace, [me])],
+    },
+    "/repositories/acme/shop/commit/sha1/statuses": status("FAILED"),
+    "/repositories/acme/shop/commit/sha2/statuses": status("SUCCESSFUL"),
+    "/repositories/acme/shop/commit/sha3/statuses": status("INPROGRESS"),
+    "/repositories/acme/shop": { mainbranch: { name: "main" } },
+    "/repositories/acme/shop/pipelines": {
+      values: [
+        {
+          build_number: 81,
+          state: { name: "COMPLETED", result: { name: "FAILED" } },
+          created_on: hoursAgo(3),
+          completed_on: hoursAgo(3),
+          target: {
+            type: "pipeline_ref_target",
+            ref_name: "main",
+            selector: { type: "branches", pattern: "main" },
+          },
+        },
+      ],
+    },
+  };
+  const answer = answers[decodeURIComponent(url.pathname.slice("/mock/bitbucket".length))];
+  return answer ? Response.json(answer) : Response.json({ type: "error" }, { status: 404 });
+};
+
 const fetchIssues = async (request) => {
   const url = new URL(request.url);
+  if (url.pathname.startsWith("/mock/bitbucket/")) {
+    return fetchBitbucket(request, url);
+  }
   if (url.pathname.startsWith("/mock/live/")) {
     return fetchLiveGithub(request, url);
   }
@@ -575,7 +636,22 @@ const cloudFor = (request) => {
         // harness-cloud only continues sessions it knows, so it has the one
         // without an origin runner too.
         sessions: [
-          { id: "seeded-docs", cwd: join(cwd, "docs"), entries: store.read("seeded-docs") },
+          {
+            id: "seeded-docs",
+            cwd: join(cwd, "docs"),
+            entries: [
+              ...store.read("seeded-docs"),
+              // The laptop's last turn left two files uncommitted.
+              {
+                type: "custom",
+                id: "seeded-docs-git",
+                parentId: "seeded-docs-prompt",
+                timestamp: "2026-01-01T08:00:00.000Z",
+                customType: "chealt-harness-git-state",
+                data: { remote: null, branch: "readme", head: "abc", uncommitted: 2 },
+              },
+            ],
+          },
           {
             id: "seeded-question",
             cwd: join(cwd, "parser"),

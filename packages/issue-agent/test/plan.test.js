@@ -119,6 +119,7 @@ describe("prompts", () => {
     expect(prompt).toContain("/tmp/7.result.json");
     expect(prompt).toContain("2030-01-01T00:00:00.000Z");
     expect(prompt).toContain("Do not add `Co-authored-by` trailers to commits or pull requests.");
+    expect(prompt).toContain("the CSS check when CSS changed");
   });
 
   test("tell a continuation not to add attribution", () => {
@@ -131,5 +132,6 @@ describe("prompts", () => {
       budgetSeconds: 300,
     });
     expect(prompt).toContain("Do not add `Co-authored-by` trailers to commits or pull requests.");
+    expect(prompt).toContain("the CSS check when CSS changed");
   });
 });

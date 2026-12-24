@@ -165,6 +165,7 @@ Protocol:
    - Create or reuse the branch agent/issue-${issue.number}.
    - Read AGENTS.md and follow the repository's rules.
    - Implement the smallest complete change and run the tests for what you changed.
+   - Follow AGENTS.md before pushing: run \`bun run format\`, \`bun run lint\`, the changed packages' tests, and the CSS check when CSS changed. Re-read the issue and check off every requirement before opening the pull request.
    - Commit with a conventional commit message ending in "(#${issue.number})".
    - Push the branch and open a pull request with gh pr create. Its body must include "Closes #${issue.number}".
    - Write {"status":"delivered","pr":"<pull request URL>"} to ${resultPath}.
@@ -195,7 +196,7 @@ const buildContinuationPrompt = ({
 
 A plan already exists at ${planPath} with decision "deliver". Continue from that plan and deliver the issue in a pull request. The hard deadline is ${deadline.toISOString()}.
 
-If the plan is no longer valid, rewrite it. If you cannot finish in the remaining ${budgetSeconds} seconds, write the plan with decision "split" and 2-6 sub-issues, then stop. When you open the pull request, write {"status":"delivered","pr":"<URL>"} to ${resultPath}. If the issue is already done on the default branch, write {"status":"done","reason":"...","pr":"<URL, if any>"} instead. ${NO_ATTRIBUTION_RULE} Do not create sub-issues yourself and do not merge the pull request.`;
+If the plan is no longer valid, rewrite it. If you cannot finish in the remaining ${budgetSeconds} seconds, write the plan with decision "split" and 2-6 sub-issues, then stop. When you open the pull request, write {"status":"delivered","pr":"<URL>"} to ${resultPath}. Before pushing, follow AGENTS.md: format, lint, run the changed packages' tests, and run the CSS check when CSS changed. If the issue is already done on the default branch, write {"status":"done","reason":"...","pr":"<URL, if any>"} instead. ${NO_ATTRIBUTION_RULE} Do not create sub-issues yourself and do not merge the pull request.`;
 
 const buildWarningPrompt = () =>
   'You are almost out of time. Stop editing now. If you have a deliverable pull request, write the result file. Otherwise write the plan with decision "split" and 2-6 sub-issues. Do not start new work.';

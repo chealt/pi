@@ -4,14 +4,20 @@
  * GitHub Actions and Bitbucket Pipelines runners and hosted Cloudflare
  * Workers, from harness-cloud's `GET /v1/runners`, each with whether it can
  * run now and, if not, why. Forms add an on-demand or hosted runner
- * (`POST /v1/runners`) and remove one (`DELETE /v1/runners/:id`); devices
- * add themselves with `chealt-harness daemon`. The list follows changes
+ * (`POST /v1/runners`), replace its provider token (`PATCH /v1/runners/:id`)
+ * and remove one (`DELETE /v1/runners/:id`); devices add themselves with
+ * `chealt-harness daemon`. The on-demand kinds show the workflow or pipeline
+ * their repository needs. The list follows changes
  * live (live-runners.js).
  */
 import Button from "@chealt/harness-ui-components/Button.astro";
 import Form from "@chealt/harness-ui-components/Form.astro";
 import Status from "@chealt/harness-ui-components/Status.astro";
 import TextField from "@chealt/harness-ui-components/TextField.astro";
+import EmptyState from "@chealt/harness-ui-components/EmptyState.astro";
+import { DEFAULT_PIPELINE, DEFAULT_WORKFLOW, runnerTemplate } from "@chealt/harness-sync/protocol";
+import RunnerTemplate from "../components/RunnerTemplate.astro";
+import SettingsSection from "../components/SettingsSection.astro";
 import Layout from "../layouts/Layout.astro";
 import { cloud } from "../lib/account.js";
 import {
@@ -21,6 +27,7 @@ import {
   runnerPresence,
   runnerStatus,
   runnerTarget,
+  runnerToken,
   sortRunners,
 } from "../lib/runners.js";
 
@@ -33,18 +40,27 @@ type Runner = {
   reason?: string;
   lastSeenAt?: string;
   host?: string;
+  secretHint?: string;
+  secretExpiresAt?: string;
 };
 
 type AddedRunner = Runner & { token?: string; tokenSecret?: string };
 
 let notice: string | undefined;
 let added: AddedRunner | undefined;
+let replaced: Runner | undefined;
 if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();
   try {
     if (form.get("action") === "remove") {
       const id = String(form.get("id") ?? "");
       await cloud(Astro.request, `/v1/runners/${encodeURIComponent(id)}`, { method: "DELETE" });
+    } else if (form.get("action") === "replace-token") {
+      const id = String(form.get("id") ?? "");
+      replaced = await cloud(Astro.request, `/v1/runners/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body: { secret: String(form.get("secret") ?? "") },
+      });
     } else {
       const runner = await cloud(Astro.request, "/v1/runners", {
         method: "POST",
@@ -77,6 +93,7 @@ type Field = {
   type?: "text" | "url";
   placeholder?: string;
   optional?: boolean;
+  value?: string;
 };
 
 const TOKEN_LOCATIONS: Record<string, string> = {
@@ -85,126 +102,176 @@ const TOKEN_LOCATIONS: Record<string, string> = {
   cloudflare: "the Worker's secrets",
 };
 
-const forms: { kind: string; title: string; secret: string; fields: Field[] }[] = [
+const forms: {
+  kind: string;
+  title: string;
+  description: string;
+  secret: string;
+  fields: Field[];
+}[] = [
   {
     kind: "cloudflare",
     title: "Add a Cloudflare runner",
+    description: "Your own Worker, which continues sessions without a repository checkout.",
     secret: "Worker token",
     fields: [{ label: "Worker URL", name: "url", type: "url", placeholder: "https://…" }],
   },
   {
     kind: "github",
     title: "Add a GitHub Actions runner",
+    description: "A workflow in one of your repositories, started when a session continues there.",
     secret: "Personal access token (Actions: Read and write)",
     fields: [
       { label: "Repository", name: "repository", placeholder: "owner/name" },
-      { label: "Workflow", name: "workflow", placeholder: "harness-runner.yml" },
+      { label: "Workflow", name: "workflow", value: DEFAULT_WORKFLOW },
       { label: "Branch (optional)", name: "ref", optional: true },
     ],
   },
   {
     kind: "bitbucket",
     title: "Add a Bitbucket Pipelines runner",
+    description:
+      "A custom pipeline in one of your repositories, started when a session continues there.",
     secret: "Repository access token",
     fields: [
       { label: "Workspace", name: "workspace" },
       { label: "Repository", name: "repository" },
-      { label: "Custom pipeline", name: "pipeline" },
+      { label: "Custom pipeline", name: "pipeline", value: DEFAULT_PIPELINE },
       { label: "Branch (optional)", name: "ref", optional: true },
     ],
   },
 ];
+const hasTemplate = (kind: string) => kind === "github" || kind === "bitbucket";
 ---
 
 <Layout title="Runners">
-  <p class="caption">
-    Where a session can continue: your devices running <code>chealt-harness daemon</code>, GitHub
-    Actions, Bitbucket Pipelines and hosted Cloudflare runners.
-  </p>
   <p class="notice" role="alert" hidden={notice === undefined}>
     {notice}
   </p>
+  {replaced !== undefined && <p role="status">Replaced the token of “{replaced.label}”.</p>}
   {added !== undefined && (
-    <section class="stack card raised" role="status">
+    <section class="stack card" role="status">
       <p>Added “{added.label}”.</p>
       {added.token !== undefined && (
         <>
           <p>
-            Copy its token now: it is not shown again. Store it as <code>{added.tokenSecret}</code>{" "}
-            in {TOKEN_LOCATIONS[added.kind] ?? "the runner's secrets"}.
+            Copy its token now: it is not shown again. Store it as{" "}
+            <code class="mono">{added.tokenSecret}</code> in{" "}
+            {TOKEN_LOCATIONS[added.kind] ?? "the runner's secrets"}.
           </p>
-          <code class="mono">{added.token}</code>
+          <code class="mono pre-wrap">{added.token}</code>
         </>
+      )}
+      {hasTemplate(added.kind) && (
+        <RunnerTemplate template={runnerTemplate(added.kind, added.config)} />
       )}
     </section>
   )}
   {runners === undefined ? (
-    <p class="caption">Runners need a harness-cloud account.</p>
+    <EmptyState icon="runner" title="Runners need a harness-cloud account." />
   ) : (
     <>
-      <p class="caption" data-runners-empty hidden={runners.length > 0}>
-        No runners yet. Add one below, or run <code>chealt-harness daemon</code> on a device.
-      </p>
-      <ul class="unstyled-list stack tight" aria-label="Runners" data-runner-list>
-        {runners.map((runner) => {
-          const target = runnerTarget(runner);
-          const presence = runnerPresence(runner);
-          return (
-            <li class="card stack tight" data-runner={runner.id}>
-              <div class="row">
-                <strong>{runner.label}</strong>
-                <Status labels={RUNNER_STATUS_LABELS} status={runnerStatus(runner)} />
-              </div>
-              <p class="caption">
-                {RUNNER_KIND_LABELS[runner.kind] ?? runner.kind}
-                {target !== undefined && <>: {target}</>}.
-                {presence !== undefined && <> {presence}.</>}
-              </p>
-              {runner.reason !== undefined && <p class="caption">{runner.reason}.</p>}
-              <Form class="row" method="post">
-                <input type="hidden" name="action" value="remove" />
-                <input type="hidden" name="id" value={runner.id} />
-                <Button aria-label={`Remove ${runner.label}`}>Remove</Button>
-              </Form>
-            </li>
-          );
-        })}
-      </ul>
-      <h2>Add a runner</h2>
+      <SettingsSection
+        title="Your runners"
+        description="Where a session can continue. A device adds itself when it runs chealt-harness daemon."
+      >
+        <p class="caption" data-runners-empty hidden={runners.length > 0}>
+          No runners yet. Add one below, or run <code class="mono">chealt-harness daemon</code> on a
+          device.
+        </p>
+        <ul class="entries card unstyled-list" aria-label="Runners" data-runner-list>
+          {runners.map((runner) => {
+            const target = runnerTarget(runner);
+            const presence = runnerPresence(runner);
+            const token = runnerToken(runner);
+            return (
+              <li class="item stack tight" data-runner={runner.id}>
+                <div class="entry row">
+                  <span class="name truncate">{runner.label}</span>
+                  <div class="row">
+                    <Status labels={RUNNER_STATUS_LABELS} status={runnerStatus(runner)} />
+                    <Form method="post">
+                      <input type="hidden" name="action" value="remove" />
+                      <input type="hidden" name="id" value={runner.id} />
+                      <Button class="secondary" aria-label={`Remove ${runner.label}`}>
+                        Remove
+                      </Button>
+                    </Form>
+                  </div>
+                </div>
+                <p class="caption">
+                  {RUNNER_KIND_LABELS[runner.kind] ?? runner.kind}
+                  {target !== undefined && <>: {target}</>}.
+                  {presence !== undefined && <> {presence}.</>}
+                  {token !== undefined && <> {token}.</>}
+                </p>
+                {runner.reason !== undefined && <p class="caption">{runner.reason}.</p>}
+                {runner.kind !== "device" && (
+                  <details>
+                    <summary class="caption">Replace token</summary>
+                    <Form
+                      class="row"
+                      method="post"
+                      aria-label={`Replace the token of ${runner.label}`}
+                    >
+                      <input type="hidden" name="action" value="replace-token" />
+                      <input type="hidden" name="id" value={runner.id} />
+                      <TextField
+                        class="shrink"
+                        label="New token"
+                        hideLabel
+                        name="secret"
+                        type="password"
+                        placeholder="New token"
+                        required
+                        autocomplete="off"
+                      />
+                      <Button class="secondary">Save token</Button>
+                    </Form>
+                  </details>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </SettingsSection>
       {forms.map((form) => (
-        <Form class="card stack tight" method="post" aria-label={form.title}>
-          <h3>{form.title}</h3>
-          <input type="hidden" name="kind" value={form.kind} />
-          <TextField
-            label="Name"
-            name="label"
-            required
-            maxlength="99"
-            pattern=".*\S.*"
-            title="A name with at most 99 characters"
-            autocomplete="off"
-          />
-          {form.fields.map((field) => (
+        <SettingsSection title={form.title} description={form.description}>
+          <Form class="stack" method="post" aria-label={form.title}>
+            <input type="hidden" name="kind" value={form.kind} />
             <TextField
-              label={field.label}
-              name={field.name}
-              type={field.type ?? "text"}
-              placeholder={field.placeholder}
-              required={!field.optional}
+              label="Name"
+              name="label"
+              required
+              maxlength="99"
+              pattern=".*\S.*"
+              title="A name with at most 99 characters"
               autocomplete="off"
             />
-          ))}
-          <TextField
-            label={form.secret}
-            name="secret"
-            type="password"
-            required
-            autocomplete="off"
-          />
-          <div class="row">
-            <Button>Add runner</Button>
-          </div>
-        </Form>
+            {form.fields.map((field) => (
+              <TextField
+                label={field.label}
+                name={field.name}
+                type={field.type ?? "text"}
+                placeholder={field.placeholder}
+                value={field.value}
+                required={!field.optional}
+                autocomplete="off"
+              />
+            ))}
+            <TextField
+              label={form.secret}
+              name="secret"
+              type="password"
+              required
+              autocomplete="off"
+            />
+            {hasTemplate(form.kind) && <RunnerTemplate template={runnerTemplate(form.kind)} />}
+            <div class="row">
+              <Button>Add runner</Button>
+            </div>
+          </Form>
+        </SettingsSection>
       ))}
     </>
   )}

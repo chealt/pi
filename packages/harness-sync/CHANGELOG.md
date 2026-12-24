@@ -1,3 +1,10 @@
+# [@chealt/harness-sync-v1.18.0](https://github.com/chealt/pi/compare/harness-sync-v1.17.0...harness-sync-v1.18.0) (2026-12-24)
+
+
+### Features
+
+* **harness-cloud, harness-ui:** replace a runner's token, show its state and the workflow to commit ([#564](https://github.com/chealt/pi/issues/564)) ([de65b99](https://github.com/chealt/pi/commit/de65b99dc2ef2aafcf53ef138e454c6efb3352da))
+
 # [@chealt/harness-sync-v1.17.0](https://github.com/chealt/pi/compare/harness-sync-v1.16.0...harness-sync-v1.17.0) (2026-12-23)
 
 

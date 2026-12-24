@@ -6,7 +6,7 @@
 import "./global.css";
 
 interface Props {
-  tracker: "github" | "linear" | "jira";
+  tracker: "github" | "linear" | "jira" | "bitbucket";
 }
 const { tracker } = Astro.props;
 
@@ -22,6 +22,10 @@ const logos = {
   jira: {
     viewBox: "0 0 24 24",
     path: "M11.57 11.51H0a5.22 5.22 0 0 0 5.23 5.22h2.13v2.05A5.22 5.22 0 0 0 12.58 24V12.52c0-.56-.45-1-1-1Zm5.72-5.75H5.74a5.22 5.22 0 0 0 5.21 5.21h2.13v2.06a5.22 5.22 0 0 0 5.22 5.21V6.76c0-.55-.45-1-1-1ZM23.01 0H11.46a5.22 5.22 0 0 0 5.21 5.22h2.13v2.05A5.22 5.22 0 0 0 24 12.48V1c0-.55-.44-1-.99-1Z",
+  },
+  bitbucket: {
+    viewBox: "0 0 24 24",
+    path: "M.778 1.213a.768.768 0 0 0-.768.892l3.263 19.81c.084.5.515.868 1.022.873H19.95a.772.772 0 0 0 .77-.646l3.27-20.03a.768.768 0 0 0-.768-.891zM14.52 15.53H9.522L8.17 8.466h7.561z",
   },
 };
 const { viewBox, path } = logos[tracker];

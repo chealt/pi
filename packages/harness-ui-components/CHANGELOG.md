@@ -1,3 +1,24 @@
+# [@chealt/harness-ui-components-v1.34.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.33.0...harness-ui-components-v1.34.0) (2026-12-24)
+
+
+### Features
+
+* **harness-ui, harness-cloud:** send the typed prompt and warn about uncommitted code when continuing elsewhere ([#565](https://github.com/chealt/pi/issues/565)) ([12d7912](https://github.com/chealt/pi/commit/12d7912e94d8c7f6a7dc6584c49caf213653a2f3))
+
+# [@chealt/harness-ui-components-v1.33.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.32.0...harness-ui-components-v1.33.0) (2026-12-24)
+
+
+### Features
+
+* **harness-ui:** show Bitbucket pull requests and pipelines on the dashboard ([#556](https://github.com/chealt/pi/issues/556)) ([881130d](https://github.com/chealt/pi/commit/881130d4f365023d3dcbbbb953dccde90bc5316e))
+
+# [@chealt/harness-ui-components-v1.32.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.31.0...harness-ui-components-v1.32.0) (2026-12-24)
+
+
+### Features
+
+* **harness-ui:** settings, account pages, and empty and error states in the new design ([#547](https://github.com/chealt/pi/issues/547)) ([1604885](https://github.com/chealt/pi/commit/1604885762b7f69d6df24bae017ff2984eaf08c1))
+
 # [@chealt/harness-ui-components-v1.31.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.30.0...harness-ui-components-v1.31.0) (2026-12-24)
 
 

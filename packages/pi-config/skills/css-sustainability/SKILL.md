@@ -28,7 +28,12 @@ whole rule you edit, not only your new lines.
   token in `global.css`. Moving CSS between files means deleting the
   original. Don't move a single component's styles into `global.css` before
   a second component uses them; a shared utility needs two consumers (or a
-  shared component like `Status.astro`).
+  shared component like `Status.astro`). When you add or rename a shared
+  utility, replace every existing copy of its declarations and add the
+  class to that markup, not only the new consumer: a new `.ruled` must
+  remove the remaining `border-block-end` copies, `.tabular` the remaining
+  `font-variant-numeric`, and `.underlined` the remaining
+  `text-decoration: underline`.
 - **Redundancy**: don't restate what a base rule, utility, the block, or
   the browser default already sets. Check the cascade: e.g. a
   `&:hover { text-decoration: none }` under a class that already sets it

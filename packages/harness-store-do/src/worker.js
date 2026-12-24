@@ -14,7 +14,9 @@ const runnerRoute = async (request, env, rest, stub) => {
   if (rest === undefined && request.method === "GET") {
     return json({
       runner: "chealt-harness",
-      ready: env.HARNESS_CLOUD !== undefined && Boolean(env.HARNESS_RUNNER_TOKEN),
+      ready:
+        (env.HARNESS_CLOUD !== undefined || Boolean(env.HARNESS_CLOUD_URL)) &&
+        Boolean(env.HARNESS_RUNNER_TOKEN),
     });
   }
   if (rest !== "jobs" || request.method !== "POST") {
@@ -50,7 +52,8 @@ const runnerRoute = async (request, env, rest, stub) => {
  *   harness-cloud can check a runner registration's URL and token, and
  *   `POST /runner/jobs` `{ jobId, sessionId }` hands a harness-cloud job to
  *   the session's object, which continues it (`ready`: the Worker has the
- *   `HARNESS_CLOUD` binding and a `HARNESS_RUNNER_TOKEN`).
+ *   `HARNESS_CLOUD` binding or a `HARNESS_CLOUD_URL`, and a
+ *   `HARNESS_RUNNER_TOKEN`).
  * - `GET /sessions` is not served: objects do not know about each other.
  *   List sessions on harness-cloud, which every object syncs to.
  *

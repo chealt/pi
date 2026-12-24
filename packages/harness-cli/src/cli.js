@@ -13,7 +13,8 @@ import { createHarnessLogger, openDurableHarness, openDurableRuntime } from "../
 import { createAutosuggestExtension, createPromptHistory } from "./autosuggest.js";
 import { createBrandingExtension } from "./branding.js";
 import { continueJob } from "./continue.js";
-import { describeRepositories, runDaemon } from "./daemon.js";
+import { MAX_REPOSITORIES, describeRepositories, findRepositories, runDaemon } from "./daemon.js";
+import { installDaemon, uninstallDaemon } from "./daemon-service.js";
 import { DEFAULT_DATABASE_PATH } from "./harness.js";
 import { createRunnerClient, createRunnerExtension, runRunnerCommand } from "./runner.js";
 import { createFooterExtension } from "./footer.js";
@@ -25,7 +26,7 @@ const USAGE = `Usage: chealt-harness [options] [prompt]
        chealt-harness login [--url <url>]
        chealt-harness logout
        chealt-harness continue --job <id>
-       chealt-harness daemon [--repo <dir,dir>]
+       chealt-harness daemon [install|uninstall] [--repo <dir,dir>] [--root <dir,dir>]
        chealt-harness runner list|add github|add bitbucket|add cloudflare|remove <id>|template <kind>
 
 Runs the pi coding agent on a durable session store: pi's own TUI when
@@ -47,8 +48,14 @@ interactive, print mode with a prompt.
                       unavailable within 45 s) and run the jobs queued for
                       it with continue --job, in the clone of the session's
                       repository. Needs a device signed in with login.
+                      The first report adds the device to your runners.
+                      daemon install runs it in the background and at login
+                      with the given options (a launchd agent on macOS, a
+                      systemd user unit on Linux), daemon uninstall stops
+                      and removes it.
   --repo <dir,dir>    The repositories the daemon offers (default: the
                       current directory)
+  --root <dir,dir>    Offer every git clone up to 3 directories under each root
   runner              Manage the on-demand runners that continue sessions:
                       list them; add a GitHub Actions workflow (--repository
                       owner/name, --workflow, default chealt-continue.yml)
@@ -128,6 +135,7 @@ const VALUE_FLAGS = new Set([
   "--url",
   "--job",
   "--repo",
+  "--root",
   "--label",
   "--repository",
   "--workflow",
@@ -351,14 +359,60 @@ const runContinue = async (parsed, agentDir) => {
   process.stderr.write(`job ${job.id} ${job.state}\n`);
 };
 
+/** The daemon's `--repo` and `--root` directories, absolute; the current directory without either. */
+const daemonDirectories = (parsed) => {
+  const absolute = (value) => (splitList(value) ?? []).map((directory) => resolve(directory));
+  const repos = absolute(parsed.repo);
+  const roots = absolute(parsed.root);
+  return repos.length + roots.length === 0
+    ? { repos: [resolve(parsed.cwd ?? process.cwd())], roots }
+    : { repos, roots };
+};
+
+/** `chealt-harness daemon install` (see `daemon-service.js`). */
+const runDaemonInstall = (parsed, agentDir) => {
+  // The service doesn't get this shell's environment, so only a stored
+  // login signs it in.
+  if (resolveSyncConfig({ agentDir, env: {} }) === undefined) {
+    throw new Error("Sign this device in first: chealt-harness login");
+  }
+  const { repos, roots } = daemonDirectories(parsed);
+  const flags = {
+    repo: repos.join(","),
+    root: roots.join(","),
+    "agent-dir": resolve(agentDir),
+    db: parsed.db && resolve(parsed.db),
+    store: parsed.store && resolve(parsed.store),
+    config: parsed.config && resolve(parsed.config),
+    model: parsed.model,
+    thinking: parsed.thinking,
+  };
+  return installDaemon({
+    command: [
+      process.execPath,
+      resolve(process.argv[1]),
+      "daemon",
+      ...Object.entries(flags).flatMap(([flag, value]) => (value ? [`--${flag}`, value] : [])),
+    ],
+  });
+};
+
 /** `chealt-harness daemon` (see `daemon.js`). */
 const runDaemonCommand = async (parsed, agentDir) => {
   const config = resolveSyncConfig({ agentDir });
   if (config === undefined) {
     throw new Error("Sign this device in first: chealt-harness login");
   }
-  const directories = splitList(parsed.repo) ?? [parsed.cwd ?? process.cwd()];
-  const repositories = await describeRepositories(directories);
+  const { repos, roots } = daemonDirectories(parsed);
+  const directories = [
+    ...new Set([...repos, ...roots.flatMap((directory) => findRepositories(directory))]),
+  ];
+  if (directories.length > MAX_REPOSITORIES) {
+    process.stderr.write(
+      `Found ${directories.length} repositories; offering the first ${MAX_REPOSITORIES}\n`
+    );
+  }
+  const repositories = await describeRepositories(directories.slice(0, MAX_REPOSITORIES));
   const passed = ["agent-dir", "db", "store", "model", "thinking", "config"].flatMap((flag) =>
     parsed[flag] === undefined ? [] : [`--${flag}`, parsed[flag]]
   );
@@ -412,6 +466,14 @@ const main = async () => {
   }
   if (parsed.prompt === "continue") {
     await runContinue(parsed, agentDir);
+    return;
+  }
+  if (parsed.prompt === "daemon install") {
+    process.stdout.write(`${runDaemonInstall(parsed, agentDir)}\n`);
+    return;
+  }
+  if (parsed.prompt === "daemon uninstall") {
+    process.stdout.write(`${uninstallDaemon()}\n`);
     return;
   }
   if (parsed.prompt === "daemon") {

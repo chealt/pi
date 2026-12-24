@@ -275,6 +275,113 @@ describe("runners", () => {
     });
   });
 
+  test("shows a token's last characters, and is unavailable once it expires", async () => {
+    let expiresAt = Date.parse("2026-01-02T00:00:00Z");
+    const { call, advance } = await setup({
+      verifiers: { github: async () => ({ expiresAt }) },
+    });
+    const { body: added } = await call("/v1/runners", { method: "POST", body: githubRunner });
+    expect(added).toMatchObject({
+      secretHint: "cret",
+      secretExpiresAt: "2026-01-02T00:00:00.000Z",
+      available: true,
+    });
+    advance(24 * 60 * 60 * 1000);
+    expect((await call("/v1/runners")).body[0]).toMatchObject({
+      available: false,
+      reason: "Its access token expired; replace it",
+    });
+
+    expiresAt = Date.parse("2026-03-01T00:00:00Z");
+    const replaced = await call(`/v1/runners/${added.id}`, {
+      method: "PATCH",
+      body: { secret: "github_pat_renewed" },
+    });
+    expect(replaced.body).toMatchObject({ id: added.id, secretHint: "ewed", available: true });
+    expect(replaced.body.token).toBeUndefined();
+  });
+
+  test("a runner whose token the provider refuses is unavailable until it's replaced", async () => {
+    const secrets = [];
+    const { call, laptop } = await setup({
+      verifiers: {
+        github: async ({ secret }) => {
+          if (secret === "bad-token") {
+            throw new Error("the token is invalid");
+          }
+        },
+      },
+      dispatchers: {
+        github: async ({ secret }) => {
+          secrets.push(secret);
+          if (secret === githubRunner.secret) {
+            throw Object.assign(new Error("the token is invalid or expired"), { refused: true });
+          }
+        },
+      },
+    });
+    const { body: runner } = await call("/v1/runners", { method: "POST", body: githubRunner });
+    const dispatch = () =>
+      call("/v1/sessions/s1/continue", { method: "POST", body: { runnerId: runner.id } });
+    expect((await dispatch()).body.state).toBe("failed");
+    expect((await call("/v1/runners")).body[0]).toMatchObject({
+      available: false,
+      reason: "Its access token was refused; replace it",
+    });
+    expect((await dispatch()).status).toBe(409);
+
+    const replace = (secret, id = runner.id) =>
+      call(`/v1/runners/${id}`, { method: "PATCH", body: { secret } });
+    expect((await replace("bad-token")).body.code).toBe("token_refused");
+    expect((await replace("")).status).toBe(400);
+    expect((await replace("github_pat_new", "nope")).status).toBe(404);
+    expect((await call("/v1/runners")).body[0].available).toBe(false);
+    expect((await replace("github_pat_new")).body.available).toBe(true);
+    expect((await dispatch()).body.state).toBe("dispatched");
+    expect(secrets).toEqual([githubRunner.secret, "github_pat_new"]);
+
+    const { body: device } = await call("/v1/runners", {
+      method: "POST",
+      body: { kind: "device", label: "Laptop", config: { tokenId: laptop.id } },
+    });
+    expect((await replace("anything", device.id)).status).toBe(400);
+  });
+
+  test("a self-hosted runner's health decides whether it's available, checked now and then", async () => {
+    let reason = "The Worker can't be reached";
+    let checks = 0;
+    const { call, advance } = await setup({
+      healthChecks: {
+        cloudflare: async ({ config, secret }) => {
+          expect([config.url, secret]).toEqual(["https://w.example.dev", "worker-token"]);
+          checks += 1;
+          return reason;
+        },
+      },
+    });
+    const { body: runner } = await call("/v1/runners", {
+      method: "POST",
+      body: {
+        kind: "cloudflare",
+        label: "Worker",
+        config: { url: "https://w.example.dev" },
+        secret: "worker-token",
+      },
+    });
+    expect((await call("/v1/runners")).body[0]).toMatchObject({ available: false, reason });
+    const refused = await call("/v1/sessions/s1/continue", {
+      method: "POST",
+      body: { runnerId: runner.id },
+    });
+    expect(refused).toMatchObject({ status: 409, body: { code: "unavailable", reason } });
+    expect(checks).toBe(1);
+
+    reason = undefined;
+    advance(30_000);
+    expect((await call("/v1/runners")).body[0].available).toBe(true);
+    expect(checks).toBe(2);
+  });
+
   test("a signed-out device's runner is unavailable, with the reason", async () => {
     const { call, laptop } = await setup();
     await call("/v1/runners", {
@@ -447,6 +554,17 @@ describe("jobs", () => {
         data: { remote: null, branch: "fix", head: "abc", uncommitted: 2 },
       },
     ]);
+    // The laptop pushed the session, so it still has the files.
+    await call("/v1/runners", {
+      method: "POST",
+      body: { kind: "device", label: "Laptop", config: { tokenId: laptop.id } },
+    });
+    const listed = (await call("/v1/runners?sessionId=s1")).body;
+    expect(listed.map(({ label, warning }) => [label, warning?.uncommitted])).toEqual([
+      ["CI", 2],
+      ["Laptop", undefined],
+    ]);
+    expect((await call("/v1/runners")).body[0].warning).toBeUndefined();
     expect((await continueOn(call, runner.id)).body.warning).toMatchObject({
       source: "git",
       uncommitted: 2,
@@ -499,6 +617,30 @@ describe("device presence", () => {
       host: "mac",
       lastSeenAt: "2026-01-01T00:00:00.000Z",
     });
+  });
+
+  test("a daemon that starts registers its device as a runner, once", async () => {
+    const { call, laptop } = await setup();
+    await report(call, laptop, { register: true });
+    await report(call, laptop, { register: true });
+    const { body: runners } = await call("/v1/runners");
+    expect(runners).toHaveLength(1);
+    expect(runners[0]).toMatchObject({
+      kind: "device",
+      label: "laptop",
+      config: { tokenId: laptop.id },
+      available: true,
+    });
+    const job = await call("/v1/sessions/s1/continue", {
+      method: "POST",
+      body: { runnerId: runners[0].id },
+    });
+    expect(job.status).toBe(201);
+    expect((await report(call, laptop)).body.jobs).toMatchObject([{ cwd: "/project" }]);
+    // Removing it sticks while the daemon keeps reporting.
+    await call(`/v1/runners/${runners[0].id}`, { method: "DELETE" });
+    await report(call, laptop);
+    expect((await call("/v1/runners")).body).toEqual([]);
   });
 
   test("a device that stops heartbeating is offline once the presence expires", async () => {

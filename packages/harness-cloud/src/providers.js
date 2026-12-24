@@ -4,13 +4,18 @@
  * both running `chealt-harness continue --job <id>`, and a self-hosted
  * harness-store-do Worker that continues the session in a Durable Object. For each kind,
  * `verify({ config, secret })` checks the provider token before the runner
- * is saved, and `dispatch({ job, runner, secret })` starts the workflow or
- * pipeline with the job's id. Both throw an `Error` the provider's answer
- * explains.
+ * is saved, answering `{ expiresAt }` (ms) when the provider says when the
+ * token expires, `dispatch({ job, runner, secret })` starts the workflow or
+ * pipeline with the job's id, and `health({ config, secret })` answers why
+ * the runner can't take a job now, or undefined. Verify and dispatch throw
+ * an `Error` the provider's answer explains.
  */
 
 const GITHUB_API = "https://api.github.com";
 const BITBUCKET_API = "https://api.bitbucket.org/2.0";
+
+/** When the token of a GitHub request expires, e.g. `2026-12-31 00:00:00 UTC`. */
+const GITHUB_EXPIRY_HEADER = "github-authentication-token-expiration";
 
 /** The input and variable that carry the job id to the workflow or pipeline. */
 const GITHUB_JOB_INPUT = "job_id";
@@ -33,7 +38,11 @@ const providerError = async (provider, response, what) => {
         : response.status === 404
           ? "not found, or the token can't see it"
           : `HTTP ${response.status}`;
-  return new Error(`${provider} ${what}: ${reason}${detail === "" ? "" : ` (${detail})`}`);
+  // `refused`: the token itself no longer works, whatever it is used for.
+  return Object.assign(
+    new Error(`${provider} ${what}: ${reason}${detail === "" ? "" : ` (${detail})`}`),
+    { refused: response.status === 401 }
+  );
 };
 
 const createGithubProvider = ({ fetch }) => {
@@ -65,6 +74,8 @@ const createGithubProvider = ({ fetch }) => {
       if (!response.ok) {
         throw await providerError("GitHub", response, `workflow ${config.workflow}`);
       }
+      const expiresAt = Date.parse(response.headers.get(GITHUB_EXPIRY_HEADER) ?? "");
+      return Number.isNaN(expiresAt) ? undefined : { expiresAt };
     },
     dispatch: async ({ job, runner, secret }) => {
       const { config } = runner;
@@ -134,6 +145,9 @@ const createBitbucketProvider = ({ fetch }) => {
   };
 };
 
+/** A health check holds up listing the runners, so it doesn't wait for long. */
+const HEALTH_TIMEOUT_MS = 3000;
+
 /** The path of a runner Worker's API, under its registered URL. */
 const CLOUDFLARE_RUNNER_PATH = "/runner";
 
@@ -155,6 +169,26 @@ const createCloudflareProvider = ({ fetch }) => {
     });
 
   return {
+    health: async ({ config, secret }) => {
+      let response;
+      try {
+        response = await call(config.url, secret, "", {
+          signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS),
+        });
+      } catch {
+        return "The Worker can't be reached";
+      }
+      if (response.status === 401) {
+        return "The Worker refused its access token; replace it";
+      }
+      const body = response.ok ? await response.json().catch(() => undefined) : undefined;
+      if (body?.runner !== "chealt-harness") {
+        return `The Worker isn't answering as a runner (HTTP ${response.status})`;
+      }
+      return body.ready === false
+        ? "The Worker needs its HARNESS_RUNNER_TOKEN secret and a harness-cloud to call"
+        : undefined;
+    },
     verify: async ({ config, secret }) => {
       const response = await call(config.url, secret, "");
       if (!response.ok) {
@@ -178,8 +212,8 @@ const createCloudflareProvider = ({ fetch }) => {
 };
 
 /**
- * `{ dispatchers, verifiers }` for `createCloudHandler`, calling the GitHub
- * and Bitbucket APIs with `fetch`.
+ * `{ dispatchers, verifiers, healthChecks }` for `createCloudHandler`, calling
+ * the GitHub and Bitbucket APIs and the runner Workers with `fetch`.
  */
 const createProviders = ({ fetch = (...args) => globalThis.fetch(...args) } = {}) => {
   const github = createGithubProvider({ fetch });
@@ -196,6 +230,7 @@ const createProviders = ({ fetch = (...args) => globalThis.fetch(...args) } = {}
       bitbucket: bitbucket.verify,
       cloudflare: cloudflare.verify,
     },
+    healthChecks: { cloudflare: cloudflare.health },
   };
 };
 

@@ -1,0 +1,44 @@
+---
+/**
+ * The workflow or pipeline a runner's repository needs (`runnerTemplate` in
+ * harness-sync), to commit: collapsed, with a Copy button once the page's
+ * script runs.
+ */
+import Button from "@chealt/harness-ui-components/Button.astro";
+
+interface Props {
+  template: { path: string; content: string };
+}
+const { template } = Astro.props;
+---
+
+<details class="card collapsible" data-template>
+  <summary class="unstyled-summary disclosure row hoverable">
+    <span>
+      Commit this as <code class="mono">{template.path}</code>
+    </span>
+  </summary>
+  <div class="card-body stack">
+    <pre class="mono pre-wrap" data-template-content>{template.content}</pre>
+    <div class="row">
+      <Button class="secondary" type="button" data-copy hidden>
+        Copy
+      </Button>
+    </div>
+  </div>
+</details>
+
+<script>
+  for (const template of document.querySelectorAll("[data-template]")) {
+    const button = template.querySelector<HTMLButtonElement>("[data-copy]");
+    const content = template.querySelector("[data-template-content]");
+    if (button === null || content === null || navigator.clipboard === undefined) {
+      continue;
+    }
+    button.hidden = false;
+    button.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(content.textContent ?? "");
+      button.textContent = "Copied";
+    });
+  }
+</script>

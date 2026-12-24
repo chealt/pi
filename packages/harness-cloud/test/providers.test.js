@@ -38,6 +38,25 @@ describe("GitHub Actions runner", () => {
     );
   });
 
+  test("tells when the token expires, and that a refused one no longer works", async () => {
+    const answer = (status, headers) => async () => new Response("{}", { status, headers });
+    const expiring = createProviders({
+      fetch: answer(200, { "github-authentication-token-expiration": "2027-01-31 08:00:00 UTC" }),
+    });
+    expect(await expiring.verifiers.github({ config, secret: "t" })).toEqual({
+      expiresAt: Date.parse("2027-01-31T08:00:00Z"),
+    });
+    const lasting = createProviders({ fetch: answer(200) });
+    expect(await lasting.verifiers.github({ config, secret: "t" })).toBeUndefined();
+
+    const dispatch = (status) =>
+      createProviders({ fetch: answer(status) })
+        .dispatchers.github({ job, runner: { config: { ...config, ref: "dev" } }, secret: "t" })
+        .catch((error) => error.refused);
+    expect(await dispatch(401)).toBe(true);
+    expect(await dispatch(403)).toBe(false);
+  });
+
   test("dispatches the workflow on the default branch with the job id", async () => {
     const api = mockApi({
       "GET https://api.github.com/repos/chealt/app": [200, { default_branch: "trunk" }],
@@ -111,6 +130,24 @@ describe("Bitbucket Pipelines runner", () => {
 });
 
 describe("Cloudflare runner Worker", () => {
+  test("its health check says why it can't take a job", async () => {
+    const health = (fetch) =>
+      createProviders({ fetch }).healthChecks.cloudflare({
+        config: { url: "https://runner.example.dev" },
+        secret: "t",
+      });
+    const answer = (status, body) => async () => Response.json(body, { status });
+    expect(await health(answer(200, { runner: "chealt-harness", ready: true }))).toBeUndefined();
+    expect(await health(answer(200, { runner: "chealt-harness", ready: false }))).toContain(
+      "HARNESS_RUNNER_TOKEN"
+    );
+    expect(await health(answer(401, {}))).toContain("refused its access token");
+    expect(await health(answer(502, {}))).toContain("HTTP 502");
+    expect(await health(async () => Promise.reject(new Error("timeout")))).toBe(
+      "The Worker can't be reached"
+    );
+  });
+
   const config = { url: "https://runner.example.workers.dev" };
 
   test("checks the URL is a runner Worker that takes the token", async () => {

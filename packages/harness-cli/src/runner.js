@@ -8,77 +8,12 @@
  */
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { DEFAULT_PIPELINE, DEFAULT_WORKFLOW, runnerTemplate } from "@chealt/harness-sync/protocol";
 
 const KINDS = Object.freeze(["github", "bitbucket", "cloudflare"]);
 /** The kinds with a workflow or pipeline template. */
 const TEMPLATE_KINDS = Object.freeze(["github", "bitbucket"]);
 const SUBCOMMANDS = Object.freeze(["list", "add", "remove"]);
-
-const GITHUB_WORKFLOW_PATH = ".github/workflows/chealt-continue.yml";
-const BITBUCKET_PIPELINE_PATH = "bitbucket-pipelines.yml";
-const DEFAULT_WORKFLOW = "chealt-continue.yml";
-const DEFAULT_PIPELINE = "chealt-continue";
-
-/** The GitHub Actions workflow the cloud dispatches with a `job_id` input. */
-const githubWorkflow =
-  () => `# Continues chealt-harness sessions on demand: the chealt cloud starts this
-# workflow with a job id. Set up with \`chealt-harness runner add github\`.
-# Secrets: CHEALT_SYNC_TOKEN (the runner's token) and your model provider's
-# API key. Variable (optional): CHEALT_SYNC_URL, for a self-hosted cloud.
-name: chealt continue
-
-on:
-  workflow_dispatch:
-    inputs:
-      job_id:
-        description: The chealt-harness job to run
-        required: true
-
-permissions:
-  contents: read
-
-concurrency:
-  group: chealt-continue-\${{ inputs.job_id }}
-
-jobs:
-  continue:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: Continue the session
-        run: npx --yes @chealt/harness-cli continue --job "$JOB_ID" --approve
-        env:
-          JOB_ID: \${{ inputs.job_id }}
-          CHEALT_SYNC_TOKEN: \${{ secrets.CHEALT_SYNC_TOKEN }}
-          CHEALT_SYNC_URL: \${{ vars.CHEALT_SYNC_URL }}
-          ANTHROPIC_API_KEY: \${{ secrets.ANTHROPIC_API_KEY }}
-          OPENAI_API_KEY: \${{ secrets.OPENAI_API_KEY }}
-`;
-
-/** The Bitbucket custom pipeline the cloud runs with a `CHEALT_JOB_ID` variable. */
-const bitbucketPipeline = (
-  name = DEFAULT_PIPELINE
-) => `# Continues chealt-harness sessions on demand: the chealt cloud runs this
-# custom pipeline with a job id. Set up with \`chealt-harness runner add
-# bitbucket\`. Secured repository variables: CHEALT_SYNC_TOKEN (the runner's
-# token) and your model provider's API key, such as ANTHROPIC_API_KEY;
-# optionally CHEALT_SYNC_URL, for a self-hosted cloud.
-pipelines:
-  custom:
-    ${name}:
-      - variables:
-          - name: CHEALT_JOB_ID
-      - step:
-          name: Continue the session
-          image: node:24
-          max-time: 60
-          script:
-            - npx --yes @chealt/harness-cli continue --job "$CHEALT_JOB_ID" --approve
-`;
 
 /** The `/v1/runners` API of the cloud at `url`, with a device token. */
 const createRunnerClient = ({ url, token, fetch = globalThis.fetch }) => {
@@ -151,7 +86,7 @@ const setupSteps = (runner, { templatePath, wroteTemplate } = {}) => {
           `  ${runner.token}`,
         ]),
     runner.kind === "cloudflare"
-      ? "The Worker also needs the HARNESS_CLOUD binding and your model provider's API key (see the harness-store-do README)."
+      ? "The Worker also needs its HARNESS_CLOUD_URL and your model provider's API key (see the harness-store-do README)."
       : "Also add your model provider's API key (such as ANTHROPIC_API_KEY) there.",
     templatePath === undefined
       ? ""
@@ -162,15 +97,6 @@ const setupSteps = (runner, { templatePath, wroteTemplate } = {}) => {
     .filter((line) => line !== "")
     .join("\n");
 };
-
-/** Where a GitHub workflow goes: its configured filename under `.github/workflows`. */
-const githubWorkflowPath = (workflow = DEFAULT_WORKFLOW) => `.github/workflows/${workflow}`;
-
-/** The template for a kind, and where it goes in the repository. */
-const template = (kind, { pipeline, workflow } = {}) =>
-  kind === "github"
-    ? { path: githubWorkflowPath(workflow), content: githubWorkflow() }
-    : { path: BITBUCKET_PIPELINE_PATH, content: bitbucketPipeline(pipeline) };
 
 /** Write the template into `cwd` unless the file exists. Resolves to whether it wrote. */
 const writeTemplate = (cwd, { path, content }) => {
@@ -268,7 +194,7 @@ const runRunnerCommand = async ({ args, options = {}, client, ask, confirm, cwd 
     if (!TEMPLATE_KINDS.includes(kind)) {
       throw new Error(`Usage: runner template ${TEMPLATE_KINDS.join("|")}`);
     }
-    return template(kind, options).content;
+    return runnerTemplate(kind, options).content;
   }
   if (subcommand === "remove") {
     const [id] = rest;
@@ -284,7 +210,7 @@ const runRunnerCommand = async ({ args, options = {}, client, ask, confirm, cwd 
     if (!TEMPLATE_KINDS.includes(runner.kind)) {
       return setupSteps(added);
     }
-    const file = template(runner.kind, runner.config);
+    const file = runnerTemplate(runner.kind, runner.config);
     const write = options.write ?? (await confirm?.(`Write ${file.path} in ${cwd}?`)) ?? false;
     return setupSteps(added, {
       templatePath: write ? file.path : undefined,
@@ -345,13 +271,4 @@ const createRunnerExtension =
     });
   };
 
-export {
-  BITBUCKET_PIPELINE_PATH,
-  GITHUB_WORKFLOW_PATH,
-  bitbucketPipeline,
-  createRunnerClient,
-  createRunnerExtension,
-  formatRunners,
-  githubWorkflow,
-  runRunnerCommand,
-};
+export { createRunnerClient, createRunnerExtension, formatRunners, runRunnerCommand };

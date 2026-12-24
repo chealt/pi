@@ -244,6 +244,29 @@ describe("custom elements", () => {
     expect(textarea.value).toBe("draft");
   });
 
+  test("a button outside the prompt input posts its form", async () => {
+    const element = await mount(
+      PromptInput,
+      { action: "/s", formId: "prompt", value: "draft" },
+      "pi-prompt-input"
+    );
+    const events = [];
+    element.addEventListener("pi-prompt", () => events.push("prompt"));
+    const form = element.querySelector("form");
+    expect(form.id).toBe("prompt");
+    expect(element.querySelector("textarea").value).toBe("draft");
+    const submit = (submitter) => {
+      const event = new Event("submit", { bubbles: true, cancelable: true });
+      Object.defineProperty(event, "submitter", { value: submitter });
+      form.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(submit(document.createElement("button"))).toBe(false);
+    expect(events).toEqual([]);
+    expect(submit(element.querySelector(".send"))).toBe(true);
+    expect(events).toEqual(["prompt"]);
+  });
+
   test("a posting prompt input aborts once", async () => {
     const element = await mount(PromptInput, { action: "/s", running: true }, "pi-prompt-input");
     const events = [];

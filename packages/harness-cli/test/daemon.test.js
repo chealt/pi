@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { describeRepositories, runDaemon } from "../src/daemon.js";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describeRepositories, findRepositories, runDaemon } from "../src/daemon.js";
 
 /** A presence API answering `answers` in turn (a body, or a status and body), recording the reports. */
 const presenceApi = (answers) => {
@@ -93,6 +96,8 @@ describe("runDaemon", () => {
     await daemon(api, beats(2), { log: (line) => lines.push(line) });
     expect(api.reports.map((report) => report.state)).toEqual(["online", "online", "stopped"]);
     expect(lines[0]).toBe("Presence failed: down");
+    // Registers the device until a report gets through, then not again.
+    expect(api.reports.map((report) => report.register)).toEqual([true, true, undefined]);
   });
 
   test("runs each queued job once, in its repository, and skips jobs it has no clone for", async () => {
@@ -118,11 +123,35 @@ describe("runDaemon", () => {
 
 describe("describeRepositories", () => {
   test("offers each directory with its origin remote, when it has one", async () => {
-    const read = async (path) =>
-      path === "/work/pi" ? { remote: "git@github.com:chealt/pi.git" } : undefined;
+    const read = async (path) => (path === "/work/pi" ? "git@github.com:chealt/pi.git" : undefined);
     expect(await describeRepositories(["/work/pi", "/work/notes"], { read })).toEqual([
       { path: "/work/pi", remote: "git@github.com:chealt/pi.git" },
       { path: "/work/notes" },
     ]);
+  });
+});
+
+describe("findRepositories", () => {
+  test("finds the clones under a root, not inside clones, hidden or dependency directories", () => {
+    const root = mkdtempSync(join(tmpdir(), "daemon-root-"));
+    try {
+      for (const path of [
+        "pi/.git",
+        "pi/vendor/lib/.git",
+        "chealt/site/.git",
+        ".cache/tool/.git",
+        "app/node_modules/dep/.git",
+        "a/b/c/deep/.git",
+      ]) {
+        mkdirSync(join(root, path), { recursive: true });
+      }
+      expect(findRepositories(root).toSorted()).toEqual([
+        join(root, "chealt/site"),
+        join(root, "pi"),
+      ]);
+      expect(findRepositories(join(root, "missing"))).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

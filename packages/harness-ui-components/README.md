@@ -22,7 +22,7 @@ that registers the element.
 | `SessionList.astro`    | `sessions: [{ id, title, timestamp, detail, status, usage }]`, `selected`, `basePath`, `limit`, `empty`, `details` | `<pi-session-list>`    | `pi-select-session` `{ id }`       |
 | `Transcript.astro`     | `messages: [{ role, blocks, usage }]`, `streaming`                                                                 | `<pi-transcript>`      |                                    |
 | `ToolCall.astro`       | `id`, `name`, `arguments`, `status`, `result`, `error`, `startedAt`, `endedAt`, `events`                           | `<pi-tool-call>`       |                                    |
-| `PromptInput.astro`    | `running`, `disabled`, `placeholder`, `action`                                                                     | `<pi-prompt-input>`    | `pi-prompt` `{ text }`, `pi-abort` |
+| `PromptInput.astro`    | `running`, `disabled`, `placeholder`, `action`, `formId`, `value`                                                  | `<pi-prompt-input>`    | `pi-prompt` `{ text }`, `pi-abort` |
 | `ModelPicker.astro`    | `models` (`GET /models`), `value`, `disabled`, `hideLabel`                                                         | `<pi-model-picker>`    | `pi-config-change` `{ model }`     |
 | `ThinkingPicker.astro` | `levels`, `value`, `disabled`, `hideLabel`                                                                         | `<pi-thinking-picker>` | `pi-config-change` `{ thinking }`  |
 | `ToolPicker.astro`     | `tools` (`GET /tools`), `value`, `disabled`                                                                        | `<pi-tool-picker>`     | `pi-config-change` `{ tools }`     |
@@ -34,7 +34,8 @@ a `timestamp` shows its age there.
 With a `basePath`, each session in `SessionList` is a link to `basePath` +
 its id, so the list navigates without JavaScript. With an `action`,
 `PromptInput`'s form posts there (`intent` `prompt` or `abort`, and `text`)
-until the element takes over.
+until the element takes over. A button elsewhere on the page with
+`form={formId}` always posts it, with its own `name` and `value`.
 
 A session `status` is `running`, `waiting`, `finished` or `interrupted`. A
 transcript block is `{ type: "text", text }`, `{ type: "thinking", text }` (collapsible)
@@ -105,7 +106,7 @@ With
 `settingsHref`, for an app whose users save their own trackers, it links
 there first. It has no custom element.
 
-`TrackerLogo.astro` takes `tracker` (`"github"`, `"linear"` or `"jira"`):
+`TrackerLogo.astro` takes `tracker` (`"github"`, `"linear"`, `"jira"` or `"bitbucket"`):
 the tracker's logo as a decorative `.glyph` in the text color. The setup
 card and harness-site's docs use it.
 

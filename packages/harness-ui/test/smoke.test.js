@@ -80,6 +80,7 @@ const startApp = async () => {
         GITHUB_TOKEN: "",
         LINEAR_API_KEY: "",
         JIRA_BASE_URL: "",
+        BITBUCKET_API_TOKEN: "",
       },
       stdout: "ignore",
       stderr: "inherit",

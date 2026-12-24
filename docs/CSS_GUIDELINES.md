@@ -192,7 +192,9 @@ instead:
 ## Don't Repeat Yourself
 
 - The same declarations in several components belong in one place: a base
-  rule, a utility class or a shared component.
+  rule, a utility class or a shared component. When you add a utility for a
+  repeated pattern, remove every copy it replaces and add the utility class
+  to that markup, not only the new consumer.
 - Use the utility classes for common one-off patterns (`.visually-hidden`)
   rather than a new class with one declaration.
 - Merge media queries for the same breakpoint in a file, and don't restate

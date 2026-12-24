@@ -90,8 +90,9 @@ const parseMembers = (value) => {
  *   tracker tokens; without it, `SESSION_SECRET` does.
  *
  * `options` replaces `now` and `webauthn` in tests; `dispatchers` starts
- * jobs on runners and `verifiers` checks a runner's provider token before
- * it is saved, one per runner kind (see `runners.js` and `providers.js`).
+ * jobs on runners, `verifiers` checks a runner's provider token before it
+ * is saved or replaced, and `healthChecks` checks whether a runner can take
+ * a job, one per runner kind (see `runners.js` and `providers.js`).
  */
 const createCloudHandler = (env, options = {}) => {
   const now = options.now ?? Date.now;
@@ -122,6 +123,7 @@ const createCloudHandler = (env, options = {}) => {
     readJson,
     dispatchers: options.dispatchers,
     verifiers: options.verifiers,
+    healthChecks: options.healthChecks,
     issueToken: (...args) => issueToken(...args),
     onError: options.onError,
   });

@@ -13,6 +13,14 @@ const RUNNER_KIND_LABELS = Object.freeze({
   cloudflare: "Cloudflare Worker",
 });
 
+/** The session page's prompt form, which the Continue buttons post. */
+const PROMPT_FORM_ID = "session-prompt";
+
+/** What to know before continuing on a kind of runner. */
+const RUNNER_KIND_NOTES = Object.freeze({
+  cloudflare: "No file system, shell or git",
+});
+
 /** The `Status.astro` labels: an available runner is `done`, a disabled one `interrupted`. */
 const RUNNER_STATUS_LABELS = Object.freeze({ done: "Available", interrupted: "Disabled" });
 
@@ -71,6 +79,24 @@ const runnerPresence = (runner) => {
 };
 
 /**
+ * What the page says of a runner's provider token: its last characters and
+ * when it expires, or undefined when harness-cloud knows neither.
+ *
+ * @param {{ secretHint?: string, secretExpiresAt?: string }} runner
+ * @returns {string | undefined}
+ */
+const runnerToken = ({ secretHint, secretExpiresAt }) => {
+  const expires = formatTimestamp(secretExpiresAt);
+  const parts = [
+    ...(secretHint === undefined ? [] : [`Access token ending in ${secretHint}`]),
+    ...(expires === undefined ? [] : [`expires ${expires}`]),
+  ];
+  return parts.length === 0
+    ? undefined
+    : parts.join(", ").replace(/^expires/, "Access token expires");
+};
+
+/**
  * The runners in the page's order: by kind (devices first, as listed in
  * `RUNNER_KIND_LABELS`), then by label.
  *
@@ -84,6 +110,37 @@ const sortRunners = (runners) => {
   return runners.toSorted(
     (a, b) => rank(a.kind) - rank(b.kind) || a.label.localeCompare(b.label, "en")
   );
+};
+
+/**
+ * The runners by kind, in the page's order, for the picker: `[{ kind,
+ * label, runners }]`, only the kinds there are.
+ *
+ * @template {{ kind: string, label: string }} T
+ * @param {T[]} runners
+ * @returns {{ kind: string, label: string, runners: T[] }[]}
+ */
+const groupRunners = (runners) =>
+  [...Map.groupBy(sortRunners(runners), ({ kind }) => kind)].map(([kind, members]) => ({
+    kind,
+    label: RUNNER_KIND_LABELS[kind] ?? kind,
+    runners: members,
+  }));
+
+/**
+ * What continuing the session leaves behind, from the runners' `warning`
+ * (harness-cloud's `GET /v1/runners?sessionId=`): one sentence, since it is
+ * the same for each runner that has it. An estimate says it is one.
+ *
+ * @param {{ warning?: { source: string, message: string } }[]} runners
+ * @returns {string | undefined}
+ */
+const continueWarning = (runners) => {
+  const warning = runners.find((runner) => runner.warning !== undefined)?.warning;
+  if (warning === undefined) {
+    return undefined;
+  }
+  return warning.source === "transcript" ? `Estimated: ${warning.message}` : warning.message;
 };
 
 /** Each kind's config fields in the page's forms. */
@@ -170,13 +227,18 @@ const continuation = (jobs, runners) => {
 };
 
 export {
+  PROMPT_FORM_ID,
   RUNNER_KIND_LABELS,
+  RUNNER_KIND_NOTES,
   RUNNER_STATUS_LABELS,
   continuation,
+  continueWarning,
+  groupRunners,
   originRunner,
   runnerFromForm,
   runnerPresence,
   runnerStatus,
   runnerTarget,
+  runnerToken,
   sortRunners,
 };

@@ -133,6 +133,23 @@ describe("HarnessObject", () => {
     expect(synced.metadata).not.toHaveProperty("artifacts");
   });
 
+  test("syncs to HARNESS_CLOUD_URL without the service binding", async () => {
+    const cloud = createMemorySyncServer({ token: "sync-token" });
+    const server = Bun.serve({ port: 0, fetch: (request) => cloud.fetch(request) });
+    try {
+      const { harness, call } = object({
+        responses: ["hello"],
+        env: { HARNESS_CLOUD_URL: `${server.url.origin}/`, HARNESS_SYNC_TOKEN: "sync-token" },
+      });
+      await call("POST", "/sessions", { id: "s1" });
+      await call("POST", "/sessions/s1/prompt", { text: "hi" });
+      await harness.alarm();
+      expect(cloud.sessions.get("s1").entries).toEqual(harness.store.read("s1"));
+    } finally {
+      server.stop(true);
+    }
+  });
+
   test("continues a session as a registered harness-cloud runner", async () => {
     const workerUrl = "https://runner.example.workers.dev";
     let runner;
