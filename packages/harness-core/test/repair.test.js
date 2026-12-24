@@ -81,6 +81,23 @@ describe("interruptedToolCalls", () => {
 
     expect(interruptedToolCalls(manager).map((call) => call.toolCallId)).toEqual(["call-2"]);
   });
+
+  test.each(["error", "aborted"])("ignores the calls of a reply that ended with %s", (reason) => {
+    const manager = SessionManager.inMemory(cwd);
+    manager.appendMessage(userMessage("read it"));
+    manager.appendMessage(assistantMessage([toolCall("call-1", "read")], reason));
+
+    expect(interruptedToolCalls(manager)).toEqual([]);
+  });
+
+  test("ignores a call the conversation has moved on from", () => {
+    const manager = SessionManager.inMemory(cwd);
+    manager.appendMessage(userMessage("read it"));
+    manager.appendMessage(assistantMessage([toolCall("call-1", "read")]));
+    manager.appendMessage(userMessage("never mind"));
+
+    expect(interruptedToolCalls(manager)).toEqual([]);
+  });
 });
 
 describe("repairInterruptedToolCalls", () => {
@@ -108,6 +125,22 @@ describe("repairInterruptedToolCalls", () => {
 
     expect(repairInterruptedToolCalls(manager)).toEqual([]);
     expect(manager.getBranch()).toHaveLength(3);
+  });
+
+  test("hides results an earlier version added for a failed reply, once", () => {
+    const manager = SessionManager.inMemory(cwd);
+    manager.appendMessage(userMessage("read it"));
+    manager.appendMessage(assistantMessage([toolCall("call-1", "read")], "error"));
+    manager.appendMessage(assistantMessage([{ type: "text", text: "done" }], "stop"));
+    manager.appendMessage(toolResultMessage("call-1", "read", INTERRUPTED_TOOL_RESULT, true));
+
+    expect(repairInterruptedToolCalls(manager)).toEqual([]);
+
+    const { messages } = manager.buildSessionContext();
+    expect(messages.filter((message) => message.role === "toolResult")).toEqual([]);
+    const { length } = manager.getBranch();
+    repairInterruptedToolCalls(manager);
+    expect(manager.getBranch()).toHaveLength(length);
   });
 });
 

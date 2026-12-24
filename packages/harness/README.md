@@ -46,7 +46,9 @@ which the model protocol does not accept. This package closes that gap:
   a torn last line is ignored on read.
 - `repairInterruptedToolCalls` appends an error result for every tool call
   a restart interrupted, before the agent builds its context, so the run
-  can continue and verify a change whose outcome is unknown.
+  can continue and verify a change whose outcome is unknown. Calls of a
+  reply that failed or was aborted never ran and get no result; results
+  that earlier versions added for them are hidden from the model.
 
 ## Use
 
