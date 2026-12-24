@@ -1,3 +1,10 @@
+# [@chealt/harness-ui-components-v1.32.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.31.0...harness-ui-components-v1.32.0) (2026-12-24)
+
+
+### Features
+
+* **harness-ui:** settings, account pages, and empty and error states in the new design ([#547](https://github.com/chealt/pi/issues/547)) ([1604885](https://github.com/chealt/pi/commit/1604885762b7f69d6df24bae017ff2984eaf08c1))
+
 # [@chealt/harness-ui-components-v1.31.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.30.0...harness-ui-components-v1.31.0) (2026-12-24)
 
 
