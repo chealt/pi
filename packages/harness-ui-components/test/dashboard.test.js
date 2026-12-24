@@ -110,6 +110,20 @@ describe("dashboard issues", () => {
 });
 
 describe("dashboard pull requests", () => {
+  test("puts pull requests found only in session data under the user's open PRs", () => {
+    const { prs } = dashboard({
+      user,
+      prs: [
+        pr("session-pr", {
+          fromSessions: true,
+          checks: "none",
+          sessions: [{ id: "s1", status: "idle", finished: true }],
+        }),
+      ],
+    });
+    expect(ids(prs).open).toEqual(["session-pr"]);
+  });
+
   test("ranks the user's failing, then open PRs, then reviews, then manual steps", () => {
     const { prs } = dashboard({
       user,

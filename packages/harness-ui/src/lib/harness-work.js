@@ -31,13 +31,17 @@ const DONE_ACTIONS = new Set(["merged", "closed"]);
 const WORKING = new Set(["running", "interrupted", "waiting"]);
 
 /**
- * The issue or PR an artifact (a URL, or `{ ref, url }`) or artifact event
- * names, as `{ source, kind, identifier, url }` matching the issue sources'
- * normalized `source` and `identifier`, or undefined.
+ * The issue or PR an artifact (a URL, or `{ ref, url, title? }`) or artifact
+ * event names, as `{ source, kind, identifier, url?, title? }` matching the
+ * issue sources' normalized `source` and `identifier`, or undefined.
  */
 const workItem = (kind, artifact) => {
   const url = typeof artifact === "string" ? artifact : artifact?.url;
   const ref = typeof artifact === "string" ? undefined : artifact?.ref;
+  const title =
+    typeof artifact === "object" && typeof artifact?.title === "string" && artifact.title !== ""
+      ? artifact.title
+      : undefined;
   const page = typeof url === "string" ? url.match(REPO_PAGE) : null;
   if (page) {
     const [, host, repo, , number] = page;
@@ -46,6 +50,7 @@ const workItem = (kind, artifact) => {
       kind,
       identifier: `${repo}#${number}`,
       url: page[0],
+      ...(title ? { title } : {}),
     };
   }
   const key = (typeof url === "string" && (url.match(JIRA_PAGE) ?? url.match(LINEAR_PAGE))) || null;
@@ -55,6 +60,7 @@ const workItem = (kind, artifact) => {
       kind,
       identifier: key[1],
       url: key[0],
+      ...(title ? { title } : {}),
     };
   }
   if (typeof ref !== "string") {
@@ -62,13 +68,25 @@ const workItem = (kind, artifact) => {
   }
   const bitbucket = ref.match(BITBUCKET_REF);
   if (bitbucket) {
-    return { source: "bitbucket", kind, identifier: `${bitbucket[1]}#${bitbucket[2]}` };
+    return {
+      source: "bitbucket",
+      kind,
+      identifier: `${bitbucket[1]}#${bitbucket[2]}`,
+      ...(title ? { title } : {}),
+    };
   }
   const github = ref.match(GITHUB_REF);
   if (github) {
-    return { source: "github", kind, identifier: `${github[1]}#${github[2]}` };
+    return {
+      source: "github",
+      kind,
+      identifier: `${github[1]}#${github[2]}`,
+      ...(title ? { title } : {}),
+    };
   }
-  return JIRA_KEY.test(ref) ? { source: "jira", kind, identifier: ref } : undefined;
+  return JIRA_KEY.test(ref)
+    ? { source: "jira", kind, identifier: ref, ...(title ? { title } : {}) }
+    : undefined;
 };
 
 /** A listed session's status: `running`, `interrupted`, `waiting` or `idle`. */
@@ -92,9 +110,10 @@ const list = (value) => (Array.isArray(value) ? value : []);
  *
  * - `repos`: `{ host, repo }` for each session's `origin.repo` and the
  *   repositories of its artifacts, most recently used first;
- * - `items`: `{ source, kind, identifier, url?, sessions }`, an issue or PR
- *   with every session that recorded it, each `{ id, status, done }`
- *   (`done`: it merged or closed it).
+ * - `items`: `{ source, kind, identifier, url?, title?, updatedAt?, sessions }`,
+ *   an issue or PR with every session that recorded it, each `{ id, status,
+ *   done }` (`done`: it merged or closed it). `updatedAt` is the latest
+ *   session or event time that touched it.
  */
 const harnessWork = (sessions, { limit = 500 } = {}) => {
   const recent = [...list(sessions)]
@@ -151,7 +170,18 @@ const harnessWork = (sessions, { limit = 500 } = {}) => {
       }
       const key = `${item.source}:${item.kind}:${item.identifier}`;
       const known = items.get(key) ?? { ...item, sessions: [] };
-      known.url ??= item.url;
+      if (item.url !== undefined) {
+        known.url ??= item.url;
+      }
+      for (const at of [
+        typeof artifact === "object" ? artifact?.timestamp : undefined,
+        session.updatedAt,
+        session.timestamp,
+      ]) {
+        if (typeof at === "string" && (known.updatedAt === undefined || at > known.updatedAt)) {
+          known.updatedAt = at;
+        }
+      }
       const entry = known.sessions.find((candidate) => candidate.id === session.id);
       const done = DONE_ACTIONS.has(action);
       if (entry) {
@@ -166,6 +196,14 @@ const harnessWork = (sessions, { limit = 500 } = {}) => {
   }
   return { repos: [...repos.values()], items: [...items.values()] };
 };
+
+const sessionLinks = (sessions) =>
+  list(sessions).map(({ id, status, done }) => ({
+    id,
+    status,
+    finished: !WORKING.has(status) && done,
+    url: `/sessions/${encodeURIComponent(id)}`,
+  }));
 
 /**
  * `issues` (dashboard work items) with the sessions that worked on each, as
@@ -185,14 +223,62 @@ const withSessions = (issues, work) => {
     }
     return {
       ...issue,
-      sessions: item.sessions.map(({ id, status, done }) => ({
-        id,
-        status,
-        finished: !WORKING.has(status) && done,
-        url: `/sessions/${encodeURIComponent(id)}`,
-      })),
+      sessions: sessionLinks(item.sessions),
     };
   });
 };
 
-export { harnessWork, withSessions, workItem };
+const SOURCE_LABELS = {
+  github: "GitHub",
+  bitbucket: "Bitbucket",
+  linear: "Linear",
+  jira: "Jira",
+};
+
+/** The `owner/repo` part of a GitHub/Bitbucket identifier, for display. */
+const identifierRepo = (source, identifier) =>
+  source === "github" || source === "bitbucket" ? String(identifier).split("#")[0] : undefined;
+
+/**
+ * Normalized issues or pull requests recorded by sessions (`work` from
+ * `harnessWork`) as the UI's shared view model. Items whose sessions all
+ * merged or closed them are closed; the rest are open. Titles are the
+ * identifiers when the session didn't record one.
+ */
+const sessionItems = (work, kind) =>
+  list(work?.items)
+    .filter((item) => item.kind === kind)
+    .map((item) => {
+      const sessions = sessionLinks(item.sessions);
+      const closed = sessions.length > 0 && sessions.every((session) => session.finished);
+      const repo = identifierRepo(item.source, item.identifier);
+      return {
+        id: `${item.source}${kind === "pr" ? ":pr" : ""}:${item.identifier}`,
+        kind,
+        source: item.source,
+        sourceLabel: SOURCE_LABELS[item.source] ?? item.source,
+        identifier: item.identifier,
+        title: item.title ?? item.identifier,
+        ...(item.url ? { url: item.url } : {}),
+        state: closed ? "Closed" : "Open",
+        stateType: closed ? "closed" : "open",
+        assignees: [],
+        labels: [],
+        ...(kind === "pr" ? { checks: "none", review: "none", fromSessions: true } : {}),
+        ...(repo ? { detail: repo } : {}),
+        ...(item.updatedAt ? { updatedAt: item.updatedAt } : {}),
+        sessions,
+      };
+    });
+
+/** `items` without any whose source, kind and identifier another item has. */
+const uniqueWorkItems = (items, known) => {
+  const keys = new Set(
+    list(known).map((item) => `${item.source}:${item.kind ?? "issue"}:${item.identifier}`)
+  );
+  return list(items).filter(
+    (item) => !keys.has(`${item.source}:${item.kind ?? "issue"}:${item.identifier}`)
+  );
+};
+
+export { harnessWork, sessionItems, uniqueWorkItems, withSessions, workItem };

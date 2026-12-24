@@ -15,7 +15,7 @@ const cloudflare = "npx wrangler secret put GITHUB_TOKEN --name chealt-harness-u
   title="Connect issue trackers: pi durable harness docs"
   description="Show GitHub, Linear and Jira issues and GitHub pull requests on the harness app's home page, and issues on the Issues page: the tokens to create and the environment variables to set."
   heading="Connect issue trackers"
-  intro="The app's home page shows issues from GitHub, Linear and Jira plus GitHub pull requests, and the Issues page shows the issues, ranked by what needs you first. Connect any of them by giving the app a read-only token, in its Settings or its server's environment."
+  intro="The app's home page shows issues from GitHub, Linear and Jira plus GitHub pull requests, and the Issues page shows the issues, ranked by what needs you first. Issues and pull requests recorded by sessions already show from session data; connect a tracker by giving the app a read-only token, in its Settings or its server's environment."
   contents={[
     { href: "#how-title", label: "Where the settings go" },
     {
@@ -241,7 +241,7 @@ const cloudflare = "npx wrangler secret put GITHUB_TOKEN --name chealt-harness-u
     </h2>
     <p>
       The home page puts first what is assigned to you or waits for your review, and your open pull
-      requests. "You" is whoever each token belongs to.
+      requests, including those recorded by sessions. "You" is whoever each token belongs to.
     </p>
     <Callout title="Use your own tokens">
       <p>Not a bot's: the home page ranks the work of whoever the tokens belong to.</p>

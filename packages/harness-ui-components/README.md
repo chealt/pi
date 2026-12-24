@@ -69,10 +69,11 @@ and its age. It leaves out a detail the identifier already names (a GitHub
 repo). It has no custom element.
 
 `PullRequestList.astro` takes `prs` (the dashboard PR view model:
-`{ id, identifier, title, url, draft, checks, review, waitingOnManualStep,
- updatedAt, sessions }`) and `empty`: it lists pull requests as rows linking
-to the PR, with a checks-coloured icon, the identifier (which names the
-repo), checks and review labels when there are some, any draft or
+`{ id, identifier, title, url, source, sourceLabel, fromSessions, draft,
+ checks, review, waitingOnManualStep, updatedAt, sessions }`) and `empty`: it
+lists pull requests as rows linking to the PR, with a checks-coloured icon,
+the identifier (which names the repo), the source label for a PR found only
+in session data, checks and review labels when there are some, any draft or
 manual-step label, and links to the sessions that worked on it. It has no
 custom element.
 
@@ -371,9 +372,10 @@ extend the issue view model (`id`, `source`, `identifier`, `title`, `url`,
 `author` and `reviewRequestedFrom` (user ids in that source), `inReview`
 (an issue in its tracker's review state), `draft`, `checks` (`failing`,
 `pending`, `passing` or `none`), `review` (`approved`, `changes_requested`,
-`review_required` or `none`), `waitingOnManualStep`, and `sessions`, the
-harness sessions that worked on it (`{ id, status, finished }`). `user` maps
-each source to the user's id in it, e.g. `{ github: "octocat", linear: "u1" }`.
+`review_required` or `none`), `waitingOnManualStep`, `fromSessions` (found
+in a session's artifacts rather than a tracker), and `sessions`, the harness
+sessions that worked on it (`{ id, status, finished }`). `user` maps each
+source to the user's id in it, e.g. `{ github: "octocat", linear: "u1" }`.
 
 It returns `{ attention, issues, prs }`:
 
@@ -382,8 +384,9 @@ It returns `{ attention, issues, prs }`:
   requested from the user, or in review and assigned to them), `assigned`
   and `unassigned`. `empty` is the text a bucket shows when it has no items.
 - `prs`: the `PR_BUCKETS`, each in the same `{ id, label, empty, items }`
-  shape: the user's PRs with `failing` checks, the user's other `open` PRs,
-  PRs requesting the user's `review`, and PRs waiting for a `manual` step.
+  shape: the user's PRs with `failing` checks, the user's other `open` PRs
+  (including PRs found only in session data), PRs requesting the user's
+  `review`, and PRs waiting for a `manual` step.
 - `attention`: `{ kind, label, item, since }` in rank order
   (`ATTENTION_KINDS`): failing default branches (`ci`, `{ id, repo, branch,
   url, detail, updatedAt, since }`), the user's failing PRs, then sessions

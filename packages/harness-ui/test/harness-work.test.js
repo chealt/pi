@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { harnessWork, withSessions, workItem } from "../src/lib/harness-work.js";
+import {
+  harnessWork,
+  sessionItems,
+  uniqueWorkItems,
+  withSessions,
+  workItem,
+} from "../src/lib/harness-work.js";
 
 describe("workItem", () => {
   test.each([
@@ -101,6 +107,7 @@ describe("harnessWork", () => {
           kind: "issue",
           identifier: "chealt/pi#7",
           url: "https://github.com/chealt/pi/issues/7",
+          updatedAt: "2026-01-02T00:00:00Z",
           sessions: [
             { id: "new", status: "running", done: false },
             { id: "old", status: "idle", done: false },
@@ -110,18 +117,21 @@ describe("harnessWork", () => {
           source: "jira",
           kind: "issue",
           identifier: "TEAM-12",
+          updatedAt: "2026-01-02T00:00:00Z",
           sessions: [{ id: "new", status: "running", done: false }],
         },
         {
           source: "github",
           kind: "pr",
           identifier: "chealt/pi#8",
+          updatedAt: "2026-01-01T00:00:00Z",
           sessions: [{ id: "old", status: "idle", done: true }],
         },
         {
           source: "github",
           kind: "issue",
           identifier: "o/r#1",
+          updatedAt: "2025-12-30T00:00:00Z",
           // Its last reply asks the user something.
           sessions: [{ id: "asking", status: "waiting", done: false }],
         },
@@ -151,6 +161,33 @@ describe("harnessWork", () => {
     ]);
   });
 
+  test("keeps an artifact's title and the latest session or event time", () => {
+    const [item] = harnessWork([
+      {
+        id: "titled",
+        timestamp: "2026-01-01T00:00:00Z",
+        updatedAt: "2026-01-04T00:00:00Z",
+        metadata: {
+          artifacts: {
+            issues: [
+              {
+                ref: "chealt/pi#7",
+                url: "https://github.com/chealt/pi/issues/7",
+                title: "Support week dates",
+                timestamp: "2026-01-03T00:00:00Z",
+              },
+            ],
+          },
+        },
+      },
+    ]).items;
+    expect(item).toMatchObject({
+      identifier: "chealt/pi#7",
+      title: "Support week dates",
+      updatedAt: "2026-01-04T00:00:00Z",
+    });
+  });
+
   test("clears done when a session reopens the item", () => {
     const [item] = harnessWork([
       {
@@ -176,6 +213,93 @@ describe("harnessWork", () => {
 
   test("is empty without sessions", () => {
     expect(harnessWork(undefined)).toEqual({ repos: [], items: [] });
+  });
+});
+
+describe("sessionItems", () => {
+  const work = {
+    items: [
+      {
+        source: "github",
+        kind: "issue",
+        identifier: "chealt/pi#7",
+        url: "https://github.com/chealt/pi/issues/7",
+        updatedAt: "2026-01-02T00:00:00Z",
+        sessions: [{ id: "s1", status: "running", done: false }],
+      },
+      {
+        source: "github",
+        kind: "pr",
+        identifier: "chealt/pi#8",
+        url: "https://github.com/chealt/pi/pull/8",
+        updatedAt: "2026-01-01T00:00:00Z",
+        sessions: [{ id: "s2", status: "idle", done: true }],
+      },
+    ],
+  };
+
+  test("normalizes issues and PRs, open unless every session closed them", () => {
+    const [issue] = sessionItems(work, "issue");
+    expect(issue).toMatchObject({
+      id: "github:chealt/pi#7",
+      kind: "issue",
+      source: "github",
+      sourceLabel: "GitHub",
+      identifier: "chealt/pi#7",
+      title: "chealt/pi#7",
+      detail: "chealt/pi",
+      url: "https://github.com/chealt/pi/issues/7",
+      state: "Open",
+      stateType: "open",
+      updatedAt: "2026-01-02T00:00:00Z",
+      sessions: [
+        {
+          id: "s1",
+          status: "running",
+          finished: false,
+          url: "/sessions/s1",
+        },
+      ],
+    });
+    const [pr] = sessionItems(work, "pr");
+    expect(pr).toMatchObject({
+      id: "github:pr:chealt/pi#8",
+      kind: "pr",
+      identifier: "chealt/pi#8",
+      state: "Closed",
+      stateType: "closed",
+      fromSessions: true,
+      checks: "none",
+      review: "none",
+    });
+  });
+
+  test("uses a recorded title over the identifier", () => {
+    const [issue] = sessionItems(
+      {
+        items: [
+          {
+            source: "jira",
+            kind: "issue",
+            identifier: "TEAM-12",
+            title: "Support week dates",
+            sessions: [{ id: "s1", status: "idle", done: false }],
+          },
+        ],
+      },
+      "issue"
+    );
+    expect(issue).toMatchObject({
+      sourceLabel: "Jira",
+      identifier: "TEAM-12",
+      title: "Support week dates",
+    });
+  });
+
+  test("drops session items a tracker source already returned", () => {
+    const known = [{ source: "github", kind: "issue", identifier: "chealt/pi#7" }];
+    expect(uniqueWorkItems(sessionItems(work, "issue"), known)).toEqual([]);
+    expect(uniqueWorkItems(sessionItems(work, "pr"), known)).toHaveLength(1);
   });
 });
 
