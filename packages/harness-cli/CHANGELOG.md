@@ -1,3 +1,10 @@
+# [@chealt/harness-cli-v1.32.0](https://github.com/chealt/pi/compare/harness-cli-v1.31.0...harness-cli-v1.32.0) (2026-12-24)
+
+
+### Features
+
+* **harness-store-do, harness-cloud:** host a Cloudflare runner in any account, and check its health ([#566](https://github.com/chealt/pi/issues/566)) ([adf58c9](https://github.com/chealt/pi/commit/adf58c9eee9e1a553bfba19e4301c9b06eb3656d))
+
 # [@chealt/harness-cli-v1.31.0](https://github.com/chealt/pi/compare/harness-cli-v1.30.0...harness-cli-v1.31.0) (2026-12-24)
 
 
