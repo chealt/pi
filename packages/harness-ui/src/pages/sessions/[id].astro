@@ -346,7 +346,8 @@ const status = sessionStatus({
 
   const page = document.querySelector<HTMLElement>("[data-session-id][data-last-event-id]");
   if (page !== null) {
-    const notice = page.querySelector<HTMLElement>(".notice");
+    // The page's alert, not ContinueControl's warning notice.
+    const notice = page.querySelector<HTMLElement>('[role="alert"]');
     const resume = page.querySelector<HTMLElement>("[data-resume]");
     decryptInto(page);
     connectSession({
