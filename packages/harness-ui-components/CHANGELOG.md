@@ -1,3 +1,10 @@
+# [@chealt/harness-ui-components-v1.31.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.30.0...harness-ui-components-v1.31.0) (2026-12-24)
+
+
+### Features
+
+* **harness-ui:** formatted replies, one composer and a lighter side panel on the session page ([#546](https://github.com/chealt/pi/issues/546)) ([89060f0](https://github.com/chealt/pi/commit/89060f09126521fc8b6f6c2b9104097301d2f4d5))
+
 # [@chealt/harness-ui-components-v1.30.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.29.0...harness-ui-components-v1.30.0) (2026-12-23)
 
 

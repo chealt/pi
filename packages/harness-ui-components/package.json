@@ -1,6 +1,6 @@
 {
   "name": "@chealt/harness-ui-components",
-  "version": "1.30.0",
+  "version": "1.31.0",
   "description": "Astro components and custom elements for the pi durable harness UI, with a harness API client",
   "keywords": [
     "astro-component",
