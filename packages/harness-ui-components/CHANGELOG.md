@@ -1,3 +1,10 @@
+# [@chealt/harness-ui-components-v1.34.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.33.0...harness-ui-components-v1.34.0) (2026-12-24)
+
+
+### Features
+
+* **harness-ui, harness-cloud:** send the typed prompt and warn about uncommitted code when continuing elsewhere ([#565](https://github.com/chealt/pi/issues/565)) ([12d7912](https://github.com/chealt/pi/commit/12d7912e94d8c7f6a7dc6584c49caf213653a2f3))
+
 # [@chealt/harness-ui-components-v1.33.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.32.0...harness-ui-components-v1.33.0) (2026-12-24)
 
 
