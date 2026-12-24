@@ -1,6 +1,6 @@
 {
   "name": "@chealt/harness",
-  "version": "0.6.18",
+  "version": "0.6.19",
   "description": "A durable harness for pi's coding agent: sessions, model turns and tool calls survive a crash",
   "keywords": [
     "coding-agent",
