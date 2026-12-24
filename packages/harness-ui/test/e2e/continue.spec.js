@@ -28,6 +28,9 @@ test.describe("continue", () => {
       await control.getByText("Continue elsewhere").click();
       const picker = control.getByRole("list", { name: "Continue on" });
       await expect(picker.getByRole("button", { name: "CI runner" })).toBeEnabled();
+      await expect(picker.getByRole("listitem").filter({ hasText: "Hosted Worker" })).toContainText(
+        "Cloudflare Worker: worker.example.dev · no filesystem or git tools"
+      );
       const desktop = picker.getByRole("button", { name: "Home desktop" });
       await expect(desktop).toBeDisabled();
       await expect(desktop).toHaveAccessibleDescription(/^The device's daemon stopped\. /);
