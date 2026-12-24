@@ -17,9 +17,10 @@ Unknown paths get `404.html`.
 
 - [`src/pages/`](src/pages): the home page, the 404 page and the docs
   under `docs/`: [`/docs/issue-sources`](src/pages/docs/issue-sources.astro)
-  explains how to connect GitHub, Linear and Jira to the app (keep it in
-  step with harness-ui's issue-source variables). The app's setup card
-  links there. Docs pages use `DocsLayout.astro`: a breadcrumb, the page's
+  explains how to connect GitHub, Linear and Jira issues and GitHub and
+  Bitbucket pull requests to the app (keep it in step with harness-ui's
+  issue-source variables). The app's setup card links there. Docs pages use
+  `DocsLayout.astro`: a breadcrumb, the page's
   heading and intro, and an "On this page" list (sticky on wide screens)
   beside the content.
 - [`src/components/`](src/components): one Astro component per section,
