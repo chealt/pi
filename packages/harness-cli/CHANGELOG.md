@@ -1,3 +1,10 @@
+# [@chealt/harness-cli-v1.30.0](https://github.com/chealt/pi/compare/harness-cli-v1.29.2...harness-cli-v1.30.0) (2026-12-24)
+
+
+### Features
+
+* **harness-cli, harness-cloud:** register a daemon's device as a runner, and install the daemon as a service ([#562](https://github.com/chealt/pi/issues/562)) ([2da4453](https://github.com/chealt/pi/commit/2da4453eae26cdb401ca81890c460f2c7e74f5be))
+
 # [@chealt/harness-cli-v1.29.2](https://github.com/chealt/pi/compare/harness-cli-v1.29.1...harness-cli-v1.29.2) (2026-12-23)
 
 
