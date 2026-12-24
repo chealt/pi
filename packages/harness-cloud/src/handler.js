@@ -123,6 +123,7 @@ const createCloudHandler = (env, options = {}) => {
     readJson,
     dispatchers: options.dispatchers,
     verifiers: options.verifiers,
+    healthChecks: options.healthChecks,
     issueToken: (...args) => issueToken(...args),
     onError: options.onError,
   });

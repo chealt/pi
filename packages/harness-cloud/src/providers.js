@@ -144,6 +144,9 @@ const createBitbucketProvider = ({ fetch }) => {
   };
 };
 
+/** A health check holds up listing the runners, so it doesn't wait for long. */
+const HEALTH_TIMEOUT_MS = 3000;
+
 /** The path of a runner Worker's API, under its registered URL. */
 const CLOUDFLARE_RUNNER_PATH = "/runner";
 
@@ -165,6 +168,26 @@ const createCloudflareProvider = ({ fetch }) => {
     });
 
   return {
+    health: async ({ config, secret }) => {
+      let response;
+      try {
+        response = await call(config.url, secret, "", {
+          signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS),
+        });
+      } catch {
+        return "The Worker can't be reached";
+      }
+      if (response.status === 401) {
+        return "The Worker refused its access token; replace it";
+      }
+      const body = response.ok ? await response.json().catch(() => undefined) : undefined;
+      if (body?.runner !== "chealt-harness") {
+        return `The Worker isn't answering as a runner (HTTP ${response.status})`;
+      }
+      return body.ready === false
+        ? "The Worker needs its HARNESS_RUNNER_TOKEN secret and a harness-cloud to call"
+        : undefined;
+    },
     verify: async ({ config, secret }) => {
       const response = await call(config.url, secret, "");
       if (!response.ok) {
@@ -188,8 +211,8 @@ const createCloudflareProvider = ({ fetch }) => {
 };
 
 /**
- * `{ dispatchers, verifiers }` for `createCloudHandler`, calling the GitHub
- * and Bitbucket APIs with `fetch`.
+ * `{ dispatchers, verifiers, healthChecks }` for `createCloudHandler`, calling
+ * the GitHub and Bitbucket APIs and the runner Workers with `fetch`.
  */
 const createProviders = ({ fetch = (...args) => globalThis.fetch(...args) } = {}) => {
   const github = createGithubProvider({ fetch });
@@ -206,6 +229,7 @@ const createProviders = ({ fetch = (...args) => globalThis.fetch(...args) } = {}
       bitbucket: bitbucket.verify,
       cloudflare: cloudflare.verify,
     },
+    healthChecks: { cloudflare: cloudflare.health },
   };
 };
 

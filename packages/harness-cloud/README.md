@@ -96,7 +96,8 @@ returned: runners answer `hasSecret`, `secretHint` (its last four
 characters) and `secretExpiresAt` (when the provider says, as GitHub does),
 and `available: false` with a `reason` when they can't run (a revoked runner
 token, a provider token that expired or that the provider answered `401` to
-on a dispatch, until it is replaced, or see
+on a dispatch, until it is replaced, a Worker that fails its health check
+(`GET <url>/runner`, at most every 30 seconds), or see
 [Device presence](#device-presence)). Signed-in devices may add, change and
 remove runners too, so `chealt-harness runner` and the TUI's `/runner` can;
 sync tokens can't.

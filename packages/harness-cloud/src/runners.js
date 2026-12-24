@@ -29,6 +29,8 @@ const HEARTBEAT_SECONDS = 30;
 const PRESENCE_HEARTBEAT_SECONDS = 15;
 /** A device whose daemon hasn't reported within this is offline (asleep, unreachable). */
 const PRESENCE_TTL_MS = 45 * 1000;
+/** How long a runner's health check counts. */
+const HEALTH_TTL_MS = 30 * 1000;
 const MAX_REPOSITORIES = 200;
 const MAX_PATH_LENGTH = 1000;
 /** How much of a provider token the user sees, and how long one must be to show it. */
@@ -161,8 +163,10 @@ const continueWarning = (row, { kind, config }) =>
  * (a device daemon claims them itself), and a dispatcher that throws fails
  * the job. `verifiers` maps a kind to `({ config, secret }) => Promise`,
  * which throws when the provider refuses the token before the runner is
- * saved or replaced, and may answer `{ expiresAt }`. `issueToken` issues the
- * API token a CI runner claims its jobs with.
+ * saved or replaced, and may answer `{ expiresAt }`. `healthChecks` maps a
+ * kind to `({ config, secret }) => Promise`, which answers why the runner
+ * can't take a job now, or undefined. `issueToken` issues the API token a CI
+ * runner claims its jobs with.
  */
 const createRunners = ({
   env,
@@ -173,6 +177,7 @@ const createRunners = ({
   readJson,
   dispatchers = {},
   verifiers = {},
+  healthChecks = {},
   issueToken,
   onError,
 }) => {
@@ -299,7 +304,9 @@ const createRunners = ({
         ? { reason: "Its access token was refused; replace it" }
         : row.secret_expires_at && row.secret_expires_at <= now()
           ? { reason: "Its access token expired; replace it" }
-          : availability;
+          : row.health_reason
+            ? { reason: row.health_reason }
+            : availability;
     return {
       id: row.id,
       kind: row.kind,
@@ -315,6 +322,28 @@ const createRunners = ({
       ...(reason === undefined ? {} : { reason }),
       ...details,
     };
+  };
+
+  /**
+   * `row` with a health check at most `HEALTH_TTL_MS` old, for the kinds
+   * that have one.
+   */
+  const checkHealth = async (row) => {
+    const check = healthChecks[row.kind];
+    const at = now();
+    if (check === undefined || at - (row.health_checked_at ?? 0) < HEALTH_TTL_MS) {
+      return row;
+    }
+    const secret = await decryptSecret(await key(), row.id, row.secret);
+    const reason = (await check({ config: JSON.parse(row.config), secret })) ?? null;
+    // Not over the result of a token replaced meanwhile.
+    await db
+      .prepare(
+        "UPDATE runners SET health_checked_at = ?, health_reason = ? WHERE id = ? AND secret = ?"
+      )
+      .bind(at, reason, row.id, row.secret)
+      .run();
+    return { ...row, health_checked_at: at, health_reason: reason };
   };
 
   /** What `runnerSummary` needs to tell whether `owner`'s devices are available. */
@@ -423,8 +452,9 @@ const createRunners = ({
       .bind(who.owner)
       .all();
     const context = await availabilityContext(who.owner, session);
+    const runners = await Promise.all(results.map(checkHealth));
     return json(
-      results.map((runner) => {
+      runners.map((runner) => {
         const summary = runnerSummary(runner, context);
         const warning = row === null ? undefined : continueWarning(row, summary);
         return warning === undefined ? summary : { ...summary, warning };
@@ -547,13 +577,13 @@ const createRunners = ({
     });
     await db
       .prepare(
-        "UPDATE runners SET secret = ?, secret_hint = ?, secret_expires_at = ?, secret_refused_at = NULL WHERE id = ? AND owner = ?"
+        "UPDATE runners SET secret = ?, secret_hint = ?, secret_expires_at = ?, secret_refused_at = NULL, health_checked_at = NULL, health_reason = NULL WHERE id = ? AND owner = ?"
       )
       .bind(sealed.secret, sealed.secret_hint, sealed.secret_expires_at, id, who.owner)
       .run();
     return json(
       runnerSummary(
-        { ...runner, ...sealed, secret_refused_at: null },
+        { ...runner, ...sealed, secret_refused_at: null, health_reason: null },
         await availabilityContext(who.owner)
       )
     );
@@ -680,7 +710,7 @@ const createRunners = ({
       throw new HttpError(400, "runnerId must be one of your runners");
     }
     const target = runnerSummary(
-      runner,
+      await checkHealth(runner),
       await availabilityContext(who.owner, sessionRepository(session))
     );
     if (!target.available) {
