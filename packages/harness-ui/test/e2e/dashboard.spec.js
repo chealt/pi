@@ -355,7 +355,8 @@ test.describe("dashboard", () => {
           "href",
           "https://bitbucket.org/acme/shop/pull-requests/1"
         );
-        const open = prs.getByRole("region", { name: "Your open PRs (1)" });
+        // Also lists the seeded sessions' GitHub PRs.
+        const open = prs.getByRole("region", { name: /^Your open PRs/ });
         await expect(open.getByRole("link", { name: "Show the delivery date" })).toBeVisible();
         await expect(open.getByText("Checks passing")).toBeVisible();
         const review = prs.getByRole("region", { name: "For your review (1)" });
