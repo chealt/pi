@@ -13,7 +13,7 @@ interface Props {
   /** The tab list's accessible name. */
   label: string;
   /** `{ id, name, logo? }` per tab; `logo` is a tracker's, shown before its name. */
-  tabs: { id: string; name: string; logo?: "github" | "linear" | "jira" }[];
+  tabs: { id: string; name: string; logo?: "github" | "linear" | "jira" | "bitbucket" }[];
 }
 const { label, tabs } = Astro.props;
 const panels = await Promise.all(tabs.map(({ id }) => Astro.slots.render(id)));

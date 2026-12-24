@@ -85,6 +85,19 @@ export default defineConfig({
       JIRA_API_TOKEN: envField.string({ context: "server", access: "secret", optional: true }),
       JIRA_JQL: envField.string({ context: "server", access: "secret", optional: true }),
       JIRA_PROJECT: envField.string({ context: "server", access: "secret", optional: true }),
+      // Pull requests and Pipelines for the dashboard, as server-only.
+      BITBUCKET_EMAIL: envField.string({ context: "server", access: "secret", optional: true }),
+      BITBUCKET_API_TOKEN: envField.string({ context: "server", access: "secret", optional: true }),
+      BITBUCKET_REPOSITORY: envField.string({
+        context: "server",
+        access: "secret",
+        optional: true,
+      }),
+      BITBUCKET_API_URL: envField.string({
+        context: "server",
+        access: "secret",
+        default: "https://api.bitbucket.org/2.0",
+      }),
     },
   },
 });

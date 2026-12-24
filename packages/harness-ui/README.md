@@ -31,32 +31,37 @@ HARNESS_URL=http://127.0.0.1:4317 bun packages/harness-ui/dist/server/entry.mjs
 
 Runtime env, read on the server only:
 
-| Variable            | Default                          | Does                                                                       |
-| ------------------- | -------------------------------- | -------------------------------------------------------------------------- |
-| `HARNESS_URL`       | `http://127.0.0.1:4317`          | The harness server                                                         |
-| `HARNESS_TOKEN`     |                                  | The server's token (`CHEALT_HARNESS_TOKEN` there)                          |
-| `GITHUB_TOKEN`      |                                  | GitHub token for the read-only issues on `/` and `/issues`, and PRs on `/` |
-| `GITHUB_REPOSITORY` |                                  | Comma-separated `owner/repo` lists whose open issues and PRs to show       |
-| `GITHUB_API_URL`    | `https://api.github.com`         | Override for tests or GitHub Enterprise                                    |
-| `LINEAR_API_KEY`    |                                  | Linear personal API key for the read-only issues on `/` and `/issues`      |
-| `LINEAR_TEAM`       |                                  | Optional Linear team key or id filter                                      |
-| `LINEAR_PROJECT`    |                                  | Optional Linear project id or name filter                                  |
-| `LINEAR_API_URL`    | `https://api.linear.app/graphql` | Override for tests or a compatible GraphQL endpoint                        |
-| `JIRA_BASE_URL`     |                                  | Jira site base URL, e.g. `https://site.atlassian.net`                      |
-| `JIRA_EMAIL`        |                                  | Jira account email for Basic auth                                          |
-| `JIRA_API_TOKEN`    |                                  | Jira API token for the read-only issues on `/` and `/issues`               |
-| `JIRA_JQL`          |                                  | Optional JQL filter for the issues                                         |
-| `JIRA_PROJECT`      |                                  | Optional Jira project key filter (combined with `JIRA_JQL`)                |
+| Variable               | Default                          | Does                                                                         |
+| ---------------------- | -------------------------------- | ---------------------------------------------------------------------------- |
+| `HARNESS_URL`          | `http://127.0.0.1:4317`          | The harness server                                                           |
+| `HARNESS_TOKEN`        |                                  | The server's token (`CHEALT_HARNESS_TOKEN` there)                            |
+| `GITHUB_TOKEN`         |                                  | GitHub token for the read-only issues on `/` and `/issues`, and PRs on `/`   |
+| `GITHUB_REPOSITORY`    |                                  | Comma-separated `owner/repo` lists whose open issues and PRs to show         |
+| `GITHUB_API_URL`       | `https://api.github.com`         | Override for tests or GitHub Enterprise                                      |
+| `LINEAR_API_KEY`       |                                  | Linear personal API key for the read-only issues on `/` and `/issues`        |
+| `LINEAR_TEAM`          |                                  | Optional Linear team key or id filter                                        |
+| `LINEAR_PROJECT`       |                                  | Optional Linear project id or name filter                                    |
+| `LINEAR_API_URL`       | `https://api.linear.app/graphql` | Override for tests or a compatible GraphQL endpoint                          |
+| `JIRA_BASE_URL`        |                                  | Jira site base URL, e.g. `https://site.atlassian.net`                        |
+| `JIRA_EMAIL`           |                                  | Jira account email for Basic auth                                            |
+| `JIRA_API_TOKEN`       |                                  | Jira API token for the read-only issues on `/` and `/issues`                 |
+| `JIRA_JQL`             |                                  | Optional JQL filter for the issues                                           |
+| `JIRA_PROJECT`         |                                  | Optional Jira project key filter (combined with `JIRA_JQL`)                  |
+| `BITBUCKET_EMAIL`      |                                  | Atlassian account email of the Bitbucket token, for Basic auth               |
+| `BITBUCKET_API_TOKEN`  |                                  | Bitbucket API token for the PRs and default-branch CI on `/`                 |
+| `BITBUCKET_REPOSITORY` |                                  | Optional comma-separated `workspace/repo` list whose open PRs and CI to show |
+| `BITBUCKET_API_URL`    | `https://api.bitbucket.org/2.0`  | Override for tests                                                           |
 
 The issue-source variables are server-only: tokens are sent only to their
 tracker and never rendered into the page. A source is shown when it is
-configured; with no source configured `/` and `/issues` show a setup card
-(`IssueSourcesSetup.astro`) listing each tracker's variables and linking to
-[the setup docs](https://harness.chealt.com/docs/issue-sources), and, on the
-Worker, to the settings. Issues and pull requests recorded by synced sessions
-still show on `/`, `/issues` and `/pulls` without any tracker configured,
-labeled by their source and identifier, and don't duplicate a configured
-source's own item.
+configured; with no source configured `/` shows a setup card, and `/issues`
+(which has no Bitbucket issues) shows it too when no issue source is
+configured: `IssueSourcesSetup.astro` lists each tracker's variables and
+links to [the setup docs](https://harness.chealt.com/docs/issue-sources),
+and, on the Worker, to the settings. Issues and pull requests recorded by
+synced sessions still show on `/`, `/issues` and `/pulls` without any tracker
+configured, labeled by their source and identifier, and don't duplicate a
+configured source's own item.
 
 With harness-cloud, a signed-in user saves their own trackers on
 `/settings` (Issue trackers: a form per tracker with its settings and
@@ -65,12 +70,14 @@ token). harness-cloud keeps them, the token encrypted
 browser: the UI's server reads it (`savedIssueSources` in
 `src/lib/issue-config.js`), and the `/api` proxy refuses every
 `/v1/issue-sources` path. A tracker the user saved replaces the
-environment's settings for it; the others keep the environment's. The
+environment's settings for it; the others keep the environment's. Bitbucket
+is configured by the environment only. The
 configuration lists below name those server variables.
 
 The dashboard treats the user as whoever each source's token belongs to:
-GitHub's `GET /user` (`login`), Linear's `viewer` (`id`) and Jira's
-`GET /rest/api/3/myself` (`accountId`), asked once per dashboard render. Issues
+GitHub's `GET /user` (`login`), Linear's `viewer` (`id`), Jira's
+`GET /rest/api/3/myself` (`accountId`) and Bitbucket's `GET /user` (`uuid`),
+asked once per dashboard render. Issues
 carry `assignees` and `author` as those ids, so "Assigned to you" matches the right
 person in each source and later the review buckets. A source that can't tell
 shows a notice, and its issues count as nobody's.
@@ -150,21 +157,42 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   state is GitHub's `reviewDecision`: approved, changes requested, review
   required, or none when the repo requires no review. A failing PR source
   doesn't hide the issues.
+- The dashboard's Bitbucket Cloud pull requests (`src/lib/bitbucket.js`) are
+  the user's open PRs in the workspaces of `BITBUCKET_REPOSITORY` and of the
+  Bitbucket repos the user works in (up to 10 repos), the open PRs in those
+  repos (up to 200 each), and the PRs the harness's sessions created or
+  touched (up to 20). Bitbucket can't search across repos, so a PR to review
+  in any other repo doesn't show. A PR is for the user's review until they
+  approve it or request changes. `checks` are the build statuses of its head
+  commit: `failing` with a failed or stopped build, else `pending` with one in
+  progress, else `passing`. Its review state is changes requested when anyone
+  requested them, else approved with any approval, else review required when
+  it has reviewers. PRs never show as waiting for a manual step.
+- Bitbucket takes one REST request per workspace, two or more per repo and
+  one for each PR the user wrote or reviews, on every dashboard render, and
+  limits requests per hour. The token needs the scopes `read:user:bitbucket`,
+  `read:repository:bitbucket`, `read:pullrequest:bitbucket` and
+  `read:pipeline:bitbucket`. A repo in `BITBUCKET_REPOSITORY` that it can't
+  read shows an error; one known only from the sessions is skipped.
 - The Pull requests section ranks them into four buckets: **Your PRs with
   failing checks**, **Your open PRs**, **For your review** and **Waiting for
   a manual step**. Each PR shows its checks state, review state and repo,
   and links to the PR and to the sessions that worked on it. A bucket shows
   its 10 most recently updated PRs and links to `/pulls?bucket=<id>`
   (`failing`, `open`, `review`, `manual`) for all of them.
-- The default branches' CI (`src/lib/github-ci.js`) comes from one more
+- The default branches' GitHub CI (`src/lib/github-ci.js`) comes from one more
   GitHub GraphQL request per dashboard render, for `GITHUB_REPOSITORY` and the
   repos the user works in (up to 10): the check suites of the default
   branch's last 10 commits give each workflow's latest completed run. A
   branch is failing when the latest completed run of any workflow failed
   (failure, timed out or startup failure); it has been failing since that
   workflow's first failed run in a row.
+- Bitbucket's CI is the last 50 pipelines on each repo's main branch: it is
+  failing when the latest completed run of any pipeline (its branch, default
+  or custom pipelines) failed or errored, with the same rule for since when.
 - The Needs attention section lists, in this order, the failing default
-  branches, the user's PRs with failing checks (since their head commit)
+  branches, the user's PRs with failing checks (since their head commit, or
+  on Bitbucket since the first failing build)
   and the sessions waiting for the user's answer. Each item links to its
   latest failing run, PR or session and says how long it has been in that
   state ("Failing for 3 hours"). With nothing to list it says "Nothing

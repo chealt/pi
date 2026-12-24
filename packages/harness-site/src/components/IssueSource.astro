@@ -9,7 +9,7 @@ import "./IssueSource.css";
 
 interface Props {
   /** The tracker, also the element id for links to it. */
-  id: "github" | "linear" | "jira";
+  id: "github" | "linear" | "jira" | "bitbucket";
   name: string;
   /** `{ name, required?, example?, does }` per variable. */
   variables: { name: string; required?: boolean; example?: string; does: string }[];

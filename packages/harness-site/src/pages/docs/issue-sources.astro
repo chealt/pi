@@ -13,9 +13,9 @@ const cloudflare = "npx wrangler secret put GITHUB_TOKEN --name chealt-harness-u
 
 <DocsLayout
   title="Connect issue trackers: pi durable harness docs"
-  description="Show GitHub, Linear and Jira issues and GitHub pull requests on the harness app's home page, and issues on the Issues page: the tokens to create and the environment variables to set."
+  description="Show GitHub, Linear and Jira issues and GitHub and Bitbucket pull requests on the harness app's home page, and issues on the Issues page: the tokens to create and the environment variables to set."
   heading="Connect issue trackers"
-  intro="The app's home page shows issues from GitHub, Linear and Jira plus GitHub pull requests, and the Issues page shows the issues, ranked by what needs you first. Issues and pull requests recorded by sessions already show from session data; connect a tracker by giving the app a read-only token, in its Settings or its server's environment."
+  intro="The app's home page shows issues from GitHub, Linear and Jira plus GitHub and Bitbucket pull requests, and the Issues page shows the issues, ranked by what needs you first. Issues and pull requests recorded by sessions already show from session data; connect a tracker by giving the app a read-only token, in its Settings (all but Bitbucket) or its server's environment."
   contents={[
     { href: "#how-title", label: "Where the settings go" },
     {
@@ -25,6 +25,7 @@ const cloudflare = "npx wrangler secret put GITHUB_TOKEN --name chealt-harness-u
         { href: "#github", label: "GitHub" },
         { href: "#linear", label: "Linear" },
         { href: "#jira", label: "Jira" },
+        { href: "#bitbucket", label: "Bitbucket" },
       ],
     },
     { href: "#you-title", label: 'Who "you" are' },
@@ -38,6 +39,7 @@ const cloudflare = "npx wrangler secret put GITHUB_TOKEN --name chealt-harness-u
       <strong>On the hosted app</strong> (app.harness.chealt.com, or any app with harness-cloud),
       save your own: open Settings, then Issue trackers, and fill in the tracker's form with the
       same values as the variables below. Your saved tracker replaces the server's for you.
+      Bitbucket has no form yet: only the server's environment connects it.
     </p>
     <p>
       Otherwise, the tokens are environment variables of the app's server. Set one tracker or
@@ -87,6 +89,7 @@ const cloudflare = "npx wrangler secret put GITHUB_TOKEN --name chealt-harness-u
         { id: "github", name: "GitHub", logo: "github" },
         { id: "linear", name: "Linear", logo: "linear" },
         { id: "jira", name: "Jira", logo: "jira" },
+        { id: "bitbucket", name: "Bitbucket", logo: "bitbucket" },
       ]}
     >
       <IssueSource
@@ -228,6 +231,55 @@ const cloudflare = "npx wrangler secret put GITHUB_TOKEN --name chealt-harness-u
               Set your site, your account's email and the token as
               <code class="mono">JIRA_BASE_URL</code>, <code class="mono">JIRA_EMAIL</code> and
               <code class="mono">JIRA_API_TOKEN</code>.
+            </p>
+          </li>
+        </ol>
+      </IssueSource>
+      <IssueSource
+        slot="bitbucket"
+        id="bitbucket"
+        name="Bitbucket"
+        variables={[
+          {
+            name: "BITBUCKET_EMAIL",
+            required: true,
+            does: "The email of the Atlassian account the token belongs to.",
+          },
+          { name: "BITBUCKET_API_TOKEN", required: true, does: "An API token of that account." },
+          {
+            name: "BITBUCKET_REPOSITORY",
+            example: "your-workspace/your-repo",
+            does: "The repositories whose open pull requests and main branch pipelines to show, as workspace/repo, separated by commas. The ones your sessions worked in show without it.",
+          },
+        ]}
+      >
+        <p>
+          Bitbucket Cloud's pull requests, their builds and failing pipelines on the main branch
+          show on the home page. Bitbucket's issues don't.
+        </p>
+        <ol class="steps step-list unstyled-list stack">
+          <li class="step">
+            <span class="number brand-fill" aria-hidden="true">
+              1
+            </span>
+            <p>
+              Create an
+              <a href="https://id.atlassian.com/manage-profile/security/api-tokens">
+                Atlassian API token with scopes
+              </a>
+              for Bitbucket: <code class="mono">read:user:bitbucket</code>,
+              <code class="mono">read:repository:bitbucket</code>,
+              <code class="mono">read:pullrequest:bitbucket</code> and
+              <code class="mono">read:pipeline:bitbucket</code>.
+            </p>
+          </li>
+          <li class="step">
+            <span class="number brand-fill" aria-hidden="true">
+              2
+            </span>
+            <p>
+              Set your account's email and the token as <code class="mono">BITBUCKET_EMAIL</code>
+              and <code class="mono">BITBUCKET_API_TOKEN</code>.
             </p>
           </li>
         </ol>

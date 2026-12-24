@@ -29,8 +29,9 @@ if (bucket) {
   errors = loaded.identity.errors;
   issues = loaded.model.issues.find((entry: { id: string }) => entry.id === bucket.id)?.items ?? [];
 } else {
+  // Bitbucket has pull requests but no issues to load.
   sources = issueSources(await savedIssueSources(Astro.request)).filter(
-    (source) => source.configured
+    (source) => source.configured && source.load
   );
   const [loaded, work] = await Promise.all([
     loadIssueSources(sources),

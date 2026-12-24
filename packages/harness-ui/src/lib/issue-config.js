@@ -3,6 +3,10 @@
  * Tokens stay on the server; the page only renders the normalized issues.
  */
 import {
+  BITBUCKET_API_TOKEN,
+  BITBUCKET_API_URL,
+  BITBUCKET_EMAIL,
+  BITBUCKET_REPOSITORY,
   GITHUB_API_URL,
   GITHUB_REPOSITORY,
   GITHUB_TOKEN,
@@ -17,6 +21,11 @@ import {
   JIRA_PROJECT,
 } from "astro:env/server";
 import { cloud } from "./account.js";
+import {
+  fetchBitbucketDefaultBranchCi,
+  fetchBitbucketPullRequests,
+  fetchBitbucketUser,
+} from "./bitbucket.js";
 import { fetchGithubDashboardIssues, fetchGithubIssues, fetchGithubUser } from "./github.js";
 import { fetchGithubDefaultBranchCi } from "./github-ci.js";
 import { fetchGithubPullRequests } from "./github-prs.js";
@@ -112,12 +121,19 @@ const listIssueSources = (request) =>
  * the ones in `work`, harness-work.js's) and a `user` function that
  * resolves the token's user id in that source. A source with pull requests
  * also has `pullRequests({ user, work })`, the dashboard's PR work items,
- * and one with CI `ci({ work })`, its failing default branches.
+ * and one with CI `ci({ work })`, its failing default branches. Bitbucket has
+ * only those, no issues (no `load`), and only the environment configures it.
  * `saved` is `savedIssueSources`'s answer.
  */
 const issueSources = (saved = []) => {
   const { github, linear, jira } = issueSettings(saved);
   const { repositories } = github;
+  const bitbucket = {
+    email: BITBUCKET_EMAIL,
+    apiToken: BITBUCKET_API_TOKEN,
+    apiUrl: BITBUCKET_API_URL,
+  };
+  const bitbucketRepositories = list(BITBUCKET_REPOSITORY);
   return [
     {
       id: "github",
@@ -198,6 +214,21 @@ const issueSources = (saved = []) => {
         }),
       user: () =>
         fetchJiraUser({ baseUrl: jira.baseUrl, email: jira.email, apiToken: jira.apiToken }),
+    },
+    {
+      id: "bitbucket",
+      label: "Bitbucket",
+      configured: Boolean(BITBUCKET_EMAIL && BITBUCKET_API_TOKEN),
+      pullRequests: ({ user, work }) =>
+        fetchBitbucketPullRequests({
+          ...bitbucket,
+          repositories: bitbucketRepositories,
+          work,
+          user,
+        }),
+      ci: ({ work }) =>
+        fetchBitbucketDefaultBranchCi({ ...bitbucket, repositories: bitbucketRepositories, work }),
+      user: () => fetchBitbucketUser(bitbucket),
     },
   ];
 };
