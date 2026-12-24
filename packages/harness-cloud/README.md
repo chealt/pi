@@ -43,7 +43,7 @@ The sync endpoints implement the protocol in
 | `PATCH /v1/tokens/:id`                                                                                         | a signed-in user renames one of their device tokens (trimmed, fewer than 100 characters)                                                                                                           |
 | `PUT /v1/prekeys/:userId/devices/:deviceId`                                                                    | the user publishes a device's prekey bundle (with `registrationId` and `kyberPrekey`), replacing the previous one                                                                                  |
 | `GET /v1/prekeys/:userId/devices/:deviceId`                                                                    | the user: `{ deviceId, oneTimePrekeyIds }`, to top up one-time prekeys                                                                                                                             |
-| `GET /v1/runners[?sessionId=]`, `POST /v1/runners`, `DELETE /v1/runners/:id`                                   | see [Runners and jobs](#runners-and-jobs)                                                                                                                                                          |
+| `GET /v1/runners[?sessionId=]`, `POST /v1/runners`, `PATCH\|DELETE /v1/runners/:id`                            | see [Runners and jobs](#runners-and-jobs)                                                                                                                                                          |
 | `POST /v1/presence`                                                                                            | a device's daemon: see [Device presence](#device-presence)                                                                                                                                         |
 | `POST /v1/sessions/:id/continue` `{ runnerId, prompt? }`                                                       | see [Runners and jobs](#runners-and-jobs)                                                                                                                                                          |
 | `GET /v1/jobs[?sessionId=&runnerId=&state=]`, `GET /v1/jobs/:id`, `POST /v1/jobs/:id/claim\|heartbeat\|finish` | see [Runners and jobs](#runners-and-jobs)                                                                                                                                                          |
@@ -87,11 +87,16 @@ a repository access token) or a self-hosted `cloudflare` Worker
 `config: { url }`, an https URL without credentials, query or fragment,
 with the Worker's `HARNESS_TOKEN` as `secret`). A signed-in user
 adds one with `POST /v1/runners` `{ kind, label, config, secret? }` and
-removes it with `DELETE /v1/runners/:id`; the user and their devices list
-them with `GET /v1/runners`. The secret is stored encrypted (AES-GCM, with
+removes it with `DELETE /v1/runners/:id`; `PATCH /v1/runners/:id`
+`{ secret }` replaces its provider token, keeping the runner's own API
+token; the user and their devices list them with `GET /v1/runners`. The secret
+is stored encrypted (AES-GCM, with
 a key derived from `RUNNER_SECRET_KEY`, or `SESSION_SECRET`) and never
-returned: runners answer `hasSecret`, and `available: false` with a
-`reason` when they can't run (a revoked runner token, or see
+returned: runners answer `hasSecret`, `secretHint` (its last four
+characters) and `secretExpiresAt` (when the provider says, as GitHub does),
+and `available: false` with a `reason` when they can't run (a revoked runner
+token, a provider token that expired or that the provider answered `401` to
+on a dispatch, until it is replaced, or see
 [Device presence](#device-presence)). Signed-in devices may add and remove runners too, so
 `chealt-harness runner` and the TUI's `/runner` can; sync tokens can't.
 
@@ -109,8 +114,9 @@ store it: the CI secret `CHEALT_SYNC_TOKEN`, or the Worker secret
 `HARNESS_RUNNER_TOKEN`): it pulls and pushes the owner's sessions and
 claims, renews and finishes only its runner's jobs, and removing the
 runner revokes it.
-The templates are in the harness-cli
-[README](../harness-cli/README.md#on-demand-runners).
+The templates are in harness-sync's
+[`src/runner-templates.js`](../harness-sync/src/runner-templates.js); see the
+harness-cli [README](../harness-cli/README.md#on-demand-runners).
 
 `POST /v1/sessions/:id/continue` `{ runnerId, prompt? }` creates a **job**
 for one of the user's sessions (`409 busy` while another job of the session

@@ -64,6 +64,19 @@ describe("syncRunners", () => {
     expect(page.moves).toEqual([]);
   });
 
+  test("keeps the details the user opened, and doesn't take them for a change", () => {
+    const opened = item("a", 'a: available <details open="">');
+    opened.querySelectorAll = () => [{ open: true }];
+    const page = list(opened);
+    expect(syncRunners(page, list(item("a", "a: available <details>")))).toBe(false);
+
+    const details = { open: false };
+    const changed = item("a", "a: disabled <details>");
+    changed.querySelectorAll = () => [details];
+    expect(syncRunners(page, list(changed))).toBe(true);
+    expect(details.open).toBe(true);
+  });
+
   test("leaves the runner holding the focus for the next refresh", () => {
     const focused = item("a", "a: available");
     const button = { parent: focused };

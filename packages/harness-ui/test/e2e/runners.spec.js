@@ -84,6 +84,51 @@ test.describe("runners", () => {
     }
   );
 
+  test(
+    "adds a GitHub runner with the workflow to commit, and replaces its token",
+    { tag: "@ui" },
+    async ({ page }, testInfo) => {
+      await page.goto("/runners");
+      await page.context().addCookies([
+        {
+          name: "chealt_session",
+          value: `runners-github-${testInfo.retry}`,
+          url: new URL("/", page.url()).href,
+        },
+      ]);
+      const add = page.getByRole("form", { name: "Add a GitHub Actions runner" });
+      await expect(add.getByRole("textbox", { name: "Workflow" })).toHaveValue(
+        "chealt-continue.yml"
+      );
+      await add.getByRole("textbox", { name: "Name" }).fill("Docs CI");
+      await add.getByRole("textbox", { name: "Repository" }).fill("chealt/docs");
+      await add.getByLabel(/^Personal access token/).fill("github_pat_first");
+      await add.getByRole("button", { name: "Add runner" }).click();
+
+      const added = page.getByRole("status").filter({ hasText: "Added “Docs CI”." });
+      await expect(added).toContainText("CHEALT_SYNC_TOKEN");
+      await added.getByText("Commit this as .github/workflows/chealt-continue.yml").click();
+      await expect(added.getByText("workflow_dispatch:")).toBeVisible();
+      await expect(added.getByRole("button", { name: "Copy" })).toBeVisible();
+
+      const docs = page
+        .getByRole("list", { name: "Runners" })
+        .getByRole("listitem")
+        .filter({ hasText: "Docs CI" });
+      await expect(docs).toContainText("Access token ending in irst.");
+      await docs.getByText("Replace token").click();
+      await docs.getByLabel("New token").fill("github_pat_second");
+      // harness-cloud's own token, a new one each time.
+      const token = added.getByText(/^chs_/);
+      await captureUi(page, testInfo, "the workflow of an added runner", { mask: [token] });
+      await docs.getByRole("button", { name: "Save token" }).click();
+      await expect(page.getByRole("status")).toHaveText("Replaced the token of “Docs CI”.");
+      await expect(docs).toContainText("Access token ending in cond.");
+      await docs.scrollIntoViewIfNeeded();
+      await captureUi(page, testInfo, "the replaced token");
+    }
+  );
+
   test("shows a device turning disabled when its heartbeat lapses, without a reload", async ({
     page,
     request,

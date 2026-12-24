@@ -275,6 +275,78 @@ describe("runners", () => {
     });
   });
 
+  test("shows a token's last characters, and is unavailable once it expires", async () => {
+    let expiresAt = Date.parse("2026-01-02T00:00:00Z");
+    const { call, advance } = await setup({
+      verifiers: { github: async () => ({ expiresAt }) },
+    });
+    const { body: added } = await call("/v1/runners", { method: "POST", body: githubRunner });
+    expect(added).toMatchObject({
+      secretHint: "cret",
+      secretExpiresAt: "2026-01-02T00:00:00.000Z",
+      available: true,
+    });
+    advance(24 * 60 * 60 * 1000);
+    expect((await call("/v1/runners")).body[0]).toMatchObject({
+      available: false,
+      reason: "Its access token expired; replace it",
+    });
+
+    expiresAt = Date.parse("2026-03-01T00:00:00Z");
+    const replaced = await call(`/v1/runners/${added.id}`, {
+      method: "PATCH",
+      body: { secret: "github_pat_renewed" },
+    });
+    expect(replaced.body).toMatchObject({ id: added.id, secretHint: "ewed", available: true });
+    expect(replaced.body.token).toBeUndefined();
+  });
+
+  test("a runner whose token the provider refuses is unavailable until it's replaced", async () => {
+    const secrets = [];
+    const { call, laptop } = await setup({
+      verifiers: {
+        github: async ({ secret }) => {
+          if (secret === "bad-token") {
+            throw new Error("the token is invalid");
+          }
+        },
+      },
+      dispatchers: {
+        github: async ({ secret }) => {
+          secrets.push(secret);
+          if (secret === githubRunner.secret) {
+            throw Object.assign(new Error("the token is invalid or expired"), { refused: true });
+          }
+        },
+      },
+    });
+    const { body: runner } = await call("/v1/runners", { method: "POST", body: githubRunner });
+    const dispatch = () =>
+      call("/v1/sessions/s1/continue", { method: "POST", body: { runnerId: runner.id } });
+    expect((await dispatch()).body.state).toBe("failed");
+    expect((await call("/v1/runners")).body[0]).toMatchObject({
+      available: false,
+      reason: "Its access token was refused; replace it",
+    });
+    expect((await dispatch()).status).toBe(409);
+
+    const replace = (secret, id = runner.id) =>
+      call(`/v1/runners/${id}`, { method: "PATCH", body: { secret } });
+    expect((await replace("bad-token")).body.code).toBe("token_refused");
+    expect((await replace("")).status).toBe(400);
+    expect((await replace("github_pat_new", "nope")).status).toBe(404);
+    expect((await call("/v1/runners")).body[0].available).toBe(false);
+    expect((await replace("github_pat_new")).body.available).toBe(true);
+    expect((await dispatch()).body.state).toBe("dispatched");
+    expect(secrets).toEqual([githubRunner.secret, "github_pat_new"]);
+
+    const { body: device } = await call("/v1/runners", {
+      method: "POST",
+      body: { kind: "device", label: "Laptop", config: { tokenId: laptop.id } },
+    });
+    expect((await replace("anything", device.id)).status).toBe(400);
+  });
+
   test("a signed-out device's runner is unavailable, with the reason", async () => {
     const { call, laptop } = await setup();
     await call("/v1/runners", {

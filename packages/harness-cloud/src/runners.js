@@ -31,6 +31,9 @@ const PRESENCE_HEARTBEAT_SECONDS = 15;
 const PRESENCE_TTL_MS = 45 * 1000;
 const MAX_REPOSITORIES = 200;
 const MAX_PATH_LENGTH = 1000;
+/** How much of a provider token the user sees, and how long one must be to show it. */
+const HINT_LENGTH = 4;
+const MIN_HINTED_LENGTH = 12;
 const MAX_LABEL_LENGTH = 99;
 const MAX_PROMPT_LENGTH = 100_000;
 
@@ -149,7 +152,7 @@ const matchRepository = (repositories, session) => {
  * (a device daemon claims them itself), and a dispatcher that throws fails
  * the job. `verifiers` maps a kind to `({ config, secret }) => Promise`,
  * which throws when the provider refuses the token, before the runner is
- * saved. `issueToken` issues the API token a CI runner claims its jobs with.
+ * saved, and may answer `{ expiresAt }`. `issueToken` issues the API token a CI runner claims its jobs with.
  */
 const createRunners = ({
   env,
@@ -282,13 +285,21 @@ const createRunners = ({
       (context.revokedTokens ?? new Set()).has(row.token_id);
     const { reason, ...details } = tokenRevoked
       ? { reason: "The runner's API token was revoked" }
-      : availability;
+      : row.secret_refused_at
+        ? { reason: "Its access token was refused; replace it" }
+        : row.secret_expires_at && row.secret_expires_at <= now()
+          ? { reason: "Its access token expired; replace it" }
+          : availability;
     return {
       id: row.id,
       kind: row.kind,
       label: row.label,
       config,
       hasSecret: row.secret !== null,
+      ...(row.secret_hint ? { secretHint: row.secret_hint } : {}),
+      ...(row.secret_expires_at
+        ? { secretExpiresAt: new Date(row.secret_expires_at).toISOString() }
+        : {}),
       createdAt: new Date(row.created_at).toISOString(),
       available: reason === undefined,
       ...(reason === undefined ? {} : { reason }),
@@ -401,6 +412,34 @@ const createRunners = ({
     return json(results.map((row) => runnerSummary(row, context)));
   };
 
+  /**
+   * Check a provider token and seal it: the runner's `secret`,
+   * `secret_hint` and `secret_expires_at` columns.
+   */
+  const sealSecret = async ({ id, kind, config, secret }) => {
+    if (secret === undefined) {
+      return { secret: null, secret_hint: null, secret_expires_at: null };
+    }
+    if (secret === "") {
+      throw new HttpError(400, `A ${kind} runner needs its token as secret`);
+    }
+    let verified;
+    try {
+      verified = await verifiers[kind]?.({ config, secret });
+    } catch (error) {
+      throw new HttpError(
+        400,
+        `The ${kind} token was refused: ${error instanceof Error ? error.message : String(error)}`,
+        { code: "token_refused" }
+      );
+    }
+    return {
+      secret: await encryptSecret(await key(), id, secret),
+      secret_hint: secret.length < MIN_HINTED_LENGTH ? null : secret.slice(-HINT_LENGTH),
+      secret_expires_at: verified?.expiresAt ?? null,
+    };
+  };
+
   const createRunner = async (who, request) => {
     requireManager(who, "add a runner");
     const body = await readJson(request);
@@ -416,23 +455,8 @@ const createRunners = ({
       throw new HttpError(400, `Keep the name under ${MAX_LABEL_LENGTH + 1} characters`);
     }
     const { config, secret } = await validators[kind](body, who);
-    if (secret === "") {
-      throw new HttpError(400, `A ${kind} runner needs its token as secret`);
-    }
-    const verify = verifiers[kind];
-    if (verify !== undefined) {
-      try {
-        await verify({ config, secret });
-      } catch (error) {
-        throw new HttpError(
-          400,
-          `The ${kind} token was refused: ${error instanceof Error ? error.message : String(error)}`,
-          { code: "token_refused" }
-        );
-      }
-    }
     const id = randomToken(9);
-    const sealed = secret === undefined ? null : await encryptSecret(await key(), id, secret);
+    const sealed = await sealSecret({ id, kind, config, secret });
     const issued =
       TOKEN_KINDS.includes(kind) && issueToken !== undefined
         ? await issueToken({ owner: who.owner, kind: "runner", label: `Runner: ${label}` })
@@ -440,7 +464,7 @@ const createRunners = ({
     const createdAt = now();
     await db
       .prepare(
-        "INSERT INTO runners (id, owner, kind, label, config, secret, created_at, token_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+        "INSERT INTO runners (id, owner, kind, label, config, secret, secret_hint, secret_expires_at, created_at, token_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
       )
       .bind(
         id,
@@ -448,7 +472,9 @@ const createRunners = ({
         kind,
         label,
         JSON.stringify(config),
-        sealed,
+        sealed.secret,
+        sealed.secret_hint,
+        sealed.secret_expires_at,
         createdAt,
         issued?.id ?? null
       )
@@ -460,7 +486,7 @@ const createRunners = ({
           kind,
           label,
           config: JSON.stringify(config),
-          secret: sealed,
+          ...sealed,
           created_at: createdAt,
           token_id: issued?.id ?? null,
         }),
@@ -473,6 +499,43 @@ const createRunners = ({
             }),
       },
       201
+    );
+  };
+
+  /**
+   * `PATCH /v1/runners/:id` `{ secret }`: replace its provider token, keeping
+   * the runner's own API token.
+   */
+  const replaceSecret = async (who, id, request) => {
+    requireManager(who, "change a runner");
+    const body = await readJson(request);
+    const runner = await db
+      .prepare("SELECT * FROM runners WHERE id = ? AND owner = ?")
+      .bind(id, who.owner)
+      .first();
+    if (runner === null) {
+      throw new HttpError(404, "No such runner");
+    }
+    if (runner.kind === "device") {
+      throw new HttpError(400, "A device has no token to replace");
+    }
+    const sealed = await sealSecret({
+      id,
+      kind: runner.kind,
+      config: JSON.parse(runner.config),
+      secret: text(body?.secret),
+    });
+    await db
+      .prepare(
+        "UPDATE runners SET secret = ?, secret_hint = ?, secret_expires_at = ?, secret_refused_at = NULL WHERE id = ? AND owner = ?"
+      )
+      .bind(sealed.secret, sealed.secret_hint, sealed.secret_expires_at, id, who.owner)
+      .run();
+    return json(
+      runnerSummary(
+        { ...runner, ...sealed, secret_refused_at: null },
+        await availabilityContext(who.owner)
+      )
     );
   };
 
@@ -508,6 +571,9 @@ const createRunners = ({
     }
     if (id === undefined && request.method === "POST") {
       return createRunner(who, request);
+    }
+    if (id !== undefined && request.method === "PATCH") {
+      return replaceSecret(who, id, request);
     }
     if (id !== undefined && request.method === "DELETE") {
       return deleteRunner(who, id);
@@ -562,6 +628,13 @@ const createRunners = ({
       return await readJob(job.id);
     } catch (error) {
       onError?.(error);
+      if (error?.refused === true) {
+        // Not a token the user replaced while this ran.
+        await db
+          .prepare("UPDATE runners SET secret_refused_at = ? WHERE id = ? AND secret = ?")
+          .bind(now(), runner.id, runner.secret)
+          .run();
+      }
       const message = `Dispatch failed: ${error instanceof Error ? error.message : String(error)}`;
       await transitionQueued(job.id, "failed", message);
       return await readJob(job.id);

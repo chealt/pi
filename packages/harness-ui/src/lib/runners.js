@@ -71,6 +71,24 @@ const runnerPresence = (runner) => {
 };
 
 /**
+ * What the page says of a runner's provider token: its last characters and
+ * when it expires, or undefined when harness-cloud knows neither.
+ *
+ * @param {{ secretHint?: string, secretExpiresAt?: string }} runner
+ * @returns {string | undefined}
+ */
+const runnerToken = ({ secretHint, secretExpiresAt }) => {
+  const expires = formatTimestamp(secretExpiresAt);
+  const parts = [
+    ...(secretHint === undefined ? [] : [`Access token ending in ${secretHint}`]),
+    ...(expires === undefined ? [] : [`expires ${expires}`]),
+  ];
+  return parts.length === 0
+    ? undefined
+    : parts.join(", ").replace(/^expires/, "Access token expires");
+};
+
+/**
  * The runners in the page's order: by kind (devices first, as listed in
  * `RUNNER_KIND_LABELS`), then by label.
  *
@@ -178,5 +196,6 @@ export {
   runnerPresence,
   runnerStatus,
   runnerTarget,
+  runnerToken,
   sortRunners,
 };
