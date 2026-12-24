@@ -59,11 +59,35 @@ Authentication:
 - Machines without a browser: a signed-in user creates a sync token at the
   UI's `/tokens`; it pushes sessions as that user but cannot pull their
   entries or use the read API.
-- Cloudflare: service binding, or `HARNESS_CLOUD_URL` with a sync or runner
-  token.
+- Cloudflare: a service binding in harness-cloud's own account, or
+  `HARNESS_CLOUD_URL` with a sync or runner token in any other.
 - UI users: WebAuthn passkeys on the UI's origin, verified by harness-cloud
   (#101). Anyone registers after confirming an email address by a
   single-use link.
+
+## Continuing sessions on runners
+
+A session continues on a **runner**: a device running `chealt-harness
+daemon`, a GitHub Actions workflow, a Bitbucket custom pipeline, or a
+self-hosted `harness-store-do` Worker. harness-cloud keeps each user's
+runners, with their provider tokens encrypted, and says which can take a
+session now and why the others can't.
+
+Continuing creates a **job**. A device's daemon picks it up with its
+15-second presence report; harness-cloud starts the other kinds itself. Each
+runner does the same: claim the job, pull the session, resume it with the
+job's prompt, push it and finish the job. The CLI kinds do it with
+`chealt-harness continue --job <id>`, the Worker in the session's Durable
+Object.
+
+Claiming takes the session's **lease**, which the runner renews while it
+works. Until it ends or lapses, nobody else can write to the session, so two
+runners never diverge its log. Code isn't part of a session: it has to be
+committed and pushed, and the UI warns about what isn't.
+
+The API is in the [harness-cloud
+README](../packages/harness-cloud/README.md#runners-and-jobs), and the setup
+at <https://harness.chealt.com/docs/runners>.
 
 ## End-to-end encryption and sharing (design)
 

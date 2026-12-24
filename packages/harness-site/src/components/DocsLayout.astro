@@ -1,8 +1,9 @@
 ---
 /**
  * A docs page: the site header, a breadcrumb, the page's heading and intro,
- * then an "On this page" contents list beside the slot (sticky on wide
- * screens, above it on narrow ones), and the footer.
+ * then an "On this page" contents list and links to the other docs pages
+ * beside the slot (sticky on wide screens, above it on narrow ones), and
+ * the footer.
  */
 import Layout from "./Layout.astro";
 import SiteFooter from "./SiteFooter.astro";
@@ -22,8 +23,15 @@ interface Props {
   intro: string;
   /** The page's sections, for "On this page". */
   contents: Link[];
+  /** This page's path, one of `PAGES`. */
+  path: string;
 }
-const { title, description, heading, intro, contents } = Astro.props;
+const { title, description, heading, intro, contents, path } = Astro.props;
+
+const PAGES: Link[] = [
+  { href: "/docs/issue-sources", label: "Connect issue trackers" },
+  { href: "/docs/runners", label: "Continue sessions on runners" },
+];
 ---
 
 <Layout title={title} description={description}>
@@ -63,6 +71,18 @@ const { title, description, heading, intro, contents } = Astro.props;
                   ))}
                 </ul>
               )}
+            </li>
+          ))}
+        </ul>
+        <h2 class="caption" id="docs-title">
+          More docs
+        </h2>
+        <ul class="unstyled-list stack tight" aria-labelledby="docs-title">
+          {PAGES.filter(({ href }) => href !== path).map(({ href, label }) => (
+            <li>
+              <a class="link" href={href}>
+                {label}
+              </a>
             </li>
           ))}
         </ul>

@@ -19,10 +19,13 @@ Unknown paths get `404.html`.
   under `docs/`: [`/docs/issue-sources`](src/pages/docs/issue-sources.astro)
   explains how to connect GitHub, Linear and Jira issues and GitHub and
   Bitbucket pull requests to the app (keep it in step with harness-ui's
-  issue-source variables). The app's setup card links there. Docs pages use
-  `DocsLayout.astro`: a breadcrumb, the page's
-  heading and intro, and an "On this page" list (sticky on wide screens)
-  beside the content.
+  issue-source variables). The app's setup card
+  links there. [`/docs/runners`](src/pages/docs/runners.astro) explains how
+  to continue a session on another runner and set each kind up (keep it in
+  step with the harness-cli and harness-store-do READMEs); the app's Runners
+  page links there. Docs pages use `DocsLayout.astro`: a breadcrumb, the page's
+  heading and intro, and an "On this page" list with links to the other
+  docs pages (its `PAGES`), sticky on wide screens, beside the content.
 - [`src/components/`](src/components): one Astro component per section,
   each with its co-located CSS. `Layout.astro` holds the `<head>` (title,
   description, canonical URL, Open Graph and Twitter cards, favicon).
