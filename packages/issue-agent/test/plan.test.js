@@ -120,6 +120,7 @@ describe("prompts", () => {
     expect(prompt).toContain("2030-01-01T00:00:00.000Z");
     expect(prompt).toContain("Do not add `Co-authored-by` trailers to commits or pull requests.");
     expect(prompt).toContain("the CSS check when CSS changed");
+    expect(prompt).toContain("code comments and help text");
   });
 
   test("tell a continuation not to add attribution", () => {
@@ -133,5 +134,6 @@ describe("prompts", () => {
     });
     expect(prompt).toContain("Do not add `Co-authored-by` trailers to commits or pull requests.");
     expect(prompt).toContain("the CSS check when CSS changed");
+    expect(prompt).toContain("code comments and help text");
   });
 });

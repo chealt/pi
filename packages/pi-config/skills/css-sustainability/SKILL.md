@@ -84,7 +84,10 @@ whole rule you edit, not only your new lines.
 - **Robustness**: `min-`/`max-` sizes over fixed sizes (don't fix a
   control's `block-size`), mobile-first `min-width` queries, merged media
   queries, `prefers-reduced-motion`, `:focus-visible` (and beware
-  `overflow: hidden` clipping focus rings).
+  `overflow: hidden` clipping focus rings). Reset browser defaults that
+  break layout: a `<fieldset>` keeps a default inline margin and
+  `min-inline-size`, so as a layout container it needs `margin: 0` and
+  `min-inline-size: 0`.
 
 ## Before pushing
 

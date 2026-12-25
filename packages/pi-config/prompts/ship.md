@@ -5,10 +5,14 @@ argument-hint: "[issue number]"
 
 Ship the current change${1:+ for issue #$1}.
 
-1. `bun run format`, then `bun run lint`, `bun run format:check`, and
-   `bun run lint:css` in `packages/app` if CSS changed.
-2. Run only the tests of what changed (AGENTS.md); check new E2E files are
-   in `packages/app/e2e-domains.json` and new UI has a `@ui` capture.
+1. `bun run format`, then `bun run lint` and `bun run format:check`. Run the
+   tests of the packages you changed (AGENTS.md). When CSS changed, run
+   `packages/pi-config/skills/css-sustainability/scripts/check.sh`. For
+   changes to `harness-ui` or `harness-ui-components` styles, colors or UI,
+   run `bun run --cwd packages/harness-ui test:e2e`; its axe check catches
+   WCAG contrast failures and its `@ui` screenshots show the change.
+2. Update every README, doc, code comment and help text the change makes
+   stale (AGENTS.md), and check off each requirement of the issue.
 3. Commit with a conventional commit message${1:+ ending in (#$1)}, push
    the branch, and open a pull request: what changed and why as bullets,
    what's tested, and anything the reviewer must check or decide. Do not

@@ -8,15 +8,35 @@ cd "$(git rev-parse --show-toplevel)"
 BASE="${1:-origin/main}"
 tmp=$(mktemp -d)
 git fetch -q origin "${BASE#origin/}" || true
-if ! git diff --name-only "$BASE...HEAD" | grep -qE '\.css$'; then
+# Compare the working tree with the branch point, so uncommitted and
+# untracked changes are checked too, not only committed ones.
+base=$(git merge-base "$BASE" HEAD 2>/dev/null || printf '%s' "$BASE")
+untracked=$(git ls-files --others --exclude-standard)
+changed=$(git diff --name-only "$base")
+if [ -n "$untracked" ]; then
+  changed=$(printf '%s\n%s\n' "$changed" "$untracked")
+fi
+if ! printf '%s\n' "$changed" | grep -qE '\.css$'; then
   echo "No CSS changes against $BASE."; exit 0
 fi
 {
   cat .github/css-sustainability-check.md
   printf '\n## Changed files\n\n```\n'
-  git diff --name-status "$BASE...HEAD"
+  git diff --name-status "$base" || true
+  if [ -n "$untracked" ]; then
+    printf '%s\n' "$untracked" | while IFS= read -r file; do
+      printf '??\t%s\n' "$file"
+    done
+  fi
   printf '```\n\n## Diff\n\n```diff\n'
-  git diff --unified=2 "$BASE...HEAD" > "$tmp/pr.diff"
+  {
+    git diff --unified=2 "$base" || true
+    if [ -n "$untracked" ]; then
+      printf '%s\n' "$untracked" | while IFS= read -r file; do
+        git diff --no-index --unified=2 -- /dev/null "$file" || true
+      done
+    fi
+  } > "$tmp/pr.diff"
   head -c 60000 "$tmp/pr.diff"
   printf '\n```\n'
 } > "$tmp/prompt.md"
