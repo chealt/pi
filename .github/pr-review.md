@@ -28,9 +28,12 @@ Do this, in order:
    description and the issues it closes. Check that it implements
    everything they ask for, that it is correct, tested where the package
    has tests, documented where the docs describe the changed behaviour, and
-   follows `AGENTS.md` and the guidelines in `docs/`. Fix small, clear
-   problems yourself. Report larger ones, or ones that need a decision,
-   instead of rewriting the pull request.
+   follows `AGENTS.md` and the guidelines in `docs/`. When behaviour,
+   configuration, routes, exports, CLI help or UI changes, sweep every
+   owning README, `docs/architecture.md`, `docs/CI.md`, code comment and
+   help text that describes it for claims the diff makes stale, in the same
+   pass. Fix small, clear problems yourself. Report larger ones, or ones
+   that need a decision, instead of rewriting the pull request.
 
 Don't run tests, linters, formatters or type checks on your own: the
 checks below already ran them on this commit, and they run again on

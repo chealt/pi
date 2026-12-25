@@ -218,6 +218,9 @@ instead:
 - Avoid fixed heights and widths for content; use `min-` and `max-` sizes,
   so longer translations and larger font sizes fit. Don't fix a control's
   `block-size` when `min-block-size` and padding/line-height can align it.
+- Reset browser defaults that break layout: a `<fieldset>` has a default
+  inline margin and `min-inline-size`, so when it is a layout container set
+  `margin: 0` and `min-inline-size: 0`.
 - Changing a color token or a tinted label (`.chip`, `.soft-label`, the
   status colors) can lower WCAG contrast in one theme; check both light and
   dark with `bun run --cwd packages/harness-ui test:e2e`.

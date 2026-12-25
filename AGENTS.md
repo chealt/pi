@@ -59,8 +59,9 @@ don't leave one for review to catch.
 
 Update the docs the change makes stale in the same change: the owning
 package's README for changed behaviour, routes, configuration, environment
-variables, exported API or backfill version, plus the architecture guide or
-comments that describe it. Remove claims the change makes false.
+variables, exported API or backfill version, plus the architecture guide,
+CLI help text, tool descriptions or code comments that describe it. Remove
+claims the change makes false.
 
 Make sure the new behaviour is reachable through the real entry points with
 real data: don't build against a field no current code produces, or depend
