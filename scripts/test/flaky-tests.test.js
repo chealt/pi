@@ -9,7 +9,7 @@ const summary = (...tests) => ({
   title: "🎭 Playwright Run Summary",
   message: [
     `  ${tests.length} flaky`,
-    ...tests.map((name) => `    [chromium] › ${name} `),
+    ...tests.map((name) => `    [chromium] › ${name} ${"─".repeat(40)}`),
     "  27 passed (42.1s)",
   ].join("\n"),
 });
@@ -41,5 +41,10 @@ describe("flaky-tests", () => {
 
   test("renders nothing when no test is flaky", () => {
     expect(render(flakyTests([{ url: "run/1", annotations: [] }]))).toBe("");
+  });
+
+  test("uses a fence longer than any backticks in the error", () => {
+    const rendered = render([{ test: A, runs: ["run/1"], error: "bad ````text" }]);
+    expect(rendered).toContain("`````text\nbad ````text\n`````");
   });
 });

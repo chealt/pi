@@ -19,8 +19,12 @@ const JOB = "E2E harness-ui";
 const SUMMARY_TITLE = "Playwright Run Summary";
 const MAX_ERROR_LENGTH = 2000;
 
-/** `[chromium] › a.spec.js:9:3 › shows it` without the project. */
-const testOf = (line) => line.trim().replace(/^\[[^\]]+\] › /, "");
+/** `[chromium] › a.spec.js:9:3 › shows it` without the project and header rule. */
+const testOf = (line) =>
+  line
+    .trim()
+    .replace(/^\[[^\]]+\] › /, "")
+    .replace(/\s*─+\s*$/, "");
 
 /** The tests under the "N flaky" line of a summary, up to the next count. */
 export const flakyOfSummary = (message) => {
@@ -55,13 +59,20 @@ export const flakyTests = (jobs) => {
   );
 };
 
+const fence = (text) => {
+  const ticks = "`".repeat(
+    Math.max(4, ...[...text.matchAll(/`+/g)].map((match) => match[0].length + 1))
+  );
+  return `${ticks}text\n${text}\n${ticks}`;
+};
+
 export const render = (tests) =>
   tests
     .map(({ test, runs, error }) =>
       [
         `### ${test}`,
         `Flaky in ${runs.length} run(s):\n\n${runs.map((url) => `- ${url}`).join("\n")}`,
-        ...(error ? ["````text\n" + error + "\n````"] : []),
+        ...(error ? [fence(error)] : []),
       ].join("\n\n")
     )
     .join("\n\n");
