@@ -35,7 +35,7 @@ const makeRepository = () => {
   git("tag", "b-v0.1.0");
 
   write("packages/a", { name: "@chealt/a", version: "1.2.3" });
-  commit("chore(release): 1.2.3 [skip ci]");
+  commit("chore(release): @chealt/a@1.2.3 [skip ci]");
 
   return root;
 };
