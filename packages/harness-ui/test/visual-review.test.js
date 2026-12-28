@@ -1,4 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { commentMarkdown, review, reviewStatus, visualChanges } from "../scripts/visual-review.js";
 
 const attachment = (name) => ({ name, path: `data/${name}`, contentType: "image/png" });
@@ -222,6 +225,39 @@ describe("review", () => {
     expect(calls.some(({ method, path }) => method === "POST" && path.startsWith("/issues"))).toBe(
       false
     );
+  });
+
+  test("refuses an attachment symlink that leaves the report", async () => {
+    const root = mkdtempSync(join(tmpdir(), "visual-review-"));
+    const dir = join(root, "playwright-report");
+    try {
+      mkdirSync(dir);
+      writeFileSync(join(root, "secret.png"), "secret");
+      symlinkSync(join(root, "secret.png"), join(dir, "leak.png"));
+      const linked = [
+        {
+          testId: "abc-link",
+          title: "sessions › leaks a file",
+          annotations: [],
+          results: [
+            {
+              annotations: [{ type: "visual-change", description: "new: leak.png" }],
+              attachments: [
+                {
+                  name: "leak-actual.png",
+                  path: "leak.png",
+                  contentType: "image/png",
+                },
+              ],
+            },
+          ],
+        },
+      ];
+      const { readImage: _readImage, ...deps } = fakes();
+      await expect(review({ tests: linked, dir, env, ...deps })).rejects.toThrow("is outside");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   test("refuses an attachment outside the report", async () => {
