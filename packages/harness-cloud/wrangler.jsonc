@@ -37,8 +37,8 @@
     // The GitHub App people connect their repositories with (README:
     // Connecting GitHub). Without both and the secret, Settings only takes
     // a pasted token.
-    "GITHUB_APP_CLIENT_ID": "",
-    "GITHUB_APP_SLUG": "",
+    "GITHUB_APP_CLIENT_ID": "Iv23liqdzN04QwMaNax5",
+    "GITHUB_APP_SLUG": "chealt-harness",
   },
   // Sends email confirmation links (see EMAIL_FROM).
   "send_email": [{ "name": "EMAIL" }],
