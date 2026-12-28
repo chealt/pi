@@ -46,7 +46,9 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 ```
 
-The workflow must have the `job_id` input. The
+You never enter a job id. When you continue a session in the app, the cloud
+creates a job, which is one run of that session on one runner, and starts the
+workflow with its id. The workflow must have the `job_id` input for this. The
 [setup docs](https://harness.chealt.com/docs/runners#github-actions) also
 tell how to add a runner without the app.
 
