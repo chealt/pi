@@ -456,6 +456,12 @@ const fetchBitbucket = (request, url) => {
   return answer ? Response.json(answer) : Response.json({ type: "error" }, { status: 404 });
 };
 
+const html = (title, body) =>
+  new Response(
+    `<!doctype html><html lang="en"><title>${title}</title><main><h1>${title}</h1>${body}</main></html>`,
+    { headers: { "content-type": "text/html; charset=utf-8" } }
+  );
+
 const fetchIssues = async (request) => {
   const url = new URL(request.url);
   if (url.pathname.startsWith("/mock/bitbucket/")) {
@@ -484,6 +490,34 @@ const fetchIssues = async (request) => {
   }
   if (url.pathname === "/mock/jira/rest/api/3/myself") {
     return Response.json({ accountId: viewers.jira });
+  }
+  // GitHub's pages for connecting its app (issue-trackers.spec.js).
+  if (url.pathname === "/mock/github-web/login/oauth/authorize") {
+    const back = (query) =>
+      `${url.searchParams.get("redirect_uri")}?${new URLSearchParams(query)}`.replaceAll(
+        "&",
+        "&amp;"
+      );
+    const state = url.searchParams.get("state");
+    return html(
+      "Authorize Harness",
+      `<a href="${back({ code: "e2e", state })}">Authorize</a>
+       <a href="${back({ error: "access_denied", state })}">Cancel</a>`
+    );
+  }
+  if (url.pathname === "/mock/github-web/apps/harness-e2e/installations/new") {
+    return html(
+      "Install Harness",
+      '<a href="http://localhost:4322/settings?connected=github&amp;setup_action=install">Install</a>'
+    );
+  }
+  if (url.pathname === "/mock/github/user/installations") {
+    return Response.json({ installations: [{ id: 1 }] });
+  }
+  if (url.pathname === "/mock/github/user/installations/1/repositories") {
+    return Response.json({
+      repositories: [{ full_name: "chealt/pi", pushed_at: "2026-01-04T08:00:00Z" }],
+    });
   }
   if (url.pathname === "/mock/github/user") {
     return Response.json({ login: viewers.github });
@@ -633,6 +667,7 @@ const cloudFor = (request) => {
         setNow: (at) => {
           clock = at;
         },
+        githubUrl: `http://127.0.0.1:${port}/mock/github-web`,
         // harness-cloud only continues sessions it knows, so it has the one
         // without an origin runner too.
         sessions: [

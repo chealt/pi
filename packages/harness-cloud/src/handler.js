@@ -88,8 +88,12 @@ const parseMembers = (value) => {
  *
  * - `env.RUNNER_SECRET_KEY`: encrypts runners' provider tokens and issue
  *   tracker tokens; without it, `SESSION_SECRET` does.
+ * - `env.GITHUB_APP_CLIENT_ID`, `env.GITHUB_APP_SLUG` and
+ *   `env.GITHUB_APP_CLIENT_SECRET`: the GitHub App people connect GitHub
+ *   with (see `github-app.js`).
  *
- * `options` replaces `now` and `webauthn` in tests; `dispatchers` starts
+ * `options` replaces `now`, `webauthn`, `fetch` (to GitHub) and `githubUrl`
+ * in tests; `dispatchers` starts
  * jobs on runners, `verifiers` checks a runner's provider token before it
  * is saved or replaced, and `healthChecks` checks whether a runner can take
  * a job, one per runner kind (see `runners.js` and `providers.js`).
@@ -113,7 +117,17 @@ const createCloudHandler = (env, options = {}) => {
     webauthn: options.webauthn,
     sendEmail: options.sendEmail,
   });
-  const issueSources = createIssueSources({ env, db, now, HttpError, json, readJson });
+  const issueSources = createIssueSources({
+    env,
+    db,
+    now,
+    HttpError,
+    json,
+    readJson,
+    fetch: options.fetch,
+    githubUrl: options.githubUrl,
+    onError: options.onError,
+  });
   const runners = createRunners({
     env,
     db,

@@ -4,26 +4,46 @@
  * renders with it), the color theme (see ../scripts/theme.js) and, with
  * harness-cloud, their issue trackers: each one's settings and token, saved
  * in harness-cloud (`PUT /v1/issue-sources/:source`), which never sends the
- * token back.
+ * token back. Where harness-cloud has a GitHub App, GitHub connects with one
+ * button instead (../pages/auth/github/callback.js finishes it), and its
+ * token form is the fallback.
  */
 import Button from "@chealt/harness-ui-components/Button.astro";
 import Form from "@chealt/harness-ui-components/Form.astro";
 import Select from "@chealt/harness-ui-components/Select.astro";
 import Radio from "@chealt/harness-ui-components/Radio.astro";
-import TextField from "@chealt/harness-ui-components/TextField.astro";
 import SettingsSection from "../components/SettingsSection.astro";
+import TrackerForm from "../components/TrackerForm.astro";
 import Layout from "../layouts/Layout.astro";
 import { cloud } from "../lib/account.js";
 import { viaBinding } from "../lib/harness.js";
-import { issueSources, listIssueSources } from "../lib/issue-config.js";
-import { TRACKER_FORMS, trackerFromForm, trackerState } from "../lib/issue-tracker-forms.js";
+import { githubConnection, issueSources, listIssueSources } from "../lib/issue-config.js";
+import {
+  githubOutcome,
+  TRACKER_FORMS,
+  trackerFromForm,
+  trackerState,
+} from "../lib/issue-tracker-forms.js";
 import { LANGUAGE_COOKIE, LANGUAGES, languageOf } from "../lib/language.js";
 
 let notice: string | undefined;
 if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();
   const intent = String(form.get("intent") ?? "");
-  if (intent === "save-tracker" || intent === "remove-tracker") {
+  if (intent === "connect-github") {
+    try {
+      const { url } = await cloud(Astro.request, "/v1/issue-sources/github/connect", {
+        method: "POST",
+      });
+      return Astro.redirect(url, 303);
+    } catch (error: any) {
+      if (error.status === 401) {
+        throw error;
+      }
+      notice = error.message;
+      Astro.response.status = error.status ?? 500;
+    }
+  } else if (intent === "save-tracker" || intent === "remove-tracker") {
     const tracker = trackerFromForm(form);
     try {
       if (tracker === undefined) {
@@ -58,11 +78,20 @@ const themes = [
   { value: "dark", label: "Dark" },
 ];
 
-type Saved = { source: string; config: Record<string, string>; hasSecret: boolean };
+type Saved = {
+  source: string;
+  config: Record<string, string>;
+  connection: "app" | "token";
+  lapsed: boolean;
+};
 // The user's saved trackers; undefined without harness-cloud or signed out.
 const saved: Saved[] | undefined = await listIssueSources(Astro.request);
+const githubApp: { available: boolean; installUrl?: string } =
+  saved === undefined ? { available: false } : await githubConnection(Astro.request);
 const environment = issueSources();
 const stateText = {
+  app: "Connected. Issues, pull requests and checks come from the repositories you picked on GitHub.",
+  lapsed: "The connection has lapsed. Connect GitHub again.",
   saved: "Connected with your token.",
   env: "Connected with the server's settings. Save your own to use them instead.",
   none: "Not connected.",
@@ -71,12 +100,14 @@ const label = (source: string) =>
   TRACKER_FORMS.find((tracker) => tracker.source === source)?.label ?? source;
 const savedSource = Astro.url.searchParams.get("saved");
 const removedSource = Astro.url.searchParams.get("removed");
+const outcome = githubOutcome(Astro.url.searchParams);
+notice ??= outcome.notice;
 const status =
   savedSource !== null
     ? `Saved ${label(savedSource)}.`
     : removedSource !== null
       ? `Disconnected ${label(removedSource)}.`
-      : undefined;
+      : outcome.status;
 ---
 
 <Layout title="Settings">
@@ -143,46 +174,46 @@ const status =
         {TRACKER_FORMS.map((tracker) => {
           const current = saved.find((entry) => entry.source === tracker.source);
           const state = trackerState(saved, tracker.source, environment);
+          const oneClick = tracker.source === "github" && githubApp.available;
+          // The app's token isn't one to edit: a pasted one replaces it.
+          const pasted = current?.connection === "app" ? undefined : current;
+          if (oneClick) {
+            return (
+              <div class="stack tight" role="group" aria-label={tracker.label}>
+                <h3>{tracker.label}</h3>
+                <p class="caption">{stateText[state]}</p>
+                <Form class="row wrap" method="post" action="/settings#issue-trackers">
+                  <input type="hidden" name="source" value={tracker.source} />
+                  {state === "app" ? (
+                    <a href={githubApp.installUrl}>Change repositories on GitHub</a>
+                  ) : (
+                    <Button name="intent" value="connect-github">
+                      Connect GitHub
+                    </Button>
+                  )}
+                  {current !== undefined && (
+                    <Button class="secondary" name="intent" value="remove-tracker">
+                      Disconnect GitHub
+                    </Button>
+                  )}
+                </Form>
+                <details open={pasted !== undefined}>
+                  <summary class="caption">Use an access token instead</summary>
+                  <TrackerForm tracker={tracker} config={pasted?.config} />
+                </details>
+              </div>
+            );
+          }
           return (
-            <Form
-              class="stack tight"
-              method="post"
-              action="/settings#issue-trackers"
-              aria-label={tracker.label}
-            >
+            <div class="stack tight">
               <h3>{tracker.label}</h3>
               <p class="caption">{stateText[state]}</p>
-              <input type="hidden" name="source" value={tracker.source} />
-              {tracker.fields.map((field) => (
-                <TextField
-                  label={field.label}
-                  name={field.name}
-                  type={field.type ?? "text"}
-                  placeholder={field.placeholder}
-                  required={field.required}
-                  value={current?.config[field.name] ?? ""}
-                  autocomplete="off"
-                />
-              ))}
-              <TextField
-                label={tracker.secret}
-                name="secret"
-                type="password"
-                required={current === undefined}
-                placeholder={current === undefined ? undefined : "Saved. Leave blank to keep it."}
-                autocomplete="off"
+              <TrackerForm
+                tracker={tracker}
+                config={pasted?.config}
+                removable={current !== undefined}
               />
-              <div class="row">
-                <Button name="intent" value="save-tracker">
-                  Save {tracker.label}
-                </Button>
-                {current !== undefined && (
-                  <Button class="secondary" name="intent" value="remove-tracker" formnovalidate>
-                    Disconnect {tracker.label}
-                  </Button>
-                )}
-              </div>
-            </Form>
+            </div>
           );
         })}
       </>

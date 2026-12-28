@@ -58,6 +58,22 @@ const harnessCloud = async (request) => {
       { source: "github", config: { repositories: "chealt/pi" }, hasSecret: true },
     ]);
   }
+  if (url.pathname === "/v1/issue-sources/github/connect") {
+    return Response.json(
+      request.method === "POST"
+        ? { url: "https://github.com/login/oauth/authorize?state=s" }
+        : { available: true, installUrl: "https://github.com/apps/harness/installations/new" }
+    );
+  }
+  if (url.pathname === "/v1/issue-sources/github/callback") {
+    const { code, state } = await request.json();
+    if (state !== "s") {
+      return Response.json({ error: "Connecting GitHub expired; try again" }, { status: 400 });
+    }
+    return Response.json(
+      code === "new" ? { installUrl: "https://github.com/apps/harness/installations/new" } : {}
+    );
+  }
   if (url.pathname === "/v1/issue-sources/linear") {
     const { config, secret } = await request.json();
     savedTracker = { method: request.method, config, secret };
@@ -434,6 +450,46 @@ describe("the harness-ui Worker", () => {
     });
     const signedOut = await (await mf.dispatchFetch(`${UI}/settings`)).text();
     expect(signedOut).toContain("Sign in to connect your issue trackers");
+  });
+
+  test("connects GitHub through harness-cloud's GitHub App", async () => {
+    const locationOf = async (path, init) => {
+      const response = await mf.dispatchFetch(`${UI}${path}`, {
+        redirect: "manual",
+        headers: { cookie: SESSION, origin: UI },
+        ...init,
+      });
+      return response.headers.get("location");
+    };
+    const start = {
+      method: "POST",
+      headers: {
+        cookie: SESSION,
+        origin: UI,
+        "content-type": "application/x-www-form-urlencoded",
+      },
+      body: "intent=connect-github",
+    };
+    expect(await locationOf("/settings", start)).toBe(
+      "https://github.com/login/oauth/authorize?state=s"
+    );
+    const callback = "/auth/github/callback";
+    expect(await locationOf(`${callback}?code=known&state=s`)).toBe(
+      "/settings?connected=github#issue-trackers"
+    );
+    expect(await locationOf(`${callback}?code=new&state=s`)).toBe(
+      "https://github.com/apps/harness/installations/new"
+    );
+    expect(await locationOf(`${callback}?code=known&state=forged`)).toBe(
+      "/settings?github=expired#issue-trackers"
+    );
+    expect(await locationOf(`${callback}?error=access_denied`)).toBe(
+      "/settings?github=cancelled#issue-trackers"
+    );
+    // Signed out meanwhile: sign in, then finish.
+    expect(await locationOf(`${callback}?code=known&state=s`, { headers: {} })).toBe(
+      `/login?return=${encodeURIComponent(`${callback}?code=known&state=s`)}`
+    );
   });
 
   test("never proxies the saved tracker tokens to the browser", async () => {

@@ -51,6 +51,7 @@ describe("issue sources", () => {
       {
         source: "github",
         config: { repositories: "chealt/pi, chealt/harness" },
+        connection: "token",
         secret: "ghp_secret",
       },
     ]);
@@ -64,7 +65,12 @@ describe("issue sources", () => {
       body: { config: { repositories: "chealt/pi" } },
     });
     expect((await call("/v1/issue-sources/credentials")).body).toEqual([
-      { source: "github", config: { repositories: "chealt/pi" }, secret: "ghp_secret" },
+      {
+        source: "github",
+        config: { repositories: "chealt/pi" },
+        connection: "token",
+        secret: "ghp_secret",
+      },
     ]);
     expect((await call("/v1/issue-sources/github", { method: "DELETE" })).body).toEqual({
       source: "github",

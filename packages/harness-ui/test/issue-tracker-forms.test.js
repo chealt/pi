@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { trackerFromForm, trackerState } from "../src/lib/issue-tracker-forms.js";
+import { githubOutcome, trackerFromForm, trackerState } from "../src/lib/issue-tracker-forms.js";
 
 const form = (entries) => {
   const data = new FormData();
@@ -56,8 +56,26 @@ describe("trackerState", () => {
 
   test("the user's saved tracker, else the environment's, else none", () => {
     expect(trackerState([{ source: "github" }], "github", environment)).toBe("saved");
+    expect(trackerState([{ source: "github", connection: "app" }], "github", environment)).toBe(
+      "app"
+    );
+    expect(
+      trackerState([{ source: "github", connection: "app", lapsed: true }], "github", environment)
+    ).toBe("lapsed");
     expect(trackerState([], "github", environment)).toBe("env");
     expect(trackerState(undefined, "linear", environment)).toBe("none");
     expect(trackerState([], "jira", environment)).toBe("none");
+  });
+});
+
+describe("githubOutcome", () => {
+  const outcome = (query) => githubOutcome(new URLSearchParams(query));
+
+  test("says how connecting GitHub went, and nothing otherwise", () => {
+    expect(outcome("connected=github").status).toBe("Connected GitHub.");
+    expect(outcome("connected=github&setup_action=request").status).toContain("approve");
+    expect(outcome("github=cancelled").notice).toContain("cancelled");
+    expect(outcome("github=toString")).toEqual({});
+    expect(outcome("saved=linear")).toEqual({});
   });
 });

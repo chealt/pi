@@ -76,18 +76,46 @@ const trackerFromForm = (form) => {
 };
 
 /**
- * A tracker's state on the settings page: `saved` (the user's), `env` (the
+ * A tracker's state on the settings page: `app` (the user connected the
+ * GitHub App), `lapsed` (they have to again), `saved` (their token), `env` (the
  * server's environment configures it) or `none`.
  *
- * @param {{ source: string }[] | undefined} saved
+ * @param {{ source: string, connection?: string, lapsed?: boolean }[] | undefined} saved
  * @param {string} source
  * @param {{ id: string, configured: boolean }[]} environment the sources the environment configures
  */
 const trackerState = (saved, source, environment) => {
-  if (saved?.some((entry) => entry.source === source)) {
-    return "saved";
+  const entry = saved?.find((candidate) => candidate.source === source);
+  if (entry !== undefined) {
+    return entry.connection !== "app" ? "saved" : entry.lapsed ? "lapsed" : "app";
   }
   return environment.some((entry) => entry.id === source && entry.configured) ? "env" : "none";
 };
 
-export { TRACKER_FORMS, trackerFromForm, trackerState };
+/**
+ * What the settings page says after a trip to GitHub, from its query:
+ * `{ notice }` for what went wrong, `{ status }` for what went right.
+ *
+ * @param {URLSearchParams} query
+ * @returns {{ notice?: string, status?: string }}
+ */
+const githubOutcome = (query) => {
+  const notices = {
+    cancelled: "GitHub wasn't connected: the request was cancelled.",
+    expired: "Connecting GitHub took too long. Try again.",
+    failed: "GitHub couldn't be connected. Try again.",
+  };
+  const outcome = query.get("github");
+  if (outcome !== null && Object.hasOwn(notices, outcome)) {
+    return { notice: notices[outcome] };
+  }
+  if (query.get("connected") !== "github") {
+    return {};
+  }
+  // GitHub adds it when an organization's owner has to approve the app.
+  return query.get("setup_action") === "request"
+    ? { status: "Asked the organization's owner to approve GitHub access." }
+    : { status: "Connected GitHub." };
+};
+
+export { githubOutcome, TRACKER_FORMS, trackerFromForm, trackerState };

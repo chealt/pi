@@ -34,9 +34,14 @@
     // The sender of email confirmation links, on a domain onboarded to
     // Cloudflare Email Service.
     "EMAIL_FROM": "harness@chealt.com",
+    // The GitHub App people connect their repositories with (README:
+    // Connecting GitHub). Without both and the secret, Settings only takes
+    // a pasted token.
+    "GITHUB_APP_CLIENT_ID": "",
+    "GITHUB_APP_SLUG": "",
   },
   // Sends email confirmation links (see EMAIL_FROM).
   "send_email": [{ "name": "EMAIL" }],
   // Secrets (wrangler secret put, or .dev.vars locally):
-  // SESSION_SECRET.
+  // SESSION_SECRET and, with a GitHub App, GITHUB_APP_CLIENT_SECRET.
 }

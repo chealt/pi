@@ -63,6 +63,53 @@ const fetchGithubIssues = async ({
   return issues;
 };
 
+/**
+ * The repositories a GitHub App's user token reaches, through the app's
+ * installations, as `owner/name`: archived ones left out, the most recently
+ * pushed first.
+ */
+const fetchGithubAppRepositories = async ({
+  token,
+  apiUrl = GITHUB_API_URL,
+  fetch: fetchImpl = fetch,
+  perPage = 100,
+}) => {
+  const base = apiUrl.replace(/\/$/, "");
+  const all = async (path, field) => {
+    const found = [];
+    for (let page = 1; ; page += 1) {
+      const response = await fetchImpl(`${base}${path}?per_page=${perPage}&page=${page}`, {
+        headers: githubHeaders(token),
+      });
+      // Revoked on GitHub: harness-cloud only finds out at the next refresh.
+      if (response.status === 401) {
+        throw new Error(
+          "GitHub no longer accepts the connection; disconnect and connect it again in Settings"
+        );
+      }
+      if (!response.ok) {
+        throw new Error(`GitHub answered ${response.status} for your connected repositories`);
+      }
+      const items = (await response.json())[field] ?? [];
+      found.push(...items);
+      if (items.length < perPage) {
+        return found;
+      }
+    }
+  };
+  const installations = await all("/user/installations", "installations");
+  const repositories = await Promise.all(
+    installations
+      .filter((installation) => !installation.suspended_at)
+      .map(({ id }) => all(`/user/installations/${id}/repositories`, "repositories"))
+  );
+  return repositories
+    .flat()
+    .filter((repository) => !repository.archived)
+    .toSorted((a, b) => String(b.pushed_at ?? "").localeCompare(String(a.pushed_at ?? "")))
+    .map((repository) => repository.full_name);
+};
+
 /** The login of the user the token belongs to (`GET /user`). */
 const fetchGithubUser = async ({ token, apiUrl = GITHUB_API_URL, fetch: fetchImpl = fetch }) => {
   const response = await fetchImpl(`${apiUrl.replace(/\/$/, "")}/user`, {
@@ -204,6 +251,7 @@ const fetchGithubDashboardIssues = async ({
 };
 
 export {
+  fetchGithubAppRepositories,
   fetchGithubDashboardIssues,
   fetchGithubIssues,
   fetchGithubUser,
