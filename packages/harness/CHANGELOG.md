@@ -1,3 +1,17 @@
+# [@chealt/harness-v0.8.1](https://github.com/chealt/pi/compare/v0.8.0...v0.8.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **release:** name the package in release commit messages ([#587](https://github.com/chealt/pi/issues/587)) ([8d4f449](https://github.com/chealt/pi/commit/8d4f449da28582bd583d21eae6f9ce831a5fa454))
+
+
+### Dependencies
+
+* **@chealt/harness-cli:** 1.34.0 → 1.34.1
+* **@chealt/harness-core:** 1.8.0 → 1.8.1
+* **@chealt/harness-store:** 1.5.0 → 1.5.1
+
 # [@chealt/harness-v0.8.0](https://github.com/chealt/pi/compare/v0.7.1...v0.8.0) (2026-12-28)
 
 
