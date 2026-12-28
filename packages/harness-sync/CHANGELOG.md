@@ -1,3 +1,15 @@
+# [@chealt/harness-sync-v1.18.2](https://github.com/chealt/pi/compare/harness-sync-v1.18.1...harness-sync-v1.18.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* let users dismiss waiting sessions, and clear replaced ones ([#577](https://github.com/chealt/pi/issues/577)) ([215937f](https://github.com/chealt/pi/commit/215937f7d00ea105ce521b69d7c18923c5a3e0a2))
+
+
+### Dependencies
+
+* **@chealt/harness-store:** ^1.5.1 → ^1.5.2
+
 # [@chealt/harness-sync-v1.18.1](https://github.com/chealt/pi/compare/harness-sync-v1.18.0...harness-sync-v1.18.1) (2026-12-28)
 
 
