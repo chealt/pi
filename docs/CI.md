@@ -4,7 +4,14 @@ Each package has its own workflows. A workflow belongs to the package it
 checks, releases or deploys, never to a task shared across packages, and a
 package's release and deploy work stays in the workflow that already checks
 it, as jobs that run after its checks pass. There are no separate release or
-deploy workflows:
+deploy workflows.
+
+A package workflow runs its lint, formatting and tests as steps of one
+`check` job, which first detects whether the package changed. Don't split
+them into jobs: each takes seconds, but every job waits for one of the few
+runners the organization gets at a time, so more jobs make every pull request
+slower. Only the harness-ui end-to-end tests, which take minutes, have a job
+of their own.
 
 - `.github/workflows/<package>.yml` — lint, formatting and unit tests for
   each of `packages/harness`, `packages/harness-*`, `packages/harness-ui-components`

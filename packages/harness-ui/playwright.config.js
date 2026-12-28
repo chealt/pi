@@ -29,9 +29,9 @@ export default defineConfig({
   // A worker per core in CI, where nothing else runs; half of them (the
   // default) elsewhere.
   workers: process.env.CI ? "100%" : undefined,
-  // In CI, also the blob report, which the workflow's report job turns into
-  // the HTML report the visual review reads (scripts/visual-review.js).
-  reporter: process.env.CI ? [["github"], ["blob"]] : "list",
+  // In CI, also the HTML report, which the workflow uploads and the visual
+  // review reads (scripts/visual-review.js).
+  reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: `http://localhost:${PORT}`,
     // Dates are formatted in en-GB and UTC on the server either way.

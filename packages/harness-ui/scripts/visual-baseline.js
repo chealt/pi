@@ -74,7 +74,7 @@ const gitIn =
 // baselines.
 const harnessUiPathspecs = async () => {
   const workflow = Bun.YAML.parse(await bunFile(WORKFLOW).text());
-  const filter = workflow.jobs.changes.steps.find(({ id }) => id === "filter");
+  const filter = workflow.jobs.check.steps.find(({ id }) => id === "filter");
   return Bun.YAML.parse(filter.with.filters).harness_ui.map((path) => `:(top,glob)${path}`);
 };
 

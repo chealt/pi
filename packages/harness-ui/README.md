@@ -448,10 +448,10 @@ A pull request from this repository compares its screenshots with `main`'s
   screenshot that differs, or that `main` doesn't have, doesn't fail its
   test: `captureUi` marks it with a `visual-change` annotation, with the
   expected, actual and diff images attached.
-- After the e2e job, the workflow's `report` job turns its blob report into
-  the HTML report, uploads it as the `harness-ui-playwright-report` artifact
-  and publishes it (below). Once PR review is done without pushing a new
-  commit (a push gets its own checks and review first), it dispatches the
+- After the tests, the job uploads the HTML report as the
+  `harness-ui-playwright-report` artifact and publishes it (below). Once PR
+  review is done without pushing a new commit (a push gets its own checks and
+  review first), it dispatches the
   `Visual review` workflow (`.github/workflows/visual-review.yml`, #538) for
   the reviewed commit. That workflow downloads the commit's HTML report and
   [`scripts/visual-review.js`](scripts/visual-review.js) reads its tests
@@ -491,10 +491,9 @@ A pull request from this repository compares its screenshots with `main`'s
 
 ### Playwright report in CI
 
-Every run that tests harness-ui makes the HTML report from the e2e job's
-blob report in a separate `report` job, next to the deploy (as ev-maps'
-`report` job), and uploads it as the `harness-ui-playwright-report`
-artifact (a zip, kept 14 days). On `main`, on a dispatched run and on a
+Every run that tests harness-ui uploads the e2e job's HTML report, also when
+tests failed, as the `harness-ui-playwright-report` artifact (a zip, kept 14
+days). On `main`, on a dispatched run and on a
 pull request from this repository, [`scripts/publish-test-report.js`](scripts/publish-test-report.js) also
 uploads it to the same bucket under `reports/{run}-{attempt}/` and sets the
 **Playwright report** commit status, linking to
