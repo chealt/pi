@@ -1,0 +1,55 @@
+name: Rebase next PR
+
+# Merges into main need an up-to-date branch, and auto-merge (merge-pr.yml)
+# does not update branches. This rebases the next pull request that can merge,
+# one at a time (scripts/rebase-next-pr.mjs). Branches with conflicts are left
+# to fix-pr-conflicts.yml.
+#
+# UI components holds the last release of every push to main, so when its run
+# finishes, the release commits no longer move main. The schedule continues
+# the queue when the pull request in front fails or waits for a person.
+on:
+  workflow_run:
+    workflows: [UI components]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rebase-next-pr
+  cancel-in-progress: false
+
+jobs:
+  rebase:
+    name: Rebase the next pull request
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      # Pushes made with GITHUB_TOKEN don't start the pull request's checks.
+      GH_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Require the issue agent token
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Set the ISSUE_AGENT_TOKEN repository secret."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      - name: Rebase the next pull request
+        run: bun scripts/rebase-next-pr.mjs

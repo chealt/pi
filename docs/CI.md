@@ -51,10 +51,20 @@ of their own.
   into `main` when it is opened, reopened, marked ready for review or
   retargeted to `main`, so GitHub squash-merges it once all its required
   checks pass. Skips drafts and forks, and doesn't update a branch that is
-  behind `main`. Uses `ISSUE_AGENT_TOKEN`. To keep a pull request open, make
-  it a draft or run `gh pr merge <number> --disable-auto`. GitHub can't
-  auto-merge a pull request in a stack, so those are skipped with a notice:
-  merge the stack with `gh stack merge <stack-number> --yes --squash`
+  behind `main` (`rebase-next-pr.yml` does). Uses `ISSUE_AGENT_TOKEN`. To
+  keep a pull request open, make it a draft or run
+  `gh pr merge <number> --disable-auto`. GitHub can't auto-merge a pull
+  request in a stack, so those are skipped with a notice: merge the stack
+  with `gh stack merge <stack-number> --yes --squash`
+- `.github/workflows/rebase-next-pr.yml` — after the last release of a push
+  to `main`, every 30 minutes and on demand, rebases the next pull request
+  that has auto-merge on and is behind `main`
+  (`scripts/rebase-next-pr.mjs`). It rebases one at a time, because each
+  rebase starts all checks and a review again: those that passed their
+  required checks first, then the oldest. An up-to-date pull request holds
+  the queue until it merges, a required check fails or an hour passes.
+  Leaves out drafts, forks, stacked pull requests, conflicts and failed
+  pull requests. Uses `ISSUE_AGENT_TOKEN`
 - `.github/workflows/pr-review.yml` — once every other check of a pull
   request from this repository finished, the durable harness reviews it
   ([prompt](../.github/pr-review.md)) against its base branch (for a
