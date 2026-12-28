@@ -13,7 +13,7 @@ const sortIssues = (issues) =>
  * harness-work.js's result), a source with a `dashboard` function loads the
  * home page's candidates instead.
  */
-const loadIssueSources = async (sources, dashboard) =>
+const loadIssueSources = async (sources, { dashboard, work } = {}) =>
   Promise.all(
     sources
       .filter((source) => typeof source.load === "function")
@@ -22,7 +22,7 @@ const loadIssueSources = async (sources, dashboard) =>
           const issues =
             dashboard && typeof source.dashboard === "function"
               ? await source.dashboard({ user: dashboard.user?.[source.id], work: dashboard.work })
-              : await source.load();
+              : await source.load({ work });
           return { source, issues, error: undefined };
         } catch (error) {
           return {

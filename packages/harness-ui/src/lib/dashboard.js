@@ -6,13 +6,7 @@
  */
 import { dashboard } from "@chealt/harness-ui-components";
 import { harnessClient } from "./harness.js";
-import {
-  harnessWork,
-  sessionItems,
-  uniqueWorkItems,
-  unlistedPullRequests,
-  withSessions,
-} from "./harness-work.js";
+import { harnessWork, unlistedWorkItems, withSessions } from "./harness-work.js";
 import { issueSources, savedIssueSources } from "./issue-config.js";
 import { dashboardIssues, loadCi, loadIssueSources, loadPullRequests, loadUser } from "./issues.js";
 import { waitingSessions } from "./sessions.js";
@@ -36,8 +30,8 @@ const loadHarnessWork = async (request) =>
  * `loadUser`'s `{ user, errors }`, `dashboard()`'s result, the harness work
  * (`harnessWork`) and the listed sessions. Issues and pull requests recorded
  * by sessions are included even without a configured source, and don't
- * duplicate a source's own item. A pull request that its source was asked
- * about and did not find is left out.
+ * duplicate a source's own item. One that its source was asked about and
+ * did not return is left out.
  *
  * `parts` names what the page shows, of `issues`, `prs` and `ci`: the others
  * are not asked for, and are empty.
@@ -59,17 +53,17 @@ const loadDashboard = async (request, { parts = ["issues", "prs", "ci"] } = {}) 
   ]);
   const work = harnessWork(sessions, { limit: LIMIT });
   const [results, prResults, ciResults] = await Promise.all([
-    shows("issues") ? loadIssueSources(sources, { user: identity.user, work }) : [],
+    shows("issues") ? loadIssueSources(sources, { dashboard: { user: identity.user, work } }) : [],
     shows("prs") ? loadPullRequests(sources, { user: identity.user, work }) : [],
     shows("ci") ? loadCi(sources, { work }) : [],
   ]);
   const sourceIssues = dashboardIssues(results.flatMap((result) => result.issues));
   const issues = withSessions(
-    [...sourceIssues, ...uniqueWorkItems(sessionItems(work, "issue"), sourceIssues)],
+    [...sourceIssues, ...unlistedWorkItems(work, "issue", results)],
     work
   );
   const sourcePrs = prResults.flatMap((result) => result.prs);
-  const prs = withSessions([...sourcePrs, ...unlistedPullRequests(work, prResults)], work);
+  const prs = withSessions([...sourcePrs, ...unlistedWorkItems(work, "pr", prResults)], work);
   const model = dashboard({
     issues,
     prs,

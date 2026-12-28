@@ -34,6 +34,7 @@ import {
 } from "./github.js";
 import { fetchGithubDefaultBranchCi } from "./github-ci.js";
 import { fetchGithubPullRequests } from "./github-prs.js";
+import { fetchGithubWorkIssues } from "./github-work-issues.js";
 import { githubScope } from "./github-scope.js";
 import { fetchJiraDashboardIssues, fetchJiraIssues, fetchJiraUser } from "./jira.js";
 import { fetchLinearDashboardIssues, fetchLinearIssues, fetchLinearViewer } from "./linear.js";
@@ -134,8 +135,9 @@ const githubConnection = (request) =>
   unlessNoAccount(() => cloud(request, "/v1/issue-sources/github/connect"), { available: false });
 
 /**
- * The configured issue sources, each with its own `load` function (for
- * `/issues`), a `dashboard({ user, work })` function (the home page's
+ * The configured issue sources, each with its own `load({ work })` function
+ * (for `/issues`; `work` may be a promise, and `loadsWork` tells that the
+ * answer includes every open issue in it), a `dashboard({ user, work })` function (the home page's
  * candidates: also the issues assigned to `user`, the source's user id, and
  * the ones in `work`, harness-work.js's) and a `user` function that
  * resolves the token's user id in that source. A source with pull requests
@@ -145,6 +147,17 @@ const githubConnection = (request) =>
  * `saved` is `savedIssueSources`'s answer.
  */
 const issueSources = (saved = []) => {
+  /** `load()`'s issues and the open recorded ones that it doesn't have. */
+  const withWorkIssues = async (load, work) => {
+    const [issues, recorded] = await Promise.all([
+      load(),
+      Promise.resolve(work).then((value) =>
+        fetchGithubWorkIssues({ token: github.token, work: value, apiUrl: GITHUB_API_URL })
+      ),
+    ]);
+    const ids = new Set(issues.map((issue) => issue.id));
+    return [...issues, ...recorded.filter((issue) => !ids.has(issue.id))];
+  };
   const { github, linear, jira } = issueSettings(saved);
   const scope = githubScope({
     ...github,
@@ -162,19 +175,28 @@ const issueSources = (saved = []) => {
       id: "github",
       label: "GitHub",
       configured: github.app || Boolean(github.token && github.repositories.length > 0),
-      load: async () =>
-        fetchGithubIssues({
-          token: github.token,
-          repositories: (await scope()).repositories,
-          apiUrl: GITHUB_API_URL,
-        }),
-      dashboard: async ({ user, work }) =>
-        fetchGithubDashboardIssues({
-          token: github.token,
-          ...(await scope(work)),
-          user,
-          apiUrl: GITHUB_API_URL,
-        }),
+      loadsWork: true,
+      load: ({ work } = {}) =>
+        withWorkIssues(
+          async () =>
+            fetchGithubIssues({
+              token: github.token,
+              repositories: (await scope()).repositories,
+              apiUrl: GITHUB_API_URL,
+            }),
+          work
+        ),
+      dashboard: ({ user, work }) =>
+        withWorkIssues(
+          async () =>
+            fetchGithubDashboardIssues({
+              token: github.token,
+              ...(await scope(work)),
+              user,
+              apiUrl: GITHUB_API_URL,
+            }),
+          work
+        ),
       pullRequests: async ({ user, work }) =>
         fetchGithubPullRequests({
           token: github.token,

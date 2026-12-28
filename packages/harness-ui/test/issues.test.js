@@ -330,7 +330,7 @@ describe("loadIssueSources for the dashboard", () => {
         },
         { id: "other", load: async () => ["load"] },
       ],
-      { user: { github: "ada" }, work }
+      { dashboard: { user: { github: "ada" }, work } }
     );
     expect(results.map((result) => result.issues)).toEqual([["dashboard"], ["load"]]);
     expect(seen).toEqual([{ user: "ada", work }]);
