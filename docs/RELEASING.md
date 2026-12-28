@@ -50,7 +50,8 @@ semantic-release verifies the release, and the SSH connection to GitHub can
 time out. That fails before anything is committed or tagged, so `release.sh`
 retries from the same `main` after 60 seconds as well. The git pull, fetch
 and tag deletion commands also retry transient connection failures (four
-attempts, 10 seconds apart by default).
+attempts, 10 seconds apart by default). `wait-for-release.sh` retries its
+GitHub API calls in the same way.
 
 semantic-release does not release from a checkout that is behind `main`:
 it logs that a new version won't be published and passes. `release.sh`
