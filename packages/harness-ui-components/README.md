@@ -104,7 +104,10 @@ status, a "Set up" link to its section of the setup docs on
 harness.chealt.com and, behind a disclosure, the server variables it needs.
 With
 `settingsHref`, for an app whose users save their own trackers, it links
-there first. It has no custom element.
+there first. With `connectGithubAction`, where GitHub connects with one
+click, GitHub's tile has a **Connect GitHub** button instead of the link and
+variables; its form posts `intent=connect-github` there. It has no custom
+element.
 
 `TrackerLogo.astro` takes `tracker` (`"github"`, `"linear"`, `"jira"` or `"bitbucket"`):
 the tracker's logo as a decorative `.glyph` in the text color. The setup

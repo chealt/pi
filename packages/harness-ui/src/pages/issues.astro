@@ -8,8 +8,7 @@
  */
 import { ISSUE_BUCKETS } from "@chealt/harness-ui-components";
 import IssueList from "@chealt/harness-ui-components/IssueList.astro";
-import IssueSourcesSetup from "@chealt/harness-ui-components/IssueSourcesSetup.astro";
-import { viaBinding } from "../lib/harness.js";
+import TrackerSetup from "../components/TrackerSetup.astro";
 import Layout from "../layouts/Layout.astro";
 import { loadDashboard, loadHarnessWork } from "../lib/dashboard.js";
 import { sessionItems, uniqueWorkItems, withSessions } from "../lib/harness-work.js";
@@ -62,9 +61,7 @@ if (bucket) {
     )}
   </Fragment>
   <div class="notices inset stack">
-    {sources.length === 0 && (
-      <IssueSourcesSetup settingsHref={viaBinding() ? "/settings#issue-trackers" : undefined} />
-    )}
+    {sources.length === 0 && <TrackerSetup />}
     {results
       .filter((result) => result.error)
       .map((result) => (

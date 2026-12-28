@@ -58,10 +58,11 @@ configured; with no source configured `/` shows a setup card, and `/issues`
 (which has no Bitbucket issues) shows it too when no issue source is
 configured: `IssueSourcesSetup.astro` lists each tracker's variables and
 links to [the setup docs](https://harness.chealt.com/docs/issue-sources),
-and, on the Worker, to the settings. Issues and pull requests recorded by
-synced sessions still show on `/`, `/issues` and `/pulls` without any tracker
-configured, labeled by their source and identifier, and don't duplicate a
-configured source's own item.
+and, on the Worker, to the settings. Where the user can connect GitHub with
+one click (below), its tile has the **Connect GitHub** button instead.
+Issues and pull requests recorded by synced sessions still show on `/`,
+`/issues` and `/pulls` without any tracker configured, labeled by their
+source and identifier, and don't duplicate a configured source's own item.
 
 With harness-cloud, a signed-in user saves their own trackers on
 `/settings` (Issue trackers: a form per tracker with its settings and

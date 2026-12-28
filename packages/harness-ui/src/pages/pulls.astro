@@ -7,11 +7,10 @@
  */
 import { PR_BUCKETS } from "@chealt/harness-ui-components";
 import BucketList from "@chealt/harness-ui-components/BucketList.astro";
-import IssueSourcesSetup from "@chealt/harness-ui-components/IssueSourcesSetup.astro";
 import PullRequestList from "@chealt/harness-ui-components/PullRequestList.astro";
+import TrackerSetup from "../components/TrackerSetup.astro";
 import Layout from "../layouts/Layout.astro";
 import { loadDashboard } from "../lib/dashboard.js";
-import { viaBinding } from "../lib/harness.js";
 
 const bucketId = Astro.url.searchParams.get("bucket");
 const bucket = PR_BUCKETS.find((entry) => entry.id === bucketId);
@@ -40,9 +39,7 @@ const count = buckets.reduce(
     )}
   </Fragment>
   <div class="notices inset stack">
-    {sources.length === 0 && (
-      <IssueSourcesSetup settingsHref={viaBinding() ? "/settings#issue-trackers" : undefined} />
-    )}
+    {sources.length === 0 && <TrackerSetup />}
     {prResults
       .filter((result) => result.error)
       .map((result) => (

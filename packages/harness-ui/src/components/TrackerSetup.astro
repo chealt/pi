@@ -1,0 +1,19 @@
+---
+/**
+ * The setup card of a page without issue trackers. With harness-cloud it
+ * links to the settings and, where harness-cloud has a GitHub App and the
+ * user is signed in, connects GitHub with one button, which the settings
+ * page handles.
+ */
+import IssueSourcesSetup from "@chealt/harness-ui-components/IssueSourcesSetup.astro";
+import { viaBinding } from "../lib/harness.js";
+import { githubConnection } from "../lib/issue-config.js";
+
+const SETTINGS = "/settings#issue-trackers";
+const { available } = await githubConnection(Astro.request);
+---
+
+<IssueSourcesSetup
+  settingsHref={viaBinding() ? SETTINGS : undefined}
+  connectGithubAction={available ? SETTINGS : undefined}
+/>
