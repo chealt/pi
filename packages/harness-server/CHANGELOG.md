@@ -1,3 +1,15 @@
+# [@chealt/harness-server-v1.6.0](https://github.com/chealt/pi/compare/harness-server-v1.5.2...harness-server-v1.6.0) (2026-12-28)
+
+
+### Features
+
+* **harness-core:** write Simplified Technical English by default ([#580](https://github.com/chealt/pi/issues/580)) ([2c74e9e](https://github.com/chealt/pi/commit/2c74e9efec9582d5eb5dfe3e8f823a7181d89a96))
+
+
+### Dependencies
+
+* **@chealt/harness-core:** 1.7.0 → 1.8.0
+
 # [@chealt/harness-server-v1.5.2](https://github.com/chealt/pi/compare/harness-server-v1.5.1...harness-server-v1.5.2) (2026-12-28)
 
 
