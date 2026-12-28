@@ -1,6 +1,6 @@
 import { JsonlSessionStore } from "@chealt/harness-store";
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ModelRuntime, SettingsManager } from "@earendil-works/pi-coding-agent";
@@ -126,6 +126,42 @@ describe("openDurableHarness", () => {
       try {
         const names = harness.session.resourceLoader.getSkills().skills.map((skill) => skill.name);
         expect(names).toEqual(["rebase-branch"]);
+      } finally {
+        await harness.close();
+      }
+    } finally {
+      project.cleanup();
+    }
+  });
+
+  test("asks for Simplified Technical English by default and keeps the appended prompt", async () => {
+    const project = temporaryProject();
+    try {
+      writeFileSync(join(project.agentDir, "APPEND_SYSTEM.md"), "Mention the ticket.");
+      const options = await harnessOptions({ ...project, faux: fauxProvider(), responses: [] });
+      const harness = await openDurableHarness(options);
+      try {
+        expect(harness.session.systemPrompt).toContain("ASD-STE100");
+        expect(harness.session.systemPrompt).toContain("Mention the ticket.");
+      } finally {
+        await harness.close();
+      }
+    } finally {
+      project.cleanup();
+    }
+  });
+
+  test("leaves Simplified Technical English out when the config file turns it off", async () => {
+    const project = temporaryProject();
+    try {
+      writeFileSync(join(project.agentDir, "harness.json"), '{ "simplifiedEnglish": false }');
+      const options = await harnessOptions({ ...project, faux: fauxProvider(), responses: [] });
+      const harness = await openDurableHarness(options);
+      try {
+        expect(harness.session.systemPrompt).not.toContain("ASD-STE100");
+        await expect(harness.configure({ simplifiedEnglish: true })).rejects.toThrow(
+          "when the harness opens"
+        );
       } finally {
         await harness.close();
       }

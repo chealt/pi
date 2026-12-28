@@ -32,6 +32,7 @@ describe("validateHarnessConfig", () => {
     [{ tools: { only: [] } }, 'unknown key "tools.only"'],
     [{ tools: { allow: "read" } }, "tools.allow must be an array"],
     [{ tools: { deny: [1] } }, "tools.deny must be an array"],
+    [{ simplifiedEnglish: "no" }, "simplifiedEnglish must be true or false"],
   ])("rejects %j", (config, message) => {
     expect(() => validateHarnessConfig(config, "test.json")).toThrow(message);
   });
