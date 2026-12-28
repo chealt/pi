@@ -97,13 +97,12 @@ that isn't the page's main action.
 `Icon.astro` takes a `name` and draws a line icon in its text's size and
 color.
 
-`IssueSourcesSetup.astro` is the card a page that lists issues shows when no
-tracker is connected: what connecting one gives, then a tile
-per tracker (GitHub, Linear and Jira) with its logo, a "Not connected"
+`IssueSourcesSetup.astro` is the card the home, issues and pull requests
+pages show when no tracker is connected: what connecting one gives, then a
+tile per tracker (GitHub, Linear and Jira) with its logo, a "Not connected"
 status, a "Set up" link to its section of the setup docs on
 harness.chealt.com and, behind a disclosure, the server variables it needs.
-With
-`settingsHref`, for an app whose users save their own trackers, it links
+With `settingsHref`, for an app whose users save their own trackers, it links
 there first. With `connectGithubAction`, where GitHub connects with one
 click, GitHub's tile has a **Connect GitHub** button instead of the link and
 variables; its form posts `intent=connect-github` there. It has no custom
