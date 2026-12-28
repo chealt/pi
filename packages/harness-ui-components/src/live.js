@@ -245,6 +245,8 @@ const finishToolCall = (transcript, id, isError, value, endedAt) => {
 
 /** The entry the harness CLI appends to a session another one replaced. */
 const NEXT_SESSION = "harness-next-session";
+/** The entry recording that the user dismissed the session's question. */
+const QUESTION_DISMISSED = "harness-question-dismissed";
 
 /**
  * Wires the pi elements inside `root` to session `sessionId`:
@@ -319,6 +321,14 @@ const connectSession = ({
       const next = entry.data?.sessionId;
       if (typeof next === "string" && next !== "" && next !== sessionId) {
         onNextSession?.(next);
+      }
+      return;
+    }
+    if (entry?.type === "custom" && entry.customType === QUESTION_DISMISSED) {
+      const wasWaiting = waiting;
+      waiting = false;
+      if (!running && wasWaiting) {
+        showRunStatus();
       }
       return;
     }

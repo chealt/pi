@@ -149,6 +149,33 @@ describe("connectSession", () => {
     expect(texts(root).length).toBe(1);
   });
 
+  test("ends the wait when the question is dismissed, until a later question", async () => {
+    const root = await mountPage();
+    const client = fakeClient();
+    connectSession({
+      root,
+      client,
+      sessionId: "s",
+      initialStatus: "waiting",
+      waitsForUser: (given) => given.message?.content?.[0]?.text?.endsWith("?") === true,
+    });
+    const pageLabel = () => root.querySelector("[data-session-status] .status-label");
+    client.stream.onEntry(
+      { type: "custom", customType: "harness-question-dismissed", data: {} },
+      4
+    );
+    expect(pageLabel().dataset.status).toBe("finished");
+    client.stream.onEntry(
+      entry({
+        role: "assistant",
+        stopReason: "stop",
+        content: [{ type: "text", text: "Shall I go on?" }],
+      }),
+      5
+    );
+    expect(pageLabel().dataset.status).toBe("waiting");
+  });
+
   test("streams a run into the transcript without duplicating its entries", async () => {
     const root = await mountPage();
     const client = fakeClient();
