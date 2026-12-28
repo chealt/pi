@@ -1,3 +1,15 @@
+# [@chealt/harness-cli-v1.35.0](https://github.com/chealt/pi/compare/harness-cli-v1.34.3...harness-cli-v1.35.0) (2026-12-28)
+
+
+### Features
+
+* **harness-sync:** run GitHub runners with a public continue action ([#605](https://github.com/chealt/pi/issues/605)) ([5180848](https://github.com/chealt/pi/commit/518084815519743c4b14235e2526aa8cf30dd299))
+
+
+### Dependencies
+
+* **@chealt/harness-sync:** 1.18.2 → 1.19.0
+
 # [@chealt/harness-cli-v1.34.3](https://github.com/chealt/pi/compare/harness-cli-v1.34.2...harness-cli-v1.34.3) (2026-12-28)
 
 
