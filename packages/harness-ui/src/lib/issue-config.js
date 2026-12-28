@@ -192,6 +192,9 @@ const issueSources = (saved = []) => {
         if (github.error !== undefined) {
           throw new Error(github.error);
         }
+        // Everything after the user needs the repositories: list them
+        // meanwhile. What asks for them reports a failure.
+        scope().catch(() => {});
         return fetchGithubUser({ token: github.token, apiUrl: GITHUB_API_URL });
       },
     },

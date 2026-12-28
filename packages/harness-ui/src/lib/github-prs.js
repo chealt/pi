@@ -32,6 +32,13 @@ const PR_FIELDS = `
   }
 `;
 
+// Enough to know whether a PR is still open, cheap for hundreds of them.
+const PR_STATE_FIELDS = `
+  number title url state updatedAt isDraft
+  author { login }
+  repository { nameWithOwner }
+`;
+
 /** GraphQL's endpoint for a REST `apiUrl`, GitHub Enterprise's included. */
 const graphqlUrl = (apiUrl) => {
   const base = apiUrl.replace(/\/$/, "");
@@ -129,21 +136,36 @@ const pullRequestsQuery = ({ user, repos, harnessPrs, limit }) => {
     ([alias, query]) =>
       `${alias}: search(type: ISSUE, first: ${limit}, query: ${quote(query)}) { nodes { ... on PullRequest { ...pr } } }`
   );
-  harnessPrs.forEach(({ owner, name, number }, index) => {
-    parts.push(
-      `harness${index}: repository(owner: ${quote(owner)}, name: ${quote(name)}) { pullRequest(number: ${number}) { ...pr } }`
+  const harnessRepos = new Map();
+  for (const { owner, name, number } of harnessPrs) {
+    const repo = `owner: ${quote(owner)}, name: ${quote(name)}`;
+    harnessRepos.set(repo, [...(harnessRepos.get(repo) ?? []), number]);
+  }
+  [...harnessRepos].forEach(([repo, numbers], index) => {
+    const lookups = numbers.map(
+      (number) => `pr${number}: pullRequest(number: ${number}) { ...prState }`
     );
+    parts.push(`harness${index}: repository(${repo}) { ${lookups.join(" ")} }`);
   });
-  return parts.length === 0
-    ? undefined
-    : `query Dashboard {\n${parts.join("\n")}\n}\nfragment pr on PullRequest {${PR_FIELDS}}`;
+  if (parts.length === 0) {
+    return undefined;
+  }
+  // GraphQL rejects a fragment that nothing uses.
+  const fragments = [
+    ...(searches.length > 0 ? [`fragment pr on PullRequest {${PR_FIELDS}}`] : []),
+    ...(harnessRepos.size > 0 ? [`fragment prState on PullRequest {${PR_STATE_FIELDS}}`] : []),
+  ];
+  return `query Dashboard {\n${parts.join("\n")}\n}\n${fragments.join("\n")}`;
 };
 
 /**
  * The dashboard's GitHub PRs as work items, each once. `user` is the
  * token's login, `work` harness-work.js's result; the repos are
  * `repositories` and `work.repos` on github.com, up to `maxRepos`, and the
- * harness's PRs up to `maxHarnessPrs` (the most recent first).
+ * harness's PRs up to `maxHarnessPrs` (the most recent first). A session
+ * rarely records that its PR was merged, so GitHub tells which are closed.
+ * Those lookups leave out the checks and reviews, which are slow, and which
+ * the searches return for the open ones.
  */
 const fetchGithubPullRequests = async ({
   token,
@@ -154,7 +176,7 @@ const fetchGithubPullRequests = async ({
   fetch: fetchImpl = fetch,
   limit = 50,
   maxRepos = 10,
-  maxHarnessPrs = 20,
+  maxHarnessPrs = 500,
 }) => {
   const workRepos = (work?.repos ?? [])
     .filter((entry) => entry?.host === "github.com")
@@ -191,11 +213,15 @@ const fetchGithubPullRequests = async ({
   if (!data) {
     throw new Error(body?.errors?.[0]?.message ?? "GitHub returned no pull requests");
   }
-  const found = Object.entries(data).flatMap(([alias, value]) =>
-    alias.startsWith("harness")
-      ? [{ pr: value?.pullRequest, reviewed: false }]
-      : (value?.nodes ?? []).map((pr) => ({ pr, reviewed: alias === "review" }))
-  );
+  const isLookup = ([alias]) => alias.startsWith("harness");
+  const found = Object.entries(data)
+    .filter((entry) => !isLookup(entry))
+    .flatMap(([alias, value]) =>
+      (value?.nodes ?? []).map((pr) => ({ pr, reviewed: alias === "review" }))
+    );
+  const recorded = Object.entries(data)
+    .filter(isLookup)
+    .flatMap(([, value]) => Object.values(value ?? {}));
   const byId = new Map();
   for (const { pr, reviewed } of found) {
     if (pr?.repository?.nameWithOwner && typeof pr.number === "number") {
@@ -212,6 +238,15 @@ const fetchGithubPullRequests = async ({
         ];
       }
       byId.set(item.id, item);
+    }
+  }
+  for (const pr of recorded) {
+    if (pr?.repository?.nameWithOwner && typeof pr.number === "number") {
+      const item = normalizeGithubPullRequest(pr);
+      // A search result has the checks and reviews too.
+      if (!byId.has(item.id)) {
+        byId.set(item.id, item);
+      }
     }
   }
   return [...byId.values()];

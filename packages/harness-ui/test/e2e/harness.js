@@ -639,11 +639,24 @@ const fetchIssues = async (request) => {
     });
     return Response.json({
       data: {
-        mine: { nodes: [pr(458, viewers.github, "FAILURE")] },
+        // The seeded session's PR (#325) too: approved, checks pending.
+        mine: {
+          nodes: [
+            pr(458, viewers.github, "FAILURE"),
+            pr(325, viewers.github, "PENDING", undefined, "APPROVED"),
+          ],
+        },
         review: { nodes: [pr(460, "ada", "SUCCESS", viewers.github)] },
         repos: { nodes: [] },
-        // The seeded session's PR (#325): the user's, approved, checks pending.
-        harness0: { pullRequest: pr(325, viewers.github, "PENDING", undefined, "APPROVED") },
+        // The state of the PRs the sessions recorded.
+        harness0: {
+          pr325: {
+            ...pr(325, viewers.github),
+            commits: undefined,
+            reviewDecision: undefined,
+            reviewRequests: undefined,
+          },
+        },
       },
     });
   }

@@ -31,8 +31,15 @@ const loadHarnessWork = async (request) =>
  * (`harnessWork`) and the listed sessions. Issues and pull requests recorded
  * by sessions are included even without a configured source, and don't
  * duplicate a source's own item.
+ *
+ * `parts` names what the page shows, of `issues`, `prs` and `ci`: the others
+ * are not asked for, and are empty.
+ *
+ * @param {Request} request
+ * @param {{ parts?: ("issues" | "prs" | "ci")[] }} [options]
  */
-const loadDashboard = async (request) => {
+const loadDashboard = async (request, { parts = ["issues", "prs", "ci"] } = {}) => {
+  const shows = (part) => parts.includes(part);
   const sources = issueSources(await savedIssueSources(request)).filter(
     (source) => source.configured
   );
@@ -45,9 +52,9 @@ const loadDashboard = async (request) => {
   ]);
   const work = harnessWork(sessions, { limit: LIMIT });
   const [results, prResults, ciResults] = await Promise.all([
-    loadIssueSources(sources, { user: identity.user, work }),
-    loadPullRequests(sources, { user: identity.user, work }),
-    loadCi(sources, { work }),
+    shows("issues") ? loadIssueSources(sources, { user: identity.user, work }) : [],
+    shows("prs") ? loadPullRequests(sources, { user: identity.user, work }) : [],
+    shows("ci") ? loadCi(sources, { work }) : [],
   ]);
   const sourceIssues = dashboardIssues(results.flatMap((result) => result.issues));
   const issues = withSessions(

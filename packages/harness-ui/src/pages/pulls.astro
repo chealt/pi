@@ -17,7 +17,9 @@ const bucket = PR_BUCKETS.find((entry) => entry.id === bucketId);
 if (bucketId !== null && !bucket) {
   return Astro.redirect("/pulls");
 }
-const { sources, model, prResults } = await loadDashboard(Astro.request);
+const { sources, model, prResults } = await loadDashboard(Astro.request, {
+  parts: ["prs"],
+});
 const buckets = model.prs.filter((entry: { id: string }) => !bucket || entry.id === bucket.id);
 const count = buckets.reduce(
   (total: number, entry: { items: unknown[] }) => total + entry.items.length,
