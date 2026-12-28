@@ -1,4 +1,5 @@
 ---
+import { githubWorkflow } from "@chealt/harness-sync/protocol";
 import Callout from "../../components/Callout.astro";
 import DocsLayout from "../../components/DocsLayout.astro";
 import Tabs from "../../components/Tabs.astro";
@@ -7,7 +8,18 @@ import "./docs.css";
 
 const login = "chealt-harness login";
 const daemon = "chealt-harness daemon install --root ~/Code";
-const github = "chealt-harness runner add github --repository your-org/your-repo --write";
+const github = "chealt-harness runner add github --repository your-org/your-repo";
+const workflow = githubWorkflow().trim();
+const actionInputs = [
+  { name: "job-id", use: "Required. The job that the cloud starts the workflow with." },
+  { name: "sync-token", use: "Required. The runner's own token." },
+  { name: "sync-url", use: "The URL of a self-hosted cloud." },
+  { name: "version", use: "The version of @chealt/harness-cli. The default is latest." },
+  {
+    name: "node-version",
+    use: "The Node.js version. The default is 24. Leave it empty to use the job's own.",
+  },
+];
 const githubSecrets =
   "gh secret set CHEALT_SYNC_TOKEN --repo your-org/your-repo\ngh secret set ANTHROPIC_API_KEY --repo your-org/your-repo";
 const bitbucket =
@@ -102,20 +114,20 @@ const runnerSecret = "bunx wrangler secret put HARNESS_RUNNER_TOKEN --config wra
       </div>
       <div class="stack" slot="github-actions">
         <h3 class="item-title">GitHub Actions</h3>
+        <p>
+          Connect GitHub once, and add a short workflow that uses our public action. The connection
+          starts the workflow, so you don't need a personal access token.
+        </p>
         <ol class="steps step-list unstyled-list stack">
           <li class="step">
             <span class="number brand-fill" aria-hidden="true">
               1
             </span>
             <p>
-              Create a
-              <a href="https://github.com/settings/personal-access-tokens/new">
-                fine-grained personal access token
-              </a>
-              for the repository, with Actions: Read and write. It starts the workflow. If
-              <a href="https://app.harness.chealt.com/runners">the Runners page</a> offers Connect
-              GitHub, you can connect there and add the runner on that page instead, without a
-              token.
+              On <a href="https://app.harness.chealt.com/runners">the Runners page</a>, click
+              Connect GitHub. Authorize the Chealt Harness Runner app, and install it on the
+              repositories that you want to use. It can start workflows, but it can't read your
+              code.
             </p>
           </li>
           <li class="step">
@@ -123,32 +135,83 @@ const runnerSecret = "bunx wrangler secret put HARNESS_RUNNER_TOKEN --config wra
               2
             </span>
             <p>
-              Commit <code class="mono">.github/workflows/chealt-continue.yml</code> to the default
-              branch: <code class="mono">chealt-harness runner template github</code> prints it, and
-              the app's Runners page shows it.
+              Commit the workflow below to the default branch, as
+              <code class="mono">.github/workflows/chealt-continue.yml</code>.
             </p>
           </li>
           <li class="step">
             <span class="number brand-fill" aria-hidden="true">
               3
             </span>
-            <p>Add the runner in the repository's directory, and give it the token when it asks.</p>
+            <p>
+              On the Runners page, under Add a GitHub Actions runner, enter a name and the
+              repository, and click Add runner. Copy the token that it shows. It is shown only once.
+            </p>
           </li>
           <li class="step">
             <span class="number brand-fill" aria-hidden="true">
               4
             </span>
             <p>
-              Store the token it prints and your model provider's key as Actions secrets. It is
-              shown only once.
+              Store that token as the <code class="mono">CHEALT_SYNC_TOKEN</code> Actions secret,
+              and your model provider's key as another. Each command below asks for the value.
+            </p>
+          </li>
+          <li class="step">
+            <span class="number brand-fill" aria-hidden="true">
+              5
+            </span>
+            <p>
+              Open a session of that repository in the app, and pick the runner under "Continue
+              elsewhere".
             </p>
           </li>
         </ol>
-        <Terminal name="Add the runner" copy={github}>
-          <pre class="screen mono pre-wrap"><code><span class="prompt">$</span> {github}</code></pre>
+        <Terminal name=".github/workflows/chealt-continue.yml" copy={workflow}>
+          <pre class="screen mono pre-wrap"><code>{workflow}</code></pre>
         </Terminal>
         <Terminal name="Store the secrets" copy={githubSecrets}>
           <pre class="screen mono pre-wrap"><code>{githubSecrets}</code></pre>
+        </Terminal>
+        <h4 class="item-title">The action</h4>
+        <p>
+          <a href="https://github.com/chealt/pi/tree/main/actions/continue">
+            <code class="mono">chealt/pi/actions/continue</code>
+          </a>
+          installs Node.js and the harness, and continues the session in the checkout. Add your own
+          steps before it, for example to install dependencies. Its inputs:
+        </p>
+        <ul>
+          {actionInputs.map(({ name, use }) => (
+            <li>
+              <code class="mono">{name}</code>: {use}
+            </li>
+          ))}
+        </ul>
+        <p>
+          Give your model provider's key in the step's <code class="mono">env</code>. To let the
+          session push commits, change the workflow's permission to
+          <code class="mono">contents: write</code>.
+        </p>
+        <Callout title="Pin the action" kind="security">
+          <p>
+            The action gets your secrets. To control when it changes, replace
+            <code class="mono">main</code> with the full SHA of a commit, and set
+            <code class="mono">version</code> to a fixed version.
+          </p>
+        </Callout>
+        <h4 class="item-title">Without the GitHub connection</h4>
+        <p>
+          If you can't install the app, create a
+          <a href="https://github.com/settings/personal-access-tokens/new">
+            fine-grained personal access token
+          </a>
+          for the repository, with Actions: Read and write. Commit the same workflow first. Then add
+          the runner with the command below, and give it the token when it asks. Store the secrets
+          as above.
+        </p>
+        <Terminal name="Add the runner with a token" copy={github}>
+          <pre class="screen mono pre-wrap"><code><span class="prompt">$</span> {github}</code></pre>
         </Terminal>
       </div>
       <div class="stack" slot="bitbucket-pipelines">

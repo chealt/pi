@@ -41,6 +41,7 @@ jobs:
               - "packages/dev-config/**"
               - "packages/biome-plugin-css-units/**"
               - "packages/harness-ui-components/src/components/global.css"
+              - "packages/harness-sync/src/**"
               - "package.json"
               - "bun.lock"
               - ".gitignore"

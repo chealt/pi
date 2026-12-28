@@ -24,7 +24,7 @@
     },
     "packages/harness": {
       "name": "@chealt/harness",
-      "version": "0.6.16",
+      "version": "0.8.2",
       "bin": {
         "chealt-harness": "src/cli.js",
       },
@@ -44,7 +44,7 @@
     },
     "packages/harness-cli": {
       "name": "@chealt/harness-cli",
-      "version": "1.29.2",
+      "version": "1.34.2",
       "bin": {
         "chealt-harness": "src/cli.js",
       },
@@ -82,7 +82,7 @@
     },
     "packages/harness-core": {
       "name": "@chealt/harness-core",
-      "version": "1.6.2",
+      "version": "1.8.2",
       "dependencies": {
         "@chealt/harness-store": "workspace:^",
         "@earendil-works/pi-coding-agent": "1.10.0",
@@ -99,7 +99,7 @@
     },
     "packages/harness-server": {
       "name": "@chealt/harness-server",
-      "version": "1.5.0",
+      "version": "1.6.2",
       "bin": {
         "chealt-harness-server": "src/cli.js",
       },
@@ -124,6 +124,7 @@
       "devDependencies": {
         "@astrojs/check": "^0.9.12",
         "@chealt/dev-config": "workspace:*",
+        "@chealt/harness-sync": "workspace:*",
         "@chealt/harness-ui-components": "workspace:*",
         "astro": "^7.5.1",
         "typescript": "^6.0.0",
@@ -132,7 +133,7 @@
     },
     "packages/harness-store": {
       "name": "@chealt/harness-store",
-      "version": "1.5.0",
+      "version": "1.5.2",
       "devDependencies": {
         "@chealt/dev-config": "workspace:*",
         "@semantic-release/changelog": "^7.0.0",
@@ -161,7 +162,7 @@
     },
     "packages/harness-sync": {
       "name": "@chealt/harness-sync",
-      "version": "1.17.0",
+      "version": "1.18.2",
       "bin": {
         "chealt-harness-sync": "src/cli.js",
       },
@@ -209,7 +210,7 @@
     },
     "packages/harness-ui-components": {
       "name": "@chealt/harness-ui-components",
-      "version": "1.31.0",
+      "version": "1.36.1",
       "dependencies": {
         "highlight.js": "^11.13.0",
         "markdown-it": "^15.2.1",

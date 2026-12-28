@@ -253,6 +253,13 @@ of an API key variable. See
 A GitHub repository or a Bitbucket repository can be a runner: the cloud
 starts its workflow or pipeline when a job needs it, and that runs
 `chealt-harness continue --job <id>` in the repository's checkout.
+
+For GitHub, prefer the GitHub connection: connect GitHub and add the runner
+on the UI's Runners page, which needs no access token, and use the
+[`chealt/pi/actions/continue`](../../actions/continue/README.md) action in
+the workflow. The [setup docs](https://harness.chealt.com/docs/runners#github-actions)
+have the steps. The CLI adds a runner with a token instead:
+
 `chealt-harness runner add github` (`--repository owner/name`, `--workflow`,
 default `chealt-continue.yml`) or `chealt-harness runner add bitbucket`
 (`--workspace`, `--repository`, `--pipeline`, default `chealt-continue`)
@@ -270,7 +277,7 @@ into `--cwd` (`--write`, `--no-write`):
 
 - GitHub: `.github/workflows/<workflow>` (default
   `chealt-continue.yml`), a `workflow_dispatch` workflow with a `job_id`
-  input;
+  input, which it gives to the action;
 - Bitbucket: `bitbucket-pipelines.yml` with a `chealt-continue` custom
   pipeline taking a `CHEALT_JOB_ID` variable. When the file exists, merge
   the pipeline from `chealt-harness runner template bitbucket` (add

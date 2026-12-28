@@ -23,6 +23,9 @@ for this repository.
 | `packages/dev-config`                                              | Shared oxlint, oxfmt, Biome and rumdl configuration               |
 | `packages/biome-plugin-css-units`                                  | Biome GritQL plugin used by the shared Biome configuration        |
 
+The public [`actions/continue`](actions/continue/README.md) GitHub action
+continues a synced session in a workflow.
+
 The harness is documented in
 [packages/harness/README.md](packages/harness/README.md). The issue
 workflow is documented in
