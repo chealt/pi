@@ -243,11 +243,12 @@ const identifierRepo = (source, identifier) =>
  * Normalized issues or pull requests recorded by sessions (`work` from
  * `harnessWork`) as the UI's shared view model. Items whose sessions all
  * merged or closed them are closed; the rest are open. Titles are the
- * identifiers when the session didn't record one.
+ * identifiers when the session didn't record one. Items without a link are
+ * left out: a key like `UTF-8` in a command's output looks like Jira's.
  */
 const sessionItems = (work, kind) =>
   list(work?.items)
-    .filter((item) => item.kind === kind)
+    .filter((item) => item.kind === kind && item.url !== undefined)
     .map((item) => {
       const sessions = sessionLinks(item.sessions);
       const closed = sessions.length > 0 && sessions.every((session) => session.finished);
@@ -282,22 +283,27 @@ const uniqueWorkItems = (items, known) => {
 };
 
 /**
- * The pull requests recorded by sessions that no source listed, from the
- * sources that could not tell: not configured, or failed. A source that
- * answered (`prResults`, loadPullRequests) listed the open ones and looked up
- * the latest recorded ones, so one it did not return is closed, does not
- * exist, or is one the user can't read.
+ * The items of `kind` recorded by sessions that no source listed, from the
+ * sources that could not tell: not configured, failed, or not `asked`.
+ * `results` are loadIssueSources' or loadPullRequests'. A source that was
+ * asked listed the open items and looked up the recorded ones, so one it did
+ * not return is closed, does not exist, or is one the user can't read.
+ *
+ * @param {any} work
+ * @param {"issue" | "pr"} kind
+ * @param {any[]} results
+ * @param {{ asked?: (source: any) => boolean }} [options]
  */
-const unlistedPullRequests = (work, prResults) => {
+const unlistedWorkItems = (work, kind, results, { asked = () => true } = {}) => {
   const answered = new Set(
-    list(prResults)
-      .filter((result) => result.error === undefined)
+    list(results)
+      .filter((result) => result.error === undefined && asked(result.source))
       .map((result) => result.source.id)
   );
   return uniqueWorkItems(
-    sessionItems(work, "pr"),
-    list(prResults).flatMap((result) => result.prs)
+    sessionItems(work, kind),
+    list(results).flatMap((result) => (kind === "pr" ? result.prs : result.issues))
   ).filter((item) => !answered.has(item.source));
 };
 
-export { harnessWork, sessionItems, uniqueWorkItems, unlistedPullRequests, withSessions, workItem };
+export { harnessWork, sessionItems, uniqueWorkItems, unlistedWorkItems, withSessions, workItem };

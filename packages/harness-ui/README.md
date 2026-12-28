@@ -64,6 +64,7 @@ one click (below), its tile has the **Connect GitHub** button instead.
 Issues and pull requests recorded by synced sessions still show on `/`,
 `/issues` and `/pulls` without any tracker configured, labeled by their
 source and identifier, and don't duplicate a configured source's own item.
+Those without a link are left out.
 
 With harness-cloud, a signed-in user saves their own trackers on
 `/settings` (Issue trackers: a form per tracker with its settings and
@@ -127,7 +128,9 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   belongs to (see below), for:
   - **GitHub:** the open issues of `GITHUB_REPOSITORY` and of the repos the
     user works in (from the sessions, see below), up to 10 repos, plus the
-    open issues assigned to the user in any repo (`GET /issues?filter=assigned`);
+    open issues assigned to the user in any repo (`GET /issues?filter=assigned`),
+    and the issues sessions recorded that are still open (up to 500, one
+    GraphQL request, `src/lib/github-work-issues.js`);
   - **Linear:** the open issues (not completed or canceled) in `LINEAR_TEAM`
     and `LINEAR_PROJECT`, assigned to the user, or that the harness worked on;
   - **Jira:** `statusCategory != Done` issues in `JIRA_JQL` and `JIRA_PROJECT`
@@ -306,12 +309,14 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   into one view model and ordered by update time: GitHub REST issues (open,
   across `GITHUB_REPOSITORY`), Linear GraphQL issues (optionally filtered by
   team and project) and Jira REST issues (optionally filtered by JQL and
-  project), plus the issues recorded in sessions' artifacts when a source
-  doesn't already supply them. Each item links to its tracker and shows its
-  source, state, assignee, project/team and labels. A source that fails shows
-  its own error while the other sources still render; an empty list and an
-  unconfigured page have their own messages. With `?bucket=<id>` it lists
-  every issue of that home page bucket instead.
+  project), plus the issues recorded in sessions' artifacts that no item
+  already has. GitHub is asked which of those are still open, and the closed
+  ones are left out; the ones from Linear and Jira show as the session
+  recorded them. Each item links to its tracker and shows its source, state,
+  assignee, project/team and labels. A source that fails shows its own error
+  while the other sources still render; an empty list and an unconfigured
+  page have their own messages. With `?bucket=<id>` it lists every issue of
+  that home page bucket instead.
 
 The app keeps only the home dashboard's composition of its own
 (`src/components/HomeDashboard.astro`, shared by `/` and `/partials/dashboard`);

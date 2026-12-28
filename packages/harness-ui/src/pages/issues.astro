@@ -11,7 +11,7 @@ import IssueList from "@chealt/harness-ui-components/IssueList.astro";
 import TrackerSetup from "../components/TrackerSetup.astro";
 import Layout from "../layouts/Layout.astro";
 import { loadDashboard, loadHarnessWork } from "../lib/dashboard.js";
-import { sessionItems, uniqueWorkItems, withSessions } from "../lib/harness-work.js";
+import { unlistedWorkItems, withSessions } from "../lib/harness-work.js";
 import { issueSources, savedIssueSources } from "../lib/issue-config.js";
 import { loadIssueSources, sortIssues } from "../lib/issues.js";
 
@@ -32,15 +32,19 @@ if (bucket) {
   sources = issueSources(await savedIssueSources(Astro.request)).filter(
     (source) => source.configured && source.load
   );
+  const recorded = loadHarnessWork(Astro.request);
   const [loaded, work] = await Promise.all([
-    loadIssueSources(sources),
-    loadHarnessWork(Astro.request),
+    loadIssueSources(sources, { work: recorded }),
+    recorded,
   ]);
   results = loaded;
   const sourceIssues = results.flatMap((result) => result.issues);
   issues = sortIssues(
     withSessions(
-      [...sourceIssues, ...uniqueWorkItems(sessionItems(work, "issue"), sourceIssues)],
+      [
+        ...sourceIssues,
+        ...unlistedWorkItems(work, "issue", results, { asked: (source) => source.loadsWork }),
+      ],
       work
     )
   );

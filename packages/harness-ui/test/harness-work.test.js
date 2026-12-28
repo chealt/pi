@@ -3,7 +3,7 @@ import {
   harnessWork,
   sessionItems,
   uniqueWorkItems,
-  unlistedPullRequests,
+  unlistedWorkItems,
   withSessions,
   workItem,
 } from "../src/lib/harness-work.js";
@@ -284,6 +284,7 @@ describe("sessionItems", () => {
             kind: "issue",
             identifier: "TEAM-12",
             title: "Support week dates",
+            url: "https://acme.example/browse/TEAM-12",
             sessions: [{ id: "s1", status: "idle", done: false }],
           },
         ],
@@ -304,7 +305,7 @@ describe("sessionItems", () => {
   });
 });
 
-describe("unlistedPullRequests", () => {
+describe("unlistedWorkItems", () => {
   const work = harnessWork([
     {
       id: "s1",
@@ -314,12 +315,32 @@ describe("unlistedPullRequests", () => {
   const source = { id: "github" };
 
   test("leaves out a pull request its source answered without", () => {
-    expect(unlistedPullRequests(work, [{ source, prs: [] }])).toEqual([]);
+    expect(unlistedWorkItems(work, "pr", [{ source, prs: [] }])).toEqual([]);
   });
 
   test("keeps it when its source failed or is not configured", () => {
-    expect(unlistedPullRequests(work, [{ source, prs: [], error: "403" }])).toHaveLength(1);
-    expect(unlistedPullRequests(work, [])).toHaveLength(1);
+    expect(unlistedWorkItems(work, "pr", [{ source, prs: [], error: "403" }])).toHaveLength(1);
+    expect(unlistedWorkItems(work, "pr", [])).toHaveLength(1);
+  });
+
+  test("keeps an issue its source was not asked about, but none without a link", () => {
+    const issues = harnessWork([
+      {
+        id: "s1",
+        metadata: {
+          artifacts: {
+            issues: [{ ref: "UTF-8" }, { ref: "OPS-7", url: "https://a.example/browse/OPS-7" }],
+          },
+        },
+      },
+    ]);
+    const results = [{ source: { id: "jira" }, issues: [] }];
+    expect(unlistedWorkItems(issues, "issue", results)).toEqual([]);
+    expect(
+      unlistedWorkItems(issues, "issue", results, { asked: () => false }).map(
+        (item) => item.identifier
+      )
+    ).toEqual(["OPS-7"]);
   });
 });
 

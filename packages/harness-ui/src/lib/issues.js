@@ -8,12 +8,13 @@ const sortIssues = (issues) =>
 
 /**
  * Load every source with issues (a `load` function) independently, keeping
- * one failure from hiding the rest.
+ * one failure from hiding the rest. `work` is passed to `load`
+ * (harness-work.js's result, or a promise of it).
  * With `dashboard` (`{ user, work }`: who the user is per source and
  * harness-work.js's result), a source with a `dashboard` function loads the
  * home page's candidates instead.
  */
-const loadIssueSources = async (sources, dashboard) =>
+const loadIssueSources = async (sources, { dashboard, work } = {}) =>
   Promise.all(
     sources
       .filter((source) => typeof source.load === "function")
@@ -22,7 +23,7 @@ const loadIssueSources = async (sources, dashboard) =>
           const issues =
             dashboard && typeof source.dashboard === "function"
               ? await source.dashboard({ user: dashboard.user?.[source.id], work: dashboard.work })
-              : await source.load();
+              : await source.load({ work });
           return { source, issues, error: undefined };
         } catch (error) {
           return {
