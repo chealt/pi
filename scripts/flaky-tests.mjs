@@ -61,7 +61,7 @@ export const render = (tests) =>
       [
         `### ${test}`,
         `Flaky in ${runs.length} run(s):\n\n${runs.map((url) => `- ${url}`).join("\n")}`,
-        ...(error ? [`\`\`\`\`text\n${error}\n\`\`\`\``] : []),
+        ...(error ? ["````text\n" + error + "\n````"] : []),
       ].join("\n\n")
     )
     .join("\n\n");
