@@ -56,8 +56,10 @@ order they were produced and without duplicates. It reads `git commit`,
 Jira: pushes to bitbucket.org, PRs and issues created through Bitbucket's API
 (a POST to its pull request or issue API) or `twg bb prs create`, and Jira
 work items created with `twg|acli jira workitem create[-bulk]`, `twg|acli jira
-workitem clone` or `twg jsm request create`. Commands that only list or view
-those artifacts are ignored:
+workitem clone` or `twg jsm request create`. A GitHub link directly after a
+quote is ignored: `gh` prints bare links, while a quoted URL can be code or
+test data in the same command. Commands that only list or view those
+artifacts are ignored:
 
 ```js
 detectArtifacts(entries, { resolveCommit });
