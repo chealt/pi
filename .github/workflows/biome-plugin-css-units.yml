@@ -20,14 +20,15 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  changes:
-    name: Detect Biome plugin changes
+  # One job, not one per check: the checks take seconds, while every job waits
+  # for a runner (docs/CI.md).
+  check:
+    name: Check Biome plugin
     runs-on: ubuntu-latest
     outputs:
-      biome_plugin: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.biome_plugin == 'true' }}
+      changed: ${{ steps.changes.outputs.changed }}
     steps:
       - uses: actions/checkout@v7
-        if: github.event_name != 'workflow_dispatch'
 
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         if: github.event_name != 'workflow_dispatch'
@@ -44,36 +45,29 @@ jobs:
               - "LICENSE"
               - ".github/workflows/biome-plugin-css-units.yml"
 
-  check:
-    needs: changes
-    if: ${{ !cancelled() }}
-    name: Check Biome plugin formatting
-    runs-on: ubuntu-latest
-    steps:
-      # A skipped check counts as passed, so fail if change detection failed.
-      - name: Check change detection
-        if: needs.changes.result != 'success'
+      - name: Detect Biome plugin changes
+        id: changes
+        env:
+          CHANGED: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.biome_plugin == 'true' }}
         run: |
-          echo "::error::Change detection failed."
-          exit 1
-
-      - name: Nothing to check
-        if: needs.changes.outputs.biome_plugin != 'true'
-        run: echo "No Biome plugin changes; skipping." >> "$GITHUB_STEP_SUMMARY"
-
-      - uses: actions/checkout@v7
-        if: needs.changes.outputs.biome_plugin == 'true'
+          echo "changed=$CHANGED" >> "$GITHUB_OUTPUT"
+          if [ "$CHANGED" != true ]; then
+            echo "No Biome plugin changes; skipping." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        if: needs.changes.outputs.biome_plugin == 'true'
+        if: steps.changes.outputs.changed == 'true'
         with:
           bun-version-file: package.json
 
       - name: Install dependencies
-        if: needs.changes.outputs.biome_plugin == 'true'
+        id: install
+        if: steps.changes.outputs.changed == 'true'
         run: bun install --frozen-lockfile
 
+      # Each check runs even when one before it failed, so a run shows every
+      # failure.
       - name: Check Biome plugin formatting
-        if: needs.changes.outputs.biome_plugin == 'true'
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: packages/biome-plugin-css-units
         run: bun run format:check

@@ -21,14 +21,15 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  changes:
-    name: Detect harness changes
+  # One job, not one per check: the checks take seconds, while every job waits
+  # for a runner (docs/CI.md).
+  check:
+    name: Check harness
     runs-on: ubuntu-latest
     outputs:
-      harness: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.harness == 'true' }}
+      changed: ${{ steps.changes.outputs.changed }}
     steps:
       - uses: actions/checkout@v7
-        if: github.event_name != 'workflow_dispatch'
 
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         if: github.event_name != 'workflow_dispatch'
@@ -52,49 +53,42 @@ jobs:
               - "LICENSE"
               - ".github/workflows/harness.yml"
 
-  check:
-    needs: changes
-    if: ${{ !cancelled() }}
-    name: ${{ matrix.name }}
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: Lint harness
-            script: lint
-          - name: Check formatting harness
-            script: format:check
-          - name: Test harness
-            script: test
-    steps:
-      # A skipped check counts as passed, so fail if change detection failed.
-      - name: Check change detection
-        if: needs.changes.result != 'success'
+      - name: Detect harness changes
+        id: changes
+        env:
+          CHANGED: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.harness == 'true' }}
         run: |
-          echo "::error::Change detection failed."
-          exit 1
-
-      - name: Nothing to check
-        if: needs.changes.outputs.harness != 'true'
-        run: echo "No harness changes; skipping." >> "$GITHUB_STEP_SUMMARY"
-
-      - uses: actions/checkout@v7
-        if: needs.changes.outputs.harness == 'true'
+          echo "changed=$CHANGED" >> "$GITHUB_OUTPUT"
+          if [ "$CHANGED" != true ]; then
+            echo "No harness changes; skipping." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        if: needs.changes.outputs.harness == 'true'
+        if: steps.changes.outputs.changed == 'true'
         with:
           bun-version-file: package.json
 
       - name: Install dependencies
-        if: needs.changes.outputs.harness == 'true'
+        id: install
+        if: steps.changes.outputs.changed == 'true'
         run: bun install --frozen-lockfile
 
-      - name: ${{ matrix.name }}
-        if: needs.changes.outputs.harness == 'true'
+      # Each check runs even when one before it failed, so a run shows every
+      # failure.
+      - name: Lint harness
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: packages/harness
-        run: bun run ${{ matrix.script }}
+        run: bun run lint
+
+      - name: Check formatting harness
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: packages/harness
+        run: bun run format:check
+
+      - name: Test harness
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: packages/harness
+        run: bun run test
 
   release:
     name: Release @chealt/harness
