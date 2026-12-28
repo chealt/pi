@@ -42,8 +42,8 @@
     // The GitHub App that starts GitHub Actions runners, apart from the
     // read-only one above (README: Connecting GitHub for runners). Without
     // both and the secret, a runner takes a pasted token.
-    "GITHUB_RUNNER_APP_CLIENT_ID": "",
-    "GITHUB_RUNNER_APP_SLUG": "",
+    "GITHUB_RUNNER_APP_CLIENT_ID": "Iv23liVLC2UhVCp0wqIZ",
+    "GITHUB_RUNNER_APP_SLUG": "chealt-harness-runner",
   },
   // Sends email confirmation links (see EMAIL_FROM).
   "send_email": [{ "name": "EMAIL" }],
