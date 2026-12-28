@@ -11,7 +11,10 @@ const daemon = "chealt-harness daemon install --root ~/Code";
 const github = "chealt-harness runner add github --repository your-org/your-repo";
 const workflow = githubWorkflow().trim();
 const actionInputs = [
-  { name: "job-id", use: "Required. The job that the cloud starts the workflow with." },
+  {
+    name: "job-id",
+    use: "Required. Keep it as in the workflow: the cloud fills it in when you continue a session.",
+  },
   { name: "sync-token", use: "Required. The runner's own token." },
   { name: "sync-url", use: "The URL of a self-hosted cloud." },
   { name: "version", use: "The version of @chealt/harness-cli. The default is latest." },

@@ -23,7 +23,7 @@ on:
   workflow_dispatch:
     inputs:
       job_id:
-        description: The chealt-harness job to run
+        description: Filled in by the chealt cloud when you continue a session
         required: true
 
 permissions:
@@ -56,7 +56,7 @@ tell how to add a runner without the app.
 
 | Input          | Default  | Use                                                                  |
 | -------------- | -------- | -------------------------------------------------------------------- |
-| `job-id`       | required | The job to run                                                       |
+| `job-id`       | required | The job to run. Keep `${{ inputs.job_id }}`: the cloud fills it in   |
 | `sync-token`   | required | The runner's own token                                               |
 | `sync-url`     |          | The URL of a self-hosted harness-cloud                               |
 | `version`      | `latest` | The version or npm tag of `@chealt/harness-cli`                      |

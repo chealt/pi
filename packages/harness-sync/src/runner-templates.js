@@ -23,7 +23,7 @@ on:
   workflow_dispatch:
     inputs:
       job_id:
-        description: The chealt-harness job to run
+        description: Filled in by the chealt cloud when you continue a session
         required: true
 
 permissions:

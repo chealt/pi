@@ -4,7 +4,7 @@ author: chealt
 
 inputs:
   job-id:
-    description: The job to run. The chealt cloud starts the workflow with it.
+    description: The job to run. Pass inputs.job_id, which the chealt cloud fills in.
     required: true
   sync-token:
     description: The runner's own token, shown once when you add the runner
