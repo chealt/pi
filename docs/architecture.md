@@ -29,7 +29,9 @@ Cloudflare, and has a UI that runs locally and on Cloudflare.
   under Bun, Node and Workers.
 - **Configurable per session.** Model, thinking level and tools come from
   options or a config file, are persisted with the session, and can change
-  between turns (#17).
+  between turns (#17). The writing style (`simplifiedEnglish`) comes from
+  the config file or `config` option when a session opens. It is not
+  persisted, and `configure()` refuses it.
 - **One API.** The local `harness-server` and `harness-cloud` expose the same
   session API, so the UI works against either.
 - **Modular UI.** Reusable pieces live in `harness-ui-components`; the Astro app

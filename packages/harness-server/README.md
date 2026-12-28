@@ -61,19 +61,23 @@ store.
 
 All bodies are JSON.
 
-| Route                        | Does                                                                        |
-| ---------------------------- | --------------------------------------------------------------------------- |
-| `GET /sessions`              | Lists the sessions in the store                                             |
-| `POST /sessions`             | Creates a session from `{ id, cwd, model, thinking, tools }` (all optional) |
-| `GET /sessions/:id`          | `{ id, cwd, config, running, needsResume, entries }`                        |
-| `PATCH /sessions/:id/config` | Changes `{ model, thinking, tools }` between turns; returns the config      |
-| `POST /sessions/:id/prompt`  | Starts a run with `{ text }`; returns `202`                                 |
-| `POST /sessions/:id/resume`  | Resumes an interrupted run; returns `202`                                   |
-| `POST /sessions/:id/abort`   | Aborts the current run                                                      |
-| `GET /sessions/:id/events`   | Server-sent events for the session                                          |
-| `GET /sessions/events`       | Server-sent events for the session list                                     |
-| `GET /models`                | Chat models, with `available` when they have credentials                    |
-| `GET /tools`                 | Tools, with `default` for the ones active without a tools config            |
+| Route                        | Does                                                                                           |
+| ---------------------------- | ---------------------------------------------------------------------------------------------- |
+| `GET /sessions`              | Lists the sessions in the store                                                                |
+| `POST /sessions`             | Creates a session from `{ id, cwd, model, thinking, tools, simplifiedEnglish }` (all optional) |
+| `GET /sessions/:id`          | `{ id, cwd, config, running, needsResume, entries }`                                           |
+| `PATCH /sessions/:id/config` | Changes `{ model, thinking, tools }` between turns; returns the config                         |
+| `POST /sessions/:id/prompt`  | Starts a run with `{ text }`; returns `202`                                                    |
+| `POST /sessions/:id/resume`  | Resumes an interrupted run; returns `202`                                                      |
+| `POST /sessions/:id/abort`   | Aborts the current run                                                                         |
+| `GET /sessions/:id/events`   | Server-sent events for the session                                                             |
+| `GET /sessions/events`       | Server-sent events for the session list                                                        |
+| `GET /models`                | Chat models, with `available` when they have credentials                                       |
+| `GET /tools`                 | Tools, with `default` for the ones active without a tools config                               |
+
+`simplifiedEnglish` is read when the server opens the session. The server
+does not record it in the session config or the session log, and
+`PATCH /sessions/:id/config` refuses it.
 
 A run that is already going answers `409`; invalid config answers `400`.
 The id `events` is reserved for the session list stream. A session the server
