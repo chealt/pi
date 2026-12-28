@@ -44,6 +44,7 @@ The sync endpoints implement the protocol in
 | `PUT /v1/prekeys/:userId/devices/:deviceId`                                                                    | the user publishes a device's prekey bundle (with `registrationId` and `kyberPrekey`), replacing the previous one                                                                                  |
 | `GET /v1/prekeys/:userId/devices/:deviceId`                                                                    | the user: `{ deviceId, oneTimePrekeyIds }`, to top up one-time prekeys                                                                                                                             |
 | `GET /v1/runners[?sessionId=]`, `POST /v1/runners`, `PATCH\|DELETE /v1/runners/:id`                            | see [Runners and jobs](#runners-and-jobs)                                                                                                                                                          |
+| `GET\|POST\|DELETE /v1/runners/github/connect`, `POST /v1/runners/github/callback`                             | see [Connecting GitHub for runners](#connecting-github-for-runners)                                                                                                                                |
 | `POST /v1/presence`                                                                                            | a device's daemon: see [Device presence](#device-presence)                                                                                                                                         |
 | `POST /v1/sessions/:id/continue` `{ runnerId, prompt? }`                                                       | see [Runners and jobs](#runners-and-jobs)                                                                                                                                                          |
 | `GET /v1/jobs[?sessionId=&runnerId=&state=]`, `GET /v1/jobs/:id`, `POST /v1/jobs/:id/claim\|heartbeat\|finish` | see [Runners and jobs](#runners-and-jobs)                                                                                                                                                          |
@@ -88,13 +89,16 @@ a repository access token) or a self-hosted `cloudflare` Worker
 ([`harness-store-do`](../harness-store-do/README.md#run-as-a-runner),
 `config: { url }`, an https URL without credentials, query or fragment,
 with the Worker's `HARNESS_TOKEN` as `secret`). A signed-in user
-adds one with `POST /v1/runners` `{ kind, label, config, secret? }` and
+adds one with `POST /v1/runners` `{ kind, label, config, secret? }`, or
+with `connection: "app"` instead of `secret` for a `github` runner, and
 removes it with `DELETE /v1/runners/:id`; `PATCH /v1/runners/:id`
-`{ secret }` replaces its provider token, keeping the runner's own API
+`{ secret }` replaces its provider token, or `{ connection: "app" }`
+switches a `github` runner to the connection, keeping the runner's own API
 token; the user and their devices list them with `GET /v1/runners`. The secret
 is stored encrypted (AES-GCM, with
 a key derived from `RUNNER_SECRET_KEY`, or `SESSION_SECRET`) and never
-returned: runners answer `hasSecret`, `secretHint` (its last four
+returned: runners answer `connection` (`"token"` or `"app"`), `hasSecret`,
+`secretHint` (its last four
 characters) and `secretExpiresAt` (when the provider says, as GitHub does),
 and `available: false` with a `reason` when they can't run (a revoked runner
 token, a provider token that expired or that the provider answered `401` to
