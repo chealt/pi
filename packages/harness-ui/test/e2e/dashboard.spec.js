@@ -407,11 +407,11 @@ test.describe("dashboard", () => {
 
       await fetch(`${mock}/checks`, { method: "POST", body: "SUCCESS" });
       // The dashboard refetches every minute while the page is visible.
-      // The seeded session's PR (#325) is also open, from session data.
+      // The seeded session's PR (#325) isn't shown: this GitHub has no such PR.
       await page.clock.runFor(60_000);
       await expect(
         prs
-          .getByRole("region", { name: "Your open PRs (2)" })
+          .getByRole("region", { name: "Your open PRs (1)" })
           .getByRole("link", { name: "Make the dashboard live" })
       ).toBeVisible();
       await expect(
