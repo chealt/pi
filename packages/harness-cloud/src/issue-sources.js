@@ -1,20 +1,11 @@
-import { randomToken, sha256 } from "./auth.js";
 import { createGithubApp } from "./github-app.js";
+import { createGithubConnection } from "./github-connection.js";
 import { decryptSecret, encryptSecret, secretKey } from "./runners.js";
 
 /** The issue trackers a user can connect (README: Issue trackers). */
 const ISSUE_SOURCES = Object.freeze(["github", "linear", "jira"]);
 const MAX_FIELD_LENGTH = 1000;
 const MAX_SECRET_LENGTH = 4000;
-/** How long the user has to authorize the GitHub App. */
-const AUTHORIZATION_TTL_MS = 10 * 60 * 1000;
-/** Refresh an access token this long before it expires. */
-const REFRESH_EARLY_MS = 5 * 60 * 1000;
-/** How long one request may take to refresh a token before another may try. */
-const REFRESH_LOCK_MS = 15 * 1000;
-/** How often, and how many times, the other requests look for the new token. */
-const REFRESH_POLL_MS = 250;
-const REFRESH_POLLS = 20;
 const LAPSED = "The GitHub connection has lapsed; connect GitHub again in Settings";
 
 const text = (value) => (typeof value === "string" ? value.trim() : "");
@@ -55,7 +46,6 @@ const createIssueSources = ({
   githubUrl,
   onError,
 }) => {
-  const githubApp = createGithubApp({ env, now, fetch, githubUrl });
   let keyPromise;
   const key = () => {
     const secret = env.RUNNER_SECRET_KEY || env.SESSION_SECRET;
@@ -196,108 +186,42 @@ const createIssueSources = ({
     return json(summary(row));
   };
 
-  // The GitHub App's tokens: `secret` seals `{ accessToken, refreshToken? }`.
+  /** The GitHub App's connections: rows whose `connection` is `app`. */
+  const github = createGithubConnection({
+    app: createGithubApp({
+      clientId: env.GITHUB_APP_CLIENT_ID,
+      slug: env.GITHUB_APP_SLUG,
+      clientSecret: env.GITHUB_APP_CLIENT_SECRET,
+      uiOrigin: env.UI_ORIGIN,
+      callbackPath: "/auth/github/callback",
+      now,
+      fetch,
+      githubUrl,
+    }),
+    db,
+    table: "issue_sources",
+    find: (owner) => find(owner, "github"),
+    save: (owner, { secret, expiresAt }) =>
+      store({ owner, source: "github", config: {}, secret, connection: "app", expiresAt }),
+    context: (owner) => context(owner, "github"),
+    key,
+    lapsed: LAPSED,
+    now,
+    HttpError,
+    json,
+    readJson,
+    onError,
+  });
 
-  const sealTokens = async (owner, { accessToken, refreshToken }) =>
-    encryptSecret(
-      await key(),
-      context(owner, "github"),
-      JSON.stringify({ accessToken, refreshToken })
-    );
-
-  const openTokens = async (row) =>
-    JSON.parse(await decryptSecret(await key(), context(row.owner, row.source), row.secret));
-
-  /** Revoke a replaced or removed connection at GitHub; failing keeps nothing from the user. */
+  /** Revoke a replaced or removed tracker's token, when it is the app's. */
   const revoke = async (row) => {
-    if (row?.connection !== "app" || row.lapsed_at !== null || githubApp === undefined) {
-      return;
+    if (row?.connection === "app") {
+      await github.revoke(row);
     }
-    try {
-      await githubApp.revoke((await openTokens(row)).accessToken);
-    } catch (error) {
-      onError?.(error);
-    }
-  };
-
-  /** The row once the request refreshing its token is done, or as it is after a while. */
-  const awaitRefresh = async (row) => {
-    let current = row;
-    for (let poll = 0; poll < REFRESH_POLLS; poll += 1) {
-      await new Promise((resolve) => {
-        setTimeout(resolve, REFRESH_POLL_MS);
-      });
-      current = await find(row.owner, row.source);
-      if (current === null || current.secret !== row.secret || current.refreshing_until === null) {
-        break;
-      }
-    }
-    return current;
-  };
-
-  /**
-   * `row` with a current access token. A refresh token works once, so only
-   * the request that takes the row's lock spends it; the others wait for the
-   * result. Null when the user disconnected meanwhile.
-   */
-  const refreshed = async (row) => {
-    if (
-      row.connection !== "app" ||
-      row.lapsed_at !== null ||
-      row.expires_at === null ||
-      row.expires_at - REFRESH_EARLY_MS > now() ||
-      githubApp === undefined
-    ) {
-      return row;
-    }
-    const at = now();
-    const { meta } = await db
-      .prepare(
-        `UPDATE issue_sources SET refreshing_until = ?
-         WHERE owner = ? AND source = ? AND secret = ?
-           AND (refreshing_until IS NULL OR refreshing_until <= ?)`
-      )
-      .bind(at + REFRESH_LOCK_MS, row.owner, row.source, row.secret, at)
-      .run();
-    if ((meta?.changes ?? 0) === 0) {
-      return awaitRefresh(row);
-    }
-    // Each update only touches the secret this read: the user may have
-    // connected again meanwhile.
-    try {
-      const tokens = await githubApp.refresh((await openTokens(row)).refreshToken);
-      await db
-        .prepare(
-          `UPDATE issue_sources SET secret = ?, expires_at = ?, refreshing_until = NULL
-           WHERE owner = ? AND source = ? AND secret = ?`
-        )
-        .bind(
-          await sealTokens(row.owner, tokens),
-          tokens.expiresAt,
-          row.owner,
-          row.source,
-          row.secret
-        )
-        .run();
-    } catch (error) {
-      onError?.(error);
-      await db
-        .prepare(
-          `UPDATE issue_sources SET refreshing_until = NULL, lapsed_at = ?
-           WHERE owner = ? AND source = ? AND secret = ?`
-        )
-        .bind(error?.refused === true ? now() : null, row.owner, row.source, row.secret)
-        .run();
-    }
-    return find(row.owner, row.source);
   };
 
   /** A tracker with its token, or with the `error` that keeps it from having one. */
-  const credential = async (saved) => {
-    const row = await refreshed(saved);
-    if (row === null) {
-      return undefined;
-    }
+  const credential = async (row) => {
     const entry = {
       source: row.source,
       config: JSON.parse(row.config),
@@ -307,13 +231,12 @@ const createIssueSources = ({
       const secret = await decryptSecret(await key(), context(row.owner, row.source), row.secret);
       return { ...entry, secret };
     }
-    if (row.lapsed_at !== null) {
-      return { ...entry, secret: "", error: LAPSED };
+    const found = await github.credential(row);
+    if (found === undefined) {
+      return undefined;
     }
-    if (row.expires_at !== null && row.expires_at <= now()) {
-      return { ...entry, secret: "", error: "GitHub didn't renew the connection; try again" };
-    }
-    return { ...entry, secret: (await openTokens(row)).accessToken };
+    const { secret, error } = found;
+    return { ...entry, secret, ...(error === undefined ? {} : { error }) };
   };
 
   const credentials = async (who) =>
@@ -323,73 +246,16 @@ const createIssueSources = ({
       )
     );
 
-  const requireGithubApp = () => {
-    if (githubApp === undefined) {
-      throw new HttpError(501, "Connecting GitHub is not configured on this server");
-    }
-    return githubApp;
-  };
-
-  const startGithub = async (who) => {
-    const app = requireGithubApp();
-    const state = randomToken();
-    await db.batch([
-      db.prepare("DELETE FROM github_authorizations WHERE expires_at <= ?").bind(now()),
-      db
-        .prepare("INSERT INTO github_authorizations (hash, owner, expires_at) VALUES (?, ?, ?)")
-        .bind(await sha256(state), who.owner, now() + AUTHORIZATION_TTL_MS),
-    ]);
-    return json({ url: app.authorizeUrl(state) });
-  };
-
-  const finishGithub = async (who, request) => {
-    const app = requireGithubApp();
-    const body = await readJson(request);
-    const code = text(body?.code);
-    const state = text(body?.state);
-    // Only the user who started it, once: nobody can be made to connect
-    // someone else's GitHub account.
-    const { meta } = await db
-      .prepare("DELETE FROM github_authorizations WHERE hash = ? AND owner = ? AND expires_at > ?")
-      .bind(await sha256(state), who.owner, now())
-      .run();
-    if ((meta?.changes ?? 0) === 0 || code === "") {
-      throw new HttpError(400, "Connecting GitHub expired; try again");
-    }
-    let tokens;
-    let installed;
-    try {
-      tokens = await app.exchange(code);
-      installed = await app.isInstalled(tokens.accessToken);
-    } catch (error) {
-      onError?.(error);
-      throw new HttpError(502, `Could not connect GitHub: ${error.message}`);
-    }
-    await store({
-      owner: who.owner,
-      source: "github",
-      config: {},
-      secret: await sealTokens(who.owner, tokens),
-      connection: "app",
-      expiresAt: tokens.expiresAt,
-    });
-    return json(installed ? {} : { installUrl: app.installUrl });
-  };
-
   const githubApi = (who, request, action) => {
     const route = `${request.method} ${action}`;
     if (route === "GET connect") {
-      return json(
-        githubApp === undefined
-          ? { available: false }
-          : { available: true, installUrl: githubApp.installUrl }
-      );
+      return github.availability();
     }
     if (route === "POST connect") {
-      return startGithub(who);
+      return github.start(who);
     }
     if (route === "POST callback") {
-      return finishGithub(who, request);
+      return github.finish(who, request);
     }
     throw new HttpError(404, "Not found");
   };

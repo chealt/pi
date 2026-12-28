@@ -491,7 +491,7 @@ const fetchIssues = async (request) => {
   if (url.pathname === "/mock/jira/rest/api/3/myself") {
     return Response.json({ accountId: viewers.jira });
   }
-  // GitHub's pages for connecting its app (issue-trackers.spec.js).
+  // GitHub's pages for connecting its apps (issue-trackers.spec.js, runners.spec.js).
   if (url.pathname === "/mock/github-web/login/oauth/authorize") {
     const back = (query) =>
       `${url.searchParams.get("redirect_uri")}?${new URLSearchParams(query)}`.replaceAll(
@@ -509,6 +509,12 @@ const fetchIssues = async (request) => {
     return html(
       "Install Harness",
       '<a href="http://localhost:4322/settings?connected=github&amp;setup_action=install">Install</a>'
+    );
+  }
+  if (url.pathname === "/mock/github-web/apps/harness-runner-e2e/installations/new") {
+    return html(
+      "Install Harness Runner",
+      '<a href="http://localhost:4322/runners?connected=github&amp;setup_action=install">Install</a>'
     );
   }
   if (url.pathname === "/mock/github/user/installations") {

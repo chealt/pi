@@ -6,7 +6,9 @@
  * run now and, if not, why. Forms add an on-demand or hosted runner
  * (`POST /v1/runners`), replace its provider token (`PATCH /v1/runners/:id`)
  * and remove one (`DELETE /v1/runners/:id`); devices add themselves with
- * `chealt-harness daemon`. The on-demand kinds show the workflow or pipeline
+ * `chealt-harness daemon`. Where harness-cloud has a GitHub App for runners,
+ * GitHub connects with one button (`/v1/runners/github/connect`) and its
+ * runners need no token. The on-demand kinds show the workflow or pipeline
  * their repository needs. The list follows changes
  * live (live-runners.js).
  */
@@ -40,6 +42,7 @@ type Runner = {
   reason?: string;
   lastSeenAt?: string;
   host?: string;
+  connection?: "app" | "token";
   secretHint?: string;
   secretExpiresAt?: string;
 };
@@ -52,6 +55,14 @@ let replaced: Runner | undefined;
 if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();
   try {
+    if (form.get("action") === "connect-github") {
+      const { url } = await cloud(Astro.request, "/v1/runners/github/connect", { method: "POST" });
+      return Astro.redirect(url, 303);
+    }
+    if (form.get("action") === "disconnect-github") {
+      await cloud(Astro.request, "/v1/runners/github/connect", { method: "DELETE" });
+      return Astro.redirect("/runners?disconnected=github", 303);
+    }
     if (form.get("action") === "remove") {
       const id = String(form.get("id") ?? "");
       await cloud(Astro.request, `/v1/runners/${encodeURIComponent(id)}`, { method: "DELETE" });
@@ -59,7 +70,10 @@ if (Astro.request.method === "POST") {
       const id = String(form.get("id") ?? "");
       replaced = await cloud(Astro.request, `/v1/runners/${encodeURIComponent(id)}`, {
         method: "PATCH",
-        body: { secret: String(form.get("secret") ?? "") },
+        body:
+          form.get("connection") === "app"
+            ? { connection: "app" }
+            : { secret: String(form.get("secret") ?? "") },
       });
     } else {
       const runner = await cloud(Astro.request, "/v1/runners", {
@@ -86,6 +100,37 @@ try {
     throw error;
   }
 }
+
+type GithubConnection = {
+  available: boolean;
+  connected?: boolean;
+  lapsed?: boolean;
+  installUrl?: string;
+};
+let github: GithubConnection = { available: false };
+if (runners !== undefined) {
+  try {
+    github = await cloud(Astro.request, "/v1/runners/github/connect");
+  } catch (error: any) {
+    // A harness-cloud from before the app: runners take a pasted token.
+    if (error.status !== 404 && error.status !== 405) {
+      throw error;
+    }
+  }
+}
+// The forms post back to the same address: only the arrival has its notice.
+const query = Astro.request.method === "GET" ? Astro.url.searchParams : new URLSearchParams();
+const connectError = {
+  cancelled: "Connecting GitHub was cancelled.",
+  expired: "Connecting GitHub expired. Try again.",
+  failed: "Could not connect GitHub. Try again.",
+}[query.get("github") ?? ""];
+const connectNotice =
+  query.get("connected") === "github" && github.connected
+    ? "Connected GitHub."
+    : query.get("disconnected") === "github" && !github.connected
+      ? "Disconnected GitHub."
+      : undefined;
 
 type Field = {
   label: string;
@@ -148,7 +193,19 @@ const hasTemplate = (kind: string) => kind === "github" || kind === "bitbucket";
   <p class="notice" role="alert" hidden={notice === undefined}>
     {notice}
   </p>
-  {replaced !== undefined && <p role="status">Replaced the token of “{replaced.label}”.</p>}
+  {connectError !== undefined && (
+    <p class="notice" role="alert">
+      {connectError}
+    </p>
+  )}
+  {connectNotice !== undefined && <p role="status">{connectNotice}</p>}
+  {replaced !== undefined && (
+    <p role="status">
+      {replaced.connection === "app"
+        ? `“${replaced.label}” now uses your GitHub connection.`
+        : `Replaced the token of “${replaced.label}”.`}
+    </p>
+  )}
   {added !== undefined && (
     <section class="stack card" role="status">
       <p>Added “{added.label}”.</p>
@@ -206,9 +263,26 @@ const hasTemplate = (kind: string) => kind === "github" || kind === "bitbucket";
                   {token !== undefined && <> {token}.</>}
                 </p>
                 {runner.reason !== undefined && <p class="caption">{runner.reason}.</p>}
+                {runner.kind === "github" && runner.connection !== "app" && github.connected && (
+                  <Form method="post">
+                    <input type="hidden" name="action" value="replace-token" />
+                    <input type="hidden" name="id" value={runner.id} />
+                    <input type="hidden" name="connection" value="app" />
+                    <Button
+                      class="secondary"
+                      aria-label={`Use GitHub connection for ${runner.label}`}
+                    >
+                      Use GitHub connection
+                    </Button>
+                  </Form>
+                )}
                 {runner.kind !== "device" && (
                   <details>
-                    <summary class="caption">Replace token</summary>
+                    <summary class="caption">
+                      {runner.connection === "app"
+                        ? "Use an access token instead"
+                        : "Replace token"}
+                    </summary>
                     <Form
                       class="row"
                       method="post"
@@ -238,6 +312,34 @@ const hasTemplate = (kind: string) => kind === "github" || kind === "bitbucket";
       <p>
         <a href="https://harness.chealt.com/docs/runners">How to set up a runner</a>
       </p>
+      {github.available && (
+        <SettingsSection
+          title="GitHub connection"
+          description="Starts your GitHub Actions runners without an access token, on the repositories you pick on GitHub."
+        >
+          <p class="caption">
+            {github.connected
+              ? "Connected."
+              : github.lapsed
+                ? "The connection has lapsed. Connect GitHub again."
+                : "Not connected."}
+          </p>
+          <Form class="row wrap" method="post" action="/runners" aria-label="GitHub connection">
+            {github.connected ? (
+              <a href={github.installUrl}>Change repositories on GitHub</a>
+            ) : (
+              <Button name="action" value="connect-github">
+                Connect GitHub
+              </Button>
+            )}
+            {(github.connected || github.lapsed) && (
+              <Button class="secondary" name="action" value="disconnect-github">
+                Disconnect GitHub
+              </Button>
+            )}
+          </Form>
+        </SettingsSection>
+      )}
       {forms.map((form) => (
         <SettingsSection title={form.title} description={form.description}>
           <Form class="stack" method="post" aria-label={form.title}>
@@ -262,13 +364,22 @@ const hasTemplate = (kind: string) => kind === "github" || kind === "bitbucket";
                 autocomplete="off"
               />
             ))}
-            <TextField
-              label={form.secret}
-              name="secret"
-              type="password"
-              required
-              autocomplete="off"
-            />
+            {form.kind === "github" && github.connected ? (
+              <>
+                <input type="hidden" name="connection" value="app" />
+                <p class="caption">
+                  Uses your GitHub connection. The workflow must be on the default branch.
+                </p>
+              </>
+            ) : (
+              <TextField
+                label={form.secret}
+                name="secret"
+                type="password"
+                required
+                autocomplete="off"
+              />
+            )}
             {hasTemplate(form.kind) && <RunnerTemplate template={runnerTemplate(form.kind)} />}
             <div class="row">
               <Button>Add runner</Button>

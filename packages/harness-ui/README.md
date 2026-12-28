@@ -258,7 +258,9 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   Copy button, and an added runner's template uses its own workflow or
   pipeline name; harness-cloud's refusals show in an alert, and an added
   runner's own API token is shown once with the `tokenSecret` to store it
-  as. Devices add themselves with
+  as. Where harness-cloud has a GitHub App for runners, "Connect GitHub"
+  (back through `/auth/github/runners/callback`) lets GitHub runners be added
+  without a token, and existing ones switch to it. Devices add themselves with
   `chealt-harness daemon`. The page links to
   [the setup docs](https://harness.chealt.com/docs/runners). The list
   follows presence and availability live (`src/scripts/live-runners.js`):

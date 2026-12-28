@@ -11,6 +11,7 @@ import { COOKIE_NAME, randomToken, readCookie, sha256, verifySigned } from "./au
 import { createAccounts } from "./accounts.js";
 import { isRunning } from "./running.js";
 import { createIssueSources } from "./issue-sources.js";
+import { createRunnerGithub } from "./runner-github.js";
 import { createRunners } from "./runners.js";
 
 const DEVICE_CODE_TTL_MS = 15 * 60 * 1000;
@@ -91,6 +92,9 @@ const parseMembers = (value) => {
  * - `env.GITHUB_APP_CLIENT_ID`, `env.GITHUB_APP_SLUG` and
  *   `env.GITHUB_APP_CLIENT_SECRET`: the GitHub App people connect GitHub
  *   with (see `github-app.js`).
+ * - `env.GITHUB_RUNNER_APP_CLIENT_ID`, `env.GITHUB_RUNNER_APP_SLUG` and
+ *   `env.GITHUB_RUNNER_APP_CLIENT_SECRET`: the GitHub App that starts GitHub
+ *   Actions runners (see `runner-github.js`).
  *
  * `options` replaces `now`, `webauthn`, `fetch` (to GitHub) and `githubUrl`
  * in tests; `dispatchers` starts
@@ -138,6 +142,17 @@ const createCloudHandler = (env, options = {}) => {
     dispatchers: options.dispatchers,
     verifiers: options.verifiers,
     healthChecks: options.healthChecks,
+    github: createRunnerGithub({
+      env,
+      db,
+      now,
+      HttpError,
+      json,
+      readJson,
+      fetch: options.fetch,
+      githubUrl: options.githubUrl,
+      onError: options.onError,
+    }),
     issueToken: (...args) => issueToken(...args),
     onError: options.onError,
   });

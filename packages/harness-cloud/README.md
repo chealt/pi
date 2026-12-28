@@ -81,7 +81,8 @@ unknown (a session pushed before devices were recorded). Other methods answer `4
 A session continues on a **runner**: a `device` (`config: { tokenId }`, one
 of the user's device tokens), a `github` on-demand workflow (`config: {
 repository: "owner/name", workflow, ref? }`, with a fine-grained personal
-access token with Actions: Read and write as `secret`), a `bitbucket`
+access token with Actions: Read and write as `secret`, or `connection:
+"app"` for the [GitHub connection](#connecting-github-for-runners)), a `bitbucket`
 custom pipeline (`config: { workspace, repository, pipeline, ref? }`, with
 a repository access token) or a self-hosted `cloudflare` Worker
 ([`harness-store-do`](../harness-store-do/README.md#run-as-a-runner),
@@ -148,6 +149,42 @@ claim answers the job with `heartbeatSeconds` (30); `POST
 `failed` and releases the session. A lease that isn't renewed in time
 expires: its job becomes `expired`, the session is released, and the
 runner's next heartbeat or finish answers `409 lease_lost`.
+
+### Connecting GitHub for runners
+
+Instead of pasting a token for each `github` runner, a user connects GitHub
+once (`src/runner-github.js`). This is a second GitHub App, apart from the
+read-only one of the [issue trackers](#connecting-github): connecting issues
+never grants write access.
+
+- `GET /v1/runners/github/connect` answers `{ available, connected, lapsed,
+  installUrl? }`.
+- `POST /v1/runners/github/connect` answers `{ url }`, and
+  `POST /v1/runners/github/callback` `{ code, state }` finishes it, like the
+  issue trackers' routes.
+- `DELETE /v1/runners/github/connect` disconnects it and revokes its token.
+
+Only a session cookie reaches these routes. A runner added with
+`connection: "app"` has no `secret`: its jobs start with its owner's
+connection, whose token is renewed when needed. `PATCH /v1/runners/:id`
+`{ connection: "app" }` switches an existing runner, which keeps its own API
+token. Without the connection, or once GitHub refuses it, such runners are
+unavailable until the user connects again. The workflow and its secrets are
+still set up by hand.
+
+To set it up, once, [register a GitHub App](https://github.com/settings/apps/new)
+that any account can install, like the one for
+[issue trackers](#connecting-github) except for:
+
+- **Callback URL**: `<UI_ORIGIN>/auth/github/runners/callback`
+- **Setup URL**: `<UI_ORIGIN>/runners?connected=github`
+- **Repository permissions**: Actions: Read and write, and Metadata:
+  Read-only
+
+Then set `GITHUB_RUNNER_APP_CLIENT_ID` and `GITHUB_RUNNER_APP_SLUG` in
+`wrangler.jsonc`, and a client secret of the app with `wrangler secret put
+GITHUB_RUNNER_APP_CLIENT_SECRET`. Until all three are set, `available` is
+`false` and GitHub runners only take a pasted token.
 
 ### Device presence
 
@@ -273,7 +310,9 @@ Worker's one required secret is `SESSION_SECRET`, which signs session cookies an
 unless the optional `RUNNER_SECRET_KEY` secret is set, encrypts runners'
 provider tokens and issue tracker tokens. `GITHUB_APP_CLIENT_ID`,
 `GITHUB_APP_SLUG` and the `GITHUB_APP_CLIENT_SECRET` secret are the GitHub
-App of [Connecting GitHub](#connecting-github).
+App of [Connecting GitHub](#connecting-github), and their
+`GITHUB_RUNNER_APP_` counterparts that of
+[Connecting GitHub for runners](#connecting-github-for-runners).
 `UI_ORIGIN` is the UI Worker's origin,
 `https://app.harness.chealt.com`: people sign in there, and CLI logins
 are approved there. Passkeys belong to `PASSKEY_RP_ID`, the UI's first
