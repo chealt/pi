@@ -149,7 +149,8 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   `unassigned`) for all of them.
 - The dashboard's pull requests include the PRs recorded in session artifacts
   and artifact events (under "Your open PRs" unless a source supplies more
-  detail), even without a GitHub token. Configured GitHub PRs
+  detail), even without a GitHub token. One that its source was asked about and
+  did not find is left out. Configured GitHub PRs
   (`src/lib/github-prs.js`) come from one GraphQL request per dashboard render
   with the GitHub token (the
   user's saved one, else `GITHUB_TOKEN`; GitHub Enterprise's `/api/graphql`

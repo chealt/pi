@@ -3,6 +3,7 @@ import {
   harnessWork,
   sessionItems,
   uniqueWorkItems,
+  unlistedPullRequests,
   withSessions,
   workItem,
 } from "../src/lib/harness-work.js";
@@ -300,6 +301,25 @@ describe("sessionItems", () => {
     const known = [{ source: "github", kind: "issue", identifier: "chealt/pi#7" }];
     expect(uniqueWorkItems(sessionItems(work, "issue"), known)).toEqual([]);
     expect(uniqueWorkItems(sessionItems(work, "pr"), known)).toHaveLength(1);
+  });
+});
+
+describe("unlistedPullRequests", () => {
+  const work = harnessWork([
+    {
+      id: "s1",
+      metadata: { artifacts: { prs: ["https://github.com/chealt/pi/pull/325"] } },
+    },
+  ]);
+  const source = { id: "github" };
+
+  test("leaves out a pull request its source answered without", () => {
+    expect(unlistedPullRequests(work, [{ source, prs: [] }])).toEqual([]);
+  });
+
+  test("keeps it when its source failed or is not configured", () => {
+    expect(unlistedPullRequests(work, [{ source, prs: [], error: "403" }])).toHaveLength(1);
+    expect(unlistedPullRequests(work, [])).toHaveLength(1);
   });
 });
 

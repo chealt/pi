@@ -5,12 +5,16 @@
  * ones that create something: `git commit`, `git push`, `gh pr create`,
  * `gh issue create`, `twg bb prs create`, `twg|acli jira workitem create|clone`
  * and, on Bitbucket Cloud, a POST to its pull request or issue API. Jira
- * work items are issues whose `ref` is their key (`PROJ-12`). Remotes and links on github.com and bitbucket.org are
- * recognised; Bitbucket artifacts carry `host: "bitbucket.org"`. Other commands are ignored, so listing or viewing
+ * work items are issues whose `ref` is their key (`PROJ-12`). Remotes and
+ * links on github.com and bitbucket.org are recognised, but a GitHub link
+ * directly after a quote is ignored. Bitbucket artifacts carry
+ * `host: "bitbucket.org"`. Other commands are ignored, so listing or viewing
  * issues doesn't count as producing them.
  */
 
-const GITHUB_URL = /https:\/\/github\.com\/([\w.-]+\/[\w.-]+?)\/(pull|issues)\/(\d+)\b/g;
+// Not after a quote: `gh` prints a bare URL, while a quoted one is code or
+// data that the same command happened to print.
+const GITHUB_URL = /(?<!["'`])https:\/\/github\.com\/([\w.-]+\/[\w.-]+?)\/(pull|issues)\/(\d+)\b/g;
 const BITBUCKET_URL =
   /https:\/\/bitbucket\.org\/([\w.-]+\/[\w.-]+?)\/(pull-requests|issues)\/(\d+)\b/g;
 const GITHUB = "github.com";

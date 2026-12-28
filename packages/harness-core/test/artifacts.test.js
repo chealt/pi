@@ -261,6 +261,18 @@ To https://github.com/o/r.git
   });
 });
 
+describe("links in printed code", () => {
+  test("ignores quoted links next to the created pull request", () => {
+    const messages = bash(
+      "cat test/seed.js; gh pr create --fill",
+      `const prUrl = "https://github.com/chealt/pi/pull/325";
+https://github.com/chealt/pi/pull/602`
+    );
+    expect(detectArtifacts(messages).map(({ ref }) => ref)).toEqual(["chealt/pi#602"]);
+    expect(detectArtifactEvents(messages).map(({ ref }) => ref)).toEqual(["chealt/pi#602"]);
+  });
+});
+
 describe("detectArtifactEvents", () => {
   const strip = (events) =>
     events.map(({ toolCallId, timestamp: _timestamp, ...event }) => ({
