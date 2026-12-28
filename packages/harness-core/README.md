@@ -41,6 +41,10 @@ session with a new durable session in the same store, configured from the
 same options; pi's `/resume`, `/fork`, `/clone` and `/import` are refused
 (`durableSessionGuard`).
 
+Sessions compact once their context exceeds 250,000 tokens, unless the
+settings set `compaction.reserveTokens` (see
+[Compaction](https://github.com/chealt/pi/blob/main/packages/harness/README.md#compaction)).
+
 Everything is exported from the package entry, `@chealt/harness-core`.
 
 ## Artifacts

@@ -101,6 +101,10 @@ harness adds pi extensions:
   with `pi.events.emit("herdr:blocked", { active, label })`. The extension
   `herdr integration install pi` adds is for pi, and the harness skips it.
 
+Sessions compact automatically above 250,000 tokens, also on models with a
+larger context window; `compaction.reserveTokens` in pi's `settings.json`
+[overrides that](https://github.com/chealt/pi/blob/main/packages/harness/README.md#compaction).
+
 `--resume` continues an interrupted run on screen. pi's update notice is
 off, since the harness pins its pi version.
 

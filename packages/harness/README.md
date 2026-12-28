@@ -167,6 +167,22 @@ await harness.configure({ tools: { deny: ["bash"] } }); // replaces tools
 `mergeHarnessConfig`, `validateHarnessConfig`, `filterToolNames` and
 `loadHarnessConfig` are exported for tools that build a config themselves.
 
+### Compaction
+
+A session compacts automatically once its context exceeds 250,000 tokens,
+even when the model's context window is larger. Models with a smaller window
+compact as in pi, when fewer than 16,384 tokens of it are free. With a virtual
+model, the window is that of the model it routes to.
+
+pi's [compaction settings](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/compaction.md#settings)
+win over this default: a `compaction.reserveTokens` in `settings.json`, or in
+`compaction.modelOverrides` for the selected model, replaces the limit. For
+pi's own behaviour, which uses nearly the whole window:
+
+```json
+{ "compaction": { "reserveTokens": 16384 } }
+```
+
 ### Stores
 
 `SqliteSessionStore` (the default), `JsonlSessionStore` and
@@ -249,7 +265,7 @@ own prefix.
 | Global and project settings, project trust       | Yes                               |
 | Model runtime, `auth.json`, `models.json`        | Yes                               |
 | Extension providers and virtual models           | Yes (e.g. model fallback)         |
-| Compaction, retries, steering, follow-ups        | Yes                               |
+| Compaction, retries, steering, follow-ups        | Yes; compacts at 250k tokens      |
 | `codemode`, `tool_search`, MCP                   | Yes, as built-in extensions       |
 | TUI, RPC and JSON front ends                     | Session and `mode` only           |
 | `llama.cpp` provider, login, update              | No                                |
