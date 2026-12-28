@@ -1,3 +1,10 @@
+# [@chealt/harness-core-v1.7.0](https://github.com/chealt/pi/compare/harness-core-v1.6.3...harness-core-v1.7.0) (2026-12-28)
+
+
+### Features
+
+* **harness-core:** compact sessions at 250k tokens by default ([#578](https://github.com/chealt/pi/issues/578)) ([3783020](https://github.com/chealt/pi/commit/37830201ec717246d58eb27de418c3b384c8935a))
+
 # [@chealt/harness-core-v1.6.3](https://github.com/chealt/pi/compare/harness-core-v1.6.2...harness-core-v1.6.3) (2026-12-24)
 
 
