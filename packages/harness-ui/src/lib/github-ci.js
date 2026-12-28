@@ -7,7 +7,7 @@
  * recent commits. The branch is failing when the latest completed run of
  * any workflow failed.
  */
-import { GITHUB_API_URL } from "./github.js";
+import { GITHUB_API_URL, githubHeaders } from "./github.js";
 import { graphqlUrl } from "./github-prs.js";
 
 const FAILED = new Set(["FAILURE", "TIMED_OUT", "STARTUP_FAILURE"]);
@@ -105,10 +105,7 @@ const fetchGithubDefaultBranchCi = async ({
   }
   const response = await fetchImpl(graphqlUrl(apiUrl), {
     method: "POST",
-    headers: {
-      "content-type": "application/json",
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
-    },
+    headers: { ...githubHeaders(token), "content-type": "application/json" },
     body: JSON.stringify({ query: ciQuery(repos, commits) }),
   });
   if (!response.ok) {

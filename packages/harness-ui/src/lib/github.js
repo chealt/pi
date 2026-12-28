@@ -27,8 +27,13 @@ const normalizeGithubIssue = (issue, repo) => ({
   updatedAt: issue.updated_at,
 });
 
+/**
+ * The headers of every GitHub request. GitHub answers 403 without a
+ * `User-Agent`, and Cloudflare Workers do not add one.
+ */
 const githubHeaders = (token) => ({
   accept: "application/vnd.github+json",
+  "user-agent": "chealt-harness-ui",
   ...(token ? { authorization: `Bearer ${token}` } : {}),
 });
 
@@ -256,6 +261,7 @@ export {
   fetchGithubIssues,
   fetchGithubUser,
   GITHUB_API_URL,
+  githubHeaders,
   linkedIssues,
   normalizeGithubIssue,
 };
