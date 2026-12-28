@@ -39,10 +39,11 @@ const cloudflare = "npx wrangler secret put GITHUB_TOKEN --name chealt-harness-u
     <p>
       <strong>On the hosted app</strong> (app.harness.chealt.com, or any app with harness-cloud),
       save your own: open Settings, then Issue trackers. For GitHub, choose Connect GitHub where it
-      is offered (there, or on the home page while no tracker is connected), and pick the
-      repositories on GitHub: there is no token to create. For the others, fill in the tracker's
-      form with the same values as the variables below. Your saved tracker replaces the server's for
-      you. Bitbucket has no form yet: only the server's environment connects it.
+      is offered (there, or on the home, issues or pull requests page while no tracker is
+      connected), and pick the repositories on GitHub: there is no token to create. For the others,
+      fill in the tracker's form with the same values as the variables below. Your saved tracker
+      replaces the server's for you. Bitbucket has no form yet: only the server's environment
+      connects it.
     </p>
     <p>
       Otherwise, the tokens are environment variables of the app's server. Set one tracker or
