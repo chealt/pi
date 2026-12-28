@@ -1,3 +1,16 @@
+# [@chealt/harness-v0.8.0](https://github.com/chealt/pi/compare/v0.7.1...v0.8.0) (2026-12-28)
+
+
+### Features
+
+* **harness-core:** write Simplified Technical English by default ([#580](https://github.com/chealt/pi/issues/580)) ([2c74e9e](https://github.com/chealt/pi/commit/2c74e9efec9582d5eb5dfe3e8f823a7181d89a96))
+
+
+### Dependencies
+
+* **@chealt/harness-cli:** 1.33.1 → 1.34.0
+* **@chealt/harness-core:** 1.7.0 → 1.8.0
+
 # [@chealt/harness-v0.7.1](https://github.com/chealt/pi/compare/v0.7.0...v0.7.1) (2026-12-28)
 
 
