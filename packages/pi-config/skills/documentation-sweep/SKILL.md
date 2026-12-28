@@ -1,0 +1,50 @@
+---
+name: documentation-sweep
+description: Update every document a change makes stale before pushing. Use whenever you change behaviour, configuration, routes, environment variables, exports, CLI options or help, workflows, or UI controls and pages.
+---
+
+# Documentation sweep
+
+PR review checks the diff against every document that describes the changed
+behaviour. Missing updates cause review rounds and fix commits. Find and fix
+all stale claims before you push.
+
+## 1. List the changed names
+
+Read your diff and list every name that other documents can mention:
+
+- HTTP routes, methods, request fields, response fields and status codes
+- configuration keys, environment variables and defaults
+- CLI commands, options, help text and tool descriptions
+- exported functions, classes, constants and package entry points
+- backfill versions, file names, package names and worker names
+- UI pages, controls, labels, buttons and form actions
+- workflow file names, triggers, jobs and secrets
+
+## 2. Search the whole repository
+
+Search for each changed name and for the old wording it replaces. Check every
+hit, including the places that are easy to forget:
+
+- `docs/`: `architecture.md`, `CI.md`, `DEVELOPMENT.md`,
+  `TESTING_GUIDELINES.md` and the other guides
+- the root `README.md` and every `packages/*/README.md`
+- the site docs and copy under `packages/harness-site/src/pages/`, including
+  `docs/issue-sources.astro` and `docs/runners.astro`; the
+  [harness-site README](../../../harness-site/README.md) says what must stay
+  in step
+- CLI help text, tool descriptions and code comments
+- workflow comments and the prompts in `.github/*.md`
+
+## 3. Update every stale claim
+
+Read each hit in context. Do not only add the new behaviour: remove or
+rewrite sentences, tables, examples and comments that are now false. A
+behaviour described in a package README and in the site docs needs updates in
+both places. Follow the style of the surrounding document.
+
+## 4. Check before pushing
+
+Search the changed names again and read the remaining hits. Run
+`bun run format` and, for Markdown changes, `bun run lint:md`. The pre-commit
+hook checks formatting and Markdown lint, not stale claims.

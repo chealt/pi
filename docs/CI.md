@@ -52,7 +52,9 @@ of their own.
   retargeted to `main`, so GitHub squash-merges it once all its required
   checks pass. Skips drafts and forks, and doesn't update a branch that is
   behind `main`. Uses `ISSUE_AGENT_TOKEN`. To keep a pull request open, make
-  it a draft or run `gh pr merge <number> --disable-auto`
+  it a draft or run `gh pr merge <number> --disable-auto`. GitHub can't
+  auto-merge a pull request in a stack, so those are skipped with a notice:
+  merge the stack with `gh stack merge <stack-number> --yes --squash`
 - `.github/workflows/pr-review.yml` — once every other check of a pull
   request from this repository finished, the durable harness reviews it
   ([prompt](../.github/pr-review.md)) against its base branch (for a

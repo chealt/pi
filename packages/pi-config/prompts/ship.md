@@ -11,8 +11,9 @@ Ship the current change${1:+ for issue #$1}.
    changes to `harness-ui` or `harness-ui-components` styles, colors or UI,
    run `bun run --cwd packages/harness-ui test:e2e`; its axe check catches
    WCAG contrast failures and its `@ui` screenshots show the change.
-2. Update every README, doc, code comment and help text the change makes
-   stale (AGENTS.md), and check off each requirement of the issue.
+2. Follow the `documentation-sweep` skill to update every README, doc, site
+   page, code comment and help text the change makes stale (AGENTS.md), and
+   check off each requirement of the issue.
 3. Commit with a conventional commit message${1:+ ending in (#$1)}, push
    the branch, and open a pull request: what changed and why as bullets,
    what's tested, and anything the reviewer must check or decide. Do not
