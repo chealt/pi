@@ -309,14 +309,14 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   into one view model and ordered by update time: GitHub REST issues (open,
   across `GITHUB_REPOSITORY`), Linear GraphQL issues (optionally filtered by
   team and project) and Jira REST issues (optionally filtered by JQL and
-  project), plus the issues recorded in sessions' artifacts when a source
-  doesn't already supply them. GitHub is asked which of those are still open,
-  and the others are left out; the ones from Linear and Jira show as the
-  session recorded them. Each item links to its tracker and shows its
-  source, state, assignee, project/team and labels. A source that fails shows
-  its own error while the other sources still render; an empty list and an
-  unconfigured page have their own messages. With `?bucket=<id>` it lists
-  every issue of that home page bucket instead.
+  project), plus the issues recorded in sessions' artifacts that no item
+  already has. GitHub is asked which of those are still open, and the closed
+  ones are left out; the ones from Linear and Jira show as the session
+  recorded them. Each item links to its tracker and shows its source, state,
+  assignee, project/team and labels. A source that fails shows its own error
+  while the other sources still render; an empty list and an unconfigured
+  page have their own messages. With `?bucket=<id>` it lists every issue of
+  that home page bucket instead.
 
 The app keeps only the home dashboard's composition of its own
 (`src/components/HomeDashboard.astro`, shared by `/` and `/partials/dashboard`);
