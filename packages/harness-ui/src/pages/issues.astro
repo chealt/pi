@@ -23,7 +23,7 @@ let results;
 let issues;
 let errors: { source: { label: string }; error: string }[] = [];
 if (bucket) {
-  const loaded = await loadDashboard(Astro.request);
+  const loaded = await loadDashboard(Astro.request, { parts: ["issues"] });
   ({ sources, results } = loaded);
   errors = loaded.identity.errors;
   issues = loaded.model.issues.find((entry: { id: string }) => entry.id === bucket.id)?.items ?? [];

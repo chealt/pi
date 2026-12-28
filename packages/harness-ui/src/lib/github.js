@@ -46,26 +46,25 @@ const fetchGithubIssues = async ({
   limit = 100,
 }) => {
   const repos = (repositories ?? []).map((repo) => repo.trim()).filter(Boolean);
-  const issues = [];
-  for (const repo of repos) {
-    const url = new URL(`${apiUrl.replace(/\/$/, "")}/repos/${repo}/issues`);
-    url.searchParams.set("state", "open");
-    url.searchParams.set("per_page", String(limit));
-    const response = await fetchImpl(url, { headers: githubHeaders(token) });
-    if (!response.ok) {
-      throw new Error(`GitHub answered ${response.status} for ${repo}`);
-    }
-    const list = await response.json();
-    if (!Array.isArray(list)) {
-      throw new Error(`GitHub returned no issues for ${repo}`);
-    }
-    issues.push(
-      ...list
+  const issues = await Promise.all(
+    repos.map(async (repo) => {
+      const url = new URL(`${apiUrl.replace(/\/$/, "")}/repos/${repo}/issues`);
+      url.searchParams.set("state", "open");
+      url.searchParams.set("per_page", String(limit));
+      const response = await fetchImpl(url, { headers: githubHeaders(token) });
+      if (!response.ok) {
+        throw new Error(`GitHub answered ${response.status} for ${repo}`);
+      }
+      const list = await response.json();
+      if (!Array.isArray(list)) {
+        throw new Error(`GitHub returned no issues for ${repo}`);
+      }
+      return list
         .filter((issue) => !issue.pull_request)
-        .map((issue) => normalizeGithubIssue(issue, repo))
-    );
-  }
-  return issues;
+        .map((issue) => normalizeGithubIssue(issue, repo));
+    })
+  );
+  return issues.flat();
 };
 
 /**
@@ -185,25 +184,21 @@ const fetchGithubDashboardIssues = async ({
   const repos = [...new Set([...(repositories ?? []).map((repo) => repo.trim()), ...workRepos])]
     .filter(Boolean)
     .slice(0, maxRepos);
-  const byId = new Map();
-  for (const issue of await fetchGithubIssues({
-    token,
-    repositories: repos,
-    apiUrl,
-    fetch: fetchImpl,
-    limit,
-  })) {
-    byId.set(issue.id, issue);
-  }
   const assignedUrl = new URL(`${base}/issues`);
   assignedUrl.searchParams.set("filter", "assigned");
   assignedUrl.searchParams.set("state", "open");
   assignedUrl.searchParams.set("per_page", String(limit));
-  const assigned = await githubJson(assignedUrl, {
-    token,
-    fetchImpl,
-    what: "your assigned issues",
-  });
+  const searchUrl = new URL(`${base}/search/issues`);
+  searchUrl.searchParams.set("q", `is:pr is:open review-requested:${user}`);
+  searchUrl.searchParams.set("per_page", String(limit));
+  const [repoIssues, assigned, search] = await Promise.all([
+    fetchGithubIssues({ token, repositories: repos, apiUrl, fetch: fetchImpl, limit }),
+    githubJson(assignedUrl, { token, fetchImpl, what: "your assigned issues" }),
+    typeof user === "string" && user !== ""
+      ? githubJson(searchUrl, { token, fetchImpl, what: "PRs requesting your review" })
+      : undefined,
+  ]);
+  const byId = new Map(repoIssues.map((issue) => [issue.id, issue]));
   for (const issue of Array.isArray(assigned) ? assigned : []) {
     const repo = issueRepo(issue);
     if (!issue.pull_request && typeof repo === "string") {
@@ -211,45 +206,31 @@ const fetchGithubDashboardIssues = async ({
       byId.set(normalized.id, normalized);
     }
   }
-  if (typeof user === "string" && user !== "") {
-    const searchUrl = new URL(`${base}/search/issues`);
-    searchUrl.searchParams.set("q", `is:pr is:open review-requested:${user}`);
-    searchUrl.searchParams.set("per_page", String(limit));
-    const search = await githubJson(searchUrl, {
-      token,
-      fetchImpl,
-      what: "PRs requesting your review",
+  const linkedIssue = async (identifier) => {
+    const known = byId.get(`github:${identifier}`);
+    if (known) {
+      return known;
+    }
+    const [repo, number] = identifier.split("#");
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repo ?? "") || !/^\d+$/.test(number ?? "")) {
+      return undefined;
+    }
+    const response = await fetchImpl(new URL(`${base}/repos/${repo}/issues/${number}`), {
+      headers: githubHeaders(token),
     });
-    const linkedIssue = async (identifier) => {
-      const known = byId.get(`github:${identifier}`);
-      if (known) {
-        return known;
-      }
-      const [repo, number] = identifier.split("#");
-      if (!/^[\w.-]+\/[\w.-]+$/.test(repo ?? "") || !/^\d+$/.test(number ?? "")) {
-        return undefined;
-      }
-      const url = new URL(`${base}/repos/${repo}/issues/${number}`);
-      const response = await fetchImpl(url, { headers: githubHeaders(token) });
-      if (!response.ok) {
-        return undefined;
-      }
-      const raw = await response.json();
-      if (!raw || raw.pull_request) {
-        return undefined;
-      }
-      const fetched = normalizeGithubIssue(raw, repo);
-      byId.set(fetched.id, fetched);
-      return fetched;
-    };
-    for (const pr of search?.items ?? []) {
-      const repo = issueRepo(pr);
-      for (const identifier of linkedIssues(pr.body, repo)) {
-        const issue = await linkedIssue(identifier);
-        if (issue) {
-          issue.reviewRequestedFrom = [...new Set([...(issue.reviewRequestedFrom ?? []), user])];
-        }
-      }
+    if (!response.ok) {
+      return undefined;
+    }
+    const raw = await response.json();
+    return !raw || raw.pull_request ? undefined : normalizeGithubIssue(raw, repo);
+  };
+  const linked = new Set(
+    (search?.items ?? []).flatMap((pr) => linkedIssues(pr.body, issueRepo(pr)))
+  );
+  for (const issue of await Promise.all([...linked].map(linkedIssue))) {
+    if (issue) {
+      issue.reviewRequestedFrom = [...new Set([...(issue.reviewRequestedFrom ?? []), user])];
+      byId.set(issue.id, issue);
     }
   }
   return [...byId.values()];

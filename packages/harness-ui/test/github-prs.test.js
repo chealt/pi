@@ -98,12 +98,7 @@ describe("GitHub pull requests", () => {
       review: { nodes: [pr({ number: 2, author: "bob" }), {}] },
       repos: { nodes: [pr({ number: 1, rollup: "SUCCESS" }), pr({ number: 3, author: "eve" })] },
       harness0: {
-        pullRequest: pr({
-          number: 4,
-          repo: "chealt/other",
-          state: "MERGED",
-          suites: [{ status: "WAITING" }],
-        }),
+        pr4: pr({ number: 4, repo: "chealt/other", state: "MERGED" }),
       },
     });
     const prs = await fetchGithubPullRequests({
@@ -131,7 +126,9 @@ describe("GitHub pull requests", () => {
     expect(query).toContain('"is:pr is:open author:ada"');
     expect(query).toContain('"is:pr is:open review-requested:ada"');
     expect(query).toContain('"is:pr is:open repo:chealt/pi repo:chealt/other"');
-    expect(query).toContain('repository(owner: "chealt", name: "other") { pullRequest(number: 4)');
+    expect(query).toContain(
+      'repository(owner: "chealt", name: "other") { pr4: pullRequest(number: 4)'
+    );
     expect(query).not.toContain("team/repo");
     expect(prs.map((item) => item.identifier)).toEqual([
       "chealt/pi#1",
@@ -142,23 +139,22 @@ describe("GitHub pull requests", () => {
     expect(prs[1].reviewRequestedFrom).toEqual(["ada"]);
     expect(prs[3]).toMatchObject({
       stateType: "merged",
-      waitingOnManualStep: true,
       checks: "none",
       review: "none",
     });
     expect(query).toContain("reviewDecision");
   });
 
-  test("asks for the state of the harness PRs past the first ones", async () => {
+  test("asks only for the state of the harness PRs", async () => {
     const { fetch, requests } = mockGithub({
       repos: { nodes: [pr({ number: 3, rollup: "FAILURE" })] },
-      harness0: { pullRequest: pr({ number: 4 }) },
-      older0: {
+      harness0: {
+        pr4: pr({ number: 4 }),
         pr3: pr({ number: 3 }),
         pr2: pr({ number: 2, state: "MERGED" }),
         pr1: null,
       },
-      older1: null,
+      harness1: null,
     });
     const prs = await fetchGithubPullRequests({
       token: "t",
@@ -169,12 +165,11 @@ describe("GitHub pull requests", () => {
           (identifier) => ({ source: "github", kind: "pr", identifier })
         ),
       },
-      maxHarnessPrs: 1,
       fetch,
     });
     expect(requests).toHaveLength(1);
     expect(requests[0].query).toContain(
-      'older0: repository(owner: "chealt", name: "pi") { pr3: pullRequest(number: 3) { ...prState } pr2:'
+      'harness0: repository(owner: "chealt", name: "pi") { pr4: pullRequest(number: 4) { ...prState } pr3:'
     );
     expect(prs.map((item) => [item.identifier, item.stateType, item.checks])).toEqual([
       // The search's result, with its checks, wins over the state alone.

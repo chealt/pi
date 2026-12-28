@@ -157,9 +157,9 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   (`author:<login>`), the open PRs requesting their review
   (`review-requested:<login>`), the open PRs in `GITHUB_REPOSITORY` and the
   repos the user works in (up to 10), and the PRs the harness's sessions
-  created or touched (up to 20). Of up to 500 older ones it only asks the
-  state, so that PRs merged outside a session don't show as open. Each PR's
-  head commit gives its `checks`:
+  created or touched (up to 500). Of the last it only asks the state, so that
+  PRs merged outside a session don't show as open; one that no search returns
+  shows without checks. Each other PR's head commit gives its `checks`:
   the `statusCheckRollup` of its check runs and commit statuses, reduced to
   `failing`, `pending`, `passing` or `none`. It waits on a manual step when a
   workflow run for it is `waiting`, needs approval (`action_required`, e.g. a
