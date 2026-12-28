@@ -40,8 +40,10 @@ jobs:
             harness_ui:
               - "packages/harness-ui/**"
               - "packages/harness-core/**"
+              - "packages/harness-cloud/**"
               - "packages/harness-server/**"
               - "packages/harness-store/**"
+              - "packages/harness-sync/**"
               - "packages/harness-ui-components/**"
               - "packages/dev-config/**"
               - "packages/biome-plugin-css-units/**"
@@ -64,13 +66,11 @@ jobs:
             script: lint
           - name: Check formatting harness-ui
             script: format:check
-          # Builds with the Node adapter and runs the smoke test against it.
+          # Builds for Cloudflare and with the Node adapter, then tests both.
           - name: Test harness-ui
             script: test
           - name: Astro check harness-ui
             script: check
-          - name: Build for Cloudflare harness-ui
-            script: build:cloudflare
     steps:
       # A skipped check counts as passed, so fail if change detection failed.
       - name: Check change detection
@@ -150,9 +150,12 @@ jobs:
         if: needs.changes.outputs.harness_ui == 'true'
         run: bun install --frozen-lockfile
 
+      # Only the headless shell, which the tests run in. The runner image has
+      # Chrome, so its system libraries are there already: --with-deps would
+      # spend most of this step in apt.
       - name: Install Chromium
         if: needs.changes.outputs.harness_ui == 'true'
-        run: bunx playwright install --with-deps chromium
+        run: bunx playwright install --only-shell chromium
 
       # The main commit the pull request is tested on: the merge commit's
       # first parent, not main's last run, which may be older or newer.
