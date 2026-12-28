@@ -132,6 +132,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
       - name: Release
+        id: release
         working-directory: packages/harness-store
         env:
           # GitHub releases and comments use the API with GITHUB_TOKEN.
@@ -147,5 +148,5 @@ jobs:
       # semantic-release tags before it publishes. If publishing failed, drop
       # the tag so the next run retries the version (docs/RELEASING.md).
       - name: Untag an unpublished release
-        if: failure()
+        if: failure() && steps.release.outcome == 'failure'
         run: scripts/untag-unpublished.sh packages/harness-store
