@@ -243,10 +243,10 @@ test.describe("dashboard", () => {
           .getByRole("listitem")
           .filter({ has: page.getByRole("heading", { name: "GitHub" }) });
         await expect(githubTile.getByText("Not connected")).toBeVisible();
-        await expect(githubTile.getByRole("link", { name: "Set up GitHub" })).toHaveAttribute(
-          "href",
-          "https://harness.chealt.com/docs/issue-sources#github"
-        );
+        // The fixture's harness-cloud has a GitHub App: one click, no token.
+        const connect = githubTile.getByRole("button", { name: "Connect GitHub" });
+        await expect(connect).toBeVisible();
+        await expect(setup.getByText("GITHUB_TOKEN")).toHaveCount(0);
         const linearTile = setup
           .getByRole("listitem")
           .filter({ has: page.getByRole("heading", { name: "Linear" }) });
@@ -264,7 +264,7 @@ test.describe("dashboard", () => {
           "https://harness.chealt.com/docs/issue-sources#jira"
         );
         // The variables are secondary: revealed per tracker.
-        const variable = setup.getByText("GITHUB_REPOSITORY");
+        const variable = setup.getByText("LINEAR_API_KEY");
         await expect(variable).toBeHidden();
         await setup.getByText("Server variables").first().click();
         await expect(variable).toBeVisible();
@@ -321,6 +321,11 @@ test.describe("dashboard", () => {
           "https://github.com/chealt/pi/pull/325"
         );
         await captureUi(page, testInfo, "the pull requests page without trackers");
+
+        // issue-trackers.spec.js covers the rest of the connection.
+        await page.goto(url);
+        await connect.click();
+        await expect(page.getByRole("link", { name: "Authorize" })).toBeVisible();
       } finally {
         child.kill();
       }

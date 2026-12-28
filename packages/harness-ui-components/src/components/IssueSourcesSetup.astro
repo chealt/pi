@@ -4,16 +4,21 @@
  * connecting one gives, then a tile per tracker with a link to its setup
  * docs and, on request, the server variables it needs. With
  * `settingsHref` (an app whose users save their own trackers), it links
- * there first.
+ * there first. With `connectGithubAction` (where GitHub connects with one
+ * click), GitHub's tile has a button posting `intent=connect-github` there
+ * instead of its docs and variables.
  */
+import Button from "./Button.astro";
+import Form from "./Form.astro";
 import TrackerLogo from "./TrackerLogo.astro";
 import "./global.css";
 import "./IssueSourcesSetup.css";
 
 interface Props {
   settingsHref?: string;
+  connectGithubAction?: string;
 }
-const { settingsHref } = Astro.props;
+const { settingsHref, connectGithubAction } = Astro.props;
 
 const DOCS = "https://harness.chealt.com/docs/issue-sources";
 const trackers = [
@@ -43,7 +48,7 @@ const trackers = [
       <p class="caption">
         Connect GitHub, Linear or Jira and the home page ranks your issues by what needs you first:
         what the harness is working on, what waits for your review and what is assigned to you.
-        Access is read-only
+        Access is read-only{" "}
         {settingsHref === undefined
           ? "and set up in the app server's environment."
           : "and set up in Settings, or in the app server's environment."}
@@ -65,19 +70,29 @@ const trackers = [
             <span>Not connected</span>
           </span>
         </div>
-        <a href={`${DOCS}#${tracker.id}`}>
-          Set up <span class="visually-hidden">{tracker.name}</span>
-        </a>
-        <details class="variables">
-          <summary class="caption">Server variables</summary>
-          <ul class="unstyled-list row wrap">
-            {tracker.variables.map((variable) => (
-              <li>
-                <code class="chip mono">{variable}</code>
-              </li>
-            ))}
-          </ul>
-        </details>
+        {tracker.id === "github" && connectGithubAction !== undefined ? (
+          <Form method="post" action={connectGithubAction}>
+            <Button name="intent" value="connect-github">
+              Connect GitHub
+            </Button>
+          </Form>
+        ) : (
+          <>
+            <a href={`${DOCS}#${tracker.id}`}>
+              Set up <span class="visually-hidden">{tracker.name}</span>
+            </a>
+            <details class="variables">
+              <summary class="caption">Server variables</summary>
+              <ul class="unstyled-list row wrap">
+                {tracker.variables.map((variable) => (
+                  <li>
+                    <code class="chip mono">{variable}</code>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </>
+        )}
       </li>
     ))}
   </ul>

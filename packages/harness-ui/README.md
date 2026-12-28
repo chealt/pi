@@ -55,13 +55,15 @@ Runtime env, read on the server only:
 The issue-source variables are server-only: tokens are sent only to their
 tracker and never rendered into the page. A source is shown when it is
 configured; with no source configured `/` shows a setup card, and `/issues`
-(which has no Bitbucket issues) shows it too when no issue source is
-configured: `IssueSourcesSetup.astro` lists each tracker's variables and
-links to [the setup docs](https://harness.chealt.com/docs/issue-sources),
-and, on the Worker, to the settings. Issues and pull requests recorded by
-synced sessions still show on `/`, `/issues` and `/pulls` without any tracker
-configured, labeled by their source and identifier, and don't duplicate a
-configured source's own item.
+(which has no Bitbucket issues) and `/pulls` show it too when none of the
+sources they use is configured: `IssueSourcesSetup.astro` lists each tracker's
+variables and links to
+[the setup docs](https://harness.chealt.com/docs/issue-sources),
+and, on the Worker, to the settings. Where the user can connect GitHub with
+one click (below), its tile has the **Connect GitHub** button instead.
+Issues and pull requests recorded by synced sessions still show on `/`,
+`/issues` and `/pulls` without any tracker configured, labeled by their
+source and identifier, and don't duplicate a configured source's own item.
 
 With harness-cloud, a signed-in user saves their own trackers on
 `/settings` (Issue trackers: a form per tracker with its settings and
@@ -106,7 +108,7 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   issues and pull requests, each bucket in the order to work on them, with
   an empty state when it has nothing. It reads the configured issue sources
   on the server; one failing source shows its error while the others still
-  render, and with no source configured it says which variables to set.
+  render, and with no source configured it offers to connect an issue tracker.
   CI follows (#463). Sessions are started from the TUI or
   CI; the UI doesn't start them.
 - The dashboard updates without a reload (`src/scripts/live-dashboard.js`):

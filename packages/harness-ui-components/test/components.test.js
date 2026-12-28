@@ -152,6 +152,23 @@ describe("Astro components", () => {
     );
   });
 
+  test("issue sources setup connects GitHub with a button where it can", async () => {
+    const html = await parse(IssueSourcesSetup, {
+      connectGithubAction: "/settings#issue-trackers",
+    });
+    const [github, linear] = html.querySelectorAll(".tracker");
+    const form = github.querySelector("form");
+    expect(form.getAttribute("method")).toBe("post");
+    expect(form.getAttribute("action")).toBe("/settings#issue-trackers");
+    const button = form.querySelector("button");
+    expect(button.textContent.trim()).toBe("Connect GitHub");
+    expect(button.getAttribute("name")).toBe("intent");
+    expect(button.getAttribute("value")).toBe("connect-github");
+    expect(github.querySelector("a, details")).toBeNull();
+    expect(linear.querySelector("form")).toBeNull();
+    expect(linear.querySelector("a")).not.toBeNull();
+  });
+
   test("issue sources setup lists each tracker's variables and links to the docs", async () => {
     const html = await parse(IssueSourcesSetup, {});
     expect(html.querySelector("h2").textContent).toBe("Connect an issue tracker");
