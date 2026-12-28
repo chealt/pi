@@ -1,3 +1,10 @@
+# [@chealt/harness-ui-components-v1.36.1](https://github.com/chealt/pi/compare/harness-ui-components-v1.36.0...harness-ui-components-v1.36.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* let users dismiss waiting sessions, and clear replaced ones ([#577](https://github.com/chealt/pi/issues/577)) ([215937f](https://github.com/chealt/pi/commit/215937f7d00ea105ce521b69d7c18923c5a3e0a2))
+
 # [@chealt/harness-ui-components-v1.36.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.35.0...harness-ui-components-v1.36.0) (2026-12-28)
 
 
