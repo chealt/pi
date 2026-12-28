@@ -16,6 +16,7 @@ import { continueJob } from "./continue.js";
 import { MAX_REPOSITORIES, describeRepositories, findRepositories, runDaemon } from "./daemon.js";
 import { installDaemon, uninstallDaemon } from "./daemon-service.js";
 import { DEFAULT_DATABASE_PATH } from "./harness.js";
+import { createHerdrExtension, withoutHerdrPiExtension } from "./herdr.js";
 import { createRunnerClient, createRunnerExtension, runRunnerCommand } from "./runner.js";
 import { createFooterExtension } from "./footer.js";
 import { ShiftEnterTerminal } from "./shift-enter.js";
@@ -248,8 +249,10 @@ const runInteractive = async (parsed, agentDir) => {
   const initialRunnerClient = runnerClient(agentDir);
   const { runtime, harness } = await openDurableRuntime({
     ...openOptions(parsed, agentDir),
+    resourceLoaderOptions: { extensionsOverride: withoutHerdrPiExtension },
     extensionFactories: [
       { name: "branding", factory: createBrandingExtension() },
+      { name: "herdr", factory: createHerdrExtension({ valueFlags: VALUE_FLAGS }) },
       { name: "upgrade", factory: createUpgradeExtension({ valueFlags: VALUE_FLAGS }) },
       { name: "update-banner", factory: createUpdateBannerExtension() },
       {
