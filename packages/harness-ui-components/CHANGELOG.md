@@ -1,3 +1,10 @@
+# [@chealt/harness-ui-components-v1.35.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.34.0...harness-ui-components-v1.35.0) (2026-12-28)
+
+
+### Features
+
+* connect GitHub with one click through a GitHub App ([#574](https://github.com/chealt/pi/issues/574)) ([037164d](https://github.com/chealt/pi/commit/037164dfd49462700fb90cc3617ca8a532216963))
+
 # [@chealt/harness-ui-components-v1.34.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.33.0...harness-ui-components-v1.34.0) (2026-12-24)
 
 
