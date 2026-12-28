@@ -281,4 +281,23 @@ const uniqueWorkItems = (items, known) => {
   );
 };
 
-export { harnessWork, sessionItems, uniqueWorkItems, withSessions, workItem };
+/**
+ * The pull requests recorded by sessions that no source listed, from the
+ * sources that could not tell: not configured, or failed. A source that
+ * answered (`prResults`, loadPullRequests) listed the open ones and looked up
+ * the latest recorded ones, so one it did not return is closed, does not
+ * exist, or is one the user can't read.
+ */
+const unlistedPullRequests = (work, prResults) => {
+  const answered = new Set(
+    list(prResults)
+      .filter((result) => result.error === undefined)
+      .map((result) => result.source.id)
+  );
+  return uniqueWorkItems(
+    sessionItems(work, "pr"),
+    list(prResults).flatMap((result) => result.prs)
+  ).filter((item) => !answered.has(item.source));
+};
+
+export { harnessWork, sessionItems, uniqueWorkItems, unlistedPullRequests, withSessions, workItem };

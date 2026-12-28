@@ -10,7 +10,9 @@
  * issues doesn't count as producing them.
  */
 
-const GITHUB_URL = /https:\/\/github\.com\/([\w.-]+\/[\w.-]+?)\/(pull|issues)\/(\d+)\b/g;
+// Not after a quote: `gh` prints a bare URL, while a quoted one is code or
+// data that the same command happened to print.
+const GITHUB_URL = /(?<!["'`])https:\/\/github\.com\/([\w.-]+\/[\w.-]+?)\/(pull|issues)\/(\d+)\b/g;
 const BITBUCKET_URL =
   /https:\/\/bitbucket\.org\/([\w.-]+\/[\w.-]+?)\/(pull-requests|issues)\/(\d+)\b/g;
 const GITHUB = "github.com";
