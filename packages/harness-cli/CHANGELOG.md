@@ -1,3 +1,11 @@
+# [@chealt/harness-cli-v1.33.0](https://github.com/chealt/pi/compare/harness-cli-v1.32.1...harness-cli-v1.33.0) (2026-12-28)
+
+
+### Features
+
+* **harness-cli:** show the TUI as an agent in herdr ([#576](https://github.com/chealt/pi/issues/576)) ([79f6cda](https://github.com/chealt/pi/commit/79f6cda0c41ae97a3fa3fad2dab8f857942e9d8e))
+* **harness-core:** compact sessions at 250k tokens by default ([#578](https://github.com/chealt/pi/issues/578)) ([3783020](https://github.com/chealt/pi/commit/37830201ec717246d58eb27de418c3b384c8935a))
+
 # [@chealt/harness-cli-v1.32.1](https://github.com/chealt/pi/compare/harness-cli-v1.32.0...harness-cli-v1.32.1) (2026-12-24)
 
 
