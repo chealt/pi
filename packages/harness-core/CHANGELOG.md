@@ -1,3 +1,10 @@
+# [@chealt/harness-core-v1.8.0](https://github.com/chealt/pi/compare/harness-core-v1.7.0...harness-core-v1.8.0) (2026-12-28)
+
+
+### Features
+
+* **harness-core:** write Simplified Technical English by default ([#580](https://github.com/chealt/pi/issues/580)) ([2c74e9e](https://github.com/chealt/pi/commit/2c74e9efec9582d5eb5dfe3e8f823a7181d89a96))
+
 # [@chealt/harness-core-v1.7.0](https://github.com/chealt/pi/compare/harness-core-v1.6.3...harness-core-v1.7.0) (2026-12-28)
 
 
