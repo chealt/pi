@@ -43,6 +43,8 @@ const adapterName = process.env.HARNESS_UI_ADAPTER ?? "node";
  * Declares the charset of stylesheets with non-ASCII characters: minifying
  * turns CSS escapes into them, and Workers serve CSS without a charset, so
  * "›" could show as "â€º".
+ *
+ * @type {Extract<NonNullable<NonNullable<import("astro").ViteUserConfig["plugins"]>[number]>, { name: string }>}
  */
 const cssCharset = {
   name: "css-charset",
