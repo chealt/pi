@@ -1,3 +1,15 @@
+# [@chealt/harness-ui-components-v1.36.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.35.0...harness-ui-components-v1.36.0) (2026-12-28)
+
+
+### Bug Fixes
+
+* **release:** name the package in release commit messages ([#587](https://github.com/chealt/pi/issues/587)) ([8d4f449](https://github.com/chealt/pi/commit/8d4f449da28582bd583d21eae6f9ce831a5fa454))
+
+
+### Features
+
+* **harness-ui:** connect GitHub with one button from the home page ([#579](https://github.com/chealt/pi/issues/579)) ([6a68350](https://github.com/chealt/pi/commit/6a683506a7ff8a5c8379ee2ef7d7239c495f6869))
+
 # [@chealt/harness-ui-components-v1.35.0](https://github.com/chealt/pi/compare/harness-ui-components-v1.34.0...harness-ui-components-v1.35.0) (2026-12-28)
 
 
