@@ -1,3 +1,10 @@
+# [@chealt/harness-sync-v1.19.0](https://github.com/chealt/pi/compare/harness-sync-v1.18.2...harness-sync-v1.19.0) (2026-12-28)
+
+
+### Features
+
+* **harness-sync:** run GitHub runners with a public continue action ([#605](https://github.com/chealt/pi/issues/605)) ([5180848](https://github.com/chealt/pi/commit/518084815519743c4b14235e2526aa8cf30dd299))
+
 # [@chealt/harness-sync-v1.18.2](https://github.com/chealt/pi/compare/harness-sync-v1.18.1...harness-sync-v1.18.2) (2026-12-28)
 
 
