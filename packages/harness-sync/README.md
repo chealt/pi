@@ -62,9 +62,10 @@ uncommitted, or, without a recorded git state, an estimate from the
 transcript, `{ source: "transcript", edits, message }` when it made file
 edits (`edit` or `write` tool calls); `undefined` otherwise.
 `waitingForUser: true` is optional too: the session's last reply asks its
-user something (`waitsForUser` in `@chealt/harness-store`: a final
-assistant reply whose text ends with a question), so the UI can show it
-waits for an answer. `status` stays `idle` or `active`.
+user something and no later entry replaced or dismissed it (`waitsForUser`
+in `@chealt/harness-store`: a final assistant reply whose text ends with a
+question, until a replacement or dismissal custom entry), so the UI can
+show it waits for an answer. `status` stays `idle` or `active`.
 `usage` is optional too, `{ input, output, cacheRead, cacheWrite, cost }`:
 the session's token use and cost (USD), summed over its assistant messages
 (`usageFromEntries` in `@chealt/harness-store`).

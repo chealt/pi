@@ -224,7 +224,9 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   tokens in, tokens out and cost when its metadata has `usage`. A session
   whose last reply asks its user something is "Waiting for you"
   (`metadata.waitingForUser`, from the synced metadata or the local harness
-  server's list), and the dashboard lists it under Needs attention.
+  server's list), and the dashboard lists it under Needs attention, until
+  the user answers or presses Dismiss on its page, or another session
+  replaces it. A later question shows again.
 - `/sessions/running` lists only the sessions running right now, following
   new sessions live with the status filter fixed to `running`, and links to
   all sessions.
@@ -241,11 +243,11 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   use and tools used are decrypted in the browser after render and shown
   then. The tools used and token use cards follow the log as calls and
   replies arrive.
-- Prompting, aborting, resuming and changing the config are form posts to
-  the page, so they work before JavaScript loads. Once it loads,
-  `connectSession` from `@chealt/harness-ui-components/live` sends them through
-  the API instead and follows the session's event stream from the last
-  rendered entry.
+- Prompting, aborting, resuming, dismissing its question and changing the
+  config are form posts to the page, so they work before JavaScript loads.
+  Once it loads, `connectSession` from `@chealt/harness-ui-components/live`
+  sends prompting, aborting and config changes through the API instead and
+  follows the session's event stream from the last rendered entry.
 - `/runners` lists where a session can continue: the user's
   devices, GitHub Actions and Bitbucket Pipelines runners and hosted
   Cloudflare Workers, from harness-cloud's `GET /v1/runners`. Each shows its
@@ -349,8 +351,9 @@ On the Worker:
 - Pages and the `/api/*` proxy forward the session cookie, and only it, so
   each user reads their own sessions. A page harness-cloud answers `401`
   sends the user to `/login` and back. `POST /auth/logout` signs out.
-- harness-cloud's read API is read-only: the UI shows sessions and follows
-  them live, and prompting a session answers `405`.
+- harness-cloud's read API only reads sessions and dismisses their
+  questions: the UI shows sessions and follows them live, dismissing a
+  waiting session works, and prompting a session answers `405`.
 
 Without the binding (the Node build against `harness-server`) there are no
 accounts: those pages answer `404`.

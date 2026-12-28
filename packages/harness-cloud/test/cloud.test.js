@@ -492,6 +492,51 @@ describe("read API", () => {
     expect(write.status).toBe(405);
   });
 
+  test("dismisses a session's question until a later message", async () => {
+    const cloud = createTestCloud();
+    const alice = await loginToken(cloud, "alice");
+    const bob = await loginToken(cloud, "bob");
+    const client = clientFor(cloud, alice);
+    const asks = (id) => ({
+      type: "message",
+      id,
+      message: { role: "assistant", stopReason: "stop", content: "Shall I?" },
+    });
+    const dismiss = (token) =>
+      cloud.fetch(
+        new Request(`${BASE}/sessions/s1/dismiss`, {
+          method: "POST",
+          headers: { authorization: `Bearer ${token}` },
+        })
+      );
+    const waiting = async () => {
+      const [listed] = await (await get(cloud, "/sessions", alice)).json();
+      const described = await (await get(cloud, "/sessions/s1", alice)).json();
+      expect(described.waitingForUser).toBe(listed.metadata.waitingForUser === true);
+      expect(described.metadata.waitingForUser).toBe(listed.metadata.waitingForUser);
+      return described.waitingForUser;
+    };
+    const asked = [...log(1), asks("q1")];
+    await client.push("s1", asked);
+    expect(await waiting()).toBe(true);
+
+    expect((await dismiss(bob)).status).toBe(404);
+    expect(await waiting()).toBe(true);
+    const dismissed = await dismiss(alice);
+    expect(await dismissed.json()).toEqual({ id: "s1", waitingForUser: false });
+    expect(await waiting()).toBe(false);
+
+    // Neither the same log nor bookkeeping after the question brings it back.
+    const noted = [...asked, { type: "custom", id: "c1", customType: "note", data: {} }];
+    await client.push("s1", asked);
+    await client.push("s1", noted);
+    expect(await waiting()).toBe(false);
+
+    // Answered and asked again in one push.
+    await client.push("s1", [...noted, entry(2), asks("q2")]);
+    expect(await waiting()).toBe(true);
+  });
+
   test("streams entries as server-sent events, live and from Last-Event-ID", async () => {
     const cloud = createTestCloud();
     const token = await loginToken(cloud, "alice");

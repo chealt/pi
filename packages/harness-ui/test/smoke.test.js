@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHarnessHandler } from "@chealt/harness-server";
@@ -159,6 +159,16 @@ describe("harness-ui", () => {
     expect(all).toContain('href="/sessions/running"');
   });
 
+  test("declares the charset of stylesheets with non-ASCII characters", async () => {
+    const dir = join(import.meta.dir, "../dist/client/_astro");
+    const sheets = readdirSync(dir)
+      .filter((name) => name.endsWith(".css"))
+      .map((name) => readFileSync(join(dir, name), "utf8"))
+      .filter((css) => /[^\0-\x7f]/.test(css));
+    expect(sheets.length).toBeGreaterThan(0);
+    expect(sheets.filter((css) => !css.startsWith('@charset "utf-8";'))).toEqual([]);
+  });
+
   test("links and serves a favicon", async () => {
     const html = await (await fetch(`${appUrl}/sessions`)).text();
     const head = html.slice(0, html.indexOf("</head>"));
@@ -218,6 +228,30 @@ describe("harness-ui", () => {
     expect(prompted.status).toBe(303);
     await handler.idle(id);
     expect(await (await fetch(`${appUrl}${path}`)).text()).toContain("First answer");
+  });
+
+  test("dismisses a session's question with a form post", async () => {
+    faux.setResponses([fauxAssistantMessage("Shall I open the PR?")]);
+    const { id } = await (await harnessFetch("/sessions", { method: "POST" })).json();
+    await harnessFetch(`/sessions/${id}/prompt`, {
+      method: "POST",
+      body: JSON.stringify({ text: "Fix it" }),
+    });
+    await handler.idle(id);
+    const url = `${appUrl}/sessions/${id}`;
+    const pageStatus = async () => {
+      const html = await (await fetch(url)).text();
+      return html.match(/data-last-event-id="\d+" data-status="(\w+)"/)?.[1];
+    };
+    expect(await pageStatus()).toBe("waiting");
+    const dismissed = await fetch(url, {
+      method: "POST",
+      redirect: "manual",
+      headers: { origin: appUrl },
+      body: new URLSearchParams({ intent: "dismiss" }),
+    });
+    expect(dismissed.status).toBe(303);
+    expect(await pageStatus()).toBe("finished");
   });
 
   test("proxies the API and event stream with the server's token", async () => {

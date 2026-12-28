@@ -238,7 +238,7 @@ subscription.close();
 
 `listSessions({ limit })` asks the server for at most `limit` sessions;
 without it the server's default applies. It has `listSessions`,
-`createSession`, `getSession`, `updateConfig`, `prompt`, `resume`, `abort`,
+`createSession`, `getSession`, `updateConfig`, `prompt`, `resume`, `abort`, `dismiss`,
 `listModels`, `listTools`, `subscribe` and `subscribeSessions`. Failed
 requests throw a `HarnessApiError` with the `status`. The event stream
 reconnects with backoff and resumes after the last entry it saw.
@@ -340,7 +340,8 @@ running reply into it, and keeps `<pi-prompt-input>`, the session's
 cards up to date: a reply's tokens and cost count when it ends.
 When the harness CLI replaces the session with a new, resumed or forked one,
 it appends a `harness-next-session` entry, and `onNextSession` gets the new
-session's id.
+session's id. A `harness-question-dismissed` entry ends the wait, so the
+session's status leaves `waiting` until another question.
 
 `decrypt` is `{ entry(entry, sequence), agent(event) }`: each may be async,
 and resolves to the plaintext frame, or to `undefined` to skip it. The

@@ -183,6 +183,8 @@ const createHarnessClient = (options) => {
     prompt: (id, text) => request("POST", `${session(id)}/prompt`, { text }),
     resume: (id) => request("POST", `${session(id)}/resume`),
     abort: (id) => request("POST", `${session(id)}/abort`),
+    /** Stops the session waiting for an answer to its question. */
+    dismiss: (id) => request("POST", `${session(id)}/dismiss`),
     listModels: () => request("GET", "/models"),
     listTools: () => request("GET", "/tools"),
     subscribe,

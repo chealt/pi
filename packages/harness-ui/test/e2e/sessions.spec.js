@@ -200,6 +200,8 @@ test.describe("sessions", () => {
       await expect(info.getByText(/^\d+ of \d+ on$/)).toBeHidden();
       // Collapsing it shortened the page, which isn't scrolling up.
       await expect(page.getByRole("checkbox", { name: "Follow output" })).toBeChecked();
+      // Not pressed: other tests need the session waiting (smoke.test.js does).
+      await expect(page.getByRole("button", { name: "Dismiss" })).toBeVisible();
       await captureUi(page, testInfo, "session waiting for its user");
       await info.getByText("Session information").click();
       await expect(info.getByText(/^\d+ of \d+ on$/)).toBeVisible();

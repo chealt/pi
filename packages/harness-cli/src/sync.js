@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { NEXT_SESSION_ENTRY } from "@chealt/harness-store";
 import {
   createAgentEventStreamer,
   forgetSyncCredentials,
@@ -13,8 +14,6 @@ const STATUS_KEY = "harness-sync";
 const AUTH_STATUS_KEY = "harness-auth";
 const LOGIN_WIDGET = "harness-sync-login";
 const SUBCOMMANDS = ["on", "off", "login", "logout", "ui"];
-/** The custom entry linking a replaced session to the next one (`linkSuccessor`). */
-const NEXT_SESSION = "harness-next-session";
 /** `session_shutdown` reasons where another session takes over in the same process. */
 const REPLACING = new Set(["new", "resume", "fork", "reload"]);
 
@@ -277,7 +276,7 @@ const createHarnessSync = ({
       }
       store.append(previous, {
         type: "custom",
-        customType: NEXT_SESSION,
+        customType: NEXT_SESSION_ENTRY,
         data: { sessionId: next },
         id: randomBytes(4).toString("hex"),
         parentId: entries.at(-1)?.id ?? null,

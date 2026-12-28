@@ -33,6 +33,7 @@ The sync endpoints implement the protocol in
 | `GET /sessions/:id`                                                                                            | a token or a user cookie                                                                                                                                                                           |
 | `GET /sessions/events` (SSE), also `/v1/…`                                                                     | a token (`?token=`) or a cookie; `session` events (list items) of every owner the reader may read, as harness-server's `GET /sessions/events`                                                      |
 | `GET /sessions/:id/events` (SSE)                                                                               | a token (`?token=`) or a cookie                                                                                                                                                                    |
+| `POST /sessions/:id/dismiss`                                                                                   | a user cookie or a device token: see [Dismissing a question](#dismissing-a-question)                                                                                                               |
 | `POST /v1/auth/device`, `/v1/auth/device/token`                                                                | the CLI's device-code login; the token response carries `userId` (the username, the Signal address name and the prekey API's `:userId`) and a Signal `deviceId` (1-127, `409` when all are in use) |
 | `POST /v1/auth/device/approve` `{userCode}`                                                                    | a signed-in user approves a code                                                                                                                                                                   |
 | `POST /v1/accounts/email` `{email}`                                                                            | the UI: send a confirmation link                                                                                                                                                                   |
@@ -63,18 +64,29 @@ pull and push its owner's sessions and claim, renew and finish its runner's
 jobs; it gets `403` from `/v1/runners`, `/v1/tokens`, the prekey endpoints
 and reader-key writes.
 
-The read API is read-only: `GET /sessions/:id` answers like
-`harness-server` (`id`, `cwd`, `config`, `running`, `needsResume`,
-`entries`) plus `owner` and `metadata`, and the event stream sends every
-entry with its sequence as the event id (resuming after `Last-Event-ID`),
-then new entries live as pushes arrive. `running` is true when the session's
-synced status is `active` and it pushed in the last 30 minutes; a quiet or
-ended session is not running. The list includes each session's first
-plaintext user prompt as `prompt` (omitted while unknown or when the
-entries are end-to-end encrypted), which the UI shows as the
-subtitle, and `tokenId`: the id (as in `GET /v1/tokens`) of the token that
-last pushed it, so sessions can be told apart by device, or `null` when
-unknown (a session pushed before devices were recorded). Other methods answer `405`.
+Apart from dismissing a question, the read API is read-only: `GET
+/sessions/:id` answers like `harness-server` (`id`, `cwd`, `config`,
+`running`, `needsResume`, `waitingForUser`, `entries`) plus `owner` and
+`metadata`, and the event stream sends every entry with its sequence as the
+event id (resuming after `Last-Event-ID`), then new entries live as pushes
+arrive. `running` is true when the session's synced status is `active` and it
+pushed in the last 30 minutes; a quiet or ended session is not running. The
+list includes each session's first plaintext user prompt as `prompt` (omitted
+while unknown or when the entries are end-to-end encrypted), which the UI
+shows as the subtitle, and `tokenId`: the id (as in `GET /v1/tokens`) of the
+token that last pushed it, so sessions can be told apart by device, or `null`
+when unknown (a session pushed before devices were recorded). Other methods
+answer `405`.
+
+### Dismissing a question
+
+`POST /sessions/:id/dismiss` stops showing a session as waiting for its
+user's answer and answers `{ id, waitingForUser: false }`. D1 keeps the log's
+length at that moment (`sessions.dismissed_sequence`), and the read API leaves
+`waitingForUser` out of the session's metadata meanwhile. A pushed message
+after it clears it, so a later question shows again; pushing the same
+log again, or other entries, doesn't. End-to-end encrypted sessions are never
+listed as waiting, as the server can't read their metadata.
 
 ## Runners and jobs
 
