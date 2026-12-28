@@ -70,9 +70,10 @@ formatting and tests pass, its release job runs
 with the package's `.releaserc.mjs`, if commits since the package's last
 release changed it. It determines the next version from conventional
 commits, writes the package's `CHANGELOG.md`, commits the changelog and
-version bump, tags the release, creates the GitHub release and publishes
-with provenance. Feature and fix commits follow SemVer; every other commit
-type produces a patch release. There is no release pull request.
+version bump as `chore(release): <package>@<version> [skip ci]`, tags the
+release, creates the GitHub release and publishes with provenance.
+Feature and fix commits follow SemVer; every other commit type produces
+a patch release. There is no release pull request.
 
 A package is also released when the workspace packages it depends on were
 released, even if no commit changed it. semantic-release-monorepo only

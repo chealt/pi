@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 // semantic-release-monorepo imports each plugin from its own location in
@@ -6,6 +7,7 @@ import { fileURLToPath } from "node:url";
 const dependencyUpdates = fileURLToPath(
   new URL("../../scripts/release-dependency-updates.mjs", import.meta.url)
 );
+const { name } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
 
 export default {
   extends: "semantic-release-monorepo",
@@ -68,7 +70,7 @@ export default {
       "@semantic-release/git",
       {
         assets: ["CHANGELOG.md", "package.json"],
-        message: "chore(release): ${nextRelease.version} [skip ci]\n\n${nextRelease.notes}",
+        message: `chore(release): ${name}@\${nextRelease.version} [skip ci]\n\n\${nextRelease.notes}`,
       },
     ],
   ],

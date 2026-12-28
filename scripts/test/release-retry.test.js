@@ -70,7 +70,7 @@ echo "release $n" >> file.txt
 git config user.email release@example.com
 git config user.name release-bot
 git add file.txt
-git commit -qm "chore(release): 1.2.0 [skip ci]"
+git commit -qm "chore(release): @chealt/a@1.2.0 [skip ci]"
 if [ "$n" -eq 1 ]; then
   echo "remote: error: GH006: Protected branch update failed for refs/heads/main." >&2
   echo " ! [remote rejected] HEAD -> main (protected branch hook declined)" >&2
@@ -87,7 +87,7 @@ git push -q origin HEAD:main
     expect(state(repository)).toBe("2");
     expect(git(repository.remote, "rev-list", "--count", "main")).toBe("2");
     expect(git(repository.remote, "log", "--format=%s", "-1", "main")).toBe(
-      "chore(release): 1.2.0 [skip ci]"
+      "chore(release): @chealt/a@1.2.0 [skip ci]"
     );
     expect(result.stdout).toContain("retrying in 0 seconds");
   });
@@ -110,7 +110,7 @@ echo "release" >> file.txt
 git config user.email release@example.com
 git config user.name release-bot
 git add file.txt
-git commit -qm "chore(release): 1.2.0 [skip ci]"
+git commit -qm "chore(release): @chealt/a@1.2.0 [skip ci]"
 git push -q origin HEAD:main
 `
     );
@@ -122,7 +122,7 @@ git push -q origin HEAD:main
     expect(state(repository)).toBe("2");
     expect(git(repository.remote, "rev-list", "--count", "main")).toBe("2");
     expect(git(repository.remote, "log", "--format=%s", "-1", "main")).toBe(
-      "chore(release): 1.2.0 [skip ci]"
+      "chore(release): @chealt/a@1.2.0 [skip ci]"
     );
     expect(result.stdout).toContain("GitHub API was unavailable");
   });
@@ -168,7 +168,7 @@ echo "release" >> file.txt
 git config user.email release@example.com
 git config user.name release-bot
 git add file.txt
-git commit -qm "chore(release): 1.2.0 [skip ci]"
+git commit -qm "chore(release): @chealt/a@1.2.0 [skip ci]"
 git push -q origin HEAD:main
 `
     );
@@ -194,7 +194,7 @@ echo "release" >> file.txt
 git config user.email release@example.com
 git config user.name release-bot
 git add file.txt
-git commit -qm "chore(release): 1.2.0 [skip ci]"
+git commit -qm "chore(release): @chealt/a@1.2.0 [skip ci]"
 git tag harness-cli-v1.2.0
 if [ "$n" -eq 1 ]; then
   echo "ssh: connect to host github.com port 22: Connection timed out" >&2
@@ -233,7 +233,7 @@ if [ "$n" -eq 1 ]; then
   # semantic-release finds the checkout behind main and skips publishing.
   git -C "$OTHER" pull -q origin main
   echo "other release" >> "$OTHER/file.txt"
-  git -C "$OTHER" commit -qam "chore(release): 1.1.0 [skip ci]"
+  git -C "$OTHER" commit -qam "chore(release): @chealt/b@1.1.0 [skip ci]"
   git -C "$OTHER" push -q origin HEAD:main
   echo "The local branch main is behind the remote one, therefore a new version won't be published."
   exit 0
@@ -242,7 +242,7 @@ echo "release" >> file.txt
 git config user.email release@example.com
 git config user.name release-bot
 git add file.txt
-git commit -qm "chore(release): 1.2.0 [skip ci]"
+git commit -qm "chore(release): @chealt/a@1.2.0 [skip ci]"
 git push -q origin HEAD:main
 `
     );
@@ -254,7 +254,7 @@ git push -q origin HEAD:main
     expect(state(repository)).toBe("2");
     expect(git(repository.remote, "rev-list", "--count", "main")).toBe("3");
     expect(git(repository.remote, "log", "--format=%s", "-1", "main")).toBe(
-      "chore(release): 1.2.0 [skip ci]"
+      "chore(release): @chealt/a@1.2.0 [skip ci]"
     );
     expect(result.stdout).toContain("Only release commits landed on main");
   });
@@ -269,7 +269,7 @@ echo "release" >> file.txt
 git config user.email release@example.com
 git config user.name release-bot
 git add file.txt
-git commit -qm "chore(release): 1.2.0 [skip ci]"
+git commit -qm "chore(release): @chealt/a@1.2.0 [skip ci]"
 git push -q origin HEAD:main
 echo "npm publish failed" >&2
 exit 1
