@@ -1,3 +1,10 @@
+# [@chealt/harness-core-v1.8.3](https://github.com/chealt/pi/compare/harness-core-v1.8.2...harness-core-v1.8.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* **harness-ui:** leave out session pull requests that GitHub does not find ([#603](https://github.com/chealt/pi/issues/603)) ([f064cdb](https://github.com/chealt/pi/commit/f064cdbe58062ecb51cc23973c8742406e54ebb2))
+
 # [@chealt/harness-core-v1.8.2](https://github.com/chealt/pi/compare/harness-core-v1.8.1...harness-core-v1.8.2) (2026-12-28)
 
 
