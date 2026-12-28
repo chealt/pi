@@ -32,6 +32,13 @@ const PR_FIELDS = `
   }
 `;
 
+// Enough to know whether a PR is still open, cheap for hundreds of them.
+const PR_STATE_FIELDS = `
+  number title url state updatedAt isDraft
+  author { login }
+  repository { nameWithOwner }
+`;
+
 /** GraphQL's endpoint for a REST `apiUrl`, GitHub Enterprise's included. */
 const graphqlUrl = (apiUrl) => {
   const base = apiUrl.replace(/\/$/, "");
@@ -116,7 +123,7 @@ const normalizeGithubPullRequest = (pr) => {
 const quote = (value) => JSON.stringify(String(value));
 
 /** The one GraphQL query: searches and the harness's PRs as aliases. */
-const pullRequestsQuery = ({ user, repos, harnessPrs, limit }) => {
+const pullRequestsQuery = ({ user, repos, harnessPrs, olderPrs, limit }) => {
   const searches = [];
   if (user) {
     searches.push(["mine", `is:pr is:open author:${user}`]);
@@ -134,16 +141,37 @@ const pullRequestsQuery = ({ user, repos, harnessPrs, limit }) => {
       `harness${index}: repository(owner: ${quote(owner)}, name: ${quote(name)}) { pullRequest(number: ${number}) { ...pr } }`
     );
   });
-  return parts.length === 0
-    ? undefined
-    : `query Dashboard {\n${parts.join("\n")}\n}\nfragment pr on PullRequest {${PR_FIELDS}}`;
+  const older = new Map();
+  for (const { owner, name, number } of olderPrs) {
+    const repo = `owner: ${quote(owner)}, name: ${quote(name)}`;
+    older.set(repo, [...(older.get(repo) ?? []), number]);
+  }
+  [...older].forEach(([repo, numbers], index) => {
+    const lookups = numbers.map(
+      (number) => `pr${number}: pullRequest(number: ${number}) { ...prState }`
+    );
+    parts.push(`older${index}: repository(${repo}) { ${lookups.join(" ")} }`);
+  });
+  if (parts.length === 0) {
+    return undefined;
+  }
+  // GraphQL rejects a fragment that nothing uses.
+  const fragments = [
+    ...(searches.length + harnessPrs.length > 0
+      ? [`fragment pr on PullRequest {${PR_FIELDS}}`]
+      : []),
+    ...(older.size > 0 ? [`fragment prState on PullRequest {${PR_STATE_FIELDS}}`] : []),
+  ];
+  return `query Dashboard {\n${parts.join("\n")}\n}\n${fragments.join("\n")}`;
 };
 
 /**
  * The dashboard's GitHub PRs as work items, each once. `user` is the
  * token's login, `work` harness-work.js's result; the repos are
  * `repositories` and `work.repos` on github.com, up to `maxRepos`, and the
- * harness's PRs up to `maxHarnessPrs` (the most recent first).
+ * harness's PRs up to `maxHarnessPrs` (the most recent first). The older
+ * ones, up to `maxOlderPrs`, come without checks and reviews: a session
+ * rarely records that its PR was merged, so GitHub tells which are closed.
  */
 const fetchGithubPullRequests = async ({
   token,
@@ -155,6 +183,7 @@ const fetchGithubPullRequests = async ({
   limit = 50,
   maxRepos = 10,
   maxHarnessPrs = 20,
+  maxOlderPrs = 500,
 }) => {
   const workRepos = (work?.repos ?? [])
     .filter((entry) => entry?.host === "github.com")
@@ -162,17 +191,17 @@ const fetchGithubPullRequests = async ({
   const repos = [...new Set([...(repositories ?? []).map((repo) => repo.trim()), ...workRepos])]
     .filter(Boolean)
     .slice(0, maxRepos);
-  const harnessPrs = (work?.items ?? [])
+  const recordedPrs = (work?.items ?? [])
     .filter((item) => item?.source === "github" && item.kind === "pr")
     .map((item) => item.identifier.match(/^([\w.-]+)\/([\w.-]+)#(\d+)$/))
     .filter(Boolean)
-    .slice(0, maxHarnessPrs)
     .map(([, owner, name, number]) => ({ owner, name, number: Number(number) }));
   const login = typeof user === "string" && user !== "" ? user : undefined;
   const query = pullRequestsQuery({
     user: login,
     repos,
-    harnessPrs,
+    harnessPrs: recordedPrs.slice(0, maxHarnessPrs),
+    olderPrs: recordedPrs.slice(maxHarnessPrs, maxHarnessPrs + maxOlderPrs),
     limit,
   });
   if (query === undefined) {
@@ -196,6 +225,9 @@ const fetchGithubPullRequests = async ({
       ? [{ pr: value?.pullRequest, reviewed: false }]
       : (value?.nodes ?? []).map((pr) => ({ pr, reviewed: alias === "review" }))
   );
+  const older = Object.entries(data)
+    .filter(([alias]) => alias.startsWith("older"))
+    .flatMap(([, value]) => Object.values(value ?? {}));
   const byId = new Map();
   for (const { pr, reviewed } of found) {
     if (pr?.repository?.nameWithOwner && typeof pr.number === "number") {
@@ -212,6 +244,15 @@ const fetchGithubPullRequests = async ({
         ];
       }
       byId.set(item.id, item);
+    }
+  }
+  for (const pr of older) {
+    if (pr?.repository?.nameWithOwner && typeof pr.number === "number") {
+      const item = normalizeGithubPullRequest(pr);
+      // A search result has the checks and reviews too.
+      if (!byId.has(item.id)) {
+        byId.set(item.id, item);
+      }
     }
   }
   return [...byId.values()];

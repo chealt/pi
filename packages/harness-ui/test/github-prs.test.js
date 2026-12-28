@@ -149,6 +149,41 @@ describe("GitHub pull requests", () => {
     expect(query).toContain("reviewDecision");
   });
 
+  test("asks for the state of the harness PRs past the first ones", async () => {
+    const { fetch, requests } = mockGithub({
+      repos: { nodes: [pr({ number: 3, rollup: "FAILURE" })] },
+      harness0: { pullRequest: pr({ number: 4 }) },
+      older0: {
+        pr3: pr({ number: 3 }),
+        pr2: pr({ number: 2, state: "MERGED" }),
+        pr1: null,
+      },
+      older1: null,
+    });
+    const prs = await fetchGithubPullRequests({
+      token: "t",
+      repositories: ["chealt/pi"],
+      work: {
+        repos: [],
+        items: ["chealt/pi#4", "chealt/pi#3", "chealt/pi#2", "chealt/pi#1", "gone/repo#7"].map(
+          (identifier) => ({ source: "github", kind: "pr", identifier })
+        ),
+      },
+      maxHarnessPrs: 1,
+      fetch,
+    });
+    expect(requests).toHaveLength(1);
+    expect(requests[0].query).toContain(
+      'older0: repository(owner: "chealt", name: "pi") { pr3: pullRequest(number: 3) { ...prState } pr2:'
+    );
+    expect(prs.map((item) => [item.identifier, item.stateType, item.checks])).toEqual([
+      // The search's result, with its checks, wins over the state alone.
+      ["chealt/pi#3", "open", "failing"],
+      ["chealt/pi#4", "open", "none"],
+      ["chealt/pi#2", "merged", "none"],
+    ]);
+  });
+
   test("asks nothing without a user, repos or harness PRs", async () => {
     const { fetch, requests } = mockGithub({});
     expect(await fetchGithubPullRequests({ token: "t", fetch })).toEqual([]);
