@@ -1,0 +1,27 @@
+name: Testing audit
+
+# Weekly, the durable harness looks for end-to-end tests that can be unit
+# tests, and for slow or fragile unit tests (.github/testing-audit.md).
+on:
+  schedule:
+    - cron: "17 5 * * 3"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testing-audit
+  cancel-in-progress: false
+
+jobs:
+  fix:
+    name: Testing audit
+    uses: ./.github/workflows/ai-fix.yml
+    secrets: inherit
+    with:
+      prompt: .github/testing-audit.md
+      branch: test/audit
+      title: "test: make tests faster and more reliable"
+      label: testing-audit
+      label-description: Makes tests faster or more reliable

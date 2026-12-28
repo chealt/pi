@@ -92,19 +92,34 @@ of their own.
   compare (no successful UI app run, an expired report or a crash) sets it to
   failure; fix the cause, then compare the head commit again with
   `gh workflow run visual-review.yml -f pr=<number>`
-- `.github/workflows/security.yml` — weekly and on demand, the durable
-  harness reviews `main` for security issues and fixes them in place. It
-  never opens issues; when it changes something, the workflow pushes
-  `fix/security` and opens a pull request labelled `security`. While that
-  pull request is open, later runs are skipped
-- `.github/workflows/ai-waste.yml` — daily and on demand, the durable
-  harness reads a digest of the effort AI agents wasted in the last day
-  (failed pull request checks, review findings that asked for changes and
-  the rework commits that followed, from `scripts/ai-waste-digest.mjs`)
-  ([prompt](../.github/ai-waste.md)), and changes the checks, skills and
-  guidelines so the patterns stop. When it changes something, the workflow
-  pushes `chore/ai-waste` and opens a pull request labelled `ai-waste`.
-  While that pull request is open, later runs are skipped
+- `.github/workflows/ai-fix.yml` — the reusable workflow of the scheduled
+  AI workflows below. It runs a prompt from `.github/` with the durable
+  harness on `main`. It never opens issues: when the harness changes
+  something, it pushes a branch and opens a labelled pull request. While
+  that pull request is open, later runs of the same workflow are skipped.
+  Like every pull request into `main`, it merges on its own once its
+  required checks pass. A caller can add the output of a command to the
+  prompt, and no output means there is nothing to do. To add a workflow,
+  copy a caller and write its prompt. All can also start on demand
+  - `security.yml` — daily, fixes security issues
+    ([prompt](../.github/security.md)), except what a maintainer rejected
+    in a closed `security` pull request
+  - `ai-waste.yml` — daily, reads a digest of the effort AI agents wasted
+    in the last day (failed pull request checks, review findings that
+    asked for changes and the rework commits that followed, from
+    `scripts/ai-waste-digest.mjs`) and changes the checks, skills and
+    guidelines so the patterns stop ([prompt](../.github/ai-waste.md))
+  - `upgrade-dependencies.yml` — daily, upgrades the npm packages, Bun,
+    Node and GitHub Actions whose new version is more than a week old
+    ([prompt](../.github/upgrade-dependencies.md))
+  - `flaky-tests.yml` — daily, fixes the end-to-end test that most often
+    passed only on a retry on `main` (`scripts/flaky-tests.mjs`,
+    [prompt](../.github/flaky-tests.md))
+  - `ci-speed.yml` — weekly, makes one measured improvement to the speed
+    of CI ([prompt](../.github/ci-speed.md))
+  - `testing-audit.yml` — weekly, moves end-to-end checks to unit tests
+    where they fit, and fixes slow or fragile unit tests
+    ([prompt](../.github/testing-audit.md))
 - `.github/workflows/pi-config.yml` — lint and formatting for
   `packages/pi-config`
 - `.github/workflows/dev-config.yml` — lint and formatting for

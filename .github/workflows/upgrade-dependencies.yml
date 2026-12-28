@@ -1,0 +1,27 @@
+name: Upgrade dependencies
+
+# Daily, the durable harness upgrades the dependencies whose new version is
+# more than a week old (.github/upgrade-dependencies.md).
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upgrade-dependencies
+  cancel-in-progress: false
+
+jobs:
+  fix:
+    name: Upgrade dependencies
+    uses: ./.github/workflows/ai-fix.yml
+    secrets: inherit
+    with:
+      prompt: .github/upgrade-dependencies.md
+      branch: chore/upgrade-dependencies
+      title: "chore(deps): upgrade dependencies"
+      label: dependencies
+      label-description: Upgrades dependencies
