@@ -1,3 +1,10 @@
+# [@chealt/harness-store-v1.5.1](https://github.com/chealt/pi/compare/harness-store-v1.5.0...harness-store-v1.5.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **release:** name the package in release commit messages ([#587](https://github.com/chealt/pi/issues/587)) ([8d4f449](https://github.com/chealt/pi/commit/8d4f449da28582bd583d21eae6f9ce831a5fa454))
+
 # [@chealt/harness-store-v1.5.0](https://github.com/chealt/pi/compare/harness-store-v1.4.0...harness-store-v1.5.0) (2026-12-23)
 
 
