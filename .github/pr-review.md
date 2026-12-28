@@ -29,11 +29,14 @@ Do this, in order:
    everything they ask for, that it is correct, tested where the package
    has tests, documented where the docs describe the changed behaviour, and
    follows `AGENTS.md` and the guidelines in `docs/`. When behaviour,
-   configuration, routes, exports, CLI help or UI changes, sweep every
-   owning README, `docs/architecture.md`, `docs/CI.md`, code comment and
-   help text that describes it for claims the diff makes stale, in the same
-   pass. Fix small, clear problems yourself. Report larger ones, or ones
-   that need a decision, instead of rewriting the pull request.
+   configuration, routes, environment variables, exports, CLI help,
+   workflows or UI changes, follow the `documentation-sweep` skill: search
+   the whole repository for the names the diff changes and sweep every
+   owning README, `docs/architecture.md`, `docs/CI.md`, the site pages under
+   `packages/harness-site/src/pages/`, code comment and help text for claims
+   the diff makes stale, in the same pass. Fix small, clear problems
+   yourself. Report larger ones, or ones that need a decision, instead of
+   rewriting the pull request.
 
 Don't run tests, linters, formatters or type checks on your own: the
 checks below already ran them on this commit, and they run again on

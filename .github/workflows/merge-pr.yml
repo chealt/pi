@@ -32,4 +32,11 @@ jobs:
           fi
 
       - name: Merge, or turn on auto-merge
-        run: gh pr merge "$PR" --squash --auto
+        run: |
+          # GitHub has no auto-merge for pull requests in a stack.
+          stack=$(gh api "repos/$GH_REPO/pulls/$PR" --jq '.stack.number // empty')
+          if [ -n "$stack" ]; then
+            echo "::notice::#$PR is in stack $stack, which GitHub can't auto-merge. Once the stack's checks pass, run: gh stack merge $stack --yes --squash"
+            exit 0
+          fi
+          gh pr merge "$PR" --squash --auto

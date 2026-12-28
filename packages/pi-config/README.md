@@ -13,6 +13,9 @@ in this project once you trust it (pi asks on the first start here).
 - **package-exports** (`skills/package-exports`): export a package's public
   API only from its entry file (usually `index.js`), never through new
   subpath exports in `package.json`.
+- **documentation-sweep** (`skills/documentation-sweep`): find and update
+  every README, doc, site page, comment and help text that a change makes
+  stale, before pushing.
 - **gh-stack** (`skills/gh-stack`): GitHub's own skill for stacked pull
   requests with the `gh stack` extension (`gh extension install
   github/gh-stack`), vendored from
