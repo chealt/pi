@@ -26,7 +26,8 @@ const HOLD_MS = 60 * 60 * 1000;
 
 /** The state of a pull request's required checks: failed, passed or pending. */
 export const requiredState = (statuses = []) => {
-  const states = REQUIRED.map((name) => statuses.find(({ context }) => context === name)?.state);
+  const list = statuses ?? [];
+  const states = REQUIRED.map((name) => list.find(({ context }) => context === name)?.state);
   if (states.some((state) => state === "FAILURE" || state === "ERROR")) {
     return "failed";
   }

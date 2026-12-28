@@ -32,6 +32,7 @@ describe("rebase-next-pr", () => {
     expect(requiredState(PENDING)).toBe("pending");
     expect(requiredState(FAILED)).toBe("failed");
     expect(requiredState([])).toBe("pending");
+    expect(requiredState(null)).toBe("pending");
     expect(requiredState([...PASSED, { name: "Lint", conclusion: "FAILURE" }])).toBe("passed");
   });
 
