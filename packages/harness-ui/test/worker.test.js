@@ -139,6 +139,12 @@ const harnessCloud = async (request) => {
   if (url.pathname === "/v1/runners" && request.method === "GET") {
     return Response.json([]);
   }
+  if (url.pathname === "/v1/runners/github/callback") {
+    const { state } = await request.json();
+    return state === "s"
+      ? Response.json({})
+      : Response.json({ error: "Connecting GitHub expired; try again" }, { status: 400 });
+  }
   if (url.pathname === "/v1/jobs" && request.method === "GET") {
     return Response.json([]);
   }
@@ -490,6 +496,10 @@ describe("the harness-ui Worker", () => {
     expect(await locationOf(`${callback}?code=known&state=s`, { headers: {} })).toBe(
       `/login?return=${encodeURIComponent(`${callback}?code=known&state=s`)}`
     );
+    // The runners' own app returns to the runners page.
+    const runners = "/auth/github/runners/callback";
+    expect(await locationOf(`${runners}?code=known&state=s`)).toBe("/runners?connected=github");
+    expect(await locationOf(`${runners}?code=known&state=forged`)).toBe("/runners?github=expired");
   });
 
   test("never proxies the saved tracker tokens to the browser", async () => {

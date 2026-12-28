@@ -129,6 +129,59 @@ test.describe("runners", () => {
     }
   );
 
+  test(
+    "connects GitHub, and adds and switches runners without a token",
+    { tag: "@ui" },
+    async ({ page }, testInfo) => {
+      await page.goto("/runners");
+      await page.context().addCookies([
+        {
+          name: "chealt_session",
+          value: `runners-connect-${testInfo.retry}`,
+          url: new URL("/", page.url()).href,
+        },
+      ]);
+      await page.reload();
+      await page.getByRole("button", { name: "Connect GitHub" }).click();
+      await page.getByRole("link", { name: "Cancel" }).click();
+      await expect(page.getByRole("alert").filter({ hasText: "cancelled" })).toBeVisible();
+
+      // Not installed yet: from the authorization straight to the picker.
+      await page.getByRole("button", { name: "Connect GitHub" }).click();
+      await page.getByRole("link", { name: "Authorize" }).click();
+      await page.getByRole("link", { name: "Install" }).click();
+      await expect(page.getByRole("status")).toHaveText("Connected GitHub.");
+      await expect(
+        page.getByRole("link", { name: "Change repositories on GitHub" })
+      ).toHaveAttribute("href", /\/apps\/harness-runner-e2e\/installations\/new$/);
+
+      const add = page.getByRole("form", { name: "Add a GitHub Actions runner" });
+      await expect(add.getByLabel(/^Personal access token/)).toHaveCount(0);
+      await add.getByRole("textbox", { name: "Name" }).fill("Docs CI");
+      await add.getByRole("textbox", { name: "Repository" }).fill("chealt/docs");
+      await add.getByRole("button", { name: "Add runner" }).click();
+      const added = page.getByRole("status").filter({ hasText: "Added “Docs CI”." });
+      await expect(added).toContainText("CHEALT_SYNC_TOKEN");
+      const items = page.getByRole("list", { name: "Runners" }).getByRole("listitem");
+      const docs = items.filter({ hasText: "Docs CI" });
+      await expect(docs).toContainText("Uses your GitHub connection.");
+      await captureUi(page, testInfo, "a runner on the GitHub connection", {
+        mask: [added.getByText(/^chs_/)],
+      });
+
+      // A runner with a pasted token moves over, keeping its own API token.
+      await page.getByRole("button", { name: "Use GitHub connection for CI runner" }).click();
+      await expect(page.getByRole("status")).toHaveText(
+        "“CI runner” now uses your GitHub connection."
+      );
+
+      await page.getByRole("button", { name: "Disconnect GitHub" }).click();
+      await expect(page.getByRole("status")).toHaveText("Disconnected GitHub.");
+      await expect(docs.getByText("Disabled", { exact: true })).toBeVisible();
+      await expect(docs).toContainText("GitHub is not connected");
+    }
+  );
+
   test("shows a device turning disabled when its heartbeat lapses, without a reload", async ({
     page,
     request,

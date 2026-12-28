@@ -165,8 +165,9 @@ const continueWarning = (row, { kind, config }) =>
  * which throws when the provider refuses the token before the runner is
  * saved or replaced, and may answer `{ expiresAt }`. `healthChecks` maps a
  * kind to `({ config, secret }) => Promise`, which answers why the runner
- * can't take a job now, or undefined. `issueToken` issues the API token a CI
- * runner claims its jobs with.
+ * can't take a job now, or undefined. `github` is the GitHub connection of
+ * the runners added with `connection: "app"` (`runner-github.js`).
+ * `issueToken` issues the API token a CI runner claims its jobs with.
  */
 const createRunners = ({
   env,
@@ -178,6 +179,7 @@ const createRunners = ({
   dispatchers = {},
   verifiers = {},
   healthChecks = {},
+  github,
   issueToken,
   onError,
 }) => {
@@ -306,12 +308,15 @@ const createRunners = ({
           ? { reason: "Its access token expired; replace it" }
           : row.health_reason
             ? { reason: row.health_reason }
-            : availability;
+            : row.connection === "app" && context.githubReason !== undefined
+              ? { reason: context.githubReason }
+              : availability;
     return {
       id: row.id,
       kind: row.kind,
       label: row.label,
       config,
+      connection: row.connection,
       hasSecret: row.secret !== null,
       ...(row.secret_hint ? { secretHint: row.secret_hint } : {}),
       ...(row.secret_expires_at
@@ -346,9 +351,9 @@ const createRunners = ({
     return { ...row, health_checked_at: at, health_reason: reason };
   };
 
-  /** What `runnerSummary` needs to tell whether `owner`'s devices are available. */
+  /** What `runnerSummary` needs to tell whether `owner`'s runners are available. */
   const availabilityContext = async (owner, session) => {
-    const [{ results: revoked }, { results: presence }] = await Promise.all([
+    const [{ results: revoked }, { results: presence }, githubReason] = await Promise.all([
       db
         .prepare(
           "SELECT id FROM tokens WHERE owner = ? AND kind IN ('device', 'runner') AND revoked_at IS NOT NULL"
@@ -356,10 +361,12 @@ const createRunners = ({
         .bind(owner)
         .all(),
       db.prepare("SELECT * FROM device_presence WHERE owner = ?").bind(owner).all(),
+      github.unavailable(owner),
     ]);
     return {
       revokedTokens: new Set(revoked.map((row) => row.id)),
       presence: new Map(presence.map((row) => [row.token_id, row])),
+      githubReason,
       session,
     };
   };
@@ -490,6 +497,30 @@ const createRunners = ({
     };
   };
 
+  /**
+   * The provider token columns of a runner from its `POST` or `PATCH` body:
+   * sealed, or empty for one that uses its owner's GitHub connection
+   * (`connection: "app"`), checked against the runner's workflow.
+   */
+  const connect = async (who, { id, kind, config, secret, connection }) => {
+    if (connection !== "app") {
+      return { ...(await sealSecret({ id, kind, config, secret })), connection: "token" };
+    }
+    if (kind !== "github") {
+      throw new HttpError(400, "Only a github runner uses the GitHub connection");
+    }
+    try {
+      await github.withToken(who.owner, (token) => verifiers.github?.({ config, secret: token }));
+    } catch (error) {
+      throw new HttpError(
+        400,
+        `The GitHub connection can't start this runner: ${error instanceof Error ? error.message : String(error)}. Check that the app is installed on ${config.repository} and that the workflow is on its default branch`,
+        { code: "token_refused" }
+      );
+    }
+    return { secret: null, secret_hint: null, secret_expires_at: null, connection: "app" };
+  };
+
   const createRunner = async (who, request) => {
     requireManager(who, "add a runner");
     const body = await readJson(request);
@@ -506,7 +537,7 @@ const createRunners = ({
     }
     const { config, secret } = await validators[kind](body, who);
     const id = randomToken(9);
-    const sealed = await sealSecret({ id, kind, config, secret });
+    const sealed = await connect(who, { id, kind, config, secret, connection: body.connection });
     const issued =
       TOKEN_KINDS.includes(kind) && issueToken !== undefined
         ? await issueToken({ owner: who.owner, kind: "runner", label: `Runner: ${label}` })
@@ -514,7 +545,7 @@ const createRunners = ({
     const createdAt = now();
     await db
       .prepare(
-        "INSERT INTO runners (id, owner, kind, label, config, secret, secret_hint, secret_expires_at, created_at, token_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        "INSERT INTO runners (id, owner, kind, label, config, secret, secret_hint, secret_expires_at, connection, created_at, token_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
       )
       .bind(
         id,
@@ -525,6 +556,7 @@ const createRunners = ({
         sealed.secret,
         sealed.secret_hint,
         sealed.secret_expires_at,
+        sealed.connection,
         createdAt,
         issued?.id ?? null
       )
@@ -553,7 +585,8 @@ const createRunners = ({
   };
 
   /**
-   * `PATCH /v1/runners/:id` `{ secret }`: replace its provider token, keeping
+   * `PATCH /v1/runners/:id` `{ secret }`, or `{ connection: "app" }`: replace
+   * its provider token, or use its owner's GitHub connection instead, keeping
    * the runner's own API token.
    */
   const replaceSecret = async (who, id, request) => {
@@ -569,17 +602,25 @@ const createRunners = ({
     if (runner.kind === "device") {
       throw new HttpError(400, "A device has no token to replace");
     }
-    const sealed = await sealSecret({
+    const sealed = await connect(who, {
       id,
+      connection: body?.connection,
       kind: runner.kind,
       config: JSON.parse(runner.config),
       secret: text(body?.secret),
     });
     await db
       .prepare(
-        "UPDATE runners SET secret = ?, secret_hint = ?, secret_expires_at = ?, secret_refused_at = NULL, health_checked_at = NULL, health_reason = NULL WHERE id = ? AND owner = ?"
+        "UPDATE runners SET secret = ?, secret_hint = ?, secret_expires_at = ?, connection = ?, secret_refused_at = NULL, health_checked_at = NULL, health_reason = NULL WHERE id = ? AND owner = ?"
       )
-      .bind(sealed.secret, sealed.secret_hint, sealed.secret_expires_at, id, who.owner)
+      .bind(
+        sealed.secret,
+        sealed.secret_hint,
+        sealed.secret_expires_at,
+        sealed.connection,
+        id,
+        who.owner
+      )
       .run();
     return json(
       runnerSummary(
@@ -613,6 +654,9 @@ const createRunners = ({
   const runnersApi = async (who, request, url) => {
     requirePerson(who);
     const [, , id, ...rest] = url.pathname.split("/").filter(Boolean).map(decodeURIComponent);
+    if (id === "github" && rest.length === 1) {
+      return github.api(who, request, rest[0]);
+    }
     if (rest.length > 0) {
       throw new HttpError(404, "Not found");
     }
@@ -665,15 +709,17 @@ const createRunners = ({
       return job;
     }
     try {
-      const secret =
-        runner.secret === null
-          ? undefined
-          : await decryptSecret(await key(), runner.id, runner.secret);
-      await dispatcher({
-        job: jobSummary(job),
-        runner: runnerSummary(runner),
-        secret,
-      });
+      const start = (secret) =>
+        dispatcher({ job: jobSummary(job), runner: runnerSummary(runner), secret });
+      if (runner.connection === "app") {
+        await github.withToken(runner.owner, start);
+      } else {
+        await start(
+          runner.secret === null
+            ? undefined
+            : await decryptSecret(await key(), runner.id, runner.secret)
+        );
+      }
       await transitionQueued(job.id, "dispatched");
       return await readJob(job.id);
     } catch (error) {

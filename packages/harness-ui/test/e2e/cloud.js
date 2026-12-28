@@ -131,6 +131,9 @@ const createE2eCloud = async ({ now, setNow, githubUrl, sessions = [] }) => {
       GITHUB_APP_CLIENT_ID: "e2e-client",
       GITHUB_APP_SLUG: "harness-e2e",
       GITHUB_APP_CLIENT_SECRET: "e2e-client-secret",
+      GITHUB_RUNNER_APP_CLIENT_ID: "e2e-runner-client",
+      GITHUB_RUNNER_APP_SLUG: "harness-runner-e2e",
+      GITHUB_RUNNER_APP_CLIENT_SECRET: "e2e-runner-secret",
     },
     {
       now,

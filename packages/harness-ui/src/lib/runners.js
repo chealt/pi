@@ -82,10 +82,13 @@ const runnerPresence = (runner) => {
  * What the page says of a runner's provider token: its last characters and
  * when it expires, or undefined when harness-cloud knows neither.
  *
- * @param {{ secretHint?: string, secretExpiresAt?: string }} runner
+ * @param {{ connection?: string, secretHint?: string, secretExpiresAt?: string }} runner
  * @returns {string | undefined}
  */
-const runnerToken = ({ secretHint, secretExpiresAt }) => {
+const runnerToken = ({ connection, secretHint, secretExpiresAt }) => {
+  if (connection === "app") {
+    return "Uses your GitHub connection";
+  }
   const expires = formatTimestamp(secretExpiresAt);
   const parts = [
     ...(secretHint === undefined ? [] : [`Access token ending in ${secretHint}`]),
@@ -152,10 +155,11 @@ const CONFIG_FIELDS = Object.freeze({
 
 /**
  * A `POST /v1/runners` body from one of the page's add forms: its kind,
- * name, the kind's config fields (blank ones left out) and its token.
+ * name, the kind's config fields (blank ones left out) and its token, or
+ * `connection: "app"` for the user's GitHub connection.
  *
  * @param {FormData} form
- * @returns {{ kind: string, label: string, config: Record<string, string>, secret: string }}
+ * @returns {{ kind: string, label: string, config: Record<string, string>, secret?: string, connection?: "app" }}
  */
 const runnerFromForm = (form) => {
   const value = (name) => String(form.get(name) ?? "").trim();
@@ -164,7 +168,11 @@ const runnerFromForm = (form) => {
   const config = Object.fromEntries(
     fields.map((name) => [name, value(name)]).filter(([, field]) => field !== "")
   );
-  return { kind, label: value("label"), config, secret: value("secret") };
+  const access =
+    value("connection") === "app" && value("secret") === ""
+      ? { connection: "app" }
+      : { secret: value("secret") };
+  return { kind, label: value("label"), config, ...access };
 };
 
 /**

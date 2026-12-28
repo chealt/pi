@@ -1,28 +1,30 @@
 const GITHUB_URL = "https://github.com";
 const GITHUB_API_URL = "https://api.github.com";
-/** The UI route GitHub sends people back to. */
-const CALLBACK_PATH = "/auth/github/callback";
 
 /** OAuth errors that mean the grant itself is gone, not that a request failed. */
 const REFUSED = new Set(["bad_refresh_token", "bad_verification_code", "unauthorized_client"]);
 
 /**
- * The GitHub App people connect their repositories with (README: Connecting
- * GitHub), from `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_SLUG`,
- * `GITHUB_APP_CLIENT_SECRET` and `UI_ORIGIN`; undefined unless all are set.
- * Its tokens act as the user, on the repositories the app is installed on.
+ * A GitHub App people connect their repositories with (README: Connecting
+ * GitHub, and Connecting GitHub for runners), from its client id, slug and
+ * client secret; undefined unless all, and `uiOrigin`, are set.
+ * `callbackPath` is the UI route GitHub sends people back to. Its tokens act
+ * as the user, on the repositories the app is installed on.
  */
-const createGithubApp = ({ env, now, fetch: fetchImpl = fetch, githubUrl = GITHUB_URL }) => {
-  const {
-    GITHUB_APP_CLIENT_ID: clientId,
-    GITHUB_APP_SLUG: slug,
-    GITHUB_APP_CLIENT_SECRET: clientSecret,
-    UI_ORIGIN: uiOrigin,
-  } = env;
+const createGithubApp = ({
+  clientId,
+  slug,
+  clientSecret,
+  uiOrigin,
+  callbackPath,
+  now,
+  fetch: fetchImpl = fetch,
+  githubUrl = GITHUB_URL,
+}) => {
   if (!clientId || !slug || !clientSecret || !uiOrigin) {
     return undefined;
   }
-  const redirectUri = new URL(CALLBACK_PATH, uiOrigin).href;
+  const redirectUri = new URL(callbackPath, uiOrigin).href;
   const headers = { accept: "application/vnd.github+json", "user-agent": "chealt-harness-cloud" };
 
   /**
@@ -52,7 +54,7 @@ const createGithubApp = ({ env, now, fetch: fetchImpl = fetch, githubUrl = GITHU
   };
 
   return {
-    /** Where people install the app, or change which repositories it reads. */
+    /** Where people install the app, or change which repositories it reaches. */
     installUrl: `${githubUrl}/apps/${encodeURIComponent(slug)}/installations/new`,
 
     authorizeUrl: (state) => {

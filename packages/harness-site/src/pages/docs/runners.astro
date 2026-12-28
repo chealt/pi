@@ -112,7 +112,10 @@ const runnerSecret = "bunx wrangler secret put HARNESS_RUNNER_TOKEN --config wra
               <a href="https://github.com/settings/personal-access-tokens/new">
                 fine-grained personal access token
               </a>
-              for the repository, with Actions: Read and write. It starts the workflow.
+              for the repository, with Actions: Read and write. It starts the workflow. If
+              <a href="https://app.harness.chealt.com/runners">the Runners page</a> offers Connect
+              GitHub, you can connect there and add the runner on that page instead, without a
+              token.
             </p>
           </li>
           <li class="step">
@@ -247,8 +250,9 @@ const runnerSecret = "bunx wrangler secret put HARNESS_RUNNER_TOKEN --config wra
     <p>
       <a href="https://app.harness.chealt.com/runners">The Runners page</a> lists them with their
       status. Add and remove them there, with <code class="mono">chealt-harness runner</code>, or
-      with <code class="mono">/runner</code> in the TUI. When an access token expires or stops
-      working, the runner is disabled until you replace the token on that page.
+      with <code class="mono">/runner</code> in the TUI. When a pasted token expires or stops
+      working, the runner is disabled until you replace it on that page. A GitHub runner on the
+      GitHub connection stays disabled until you connect GitHub again.
     </p>
     <Callout title="Tokens are stored encrypted" kind="security">
       <p>

@@ -107,6 +107,20 @@ describe("runnerFromForm", () => {
     });
   });
 
+  test("a GitHub runner on the user's connection has no token", () => {
+    expect(
+      runnerFromForm(
+        form({ kind: "github", label: "CI", repository: "chealt/pi", connection: "app" })
+      )
+    ).toEqual({
+      kind: "github",
+      label: "CI",
+      config: { repository: "chealt/pi" },
+      connection: "app",
+    });
+    expect(runnerToken({ connection: "app" })).toBe("Uses your GitHub connection");
+  });
+
   test("a Cloudflare runner is its Worker URL and token", () => {
     expect(
       runnerFromForm(
