@@ -9,7 +9,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { reportTests } from "./html-report.js";
-import { visualChanges } from "./visual-review.js";
+import { reportFile, resolvedReportFile, visualChanges } from "./visual-review.js";
 
 const REPORT_DIR = join(import.meta.dirname, "..", "playwright-report");
 
@@ -18,7 +18,7 @@ const REPORT_DIR = join(import.meta.dirname, "..", "playwright-report");
 const approvalPrompt = ({ instructions, pullRequest, diff, changes, reportDir = REPORT_DIR }) => {
   const screenshot = (change) => {
     const image = (kind) =>
-      change.images[kind] ? `\n  - ${kind}: \`${join(reportDir, change.images[kind])}\`` : "";
+      change.images[kind] ? `\n  - ${kind}: \`${reportFile(reportDir, change.images[kind])}\`` : "";
     return `### ${change.change === "new" ? "New" : "Changed"}: \`${change.screenshot}\`\n\nTest: ${change.test}\n${image("expected")}${image("actual")}${image("diff")}\n`;
   };
   return [
@@ -54,6 +54,11 @@ if (import.meta.main) {
       readFile(diff, "utf8"),
       reportTests(REPORT_DIR).then(visualChanges),
     ]);
+    for (const change of changes) {
+      for (const path of Object.values(change.images)) {
+        await resolvedReportFile(REPORT_DIR, path);
+      }
+    }
     process.stdout.write(
       approvalPrompt({ instructions, pullRequest: pr, diff: diffText, changes })
     );

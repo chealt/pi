@@ -29,6 +29,27 @@ describe("approvalPrompt", () => {
     expect(prompt).toContain("`report/data/list-actual.png`");
     expect(prompt).toContain("`report/data/list-diff.png`");
   });
+
+  test("refuses an image outside the report", () => {
+    for (const path of ["../../secret.png", "/etc/passwd"]) {
+      expect(() =>
+        approvalPrompt({
+          instructions: "# Approve",
+          pullRequest: "PR #548",
+          diff: "",
+          reportDir: "report",
+          changes: [
+            {
+              test: "sessions › lists",
+              change: "changed",
+              screenshot: "list.png",
+              images: { actual: path },
+            },
+          ],
+        })
+      ).toThrow("outside");
+    }
+  });
 });
 
 describe("parseApproval", () => {

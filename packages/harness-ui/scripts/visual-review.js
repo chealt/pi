@@ -26,7 +26,7 @@
 // changes). It outputs
 // visual-changes (their number) and visual-report-url for that job.
 
-import { appendFile } from "node:fs/promises";
+import { appendFile, realpath } from "node:fs/promises";
 import { join, resolve, sep } from "node:path";
 import { file as bunFile } from "bun";
 import { reportTests } from "./html-report.js";
@@ -45,6 +45,20 @@ const reportFile = (dir, path) => {
   }
   return join(dir, path);
 };
+
+const insideReport = async (dir, file) => {
+  const [root, real] = await Promise.all([realpath(dir), realpath(file)]);
+  if (real !== root && !real.startsWith(`${root}${sep}`)) {
+    throw new Error(`The visual review's attachment ${file} is outside ${dir}`);
+  }
+  return real;
+};
+
+/** `path` in `dir` after resolving symlinks: it must stay inside `dir`. */
+const resolvedReportFile = async (dir, path) => insideReport(dir, reportFile(dir, path));
+
+/** Reads an attachment in `dir`, after resolving symlinks: it must stay inside `dir`. */
+const readReportImage = async (dir, file) => bunFile(await insideReport(dir, file));
 
 const annotationsOf = (test) => {
   // The last attempt's; older Playwright keeps them on the test.
@@ -195,8 +209,9 @@ const review = async ({
   env = process.env,
   bucket = reportBucket,
   github = githubApi(env),
-  readImage = bunFile,
+  readImage,
 }) => {
+  const read = readImage ?? ((path) => readReportImage(dir, path));
   const changes = visualChanges(tests);
   const id = reportId(env);
   const url = reportUrl(env);
@@ -207,7 +222,7 @@ const review = async ({
       for (const [kind, path] of Object.entries(change.images)) {
         await store.write(
           `reports/${id}/ui/${imageName(change, kind)}`,
-          readImage(reportFile(dir, path))
+          await read(reportFile(dir, path))
         );
       }
     }
@@ -240,4 +255,12 @@ if (import.meta.main) {
   }
 }
 
-export { commentMarkdown, imageName, reportFile, review, reviewStatus, visualChanges };
+export {
+  commentMarkdown,
+  imageName,
+  reportFile,
+  resolvedReportFile,
+  review,
+  reviewStatus,
+  visualChanges,
+};
