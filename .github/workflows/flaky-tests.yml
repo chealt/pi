@@ -1,0 +1,29 @@
+name: Flaky tests
+
+# Daily, the durable harness fixes the flakiest end-to-end test of the recent
+# runs on main (scripts/flaky-tests.mjs, .github/flaky-tests.md). It does not
+# start when no test was flaky.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flaky-tests
+  cancel-in-progress: false
+
+jobs:
+  fix:
+    name: Flaky tests
+    uses: ./.github/workflows/ai-fix.yml
+    secrets: inherit
+    with:
+      prompt: .github/flaky-tests.md
+      input-command: bun scripts/flaky-tests.mjs
+      branch: fix/flaky-test
+      title: "test(harness-ui): fix the flakiest end-to-end test"
+      label: flaky-test
+      label-description: Fixes a flaky test

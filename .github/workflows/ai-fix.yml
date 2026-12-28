@@ -1,0 +1,174 @@
+name: AI fix
+
+# What the scheduled AI workflows share. The durable harness runs a prompt on
+# main. When it changes something, this pushes the change to a branch and
+# opens a pull request. One open pull request for each caller: while it is
+# open, later runs are skipped.
+on:
+  workflow_call:
+    inputs:
+      prompt:
+        description: Path of the prompt file
+        required: true
+        type: string
+      input-command:
+        description: >-
+          A command whose output is added to the prompt. When it prints
+          nothing, there is nothing to do and the harness does not start.
+        default: ""
+        type: string
+      branch:
+        description: Branch of the pull request
+        required: true
+        type: string
+      title:
+        description: Title of the pull request and its commit
+        required: true
+        type: string
+      label:
+        description: Label of the pull request
+        required: true
+        type: string
+      label-description:
+        description: Description of the label, for when it doesn't exist
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  fix:
+    name: Run the prompt
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ inputs.branch }}
+      LABEL: ${{ inputs.label }}
+    steps:
+      - name: Require the issue agent token
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Set the ISSUE_AGENT_TOKEN repository secret."
+            exit 1
+          fi
+
+      - name: Skip when a pull request is already open
+        id: open
+        run: |
+          pr=$(gh pr list --state open --head "$BRANCH" --json url --jq '.[0].url // empty')
+          if [ -n "$pr" ]; then
+            echo "A pull request is already open: $pr" >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.open.outputs.skip == 'false'
+        with:
+          # The change is pushed with this token, so the pull request's
+          # checks run.
+          token: ${{ secrets.ISSUE_AGENT_TOKEN }}
+          ref: main
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: steps.open.outputs.skip == 'false'
+        with:
+          bun-version-file: package.json
+
+      - uses: actions/setup-node@v7
+        if: steps.open.outputs.skip == 'false'
+        with:
+          node-version-file: package.json
+
+      - name: Write the prompt
+        id: prompt
+        if: steps.open.outputs.skip == 'false'
+        shell: bash
+        env:
+          PROMPT: ${{ inputs.prompt }}
+          INPUT_COMMAND: ${{ inputs.input-command }}
+        run: |
+          cp "$PROMPT" "$RUNNER_TEMP/prompt.md"
+          if [ -n "$INPUT_COMMAND" ]; then
+            bash -euo pipefail -c "$INPUT_COMMAND" > "$RUNNER_TEMP/input.md"
+            if [ ! -s "$RUNNER_TEMP/input.md" ]; then
+              echo "Nothing to do." >> "$GITHUB_STEP_SUMMARY"
+              echo "run=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            cat "$RUNNER_TEMP/input.md" >> "$RUNNER_TEMP/prompt.md"
+            cat "$RUNNER_TEMP/input.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
+      - name: Install dependencies
+        if: steps.prompt.outputs.run == 'true'
+        run: bun install --frozen-lockfile
+
+      - name: Write pi credentials
+        if: steps.prompt.outputs.run == 'true'
+        env:
+          PI_AUTH_JSON: ${{ secrets.PI_AUTH_JSON }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          RADIUS_API_KEY: ${{ secrets.RADIUS_API_KEY }}
+        run: |
+          mkdir -p "$HOME/.pi/agent"
+          if [ -n "$PI_AUTH_JSON" ]; then
+            printf '%s' "$PI_AUTH_JSON" > "$HOME/.pi/agent/auth.json"
+          elif [ -n "$DEEPSEEK_API_KEY" ] || [ -n "$RADIUS_API_KEY" ]; then
+            node -e '
+              const fs = require("node:fs");
+              fs.writeFileSync(process.env.HOME + "/.pi/agent/auth.json", JSON.stringify({
+                ...(process.env.DEEPSEEK_API_KEY ? { deepseek: { type: "api_key", key: process.env.DEEPSEEK_API_KEY } } : {}),
+                ...(process.env.RADIUS_API_KEY ? { radius: { type: "api_key", key: process.env.RADIUS_API_KEY } } : {})
+              }));
+            '
+          else
+            echo "::error::Set the PI_AUTH_JSON, DEEPSEEK_API_KEY or RADIUS_API_KEY repository secret."
+            exit 1
+          fi
+          chmod 600 "$HOME/.pi/agent/auth.json"
+
+      - name: Run the prompt with the harness
+        if: steps.prompt.outputs.run == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
+          CHEALT_SYNC_URL: ${{ vars.CHEALT_SYNC_URL }}
+          CHEALT_SYNC_TOKEN: ${{ secrets.CHEALT_SYNC_TOKEN }}
+        run: >-
+          bun packages/harness-cli/src/cli.js
+          --store "$RUNNER_TEMP/harness"
+          --model "deepseek/deepseek-flash"
+          --thinking low
+          --output "$RUNNER_TEMP/summary.md"
+          < "$RUNNER_TEMP/prompt.md"
+
+      - name: Open the pull request
+        if: steps.prompt.outputs.run == 'true'
+        shell: bash
+        env:
+          TITLE: ${{ inputs.title }}
+          LABEL_DESCRIPTION: ${{ inputs.label-description }}
+        run: |
+          set -euo pipefail
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "The harness changed nothing." >> "$GITHUB_STEP_SUMMARY"
+            cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name "pi issue agent"
+          git config user.email "pi-issue-agent@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add -A
+          git commit -m "$TITLE"
+          git push --force origin "$BRANCH"
+          gh label create "$LABEL" --color 5319E7 \
+            --description "$LABEL_DESCRIPTION" 2>/dev/null || true
+          url=$(gh pr create --base main --head "$BRANCH" --label "$LABEL" \
+            --title "$TITLE" --body-file "$RUNNER_TEMP/summary.md")
+          echo "Opened $url" >> "$GITHUB_STEP_SUMMARY"

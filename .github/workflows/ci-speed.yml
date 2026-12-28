@@ -1,0 +1,27 @@
+name: CI speed
+
+# Weekly, the durable harness makes one improvement to the speed of CI, from
+# the times of recent runs, without fewer checks (.github/ci-speed.md).
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-speed
+  cancel-in-progress: false
+
+jobs:
+  fix:
+    name: CI speed
+    uses: ./.github/workflows/ai-fix.yml
+    secrets: inherit
+    with:
+      prompt: .github/ci-speed.md
+      branch: ci/speed
+      title: "ci: make CI faster"
+      label: ci-speed
+      label-description: Makes CI faster
