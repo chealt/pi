@@ -31,6 +31,14 @@ rebasing and never by merging: `git fetch`, `git rebase origin/<base>`,
 resolve each conflicting commit, run the tests, then
 `git push --force-with-lease` (never a plain `--force`).
 
+### Simplified Technical English
+
+By default, the agent writes English in the style of
+[ASD-STE100 Simplified Technical English](https://www.asd-ste100.org/).
+To turn it off, set `"simplifiedEnglish": false` in
+`<agentDir>/harness.json` or the project's `.pi/harness.json`. See
+[Config](https://github.com/chealt/pi/blob/main/packages/harness/README.md#config).
+
 ## CLI
 
 ```sh

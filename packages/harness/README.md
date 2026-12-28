@@ -124,13 +124,15 @@ The returned object has `session`, `sessionManager`, `store`, `services`,
 
 ### Config
 
-A harness config sets the model, thinking level and active tools:
+A harness config sets the model, thinking level, active tools and writing
+style:
 
 ```json
 {
   "model": "anthropic/claude-sonnet-4-5",
   "thinking": "medium",
-  "tools": { "allow": ["read", "grep", "bash"], "deny": ["bash"] }
+  "tools": { "allow": ["read", "grep", "bash"], "deny": ["bash"] },
+  "simplifiedEnglish": true
 }
 ```
 
@@ -141,6 +143,12 @@ A harness config sets the model, thinking level and active tools:
   it, the default tools are active. `tools.deny`: never activate these.
   Unknown names are ignored. Tools stay registered, so a later change can
   turn them back on.
+- `simplifiedEnglish`: the agent writes English in the style of
+  [ASD-STE100 Simplified Technical English](https://www.asd-ste100.org/):
+  short sentences, common words, active voice. On by default; `false` turns
+  it off. It adds a summary of the rules to the system prompt, not the
+  standard's dictionary, so the output is not certified STE. Instructions
+  from you or the project about language or style have priority.
 
 The config comes from, lowest precedence first:
 
@@ -150,14 +158,18 @@ The config comes from, lowest precedence first:
 2. What the session recorded, when it is reopened with `sessionId`.
 3. The `config`, `modelId` and `thinkingLevel` options (CLI flags).
 
-Keys merge one at a time: `model`, `thinking`, `tools.allow` and
-`tools.deny` each come from the highest layer that sets them.
+Keys merge one at a time: `model`, `thinking`, `simplifiedEnglish`,
+`tools.allow` and `tools.deny` each come from the highest layer that sets them.
 
-The effective config is recorded in the session (pi's `model_change` and
-`thinking_level_change` entries, and a `chealt-harness-config` custom
-entry for tools), so `resume` and `--session` reopen with the same model,
-thinking level and tools. `harness.getConfig()` returns it. Change it
-between turns with `configure()`, which records the change as new entries:
+`simplifiedEnglish` is not recorded in the session: each open reads it from
+the config file or the `config` option, and `configure()` refuses it.
+
+The rest of the effective config is recorded in the session (pi's
+`model_change` and `thinking_level_change` entries, and a
+`chealt-harness-config` custom entry for tools), so `resume` and `--session`
+reopen with the same model, thinking level and tools. `harness.getConfig()`
+returns it. Change it between turns with `configure()`, which records the
+change as new entries:
 
 ```js
 await harness.configure({ model: "openai/gpt-5", thinking: "high" });

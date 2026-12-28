@@ -119,6 +119,10 @@ the run.
 
 The model, thinking level and tools are recorded with the session, so
 --session and --resume reopen with them; flags given then override them.
+The writing style is read from the config file each time a session opens.
+It is Simplified Technical English by default. Set \`simplifiedEnglish\` to
+false in the config file to turn it off. The harness does not record it
+with the session.
 `;
 
 const VALUE_FLAGS = new Set([

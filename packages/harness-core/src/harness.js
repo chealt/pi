@@ -18,6 +18,7 @@ import {
   validateHarnessConfig,
 } from "./config.js";
 import { needsResume, repairInterruptedToolCalls } from "./repair.js";
+import { withSimplifiedEnglish } from "./simplified-english.js";
 
 const resolveModelId = async (modelRuntime, modelId) => {
   if (modelId === undefined) {
@@ -100,6 +101,17 @@ const openDurableHarness = async (options = {}) => {
   }
   const agentDir = options.agentDir ?? getAgentDir();
   const logger = options.logger;
+  // Explicit options win over the session's recorded config, which wins
+  // over the defaults (a config file).
+  const explicit = mergeHarnessConfig(
+    validateHarnessConfig(options.config, "config option"),
+    validateHarnessConfig(
+      { model: options.modelId, thinking: options.thinkingLevel },
+      "modelId/thinkingLevel option"
+    )
+  );
+  const defaults = validateHarnessConfig(options.configDefaults, "config defaults");
+  const simplifiedEnglish = explicit.simplifiedEnglish ?? defaults.simplifiedEnglish ?? true;
   const sessionManager = new DurableSessionManager({
     cwd,
     store,
@@ -127,7 +139,9 @@ const openDurableHarness = async (options = {}) => {
     resourceLoaderReloadOptions: options.resourceLoaderReloadOptions,
     extensionFlagValues: options.extensionFlagValues,
     resourceLoaderOptions: {
-      ...options.resourceLoaderOptions,
+      ...(simplifiedEnglish
+        ? withSimplifiedEnglish(options.resourceLoaderOptions)
+        : options.resourceLoaderOptions),
       extensionFactories: [
         ...(options.resourceLoaderOptions?.extensionFactories ?? []),
         ...builtinExtensionFactories(options),
@@ -135,16 +149,6 @@ const openDurableHarness = async (options = {}) => {
       ],
     },
   });
-  // Explicit options win over the session's recorded config, which wins
-  // over the defaults (a config file).
-  const explicit = mergeHarnessConfig(
-    validateHarnessConfig(options.config, "config option"),
-    validateHarnessConfig(
-      { model: options.modelId, thinking: options.thinkingLevel },
-      "modelId/thinkingLevel option"
-    )
-  );
-  const defaults = validateHarnessConfig(options.configDefaults, "config defaults");
   const hasModelEntry = lastBranchEntry(sessionManager, "model_change") !== undefined;
   const hasThinkingEntry = lastBranchEntry(sessionManager, "thinking_level_change") !== undefined;
   const recordedTools = persistedToolsConfig(sessionManager);
@@ -232,6 +236,9 @@ const openDurableHarness = async (options = {}) => {
    */
   const configure = async (update) => {
     validateHarnessConfig(update, "configure()");
+    if (update.simplifiedEnglish !== undefined) {
+      throw new Error("Set simplifiedEnglish when the harness opens, not with configure()");
+    }
     if (session.isStreaming || resuming !== undefined) {
       throw new Error("Change the config between turns, not during one");
     }

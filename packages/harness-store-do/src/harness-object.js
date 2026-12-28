@@ -111,7 +111,8 @@ const defaultSync = (env, sync, runner) => {
  *
  * Options (an object, or a function of `env` returning one or a promise):
  * - `cwd`: the working directory of new sessions (default `/workspace`).
- * - `configDefaults`: the harness config (`{ model, thinking, tools }`).
+ * - `configDefaults`: the harness config (`{ model, thinking, tools,
+ *   simplifiedEnglish }`).
  * - `harnessOptions`: more `openDurableHarness` options (`modelRuntime`,
  *   `customTools`, `extensionFactories`, …). `agentDir` defaults to
  *   `/tmp/pi-agent`.
