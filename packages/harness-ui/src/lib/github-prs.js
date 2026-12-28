@@ -7,7 +7,7 @@
  * work in (`repo:` for each) and the PRs the harness created or touched
  * (harness-work.js's `pr` items on github.com, looked up by number).
  */
-import { GITHUB_API_URL } from "./github.js";
+import { GITHUB_API_URL, githubHeaders } from "./github.js";
 
 const PR_FIELDS = `
   number title url state updatedAt isDraft reviewDecision
@@ -180,10 +180,7 @@ const fetchGithubPullRequests = async ({
   }
   const response = await fetchImpl(graphqlUrl(apiUrl), {
     method: "POST",
-    headers: {
-      "content-type": "application/json",
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
-    },
+    headers: { ...githubHeaders(token), "content-type": "application/json" },
     body: JSON.stringify({ query }),
   });
   if (!response.ok) {

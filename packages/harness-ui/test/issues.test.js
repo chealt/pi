@@ -11,8 +11,10 @@ import { dashboardIssues, loadIssueSources, loadUser, sortIssues } from "../src/
 describe("GitHub issues", () => {
   test("normalizes issues and ignores pull requests", async () => {
     let url;
-    const fetch = async (request) => {
+    let headers;
+    const fetch = async (request, init) => {
       url = request;
+      headers = init.headers;
       return Response.json([
         {
           number: 7,
@@ -41,6 +43,8 @@ describe("GitHub issues", () => {
     expect(String(url)).toBe(
       "https://github.example/repos/chealt/pi/issues?state=open&per_page=100"
     );
+    // GitHub answers 403 without a User-Agent, and Workers do not add one.
+    expect(headers["user-agent"]).toBe("chealt-harness-ui");
     expect(issues).toHaveLength(1);
     expect(issues[0]).toEqual(
       normalizeGithubIssue(

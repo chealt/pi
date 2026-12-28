@@ -93,6 +93,7 @@ describe("fetchGithubDefaultBranchCi", () => {
     expect(requests).toHaveLength(1);
     expect(requests[0].url).toBe("https://api.github.com/graphql");
     expect(requests[0].init.headers.authorization).toBe("Bearer t");
+    expect(requests[0].init.headers["user-agent"]).toBe("chealt-harness-ui");
     expect(requests[0].body.query).toContain('repo1: repository(owner: "chealt", name: "other")');
     expect(requests[0].body.query).not.toContain('"x"');
   });

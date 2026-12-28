@@ -127,6 +127,7 @@ describe("GitHub pull requests", () => {
     const [{ url, init, query }] = requests;
     expect(url).toBe("https://github.example/graphql");
     expect(init.headers.authorization).toBe("Bearer gh-secret");
+    expect(init.headers["user-agent"]).toBe("chealt-harness-ui");
     expect(query).toContain('"is:pr is:open author:ada"');
     expect(query).toContain('"is:pr is:open review-requested:ada"');
     expect(query).toContain('"is:pr is:open repo:chealt/pi repo:chealt/other"');
