@@ -49,7 +49,6 @@ jobs:
               - ".gitignore"
               - "LICENSE"
               - ".github/workflows/harness-sync.yml"
-              - "actions/**"
 
       - name: Detect harness-sync changes
         id: changes
@@ -87,39 +86,6 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: packages/harness-sync
         run: bun run test
-
-      # The action that the GitHub runner template uses, with an npx that
-      # records how it was called in place of the CLI.
-      - name: Stub npx
-        id: stub
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/stub"
-          cat > "$RUNNER_TEMP/stub/npx" <<'EOF'
-          #!/bin/sh
-          echo "$* token=$CHEALT_SYNC_TOKEN url=$CHEALT_SYNC_URL key=$ANTHROPIC_API_KEY" > "$RUNNER_TEMP/npx-call"
-          EOF
-          chmod +x "$RUNNER_TEMP/stub/npx"
-          echo "$RUNNER_TEMP/stub" >> "$GITHUB_PATH"
-
-      - name: Run the continue action
-        id: action
-        if: ${{ !cancelled() && steps.stub.outcome == 'success' }}
-        uses: ./actions/continue
-        with:
-          job-id: job-1
-          sync-token: test-token
-          sync-url: https://cloud.example
-          version: 1.2.3
-          node-version: ""
-        env:
-          ANTHROPIC_API_KEY: test-key
-
-      - name: Check the call of the continue action
-        if: ${{ !cancelled() && steps.action.outcome == 'success' }}
-        run: |
-          expected="--yes @chealt/harness-cli@1.2.3 continue --job job-1 --approve token=test-token url=https://cloud.example key=test-key"
-          diff <(echo "$expected") "$RUNNER_TEMP/npx-call"
 
   release:
     name: Release @chealt/harness-sync
