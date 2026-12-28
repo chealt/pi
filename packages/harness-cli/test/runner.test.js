@@ -195,8 +195,9 @@ describe("runner list, remove and template", () => {
 
   test("templates run continue with the job id", () => {
     expect(githubWorkflow()).toContain("workflow_dispatch:");
-    expect(githubWorkflow()).toContain('continue --job "$JOB_ID"');
-    expect(githubWorkflow()).toContain("JOB_ID: ${{ inputs.job_id }}");
+    expect(githubWorkflow()).toContain("uses: chealt/pi/actions/continue@main");
+    expect(githubWorkflow()).toContain("job-id: ${{ inputs.job_id }}");
+    expect(githubWorkflow()).toContain("sync-token: ${{ secrets.CHEALT_SYNC_TOKEN }}");
     expect(bitbucketPipeline("ci-continue")).toContain("    ci-continue:\n");
     expect(bitbucketPipeline()).toContain('continue --job "$CHEALT_JOB_ID"');
   });

@@ -1,0 +1,56 @@
+name: Continue a chealt-harness session
+description: Runs a chealt-harness job, which continues a synced pi session in this checkout
+author: chealt
+
+inputs:
+  job-id:
+    description: The job to run. Pass inputs.job_id, which the chealt cloud fills in.
+    required: true
+  sync-token:
+    description: The runner's own token, shown once when you add the runner
+    required: true
+  sync-url:
+    description: The URL of a self-hosted harness-cloud
+    default: ""
+  version:
+    description: The version or npm tag of @chealt/harness-cli
+    default: latest
+  node-version:
+    description: The Node.js version to install, or an empty string to use the job's own
+    default: "24"
+
+runs:
+  using: composite
+  steps:
+    - name: Check the inputs
+      shell: bash
+      env:
+        JOB_ID: ${{ inputs.job-id }}
+        CHEALT_SYNC_TOKEN: ${{ inputs.sync-token }}
+      run: |
+        if [ -z "$JOB_ID" ]; then
+          echo "::error::Set job-id. The chealt cloud starts the workflow with it."
+          exit 1
+        fi
+        if [ -z "$CHEALT_SYNC_TOKEN" ]; then
+          echo "::error::Set sync-token. Store the runner's token as the CHEALT_SYNC_TOKEN secret."
+          exit 1
+        fi
+
+    - uses: actions/setup-node@v7
+      if: inputs.node-version != ''
+      with:
+        # The cache needs a lockfile, which the repository may not have.
+        package-manager-cache: false
+        node-version: ${{ inputs.node-version }}
+
+    # The environment of the step that uses the action, such as the model
+    # provider's API key, reaches the CLI too.
+    - name: Continue the session
+      shell: bash
+      env:
+        JOB_ID: ${{ inputs.job-id }}
+        CHEALT_SYNC_TOKEN: ${{ inputs.sync-token }}
+        CHEALT_SYNC_URL: ${{ inputs.sync-url }}
+        CLI_VERSION: ${{ inputs.version }}
+      run: npx --yes "@chealt/harness-cli@$CLI_VERSION" continue --job "$JOB_ID" --approve

@@ -8,10 +8,13 @@ const BITBUCKET_PIPELINE_PATH = "bitbucket-pipelines.yml";
 const DEFAULT_WORKFLOW = "chealt-continue.yml";
 const DEFAULT_PIPELINE = "chealt-continue";
 
+/** The public action that runs a job (actions/continue in this repository). */
+const GITHUB_ACTION = "chealt/pi/actions/continue@main";
+
 /** The GitHub Actions workflow the cloud dispatches with a `job_id` input. */
 const githubWorkflow =
   () => `# Continues chealt-harness sessions on demand: the chealt cloud starts this
-# workflow with a job id. Set up with \`chealt-harness runner add github\`.
+# workflow with a job id. Setup: https://harness.chealt.com/docs/runners
 # Secrets: CHEALT_SYNC_TOKEN (the runner's token) and your model provider's
 # API key. Variable (optional): CHEALT_SYNC_URL, for a self-hosted cloud.
 name: chealt continue
@@ -20,7 +23,7 @@ on:
   workflow_dispatch:
     inputs:
       job_id:
-        description: The chealt-harness job to run
+        description: Filled in by the chealt cloud when you continue a session
         required: true
 
 permissions:
@@ -34,16 +37,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: ${GITHUB_ACTION}
         with:
-          node-version: 24
-      - name: Continue the session
-        run: npx --yes @chealt/harness-cli continue --job "$JOB_ID" --approve
+          job-id: \${{ inputs.job_id }}
+          sync-token: \${{ secrets.CHEALT_SYNC_TOKEN }}
+          sync-url: \${{ vars.CHEALT_SYNC_URL }}
         env:
-          JOB_ID: \${{ inputs.job_id }}
-          CHEALT_SYNC_TOKEN: \${{ secrets.CHEALT_SYNC_TOKEN }}
-          CHEALT_SYNC_URL: \${{ vars.CHEALT_SYNC_URL }}
           ANTHROPIC_API_KEY: \${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: \${{ secrets.OPENAI_API_KEY }}
 `;
