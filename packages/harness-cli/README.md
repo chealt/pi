@@ -89,6 +89,10 @@ harness adds pi extensions:
   restarts on the same session; `/upgrade show-changes` lists the changelog
   entries between the installed version and the latest release.
 
+Sessions compact automatically above 250,000 tokens, also on models with a
+larger context window; `compaction.reserveTokens` in pi's `settings.json`
+[overrides that](https://github.com/chealt/pi/blob/main/packages/harness/README.md#compaction).
+
 `--resume` continues an interrupted run on screen. pi's update notice is
 off, since the harness pins its pi version.
 

@@ -8,6 +8,7 @@ import {
   ProjectTrustStore,
   SettingsManager,
 } from "@earendil-works/pi-coding-agent";
+import { applyDefaultCompactionLimit } from "./compaction.js";
 import { DurableSessionManager } from "./durable-session-manager.js";
 import {
   filterToolNames,
@@ -75,7 +76,8 @@ const builtinExtensionFactories = (options) => {
  *
  * Everything the default harness has is here: the same built-in tools,
  * project and global resources (extensions, skills, prompt templates,
- * AGENTS.md, settings), the same model runtime and compaction. The session
+ * AGENTS.md, settings), the same model runtime and compaction (except that
+ * it starts at 250k tokens by default, see `compaction.js`). The session
  * manager commits each entry to the store before returning, so a crash
  * leaves a transcript the next process can reopen.
  *
@@ -170,6 +172,7 @@ const openDurableHarness = async (options = {}) => {
     sessionStartEvent: options.sessionStartEvent,
   });
   const session = created.session;
+  applyDefaultCompactionLimit(session);
   // pi's InteractiveMode binds extensions itself, with its UI context.
   if (options.bindExtensions !== false) {
     await session.bindExtensions({ mode: options.mode ?? "print", ...options.bindings });
