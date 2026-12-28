@@ -1,3 +1,18 @@
+# [@chealt/harness-cli-v1.34.2](https://github.com/chealt/pi/compare/harness-cli-v1.34.1...harness-cli-v1.34.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* let users dismiss waiting sessions, and clear replaced ones ([#577](https://github.com/chealt/pi/issues/577)) ([215937f](https://github.com/chealt/pi/commit/215937f7d00ea105ce521b69d7c18923c5a3e0a2))
+
+
+### Dependencies
+
+* **@chealt/harness-core:** ^1.8.1 → ^1.8.2
+* **@chealt/harness-server:** 1.6.1 → 1.6.2
+* **@chealt/harness-store:** 1.5.1 → 1.5.2
+* **@chealt/harness-sync:** 1.18.1 → 1.18.2
+
 # [@chealt/harness-cli-v1.34.1](https://github.com/chealt/pi/compare/harness-cli-v1.34.0...harness-cli-v1.34.1) (2026-12-28)
 
 
