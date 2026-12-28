@@ -12,9 +12,10 @@ import { appendArtifactEvents, appendArtifacts, artifactsFromEntries } from "@ch
  * with full SHAs, the only ones GitHub serves (#435). 6: Bitbucket Cloud
  * artifacts, PRs and issues (#447). 7: work items and PRs created with
  * twg/acli (#446). 8: every session's metadata again, so the sessions
- * waiting for their user's answer say so (`waitingForUser`, #469).
+ * waiting for their user's answer say so (`waitingForUser`, #469). 9: and
+ * again, so the ones another session replaced no longer say so.
  */
-const BACKFILL_VERSION = 8;
+const BACKFILL_VERSION = 9;
 const MARKER_PATH = "harness/artifacts-backfill.json";
 
 const KIND_OF_TYPE = { commit: "commits", issue: "issues", pr: "prs" };

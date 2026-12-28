@@ -1,5 +1,6 @@
 import { needsResume, openDurableHarness, validateHarnessConfig } from "@chealt/harness-core";
 import {
+  QUESTION_DISMISSED_ENTRY,
   artifactEventsFromEntries,
   artifactsFromEntries,
   waitsForUser,
@@ -264,6 +265,8 @@ const createHarnessHandler = (options = {}) => {
   const modelRuntime = async () =>
     harnessOptions.modelRuntime ?? (await probeHarness()).services.modelRuntime;
 
+  const isWaiting = (id) => !isRunning(id) && waitsForUser(store.read(id));
+
   const describeSession = async (id) => {
     const harness = await harnessFor(id);
     return {
@@ -272,6 +275,7 @@ const createHarnessHandler = (options = {}) => {
       config: harness.getConfig(),
       running: isRunning(id),
       needsResume: !isRunning(id) && needsResume(harness.sessionManager),
+      waitingForUser: isWaiting(id),
       entries: store.read(id) ?? [],
     };
   };
@@ -308,7 +312,7 @@ const createHarnessHandler = (options = {}) => {
     const metadata = {
       ...(Object.values(artifacts).some((list) => list.length > 0) ? { artifacts } : {}),
       ...(artifactEvents.length > 0 ? { artifactEvents } : {}),
-      ...(!isRunning(id) && waitsForUser(entries) ? { waitingForUser: true } : {}),
+      ...(isWaiting(id) ? { waitingForUser: true } : {}),
       ...(usage === undefined ? {} : { usage }),
     };
     return Object.keys(metadata).length > 0 ? metadata : undefined;
@@ -395,6 +399,15 @@ const createHarnessHandler = (options = {}) => {
     await harness.session.abort();
     await sessions.get(id)?.running;
     return json({ id, running: isRunning(id) });
+  };
+
+  /** Stop waiting for an answer to the session's question; a later one waits again. */
+  const dismissQuestion = async (id) => {
+    const harness = await harnessFor(id);
+    if (isWaiting(id)) {
+      harness.sessionManager.appendCustomEntry(QUESTION_DISMISSED_ENTRY, {});
+    }
+    return json({ id, waitingForUser: isWaiting(id) });
   };
 
   /**
@@ -626,6 +639,7 @@ const createHarnessHandler = (options = {}) => {
       "POST prompt": () => promptSession(id, request),
       "POST resume": () => resumeSession(id),
       "POST abort": () => abortSession(id),
+      "POST dismiss": () => dismissQuestion(id),
       "GET events": () => streamSession(id, request, url),
     };
     const handler = routes[`${method} ${action ?? ""}`];

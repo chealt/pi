@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { waitsForUser } from "../index.js";
+import { NEXT_SESSION_ENTRY, QUESTION_DISMISSED_ENTRY, waitsForUser } from "../index.js";
 
 const reply = (text, stopReason = "stop") => ({
   type: "message",
@@ -30,7 +30,16 @@ describe("waitsForUser", () => {
     expect(waitsForUser([])).toBe(false);
   });
 
-  test("ignores entries after the last message, and non-text parts", () => {
+  test.each([NEXT_SESSION_ENTRY, QUESTION_DISMISSED_ENTRY])(
+    "%s ends the wait until a later question",
+    (customType) => {
+      const ended = [user, reply("Merge it?"), { type: "custom", customType, data: {} }];
+      expect(waitsForUser(ended)).toBe(false);
+      expect(waitsForUser([...ended, user, reply("And deploy it?")])).toBe(true);
+    }
+  );
+
+  test("ignores other entries after the last message, and non-text parts", () => {
     const asked = {
       type: "message",
       message: {

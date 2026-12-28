@@ -1,4 +1,4 @@
-import { SESSION_ID_PATTERN } from "@chealt/harness-store/interface";
+import { SESSION_ID_PATTERN, waitsForUser } from "@chealt/harness-store/interface";
 import {
   ACCESS_KINDS,
   ACCESS_PREFIX,
@@ -226,7 +226,19 @@ const createCloudHandler = (env, options = {}) => {
     return text.trim() === "" ? null : text.trim();
   };
 
-  const indexSession = async (owner, id, { sequence, metadata, header }, prompt = null) => {
+  /**
+   * Whether a push of `entries` from sequence `from` ends the dismissal made
+   * at `dismissed`: it adds a message.
+   */
+  const endsDismissal = ({ from, entries }, dismissed) =>
+    entries.some((entry, index) => from + index >= dismissed && entry?.type === "message");
+
+  const indexSession = async (
+    owner,
+    id,
+    { sequence, metadata, header },
+    { prompt = null, waitsAgain = false } = {}
+  ) => {
     await db
       .prepare(
         `INSERT INTO sessions (owner, id, cwd, timestamp, sequence, metadata, prompt, updated_at)
@@ -234,7 +246,8 @@ const createCloudHandler = (env, options = {}) => {
          ON CONFLICT (owner, id) DO UPDATE SET
            cwd = excluded.cwd, timestamp = excluded.timestamp, sequence = excluded.sequence,
            metadata = excluded.metadata, prompt = COALESCE(sessions.prompt, excluded.prompt),
-           updated_at = excluded.updated_at`
+           updated_at = excluded.updated_at,
+           dismissed_sequence = CASE WHEN ? THEN NULL ELSE sessions.dismissed_sequence END`
       )
       .bind(
         owner,
@@ -244,7 +257,8 @@ const createCloudHandler = (env, options = {}) => {
         sequence,
         metadata === undefined ? null : JSON.stringify(metadata),
         prompt,
-        now()
+        now(),
+        waitsAgain ? 1 : 0
       )
       .run();
   };
@@ -307,7 +321,7 @@ const createCloudHandler = (env, options = {}) => {
       }
       const result = await response.json();
       const existing = await db
-        .prepare("SELECT prompt FROM sessions WHERE owner = ? AND id = ?")
+        .prepare("SELECT prompt, dismissed_sequence FROM sessions WHERE owner = ? AND id = ?")
         .bind(owner, id)
         .first();
       let prompt = null;
@@ -317,7 +331,9 @@ const createCloudHandler = (env, options = {}) => {
         const { entries } = await (await callSession(owner, id, "/all")).json();
         prompt = firstPrompt(entries);
       }
-      await indexSession(owner, id, result, prompt);
+      const dismissed = existing?.dismissed_sequence ?? null;
+      const waitsAgain = dismissed !== null && endsDismissal(JSON.parse(body), dismissed);
+      await indexSession(owner, id, result, { prompt, waitsAgain });
       await touchDevice(owner, id, tokenId);
       await notifyAccount(owner, id);
       return json({ sequence: result.sequence });
@@ -400,8 +416,20 @@ const createCloudHandler = (env, options = {}) => {
 
   // The read API, matching @chealt/harness-server's session endpoints.
 
+  /** `metadata` without its `waitingForUser` when the question was dismissed. */
+  const visibleMetadata = (metadata, row) => {
+    if (metadata?.waitingForUser === undefined || row.dismissed_sequence === null) {
+      return metadata;
+    }
+    const { waitingForUser: _dismissed, ...rest } = metadata;
+    return rest;
+  };
+
   const rowSummary = (row) => {
-    const metadata = row.metadata === null ? undefined : JSON.parse(row.metadata);
+    const metadata = visibleMetadata(
+      row.metadata === null ? undefined : JSON.parse(row.metadata),
+      row
+    );
     return {
       id: row.id,
       cwd: row.cwd ?? undefined,
@@ -520,10 +548,25 @@ const createCloudHandler = (env, options = {}) => {
       },
       running: summary.running,
       needsResume: false,
+      waitingForUser: !summary.running && row.dismissed_sequence === null && waitsForUser(entries),
       owner: row.owner,
-      metadata,
+      metadata: visibleMetadata(metadata, row),
       entries,
     });
+  };
+
+  /** Stop listing a session as waiting for an answer, until it gets another message. */
+  const dismissQuestion = async (who, id) => {
+    if (who.kind !== "user" && who.kind !== "device") {
+      throw new HttpError(403, "Only users dismiss questions");
+    }
+    const row = await findSession(who, id);
+    await db
+      .prepare("UPDATE sessions SET dismissed_sequence = sequence WHERE owner = ? AND id = ?")
+      .bind(row.owner, id)
+      .run();
+    await notifyAccount(row.owner, id);
+    return json({ id, waitingForUser: false });
   };
 
   const streamSession = async (who, id, request, url) => {
@@ -643,6 +686,9 @@ const createCloudHandler = (env, options = {}) => {
       throw new HttpError(403, "A sync token only pushes sessions");
     }
     const [, id, action, extra] = url.pathname.split("/").filter(Boolean).map(decodeURIComponent);
+    if (request.method === "POST" && action === "dismiss" && extra === undefined) {
+      return dismissQuestion(who, id);
+    }
     if (request.method !== "GET") {
       throw new HttpError(405, "The cloud read API is read-only");
     }

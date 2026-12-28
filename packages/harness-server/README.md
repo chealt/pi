@@ -65,11 +65,12 @@ All bodies are JSON.
 | ---------------------------- | ---------------------------------------------------------------------------------------------- |
 | `GET /sessions`              | Lists the sessions in the store                                                                |
 | `POST /sessions`             | Creates a session from `{ id, cwd, model, thinking, tools, simplifiedEnglish }` (all optional) |
-| `GET /sessions/:id`          | `{ id, cwd, config, running, needsResume, entries }`                                           |
+| `GET /sessions/:id`          | `{ id, cwd, config, running, needsResume, waitingForUser, entries }`                           |
 | `PATCH /sessions/:id/config` | Changes `{ model, thinking, tools }` between turns; returns the config                         |
 | `POST /sessions/:id/prompt`  | Starts a run with `{ text }`; returns `202`                                                    |
 | `POST /sessions/:id/resume`  | Resumes an interrupted run; returns `202`                                                      |
 | `POST /sessions/:id/abort`   | Aborts the current run                                                                         |
+| `POST /sessions/:id/dismiss` | Dismisses the question it waits on; returns `{ id, waitingForUser }`                           |
 | `GET /sessions/:id/events`   | Server-sent events for the session                                                             |
 | `GET /sessions/events`       | Server-sent events for the session list                                                        |
 | `GET /models`                | Chat models, with `available` when they have credentials                                       |

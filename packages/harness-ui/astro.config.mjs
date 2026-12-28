@@ -39,12 +39,37 @@ const allowedDomains = [
 
 const adapterName = process.env.HARNESS_UI_ADAPTER ?? "node";
 
+/**
+ * Declares the charset of stylesheets with non-ASCII characters: minifying
+ * turns CSS escapes into them, and Workers serve CSS without a charset, so
+ * "›" could show as "â€º".
+ */
+const cssCharset = {
+  name: "css-charset",
+  enforce: "post",
+  generateBundle: {
+    order: "post",
+    handler(_options, bundle) {
+      for (const file of Object.values(bundle)) {
+        if (file.type === "asset" && file.fileName.endsWith(".css")) {
+          const css =
+            typeof file.source === "string" ? file.source : new TextDecoder().decode(file.source);
+          if (/[^\0-\x7f]/.test(css) && !css.startsWith("@charset")) {
+            file.source = `@charset "utf-8";${css}`;
+          }
+        }
+      }
+    },
+  },
+};
+
 export default defineConfig({
   output: "server",
   session: false,
   security: { allowedDomains },
   adapter: await adapter(adapterName),
   vite: {
+    plugins: [cssCharset],
     resolve: {
       // How the server reaches the harness: the service binding on the Worker.
       alias: {

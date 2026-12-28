@@ -201,7 +201,8 @@ SHAs so their links use the full SHA GitHub serves; version 6 records
 Bitbucket Cloud artifacts and re-pushes every session's metadata; version 7
 picks up PRs and Jira work items from `twg` and `acli`; version 8
 re-pushes every session's metadata, so the ones waiting for their user's
-answer say so (`waitingForUser`). `backfillArtifacts: false` skips it.
+answer say so (`waitingForUser`); version 9 does it again, so the ones
+another session replaced no longer do. `backfillArtifacts: false` skips it.
 
 At the end of every turn, the harness records the working tree's git state
 (origin remote, branch, HEAD and the number of uncommitted files) as a

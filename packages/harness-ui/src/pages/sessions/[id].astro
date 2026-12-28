@@ -1,8 +1,8 @@
 ---
 /**
  * One session, rendered on the server from the harness API, so a reload or
- * a link shows all of it. Form posts prompt, abort, resume and change the
- * config, and continue it on a runner (ContinueControl.astro), without
+ * a link shows all of it. Form posts prompt, abort, resume, dismiss its
+ * question and change the config, and continue it on a runner (ContinueControl.astro), without
  * JavaScript; with it, `connectSession` takes over and
  * follows the event stream from the last rendered entry.
  */
@@ -12,7 +12,6 @@ import {
   artifactEventsFromEntries,
   artifactsFromEntries,
   mergeArtifacts,
-  waitsForUser,
 } from "@chealt/harness-store/interface";
 import {
   SESSION_STATUS,
@@ -61,6 +60,8 @@ if (Astro.request.method === "POST") {
       await client.abort(id);
     } else if (intent === "resume") {
       await client.resume(id);
+    } else if (intent === "dismiss") {
+      await client.dismiss(id);
     } else if (intent === "continue") {
       await cloud(Astro.request, `/v1/sessions/${encodeURIComponent(id)}/continue`, {
         method: "POST",
@@ -137,13 +138,11 @@ const items = listItems(sessions).map((item) =>
   item.id === id && session?.needsResume ? { ...item, status: "interrupted" as const } : item
 );
 // The session's status, as in the list: waiting when its last reply asks
-// the user something (the synced flag, or the entries of a local harness).
+// the user something and they didn't dismiss it.
 const status = sessionStatus({
   running,
   needsResume: session?.needsResume,
-  waiting:
-    session?.metadata?.waitingForUser === true ||
-    (!encrypted && waitsForUser(session?.entries ?? [])),
+  waiting: session?.waitingForUser === true,
 });
 ---
 
@@ -217,6 +216,12 @@ const status = sessionStatus({
           <span>The last run was interrupted.</span>
           <Button name="intent" value="resume">
             Resume
+          </Button>
+        </Form>
+        <Form class="row" method="post" action={path} data-dismiss hidden={status !== "waiting"}>
+          <span>This session is waiting for your answer.</span>
+          <Button name="intent" value="dismiss">
+            Dismiss
           </Button>
         </Form>
         <PromptInput running={running} action={path} formId={PROMPT_FORM_ID} value={unsent} sticky>
@@ -349,6 +354,7 @@ const status = sessionStatus({
     // The page's alert, not ContinueControl's warning notice.
     const notice = page.querySelector<HTMLElement>('[role="alert"]');
     const resume = page.querySelector<HTMLElement>("[data-resume]");
+    const dismiss = page.querySelector<HTMLElement>("[data-dismiss]");
     decryptInto(page);
     connectSession({
       root: document.body,
@@ -358,7 +364,10 @@ const status = sessionStatus({
       decrypt: liveDecrypt(page),
       initialStatus: page.dataset.status,
       waitsForUser: (entry: unknown) => waitsForUser([entry]),
-      onStatus: ({ running }: { running: boolean }) => {
+      onStatus: ({ running, status }: { running: boolean; status: string }) => {
+        if (dismiss !== null) {
+          dismiss.hidden = status !== "waiting";
+        }
         if (running && resume !== null) {
           resume.hidden = true;
         }

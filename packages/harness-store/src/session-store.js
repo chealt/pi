@@ -73,5 +73,5 @@ export {
   artifactEventsFromEntries,
   newArtifactEvents,
 } from "./artifact-events.js";
-export { waitsForUser } from "./waiting.js";
+export { NEXT_SESSION_ENTRY, QUESTION_DISMISSED_ENTRY, waitsForUser } from "./waiting.js";
 export { usageFromEntries } from "./usage.js";

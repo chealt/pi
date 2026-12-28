@@ -173,6 +173,28 @@ describe("createHarnessHandler", () => {
     expect(item.metadata).toMatchObject({ waitingForUser: true });
   });
 
+  test("dismisses a session's question until it asks another", async () => {
+    const { handler } = await setup({
+      responses: [fauxAssistantMessage("Shall I open the PR?"), fauxAssistantMessage("Merge it?")],
+    });
+    const id = (await request(handler, "POST", "/sessions", {})).body.id;
+    const waiting = async () =>
+      (await request(handler, "GET", `/sessions/${id}`)).body.waitingForUser;
+    await request(handler, "POST", `/sessions/${id}/prompt`, { text: "fix it" });
+    await handler.idle(id);
+    expect(await waiting()).toBe(true);
+
+    const dismissed = await request(handler, "POST", `/sessions/${id}/dismiss`);
+    expect(dismissed.body).toEqual({ id, waitingForUser: false });
+    expect(await waiting()).toBe(false);
+    const [item] = (await request(handler, "GET", "/sessions")).body;
+    expect(item.metadata).not.toHaveProperty("waitingForUser");
+
+    await request(handler, "POST", `/sessions/${id}/prompt`, { text: "go on" });
+    await handler.idle(id);
+    expect(await waiting()).toBe(true);
+  });
+
   test("lists each session's token use and cost", async () => {
     const { handler, store } = await setup();
     const id = (await request(handler, "POST", "/sessions", {})).body.id;

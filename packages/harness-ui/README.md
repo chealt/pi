@@ -224,7 +224,9 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   tokens in, tokens out and cost when its metadata has `usage`. A session
   whose last reply asks its user something is "Waiting for you"
   (`metadata.waitingForUser`, from the synced metadata or the local harness
-  server's list), and the dashboard lists it under Needs attention.
+  server's list), and the dashboard lists it under Needs attention, until
+  the user answers or presses Dismiss on its page, or another session
+  replaces it. A later question shows again.
 - `/sessions/running` lists only the sessions running right now, following
   new sessions live with the status filter fixed to `running`, and links to
   all sessions.
@@ -241,7 +243,8 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   use and tools used are decrypted in the browser after render and shown
   then. The tools used and token use cards follow the log as calls and
   replies arrive.
-- Prompting, aborting, resuming and changing the config are form posts to
+- Prompting, aborting, resuming, dismissing its question and changing the
+  config are form posts to
   the page, so they work before JavaScript loads. Once it loads,
   `connectSession` from `@chealt/harness-ui-components/live` sends them through
   the API instead and follows the session's event stream from the last

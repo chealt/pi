@@ -238,7 +238,7 @@ subscription.close();
 
 `listSessions({ limit })` asks the server for at most `limit` sessions;
 without it the server's default applies. It has `listSessions`,
-`createSession`, `getSession`, `updateConfig`, `prompt`, `resume`, `abort`,
+`createSession`, `getSession`, `updateConfig`, `prompt`, `resume`, `abort`, `dismiss`,
 `listModels`, `listTools`, `subscribe` and `subscribeSessions`. Failed
 requests throw a `HarnessApiError` with the `status`. The event stream
 reconnects with backoff and resumes after the last entry it saw.

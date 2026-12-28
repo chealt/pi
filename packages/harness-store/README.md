@@ -39,7 +39,11 @@ is not a durable store.
 assistant reply (`stopReason: "stop"`) whose text ends with a question, so
 the UI and synced metadata can flag sessions waiting for their user's answer.
 It is a heuristic: the harness has no dedicated "ask the user" tool. Closing
-markdown or quotes after the `?` still count. It is exported from
+markdown or quotes after the `?` still count. A custom entry after the
+question ends the wait: `NEXT_SESSION_ENTRY` (`harness-next-session`, another
+session replaced this one) or `QUESTION_DISMISSED_ENTRY`
+(`harness-question-dismissed`, the user dismissed the question). A later
+question makes the session wait again. All three are exported from
 `@chealt/harness-store` and `@chealt/harness-store/interface`.
 
 ## Session artifacts
