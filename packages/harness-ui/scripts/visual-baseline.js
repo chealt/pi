@@ -29,15 +29,8 @@ import { CONCURRENCY, reportBucket } from "./report-storage.js";
 const PREFIX = "reports/ui-baseline/";
 const DIR = join(import.meta.dirname, "..", "visual-baseline");
 const SHA = /^[0-9a-f]{40}$/;
-const WORKFLOW = join(
-  import.meta.dirname,
-  "..",
-  "..",
-  "..",
-  ".github",
-  "workflows",
-  "harness-ui.yml"
-);
+const ROOT = join(import.meta.dirname, "..", "..", "..");
+const WORKFLOW = join(ROOT, ".github", "workflows", "harness-ui.yml");
 // How far back to look for an ancestor with the same harness-ui files.
 const MAX_ANCESTORS = 30;
 
@@ -70,7 +63,11 @@ const keysUnder = async (bucket, prefix) => {
 const output = (line) =>
   process.env.GITHUB_OUTPUT ? appendFile(process.env.GITHUB_OUTPUT, `${line}\n`) : null;
 
-const git = (...args) => spawnSync("git", args, { encoding: "utf8" });
+// From the repository's root: git diff prints paths relative to it.
+const gitIn =
+  (cwd) =>
+  (...args) =>
+    spawnSync("git", args, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 
 // The paths of harness-ui.yml's `harness_ui` filter, as git pathspecs: a
 // commit that changed none of them skipped the e2e tests and uploaded no
@@ -81,18 +78,52 @@ const harnessUiPathspecs = async () => {
   return Bun.YAML.parse(filter.with.filters).harness_ui.map((path) => `:(top,glob)${path}`);
 };
 
+// package.json at a commit, without its version.
+const manifestAt = (git, commit, path) => {
+  const { status, stdout } = git("show", `${commit}:${path}`);
+  if (status !== 0) {
+    return null;
+  }
+  const { version: _version, ...manifest } = JSON.parse(stdout);
+  return JSON.stringify(manifest);
+};
+
+// Whether a file changed only as a release changes it: its changelog, or
+// the version in package.json. Release commits are [skip ci], so they never
+// upload baselines, and nothing they change shows in the UI.
+const isReleaseChange = (git, from, to, path) => {
+  const name = basename(path);
+  if (name === "CHANGELOG.md") {
+    return true;
+  }
+  if (name !== "package.json") {
+    return false;
+  }
+  const before = manifestAt(git, from, path);
+  return before !== null && before === manifestAt(git, to, path);
+};
+
+// Whether the files of `pathspecs` are the same at both commits, apart from
+// releases.
+const sameFiles = (git, from, to, pathspecs) => {
+  const diff = git("diff", "--name-only", "--no-renames", "-z", from, to, "--", ...pathspecs);
+  return (
+    diff.status === 0 &&
+    diff.stdout
+      .split("\0")
+      .filter(Boolean)
+      .every((path) => isReleaseChange(git, from, to, path))
+  );
+};
+
 // `sha`, then its first-parent ancestors while harness-ui's files are the
-// same as at `sha`.
-const sameUiCommits = async (sha) => {
-  const pathspecs = await harnessUiPathspecs();
+// same as at `sha`, apart from releases.
+const sameUiCommits = (sha, pathspecs, git = gitIn(ROOT)) => {
   const log = git("rev-list", "--first-parent", `--max-count=${MAX_ANCESTORS}`, sha);
   const ancestors = log.status === 0 ? log.stdout.split("\n").filter(Boolean) : [sha];
   const commits = [];
   for (const ancestor of ancestors) {
-    if (
-      ancestor !== sha &&
-      git("diff", "--quiet", ancestor, sha, "--", ...pathspecs).status !== 0
-    ) {
+    if (ancestor !== sha && !sameFiles(git, ancestor, sha, pathspecs)) {
       break;
     }
     commits.push(ancestor);
@@ -112,7 +143,7 @@ const download = async (base) => {
   const bucket = reportBucket();
   let sha;
   let keys;
-  for (const candidate of await sameUiCommits(base)) {
+  for (const candidate of sameUiCommits(base, await harnessUiPathspecs())) {
     keys = await completeKeys(bucket, candidate);
     if (keys) {
       sha = candidate;
@@ -173,3 +204,5 @@ if (import.meta.main) {
   }
   await command(...process.argv.slice(3));
 }
+
+export { gitIn, sameUiCommits };

@@ -435,7 +435,9 @@ A pull request from this repository compares its screenshots with `main`'s
   `snapshotPathTemplate`) once its `complete` marker is there. A commit
   that changed nothing in the workflow's `harness_ui` filter skipped the
   tests and uploaded none, so it walks back the first parents with the
-  same files to the nearest one that has them.
+  same files to the nearest one that has them. Changelogs and package
+  versions don't count as changes: release commits skip CI, so they never
+  have baselines.
 - Otherwise, e.g. while that commit's run is still going, or when a newer
   push replaced it, the job checks the commit out in a `git worktree` and
   takes its `@ui` screenshots itself (`--update-snapshots=all`). If they

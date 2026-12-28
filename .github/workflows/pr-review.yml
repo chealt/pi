@@ -34,6 +34,7 @@ on:
       - Harness cloud
       - Harness core
       - Harness server
+      - Harness site
       - Harness store
       - Harness store DO
       - Harness sync
