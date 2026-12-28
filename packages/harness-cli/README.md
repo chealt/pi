@@ -95,7 +95,8 @@ harness adds pi extensions:
   herdr shows as done until you view the pane. herdr's notifications and
   `herdr agent wait` follow from that. The session's name is the pane's
   title, and `$model`, `$thinking` and `$context` are tokens for herdr's
-  sidebar rows. After a herdr restart, herdr 0.9.2 or later reopens the
+  sidebar rows. Quitting clears the pane, and `/new` moves it to the new
+  session. After a herdr restart, herdr 0.9.2 or later reopens the
   session in its pane with `--resume`. Other extensions can report a block
   with `pi.events.emit("herdr:blocked", { active, label })`. The extension
   `herdr integration install pi` adds is for pi, and the harness skips it.
