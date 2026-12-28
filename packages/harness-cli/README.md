@@ -88,6 +88,18 @@ harness adds pi extensions:
 - `upgrade`: `/upgrade` installs the latest `@chealt/harness-cli` and
   restarts on the same session; `/upgrade show-changes` lists the changelog
   entries between the installed version and the latest release.
+- `herdr`: in a [herdr](https://herdr.dev) pane, the TUI shows up as the
+  `chealt-harness` agent, with nothing to install. It is working during a
+  run or a compaction (labelled "compacting"), blocked while a dialog is
+  open or the last reply ends with a question, and otherwise idle, which
+  herdr shows as done until you view the pane. herdr's notifications and
+  `herdr agent wait` follow from that. The session's name is the pane's
+  title, and `$model`, `$thinking` and `$context` are tokens for herdr's
+  sidebar rows. Quitting clears the pane, and `/new` moves it to the new
+  session. After a herdr restart, herdr 0.9.2 or later reopens the
+  session in its pane with `--resume`. Other extensions can report a block
+  with `pi.events.emit("herdr:blocked", { active, label })`. The extension
+  `herdr integration install pi` adds is for pi, and the harness skips it.
 
 `--resume` continues an interrupted run on screen. pi's update notice is
 off, since the harness pins its pi version.
