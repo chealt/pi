@@ -148,7 +148,7 @@ describe("Astro components", () => {
     expect(plain.querySelector('a[href="/settings#issue-trackers"]')).toBeNull();
     const html = await parse(IssueSourcesSetup, { settingsHref: "/settings#issue-trackers" });
     expect(html.querySelector('a[href="/settings#issue-trackers"]').textContent).toBe(
-      "Add your tracker's token in Settings"
+      "Connect your tracker in Settings"
     );
   });
 

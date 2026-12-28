@@ -14,8 +14,9 @@ test.describe("issue trackers", () => {
       ]);
       await page.goto("/settings");
       const trackers = page.getByRole("region", { name: "Issue trackers" });
-      const github = trackers.getByRole("form", { name: "GitHub" });
+      const github = trackers.getByRole("group", { name: "GitHub", exact: true });
       await expect(github).toContainText("Connected with the server's settings.");
+      await github.getByText("Use an access token instead").click();
 
       await github.getByRole("textbox", { name: "Repositories" }).fill("chealt/pi");
       await github
@@ -61,6 +62,49 @@ test.describe("issue trackers", () => {
 
       await page.goto("/issues");
       await expect(page.getByRole("alert").filter({ hasText: "GitHub" })).toHaveCount(0);
+    }
+  );
+
+  test(
+    "connects GitHub with one button, and picks repositories on GitHub",
+    { tag: "@ui" },
+    async ({ page, context }, testInfo) => {
+      await context.addCookies([
+        { name: "chealt_session", value: `e2e-${testInfo.testId}`, url: "http://localhost:4322" },
+      ]);
+      await page.goto("/settings");
+      const trackers = page.getByRole("region", { name: "Issue trackers" });
+      const github = trackers.getByRole("group", { name: "GitHub", exact: true });
+      await captureUi(page, testInfo, "connect GitHub");
+
+      // Cancelling on GitHub comes back with nothing changed.
+      await github.getByRole("button", { name: "Connect GitHub" }).click();
+      await page.getByRole("link", { name: "Cancel" }).click();
+      await expect(trackers.getByRole("alert")).toContainText("cancelled");
+      await expect(github).toContainText("Connected with the server's settings.");
+
+      // Not installed yet: from the authorization straight to the picker.
+      await github.getByRole("button", { name: "Connect GitHub" }).click();
+      await page.getByRole("link", { name: "Authorize" }).click();
+      await page.getByRole("link", { name: "Install" }).click();
+      await expect(trackers.getByRole("status")).toHaveText("Connected GitHub.");
+      await expect(github).toContainText("the repositories you picked on GitHub");
+      await expect(
+        github.getByRole("link", { name: "Change repositories on GitHub" })
+      ).toHaveAttribute("href", /\/apps\/harness-e2e\/installations\/new$/);
+      await captureUi(page, testInfo, "GitHub connected");
+
+      await page.goto("/issues");
+      await expect(page.getByText("chealt/pi#301").first()).toBeVisible();
+      await expect(page.getByRole("alert").filter({ hasText: "GitHub" })).toHaveCount(0);
+
+      // Connecting again, with the app installed, comes straight back.
+      await page.goto("/settings");
+      await github.getByRole("button", { name: "Disconnect GitHub" }).click();
+      await expect(trackers.getByRole("status")).toHaveText("Disconnected GitHub.");
+      await github.getByRole("button", { name: "Connect GitHub" }).click();
+      await page.getByRole("link", { name: "Authorize" }).click();
+      await expect(trackers.getByRole("status")).toHaveText("Connected GitHub.");
     }
   );
 

@@ -26,9 +26,15 @@ import {
   fetchBitbucketPullRequests,
   fetchBitbucketUser,
 } from "./bitbucket.js";
-import { fetchGithubDashboardIssues, fetchGithubIssues, fetchGithubUser } from "./github.js";
+import {
+  fetchGithubAppRepositories,
+  fetchGithubDashboardIssues,
+  fetchGithubIssues,
+  fetchGithubUser,
+} from "./github.js";
 import { fetchGithubDefaultBranchCi } from "./github-ci.js";
 import { fetchGithubPullRequests } from "./github-prs.js";
+import { githubScope } from "./github-scope.js";
 import { fetchJiraDashboardIssues, fetchJiraIssues, fetchJiraUser } from "./jira.js";
 import { fetchLinearDashboardIssues, fetchLinearIssues, fetchLinearViewer } from "./linear.js";
 
@@ -45,7 +51,7 @@ const list = (value) =>
  * environment's settings for it entirely; the API URLs stay the
  * environment's.
  *
- * @param {{ source: string, config: Record<string, string>, secret: string }[]} [saved]
+ * @param {{ source: string, config: Record<string, string>, connection?: "app" | "token", secret: string, error?: string }[]} [saved]
  */
 const issueSettings = (saved = []) => {
   const of = (source) => saved.find((entry) => entry.source === source);
@@ -54,7 +60,13 @@ const issueSettings = (saved = []) => {
   const jira = of("jira");
   return {
     github: github
-      ? { token: github.secret, repositories: list(github.config.repositories), saved: true }
+      ? {
+          token: github.secret,
+          repositories: list(github.config.repositories),
+          app: github.connection === "app",
+          error: github.error,
+          saved: true,
+        }
       : { token: GITHUB_TOKEN, repositories: list(GITHUB_REPOSITORY), saved: false },
     linear: linear
       ? {
@@ -115,6 +127,13 @@ const listIssueSources = (request) =>
   unlessNoAccount(() => cloud(request, "/v1/issue-sources"), undefined);
 
 /**
+ * Whether GitHub can be connected with harness-cloud's GitHub App, and where
+ * to change its repositories: `{ available, installUrl? }`.
+ */
+const githubConnection = (request) =>
+  unlessNoAccount(() => cloud(request, "/v1/issue-sources/github/connect"), { available: false });
+
+/**
  * The configured issue sources, each with its own `load` function (for
  * `/issues`), a `dashboard({ user, work })` function (the home page's
  * candidates: also the issues assigned to `user`, the source's user id, and
@@ -127,7 +146,11 @@ const listIssueSources = (request) =>
  */
 const issueSources = (saved = []) => {
   const { github, linear, jira } = issueSettings(saved);
-  const { repositories } = github;
+  const scope = githubScope({
+    ...github,
+    listRepositories: () =>
+      fetchGithubAppRepositories({ token: github.token, apiUrl: GITHUB_API_URL }),
+  });
   const bitbucket = {
     email: BITBUCKET_EMAIL,
     apiToken: BITBUCKET_API_TOKEN,
@@ -138,37 +161,39 @@ const issueSources = (saved = []) => {
     {
       id: "github",
       label: "GitHub",
-      configured: Boolean(github.token && repositories.length > 0),
-      load: () =>
+      configured: github.app || Boolean(github.token && github.repositories.length > 0),
+      load: async () =>
         fetchGithubIssues({
           token: github.token,
-          repositories,
+          repositories: (await scope()).repositories,
           apiUrl: GITHUB_API_URL,
         }),
-      dashboard: ({ user, work }) =>
+      dashboard: async ({ user, work }) =>
         fetchGithubDashboardIssues({
           token: github.token,
-          repositories,
-          work,
+          ...(await scope(work)),
           user,
           apiUrl: GITHUB_API_URL,
         }),
-      pullRequests: ({ user, work }) =>
+      pullRequests: async ({ user, work }) =>
         fetchGithubPullRequests({
           token: github.token,
-          repositories,
-          work,
+          ...(await scope(work)),
           user,
           apiUrl: GITHUB_API_URL,
         }),
-      ci: ({ work }) =>
+      ci: async ({ work }) =>
         fetchGithubDefaultBranchCi({
           token: github.token,
-          repositories,
-          work,
+          ...(await scope(work)),
           apiUrl: GITHUB_API_URL,
         }),
-      user: () => fetchGithubUser({ token: github.token, apiUrl: GITHUB_API_URL }),
+      user: async () => {
+        if (github.error !== undefined) {
+          throw new Error(github.error);
+        }
+        return fetchGithubUser({ token: github.token, apiUrl: GITHUB_API_URL });
+      },
     },
     {
       id: "linear",
@@ -233,4 +258,4 @@ const issueSources = (saved = []) => {
   ];
 };
 
-export { issueSources, listIssueSources, savedIssueSources };
+export { githubConnection, issueSources, listIssueSources, savedIssueSources };

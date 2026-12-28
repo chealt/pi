@@ -1,0 +1,54 @@
+---
+/** An issue tracker's settings and token, posted to the settings page. */
+import Button from "@chealt/harness-ui-components/Button.astro";
+import Form from "@chealt/harness-ui-components/Form.astro";
+import TextField from "@chealt/harness-ui-components/TextField.astro";
+import type { TrackerForm } from "../lib/issue-tracker-forms.js";
+
+interface Props {
+  tracker: TrackerForm;
+  /** The saved settings, whose token a blank field keeps. */
+  config?: Record<string, string>;
+  /** Whether to offer to disconnect it here. */
+  removable?: boolean;
+}
+const { tracker, config, removable = false } = Astro.props;
+---
+
+<Form
+  class="stack tight"
+  method="post"
+  action="/settings#issue-trackers"
+  aria-label={tracker.label}
+>
+  <input type="hidden" name="source" value={tracker.source} />
+  {tracker.fields.map((field) => (
+    <TextField
+      label={field.label}
+      name={field.name}
+      type={field.type ?? "text"}
+      placeholder={field.placeholder}
+      required={field.required}
+      value={config?.[field.name] ?? ""}
+      autocomplete="off"
+    />
+  ))}
+  <TextField
+    label={tracker.secret}
+    name="secret"
+    type="password"
+    required={config === undefined}
+    placeholder={config === undefined ? undefined : "Saved. Leave blank to keep it."}
+    autocomplete="off"
+  />
+  <div class="row">
+    <Button name="intent" value="save-tracker">
+      Save {tracker.label}
+    </Button>
+    {removable && (
+      <Button class="secondary" name="intent" value="remove-tracker" formnovalidate>
+        Disconnect {tracker.label}
+      </Button>
+    )}
+  </div>
+</Form>

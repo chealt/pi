@@ -93,13 +93,33 @@ const fakeWebauthn = () => {
 };
 
 /**
+ * GitHub's answers about the connected app: the authorization's token is the
+ * mock GitHub's (harness.js), and the app is installed from the second time
+ * Ada authorizes it, after she picked repositories.
+ */
+const fakeGithub = () => {
+  let authorized = 0;
+  return async (url) => {
+    const { pathname } = new URL(url);
+    if (pathname.endsWith("/login/oauth/access_token")) {
+      authorized += 1;
+      return Response.json({ access_token: "github-e2e" });
+    }
+    if (pathname === "/user/installations") {
+      return Response.json({ total_count: authorized > 1 ? 1 : 0 });
+    }
+    return new Response(null, { status: 204 });
+  };
+};
+
+/**
  * Ada's harness-cloud at `now` (the fixture's clock), with her runners:
  * "Work laptop" online, "Home desktop" whose daemon stopped, "Build box"
  * online (runners.spec.js lets its heartbeat lapse), a GitHub Actions
  * "CI runner" and a hosted Cloudflare "Hosted Worker". `sessions` (`{ id,
  * entries }`) are pushed by the laptop, so they continue there.
  */
-const createE2eCloud = async ({ now, setNow, sessions = [] }) => {
+const createE2eCloud = async ({ now, setNow, githubUrl, sessions = [] }) => {
   const sent = [];
   const handler = createCloudHandler(
     {
@@ -108,8 +128,17 @@ const createE2eCloud = async ({ now, setNow, sessions = [] }) => {
       ACCOUNTS: objects(() => new AccountObject()),
       SESSION_SECRET: "e2e-secret",
       UI_ORIGIN,
+      GITHUB_APP_CLIENT_ID: "e2e-client",
+      GITHUB_APP_SLUG: "harness-e2e",
+      GITHUB_APP_CLIENT_SECRET: "e2e-client-secret",
     },
-    { now, webauthn: fakeWebauthn(), sendEmail: async (message) => sent.push(message) }
+    {
+      now,
+      webauthn: fakeWebauthn(),
+      sendEmail: async (message) => sent.push(message),
+      fetch: fakeGithub(),
+      githubUrl,
+    }
   );
   const call = async (path, { method = "GET", body, headers = {} } = {}) => {
     const response = await handler(

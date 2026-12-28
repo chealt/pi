@@ -48,6 +48,7 @@ The sync endpoints implement the protocol in
 | `POST /v1/sessions/:id/continue` `{ runnerId, prompt? }`                                                       | see [Runners and jobs](#runners-and-jobs)                                                                                                                                                          |
 | `GET /v1/jobs[?sessionId=&runnerId=&state=]`, `GET /v1/jobs/:id`, `POST /v1/jobs/:id/claim\|heartbeat\|finish` | see [Runners and jobs](#runners-and-jobs)                                                                                                                                                          |
 | `GET /v1/issue-sources`, `PUT\|DELETE /v1/issue-sources/:source`, `GET /v1/issue-sources/credentials`          | see [Issue trackers](#issue-trackers)                                                                                                                                                              |
+| `GET\|POST /v1/issue-sources/github/connect`, `POST /v1/issue-sources/github/callback`                         | see [Connecting GitHub](#connecting-github)                                                                                                                                                        |
 | `GET /v1/prekeys/:userId`                                                                                      | any signed-in user or device: one bundle per device, each consuming a one-time prekey                                                                                                              |
 
 A signed-in user creates a sync token for a machine without a browser with
@@ -193,6 +194,46 @@ UI's server, which doesn't forward any `/v1/issue-sources` path from the
 browser. Only a session cookie reaches these routes: API and device tokens
 get `403`.
 
+### Connecting GitHub
+
+Instead of a pasted token, a user connects GitHub through a GitHub App
+(`src/github-app.js`). Its token acts as the user, read-only, on the
+repositories they picked on GitHub.
+
+- `GET /v1/issue-sources/github/connect` answers `{ available, installUrl? }`:
+  whether the app is configured, and where to change its repositories.
+- `POST /v1/issue-sources/github/connect` answers `{ url }`, GitHub's
+  authorization page. Its `state` works once, for ten minutes, and only for
+  the user who asked.
+- `POST /v1/issue-sources/github/callback` `{ code, state }` saves the
+  connection. It answers `{ installUrl }` when the app isn't installed
+  anywhere yet, for the user to go on and pick repositories.
+
+The tracker is then listed with `connection: "app"` (a pasted one has
+`"token"`). Reading the credentials renews an access token that is about to
+expire; one request at a time does, as a refresh token works once. When
+GitHub refuses it, the tracker is listed as `lapsed` and its credentials have
+an `error` instead of a token, until the user connects again. Disconnecting
+or pasting a token revokes the app's token at GitHub.
+
+To set it up, once, [register a GitHub App](https://github.com/settings/apps/new)
+that any account can install, with:
+
+- **Callback URL**: `<UI_ORIGIN>/auth/github/callback`
+- **Setup URL**: `<UI_ORIGIN>/settings?connected=github`, with **Redirect on
+  update** on
+- **Request user authorization (OAuth) during installation**: off, since it
+  would disable the setup URL; the UI authorizes first
+- **Expire user authorization tokens**: on
+- **Webhook**: off
+- **Repository permissions**, all read-only: Actions, Checks, Commit
+  statuses, Contents, Issues, Metadata and Pull requests
+
+Then set `GITHUB_APP_CLIENT_ID` and `GITHUB_APP_SLUG` (the name in the app's
+URL) in `wrangler.jsonc`, and a client secret of the app with
+`wrangler secret put GITHUB_APP_CLIENT_SECRET`. Until all three are set,
+`available` is `false` and the UI only takes a pasted token.
+
 ## Auth and ownership
 
 Every session belongs to an owner, and the Durable Object is named
@@ -228,9 +269,11 @@ Every session belongs to an owner, and the Durable Object is named
 ## Configuration
 
 Bindings and variables are in [`wrangler.jsonc`](wrangler.jsonc). The
-Worker's one secret is `SESSION_SECRET`, which signs session cookies and,
+Worker's one required secret is `SESSION_SECRET`, which signs session cookies and,
 unless the optional `RUNNER_SECRET_KEY` secret is set, encrypts runners'
-provider tokens and issue tracker tokens.
+provider tokens and issue tracker tokens. `GITHUB_APP_CLIENT_ID`,
+`GITHUB_APP_SLUG` and the `GITHUB_APP_CLIENT_SECRET` secret are the GitHub
+App of [Connecting GitHub](#connecting-github).
 `UI_ORIGIN` is the UI Worker's origin,
 `https://app.harness.chealt.com`: people sign in there, and CLI logins
 are approved there. Passkeys belong to `PASSKEY_RP_ID`, the UI's first

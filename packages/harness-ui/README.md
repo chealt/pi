@@ -69,7 +69,13 @@ token). harness-cloud keeps them, the token encrypted
 (`/v1/issue-sources`, see its README), and never answers the token to the
 browser: the UI's server reads it (`savedIssueSources` in
 `src/lib/issue-config.js`), and the `/api` proxy refuses every
-`/v1/issue-sources` path. A tracker the user saved replaces the
+`/v1/issue-sources` path. Where harness-cloud has a GitHub App
+(its README: Connecting GitHub), GitHub has a **Connect GitHub** button
+instead, with the token form as the fallback: the user authorizes on GitHub,
+`/auth/github/callback` finishes the connection, and GitHub's own picker
+chooses the repositories. The ten most relevant are loaded per page: those
+the harness worked in, then the most recently pushed
+(`src/lib/github-scope.js`). A tracker the user saved replaces the
 environment's settings for it; the others keep the environment's. Bitbucket
 is configured by the environment only. The
 configuration lists below name those server variables.
