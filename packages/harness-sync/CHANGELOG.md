@@ -1,3 +1,10 @@
+# [@chealt/harness-sync-v1.19.1](https://github.com/chealt/pi/compare/harness-sync-v1.19.0...harness-sync-v1.19.1) (2026-12-29)
+
+
+### Dependencies
+
+* **@chealt/harness-store:** ^1.5.2 → ^1.5.3
+
 # [@chealt/harness-sync-v1.19.0](https://github.com/chealt/pi/compare/harness-sync-v1.18.2...harness-sync-v1.19.0) (2026-12-28)
 
 
