@@ -33,9 +33,9 @@ Do this, in order:
    workflows or UI changes, read and follow
    `packages/pi-config/skills/documentation-sweep/SKILL.md`: search the
    whole repository for the names and old claims the diff changes and sweep
-   every owning README, `docs/architecture.md`, `docs/CI.md`, the site pages under
-   `packages/harness-site/src/pages/`, code comment and help text for claims
-   the diff makes stale, in the same pass. Fix small, clear problems
+   every owning README, `docs/architecture.md`, `docs/CI.md`, the site
+   pages under `packages/harness-site/src/pages/`, code comment and help text
+   for claims the diff makes stale, in the same pass. Fix small, clear problems
    yourself. Report larger ones, or ones that need a decision, instead of
    rewriting the pull request.
 
