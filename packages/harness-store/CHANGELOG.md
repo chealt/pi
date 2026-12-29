@@ -1,3 +1,5 @@
+# [@chealt/harness-store-v1.5.3](https://github.com/chealt/pi/compare/harness-store-v1.5.2...harness-store-v1.5.3) (2026-12-29)
+
 # [@chealt/harness-store-v1.5.2](https://github.com/chealt/pi/compare/harness-store-v1.5.1...harness-store-v1.5.2) (2026-12-28)
 
 
