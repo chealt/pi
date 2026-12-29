@@ -8,8 +8,9 @@ chealt cloud starts the workflow with a job id, and the action runs
 
 On [the Runners page](https://app.harness.chealt.com/runners), connect GitHub
 and add a GitHub Actions runner with **Set up the repository**. This stores the
-token and opens a pull request with the workflow. Merge it, and store your
-model provider's API key as an Actions secret.
+token and, when the workflow is not on the default branch, opens a pull request
+with the workflow. Merge it if there is one, and store your model provider's
+API key as an Actions secret.
 
 To set up the repository by hand:
 

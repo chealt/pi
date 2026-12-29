@@ -268,9 +268,10 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   Copy button, and an added runner's template uses its own workflow or
   pipeline name; harness-cloud's refusals show in an alert, and an added
   runner's own API token is shown once with the `tokenSecret` to store it
-  as. Where harness-cloud has a GitHub App for runners, "Connect GitHub"
-  (back through `/auth/github/runners/callback`) lets GitHub runners be added
-  without a token, and existing ones switch to it. The GitHub form then has a
+  as, unless setup stored it. Where harness-cloud has a GitHub App for
+  runners, "Connect GitHub" (back through `/auth/github/runners/callback`)
+  lets GitHub runners be added without a token, and existing ones switch to
+  it. The GitHub form then has a
   list of the connected repositories (`GET /v1/runners/github/repositories`),
   or a text field when GitHub gives none. With "Set up the repository",
   harness-cloud stores the runner's token as a secret and opens a pull request

@@ -102,7 +102,8 @@ a repository access token) or a self-hosted `cloudflare` Worker
 `config: { url }`, an https URL without credentials, query or fragment,
 with the Worker's `HARNESS_TOKEN` as `secret`). A signed-in user
 adds one with `POST /v1/runners` `{ kind, label, config, secret? }`, or
-with `connection: "app"` instead of `secret` for a `github` runner, and
+with `connection: "app"` instead of `secret` for a `github` runner (with
+`setup: true` to set up the repository, below), and
 removes it with `DELETE /v1/runners/:id`; `PATCH /v1/runners/:id`
 `{ secret }` replaces its provider token, or `{ connection: "app" }`
 switches a `github` runner to the connection, keeping the runner's own API
@@ -132,7 +133,8 @@ the repository's default branch, or `POST <url>/runner/jobs` `{ jobId,
 sessionId }` to the Worker. Adding one also issues the runner its own
 `runner` API token, answered once as `token` (with `tokenSecret`, where to
 store it: the CI secret `CHEALT_SYNC_TOKEN`, or the Worker secret
-`HARNESS_RUNNER_TOKEN`): it pulls and pushes the owner's sessions and
+`HARNESS_RUNNER_TOKEN`), except when setup stored it (below): it pulls and
+pushes the owner's sessions and
 claims, renews and finishes only its runner's jobs, and removing the
 runner revokes it.
 The templates are in harness-sync's

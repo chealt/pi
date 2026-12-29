@@ -141,7 +141,8 @@ const runnerSecret = "bunx wrangler secret put HARNESS_RUNNER_TOKEN --config wra
             <p>
               Under Add a GitHub Actions runner, enter a name, pick the repository, and click Add
               runner. The app stores the token as the
-              <code class="mono">CHEALT_SYNC_TOKEN</code> Actions secret.
+              <code class="mono">CHEALT_SYNC_TOKEN</code> Actions secret, or shows it with the
+              reason when it can't.
             </p>
           </li>
           <li class="step">
@@ -149,7 +150,7 @@ const runnerSecret = "bunx wrangler secret put HARNESS_RUNNER_TOKEN --config wra
               3
             </span>
             <p>
-              Merge the pull request that adds the workflow below. The Runners page links to it.
+              If the Runners page links to a pull request that adds the workflow below, merge it.
             </p>
           </li>
           <li class="step">
@@ -174,13 +175,13 @@ const runnerSecret = "bunx wrangler secret put HARNESS_RUNNER_TOKEN --config wra
         <Terminal name=".github/workflows/chealt-continue.yml" copy={workflow}>
           <pre class="screen mono pre-wrap"><code>{workflow}</code></pre>
         </Terminal>
-        <Terminal name="Store the secrets" copy={githubSecrets}>
+        <Terminal name="Store the secrets by hand" copy={githubSecrets}>
           <pre class="screen mono pre-wrap"><code>{githubSecrets}</code></pre>
         </Terminal>
         <p>
-          To set up the repository by hand, commit the workflow to the default branch first. Then
-          clear Set up the repository, add the runner, and copy the token that it shows once. Each
-          command above asks for the value of a secret.
+          To set up the repository by hand, commit the workflow above to the default branch first.
+          Then clear Set up the repository, add the runner, and copy the token that it shows once.
+          Each command in Store the secrets by hand asks for the value of a secret.
         </p>
         <h4 class="item-title">The action</h4>
         <p>
