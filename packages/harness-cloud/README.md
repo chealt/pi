@@ -179,6 +179,10 @@ never grants write access.
   `POST /v1/runners/github/callback` `{ code, state }` finishes it, like the
   issue trackers' routes.
 - `DELETE /v1/runners/github/connect` disconnects it and revokes its token.
+- `GET /v1/runners/github/repositories` answers `{ repositories }`: the
+  `owner/name` of each repository that the app is installed on and the user can
+  write to, without archived ones, the last pushed first. It answers `502` with
+  the reason when GitHub does not list them.
 
 Only a session cookie reaches these routes. A runner added with
 `connection: "app"` has no `secret`: its jobs start with its owner's

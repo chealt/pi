@@ -270,12 +270,15 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   runner's own API token is shown once with the `tokenSecret` to store it
   as. Where harness-cloud has a GitHub App for runners, "Connect GitHub"
   (back through `/auth/github/runners/callback`) lets GitHub runners be added
-  without a token, and existing ones switch to it. Devices add themselves with
+  without a token, and existing ones switch to it. The GitHub form then has a
+  list of the connected repositories (`GET /v1/runners/github/repositories`),
+  or a text field when GitHub gives none. Devices add themselves with
   `chealt-harness daemon`. The page links to
   [the setup docs](https://harness.chealt.com/docs/runners). The list
   follows presence and availability live (`src/scripts/live-runners.js`):
   harness-cloud has no runner change stream, so it asks for the page again
-  every 10 seconds while it's visible and when it shows again, and swaps in
+  (`/runners?live`, which does not ask GitHub for the repositories) every 10
+  seconds while it's visible and when it shows again, and swaps in
   the runners whose rendering changed (not one holding the focus; details
   the user opened stay open). A harness
   without harness-cloud has no runners API, and the page says so.

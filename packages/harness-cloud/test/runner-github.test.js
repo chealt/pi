@@ -16,14 +16,23 @@ const RUNNER = {
 };
 
 /** Alice's cloud, with a session to continue, and GitHub granting `access-N`. */
-const setup = async ({ env = APP, dispatch = async () => {}, verify = async () => {} } = {}) => {
+const setup = async ({
+  env = APP,
+  dispatch = async () => {},
+  verify = async () => {},
+  api = () => undefined,
+} = {}) => {
   const clock = { now: Date.parse("2026-01-01T00:00:00Z") };
   const github = { granted: 0, revoked: [], verified: [], dispatched: [] };
   const cloud = createTestCloud({
     env,
     now: () => clock.now,
     fetch: async (url, { method = "GET", body } = {}) => {
-      const { pathname } = new URL(url);
+      const { pathname, searchParams } = new URL(url);
+      const answer = api(pathname, searchParams);
+      if (answer !== undefined) {
+        return answer;
+      }
       if (pathname === "/login/oauth/access_token") {
         expect(JSON.parse(body)).toMatchObject({
           client_id: "runner-client",
@@ -141,6 +150,69 @@ describe("connecting GitHub for runners", () => {
       .run(await sha256("chs_mac"));
     const options = { method: "POST", token: "chs_mac" };
     expect((await call("/runners/github/connect", options)).status).toBe(403);
+  });
+});
+
+describe("the repositories to add a runner for", () => {
+  const repository = (name, extra) => ({
+    full_name: `chealt/${name}`,
+    pushed_at: "2026-01-01T00:00:00Z",
+    permissions: { push: true },
+    ...extra,
+  });
+
+  test("are those of every installation the user can write to, the last pushed first", async () => {
+    const many = Array.from({ length: 100 }, (_, index) => repository(`old-${index}`));
+    const { call, connect } = await setup({
+      api: (pathname, query) => {
+        if (pathname === "/user/installations") {
+          return Response.json({
+            total_count: 3,
+            installations: [{ id: 1 }, { id: 2 }, { id: 3, suspended_at: "2026-01-01T00:00:00Z" }],
+          });
+        }
+        if (pathname === "/user/installations/1/repositories") {
+          return Response.json({
+            repositories:
+              query.get("page") === "1"
+                ? many
+                : [repository("new", { pushed_at: "2026-01-03T00:00:00Z" })],
+          });
+        }
+        if (pathname === "/user/installations/2/repositories") {
+          return Response.json({
+            repositories: [
+              repository("other", { pushed_at: "2026-01-02T00:00:00Z" }),
+              repository("archived", { archived: true }),
+              repository("read-only", { permissions: { push: false } }),
+            ],
+          });
+        }
+        return undefined;
+      },
+    });
+    await connect();
+    const { status, body } = await call("/runners/github/repositories");
+    expect(status).toBe(200);
+    expect(body.repositories).toHaveLength(102);
+    expect(body.repositories.slice(0, 3)).toEqual(["chealt/new", "chealt/other", "chealt/old-0"]);
+  });
+
+  test("need the connection, which lapses when GitHub refuses it", async () => {
+    let refuse = false;
+    const { call, connect } = await setup({
+      api: () => (refuse ? new Response("{}", { status: 401 }) : undefined),
+    });
+    const missing = await call("/runners/github/repositories");
+    expect(missing.status).toBe(502);
+    expect(missing.body.error).toContain("GitHub is not connected");
+    await connect();
+    refuse = true;
+    expect((await call("/runners/github/repositories")).status).toBe(502);
+    expect((await call("/runners/github/connect")).body).toMatchObject({
+      connected: false,
+      lapsed: true,
+    });
   });
 });
 

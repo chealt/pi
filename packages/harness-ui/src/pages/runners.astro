@@ -8,12 +8,13 @@
  * and remove one (`DELETE /v1/runners/:id`); devices add themselves with
  * `chealt-harness daemon`. Where harness-cloud has a GitHub App for runners,
  * GitHub connects with one button (`/v1/runners/github/connect`) and its
- * runners need no token. The on-demand kinds show the workflow or pipeline
- * their repository needs. The list follows changes
- * live (live-runners.js).
+ * runners need no token and pick from its repositories. The on-demand kinds
+ * show the workflow or pipeline their repository needs. The list follows
+ * changes live (live-runners.js), from `?live`.
  */
 import Button from "@chealt/harness-ui-components/Button.astro";
 import Form from "@chealt/harness-ui-components/Form.astro";
+import Select from "@chealt/harness-ui-components/Select.astro";
 import Status from "@chealt/harness-ui-components/Status.astro";
 import TextField from "@chealt/harness-ui-components/TextField.astro";
 import EmptyState from "@chealt/harness-ui-components/EmptyState.astro";
@@ -116,6 +117,23 @@ if (runners !== undefined) {
     if (error.status !== 404 && error.status !== 405) {
       throw error;
     }
+  }
+}
+// The connection's repositories, to pick from. Not for live updates, which only
+// take the runners and would ask GitHub every few seconds.
+let repositories: string[] = [];
+let repositoriesNotice: string | undefined;
+if (github.connected && !Astro.url.searchParams.has("live")) {
+  try {
+    ({ repositories } = await cloud(Astro.request, "/v1/runners/github/repositories"));
+    if (repositories.length === 0) {
+      repositoriesNotice = "The GitHub app is not installed on a repository that you can write to.";
+    }
+  } catch (error: any) {
+    if (error.status === 401) {
+      throw error;
+    }
+    repositoriesNotice = `${error.message}.`;
   }
 }
 // The forms post back to the same address: only the arrival has its notice.
@@ -236,7 +254,12 @@ const hasTemplate = (kind: string) => kind === "github" || kind === "bitbucket";
           No runners yet. Add one below, or run <code class="mono">chealt-harness daemon</code> on a
           device.
         </p>
-        <ul class="entries card unstyled-list" aria-label="Runners" data-runner-list>
+        <ul
+          class="entries card unstyled-list"
+          aria-label="Runners"
+          data-runner-list
+          data-runners-src="/runners?live"
+        >
           {runners.map((runner) => {
             const target = runnerTarget(runner);
             const presence = runnerPresence(runner);
@@ -353,17 +376,31 @@ const hasTemplate = (kind: string) => kind === "github" || kind === "bitbucket";
               title="A name with at most 99 characters"
               autocomplete="off"
             />
-            {form.fields.map((field) => (
-              <TextField
-                label={field.label}
-                name={field.name}
-                type={field.type ?? "text"}
-                placeholder={field.placeholder}
-                value={field.value}
-                required={!field.optional}
-                autocomplete="off"
-              />
-            ))}
+            {form.fields.map((field) =>
+              form.kind === "github" && field.name === "repository" && repositories.length > 0 ? (
+                <Select label={field.label} name={field.name} required>
+                  <option value="">Pick a repository</option>
+                  {repositories.map((repository) => (
+                    <option value={repository}>{repository}</option>
+                  ))}
+                </Select>
+              ) : (
+                <TextField
+                  label={field.label}
+                  name={field.name}
+                  type={field.type ?? "text"}
+                  placeholder={field.placeholder}
+                  value={field.value}
+                  required={!field.optional}
+                  autocomplete="off"
+                />
+              )
+            )}
+            {form.kind === "github" && repositoriesNotice !== undefined && (
+              <p class="caption">
+                {repositoriesNotice} <a href={github.installUrl}>Change repositories on GitHub</a>
+              </p>
+            )}
             {form.kind === "github" && github.connected ? (
               <>
                 <input type="hidden" name="connection" value="app" />

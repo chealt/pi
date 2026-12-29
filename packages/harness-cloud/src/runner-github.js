@@ -18,6 +18,8 @@ const MISSING = "GitHub is not connected; connect it on the Runners page";
  * - `POST /v1/runners/github/callback` `{ code, state }`: finish it:
  *   `{ installUrl? }`, set when the app isn't installed anywhere yet.
  * - `DELETE /v1/runners/github/connect`: disconnect it.
+ * - `GET /v1/runners/github/repositories`: `{ repositories }`, the
+ *   `owner/name` of those a runner can be added for.
  *
  * Only a signed-in user (a session cookie) reaches them, and none answers
  * the token.
@@ -144,6 +146,14 @@ const createRunnerGithub = ({
         await connection.revoke(row);
       }
       return json({ deleted: true });
+    }
+    if (route === "GET repositories") {
+      try {
+        return json({ repositories: await withToken(who.owner, app?.repositories) });
+      } catch (error) {
+        onError?.(error);
+        throw new HttpError(502, `Could not list your repositories: ${error.message}`);
+      }
     }
     throw new HttpError(404, "Not found");
   };

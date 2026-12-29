@@ -106,7 +106,16 @@ const fakeGithub = () => {
       return Response.json({ access_token: "github-e2e" });
     }
     if (pathname === "/user/installations") {
-      return Response.json({ total_count: authorized > 1 ? 1 : 0 });
+      // `total_count` only decides whether connecting goes on to install the app.
+      return Response.json({ total_count: authorized > 1 ? 1 : 0, installations: [{ id: 1 }] });
+    }
+    if (pathname === "/user/installations/1/repositories") {
+      return Response.json({
+        repositories: [
+          { full_name: "chealt/pi", pushed_at: "2026-01-04T08:00:00Z" },
+          { full_name: "chealt/docs", pushed_at: "2026-01-03T08:00:00Z" },
+        ],
+      });
     }
     return new Response(null, { status: 204 });
   };
