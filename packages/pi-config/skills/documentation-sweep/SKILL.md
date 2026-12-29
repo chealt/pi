@@ -9,7 +9,7 @@ PR review checks the diff against every document that describes the changed
 behaviour. Missing updates cause review rounds and fix commits. Find and fix
 all stale claims before you push.
 
-## 1. List the changed names
+## 1. List the changed names and behaviour
 
 Read your diff and list every name that other documents can mention:
 
@@ -19,21 +19,33 @@ Read your diff and list every name that other documents can mention:
 - exported functions, classes, constants and package entry points
 - backfill versions, file names, package names and worker names
 - UI pages, controls, labels, buttons and form actions
-- workflow file names, triggers, jobs and secrets
+- workflow file names, triggers, jobs, path filters and secrets
+
+Also list every changed rule that has no new name. These are easy to miss:
+
+- what is left out, kept or shown as recorded
+- filtering, parsing, quoting or matching rules
+- defaults, fallback order and read-only or write limits
+- which pages show a control, card or form action
+- what replaces, dismisses or expires something
 
 ## 2. Search the whole repository
 
-Search for each changed name and for the old wording it replaces. Check every
-hit, including the places that are easy to forget:
+Search for each changed name and for the old wording and claims it replaces.
+Do not stop at identifiers: search for the prose that describes the old
+behaviour too. Check every hit, including the places that are easy to miss:
 
 - `docs/`: `architecture.md`, `CI.md`, `DEVELOPMENT.md`,
   `TESTING_GUIDELINES.md` and the other guides
-- the root `README.md` and every `packages/*/README.md`
+- the root `README.md` and every `packages/*/README.md`, including
+  behaviour bullets, route and API tables, response fields and lists of
+  documents that must stay in step
 - the site docs and copy under `packages/harness-site/src/pages/`, including
   `docs/issue-sources.astro` and `docs/runners.astro`; the
   [harness-site README](../../../harness-site/README.md) says what must stay
   in step
-- CLI help text, tool descriptions and code comments
+- CLI help text, tool descriptions, code comments and JSDoc, including
+  parameters, return values and module header comments
 - workflow comments and the prompts in `.github/*.md`
 
 ## 3. Update every stale claim
@@ -41,10 +53,12 @@ hit, including the places that are easy to forget:
 Read each hit in context. Do not only add the new behaviour: remove or
 rewrite sentences, tables, examples and comments that are now false. A
 behaviour described in a package README and in the site docs needs updates in
-both places. Follow the style of the surrounding document.
+both places, and in every other place that repeats the same claim. When you
+find one stale claim, keep searching and update all of them in the same pass.
+Follow the style of the surrounding document.
 
 ## 4. Check before pushing
 
-Search the changed names again and read the remaining hits. Run
-`bun run format` and, for Markdown changes, `bun run lint:md`. The pre-commit
-hook checks formatting and Markdown lint, not stale claims.
+Search the changed names and the old claims again and read the remaining
+hits. Run `bun run format` and, for Markdown changes, `bun run lint:md`. The
+pre-commit hook checks formatting and Markdown lint, not stale claims.
