@@ -100,7 +100,8 @@ const parseMembers = (value) => {
  * in tests; `dispatchers` starts
  * jobs on runners, `verifiers` checks a runner's provider token before it
  * is saved or replaced, and `healthChecks` checks whether a runner can take
- * a job, one per runner kind (see `runners.js` and `providers.js`).
+ * a job, one per runner kind; `repositorySetup` sets up a GitHub runner's
+ * repository (see `runners.js` and `providers.js`).
  */
 const createCloudHandler = (env, options = {}) => {
   const now = options.now ?? Date.now;
@@ -142,6 +143,7 @@ const createCloudHandler = (env, options = {}) => {
     dispatchers: options.dispatchers,
     verifiers: options.verifiers,
     healthChecks: options.healthChecks,
+    repositorySetup: options.repositorySetup,
     github: createRunnerGithub({
       env,
       db,

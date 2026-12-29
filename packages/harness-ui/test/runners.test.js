@@ -118,6 +118,9 @@ describe("runnerFromForm", () => {
       config: { repository: "chealt/pi" },
       connection: "app",
     });
+    expect(
+      runnerFromForm(form({ kind: "github", label: "CI", connection: "app", setup: "on" }))
+    ).toMatchObject({ connection: "app", setup: true });
     expect(runnerToken({ connection: "app" })).toBe("Uses your GitHub connection");
   });
 

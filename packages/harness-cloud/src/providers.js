@@ -1,3 +1,6 @@
+import { runnerTemplate } from "@chealt/harness-sync/protocol";
+import { seal } from "./sealed-box.js";
+
 /**
  * The on-demand runners (README: Runners and jobs): a GitHub Actions
  * `workflow_dispatch` workflow and a Bitbucket Pipelines custom pipeline,
@@ -21,6 +24,17 @@ const GITHUB_EXPIRY_HEADER = "github-authentication-token-expiration";
 const GITHUB_JOB_INPUT = "job_id";
 const BITBUCKET_JOB_VARIABLE = "CHEALT_JOB_ID";
 
+const WORKFLOW_FILE = /^[\w.-]+\.ya?ml$/;
+const PULL_REQUEST_BODY = `This workflow continues chealt-harness sessions in this repository. The chealt cloud starts it when you continue a session on the runner.
+
+Before you use the runner:
+
+1. Add the API key of your model provider as an Actions secret, for example \`ANTHROPIC_API_KEY\`.
+2. Merge this pull request.
+
+The setup guide is at https://harness.chealt.com/docs/runners.
+`;
+
 const providerError = async (provider, response, what) => {
   let detail = "";
   try {
@@ -41,7 +55,7 @@ const providerError = async (provider, response, what) => {
   // `refused`: the token itself no longer works, whatever it is used for.
   return Object.assign(
     new Error(`${provider} ${what}: ${reason}${detail === "" ? "" : ` (${detail})`}`),
-    { refused: response.status === 401 }
+    { refused: response.status === 401, status: response.status }
   );
 };
 
@@ -68,7 +82,104 @@ const createGithubProvider = ({ fetch }) => {
     return (await response.json()).default_branch;
   };
 
+  /** GitHub's answer as JSON; throws what `what` failed with. */
+  const read = async (secret, path, what, init) => {
+    const response = await call(secret, path, init);
+    if (!response.ok) {
+      throw await providerError("GitHub", response, what);
+    }
+    return response.status === 204 ? undefined : response.json().catch(() => undefined);
+  };
+  const send = (method, body) => ({ method, body: JSON.stringify(body) });
+
+  /**
+   * Open a pull request that adds the runner's workflow to the default
+   * branch, and answer its URL. An open one from before is used again.
+   */
+  const openPullRequest = async ({ config, secret }) => {
+    const { repository, workflow } = config;
+    if (!WORKFLOW_FILE.test(workflow)) {
+      throw new Error(`${workflow} is not the file name of a workflow, such as run.yml`);
+    }
+    const repo = `/repos/${repository}`;
+    const branch = `chealt/add-${workflow.replace(/\.ya?ml$/, "")}`;
+    const [owner] = repository.split("/");
+    const base = await defaultBranch(config, secret);
+    const query = new URLSearchParams({ state: "open", head: `${owner}:${branch}`, base });
+    const [open] = await read(secret, `${repo}/pulls?${query}`, "pull requests");
+    if (open !== undefined) {
+      return open.html_url;
+    }
+    const { object } = await read(
+      secret,
+      `${repo}/git/ref/heads/${encodeURIComponent(base)}`,
+      `branch ${base}`
+    );
+    const created = await call(
+      secret,
+      `${repo}/git/refs`,
+      send("POST", { ref: `refs/heads/${branch}`, sha: object.sha })
+    );
+    if (created.status === 422) {
+      // Left from a closed pull request: start again from the default branch.
+      await read(
+        secret,
+        `${repo}/git/refs/heads/${encodeURIComponent(branch)}`,
+        `branch ${branch}`,
+        send("PATCH", { sha: object.sha, force: true })
+      );
+    } else if (!created.ok) {
+      throw await providerError("GitHub", created, `branch ${branch}`);
+    }
+    const { path, content } = runnerTemplate("github", config);
+    const title = "Add the chealt continue workflow";
+    await read(
+      secret,
+      `${repo}/contents/${path}`,
+      `file ${path}`,
+      send("PUT", { message: title, branch, content: btoa(content) })
+    );
+    const pull = await read(
+      secret,
+      `${repo}/pulls`,
+      "pull request",
+      send("POST", { title, head: branch, base, body: PULL_REQUEST_BODY })
+    );
+    return pull.html_url;
+  };
+
+  /**
+   * Store `value` as the repository's Actions secret `name`. Never replaces
+   * one: another runner or workflow may use it.
+   */
+  const storeSecret = async ({ config, secret, name, value }) => {
+    const secrets = `/repos/${config.repository}/actions/secrets`;
+    const existing = await call(secret, `${secrets}/${name}`);
+    if (existing.ok) {
+      throw new Error(`${config.repository} already has a ${name} secret, which was not replaced`);
+    }
+    if (existing.status !== 404) {
+      throw await providerError("GitHub", existing, `secret ${name}`);
+    }
+    const publicKey = await read(secret, `${secrets}/public-key`, `secret ${name}`);
+    const sealed = seal(
+      new TextEncoder().encode(value),
+      Uint8Array.from(atob(publicKey.key), (char) => char.charCodeAt(0))
+    );
+    await read(
+      secret,
+      `${secrets}/${name}`,
+      `secret ${name}`,
+      send("PUT", {
+        encrypted_value: btoa(String.fromCharCode(...sealed)),
+        key_id: publicKey.key_id,
+      })
+    );
+  };
+
   return {
+    openPullRequest,
+    storeSecret,
     verify: async ({ config, secret }) => {
       const response = await call(secret, workflowPath(config));
       if (!response.ok) {
@@ -212,7 +323,9 @@ const createCloudflareProvider = ({ fetch }) => {
 };
 
 /**
- * `{ dispatchers, verifiers, healthChecks }` for `createCloudHandler`, calling
+ * `{ dispatchers, verifiers, healthChecks, repositorySetup }` for
+ * `createCloudHandler` (`repositorySetup` adds a GitHub runner's workflow and
+ * secret to its repository), calling
  * the GitHub and Bitbucket APIs and the runner Workers with `fetch`.
  */
 const createProviders = ({ fetch = (...args) => globalThis.fetch(...args) } = {}) => {
@@ -231,6 +344,10 @@ const createProviders = ({ fetch = (...args) => globalThis.fetch(...args) } = {}
       cloudflare: cloudflare.verify,
     },
     healthChecks: { cloudflare: cloudflare.health },
+    repositorySetup: {
+      openPullRequest: github.openPullRequest,
+      storeSecret: github.storeSecret,
+    },
   };
 };
 

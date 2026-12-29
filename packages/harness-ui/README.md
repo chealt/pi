@@ -272,7 +272,9 @@ trusts the `Host` header only for `localhost`, `127.0.0.1` and
   (back through `/auth/github/runners/callback`) lets GitHub runners be added
   without a token, and existing ones switch to it. The GitHub form then has a
   list of the connected repositories (`GET /v1/runners/github/repositories`),
-  or a text field when GitHub gives none. Devices add themselves with
+  or a text field when GitHub gives none. With "Set up the repository",
+  harness-cloud stores the runner's token as a secret and opens a pull request
+  with the workflow, which the page links to. Devices add themselves with
   `chealt-harness daemon`. The page links to
   [the setup docs](https://harness.chealt.com/docs/runners). The list
   follows presence and availability live (`src/scripts/live-runners.js`):

@@ -21,9 +21,10 @@ const setup = async ({
   dispatch = async () => {},
   verify = async () => {},
   api = () => undefined,
+  storeSecret = async () => {},
 } = {}) => {
   const clock = { now: Date.parse("2026-01-01T00:00:00Z") };
-  const github = { granted: 0, revoked: [], verified: [], dispatched: [] };
+  const github = { granted: 0, revoked: [], verified: [], dispatched: [], stored: [], opened: [] };
   const cloud = createTestCloud({
     env,
     now: () => clock.now,
@@ -58,6 +59,16 @@ const setup = async ({
       github: async ({ secret }) => {
         github.verified.push(secret);
         await verify();
+      },
+    },
+    repositorySetup: {
+      openPullRequest: async ({ config, secret }) => {
+        github.opened.push(secret);
+        return `https://github.com/${config.repository}/pull/7`;
+      },
+      storeSecret: async (secret) => {
+        await storeSecret();
+        github.stored.push(secret);
       },
     },
     dispatchers: {
@@ -214,6 +225,71 @@ describe("the repositories to add a runner for", () => {
       connected: false,
       lapsed: true,
     });
+  });
+});
+
+describe("setting up a runner's repository", () => {
+  const missing = async () => {
+    throw Object.assign(new Error("not found"), { status: 404 });
+  };
+
+  test("stores the token, and waits for the workflow's pull request to merge", async () => {
+    let merged = false;
+    const { call, clock, github, connect, add, continueOn } = await setup({
+      verify: async () => (merged ? undefined : missing()),
+    });
+    await connect();
+    const { status, body } = await add({ connection: "app", setup: true });
+    expect(status).toBe(201);
+    expect(body).toMatchObject({
+      available: false,
+      reason: "Merge the pull request that adds its workflow",
+      pullRequest: "https://github.com/chealt/pi/pull/7",
+      setup: { secretStored: true },
+    });
+    expect(body.token).toBeUndefined();
+    expect(github.stored).toEqual([
+      {
+        config: RUNNER.config,
+        secret: "access-1",
+        name: "CHEALT_SYNC_TOKEN",
+        value: expect.stringMatching(/^chs_/),
+      },
+    ]);
+    expect((await continueOn(body.id)).status).toBe(409);
+
+    merged = true;
+    clock.now += 60 * 1000;
+    const [listed] = (await call("/runners")).body;
+    expect(listed.available).toBe(true);
+    expect(listed.pullRequest).toBeUndefined();
+    expect((await continueOn(body.id)).body.state).toBe("dispatched");
+  });
+
+  test("opens no pull request for a workflow that is there", async () => {
+    const { github, connect, add } = await setup();
+    await connect();
+    expect((await add({ connection: "app", setup: true })).body.available).toBe(true);
+    expect(github.opened).toEqual([]);
+    expect(github.stored).toHaveLength(1);
+  });
+
+  test("answers the token when GitHub does not store it", async () => {
+    const { connect, add } = await setup({
+      storeSecret: async () => {
+        throw new Error("the token lacks the permission");
+      },
+    });
+    await connect();
+    const { status, body } = await add({ connection: "app", setup: true });
+    expect(status).toBe(201);
+    expect(body.setup).toEqual({ secretStored: false, error: "the token lacks the permission" });
+    expect(body.token).toStartWith("chs_");
+  });
+
+  test("is only for the GitHub connection", async () => {
+    const { add } = await setup();
+    expect((await add({ secret: "github_pat_pasted", setup: true })).status).toBe(400);
   });
 });
 

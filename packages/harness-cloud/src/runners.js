@@ -38,6 +38,13 @@ const HINT_LENGTH = 4;
 const MIN_HINTED_LENGTH = 12;
 const MAX_LABEL_LENGTH = 99;
 const MAX_PROMPT_LENGTH = 100_000;
+/** The provider token columns of a runner on its owner's GitHub connection. */
+const APP_SECRET = Object.freeze({
+  secret: null,
+  secret_hint: null,
+  secret_expires_at: null,
+  connection: "app",
+});
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -166,7 +173,9 @@ const continueWarning = (row, { kind, config }) =>
  * saved or replaced, and may answer `{ expiresAt }`. `healthChecks` maps a
  * kind to `({ config, secret }) => Promise`, which answers why the runner
  * can't take a job now, or undefined. `github` is the GitHub connection of
- * the runners added with `connection: "app"` (`runner-github.js`).
+ * the runners added with `connection: "app"` (`runner-github.js`), and
+ * `repositorySetup` (`{ openPullRequest, storeSecret }`) sets up their
+ * repositories.
  * `issueToken` issues the API token a CI runner claims its jobs with.
  */
 const createRunners = ({
@@ -179,6 +188,7 @@ const createRunners = ({
   dispatchers = {},
   verifiers = {},
   healthChecks = {},
+  repositorySetup,
   github,
   issueToken,
   onError,
@@ -310,7 +320,9 @@ const createRunners = ({
             ? { reason: row.health_reason }
             : row.connection === "app" && context.githubReason !== undefined
               ? { reason: context.githubReason }
-              : availability;
+              : row.setup_pull_request
+                ? { reason: "Merge the pull request that adds its workflow" }
+                : availability;
     return {
       id: row.id,
       kind: row.kind,
@@ -318,6 +330,7 @@ const createRunners = ({
       config,
       connection: row.connection,
       hasSecret: row.secret !== null,
+      ...(row.setup_pull_request ? { pullRequest: row.setup_pull_request } : {}),
       ...(row.secret_hint ? { secretHint: row.secret_hint } : {}),
       ...(row.secret_expires_at
         ? { secretExpiresAt: new Date(row.secret_expires_at).toISOString() }
@@ -330,10 +343,39 @@ const createRunners = ({
   };
 
   /**
+   * `row`, without its setup pull request once the workflow is on the default
+   * branch; it asks GitHub at most every `HEALTH_TTL_MS`.
+   */
+  const checkSetup = async (row) => {
+    const at = now();
+    if (at - (row.health_checked_at ?? 0) < HEALTH_TTL_MS) {
+      return row;
+    }
+    let pullRequest = null;
+    try {
+      const config = JSON.parse(row.config);
+      await github.withToken(row.owner, (secret) => verifiers.github?.({ config, secret }));
+    } catch {
+      pullRequest = row.setup_pull_request;
+    }
+    // Not over a change of the runner's connection meanwhile.
+    await db
+      .prepare(
+        "UPDATE runners SET health_checked_at = ?, setup_pull_request = ? WHERE id = ? AND setup_pull_request = ?"
+      )
+      .bind(at, pullRequest, row.id, row.setup_pull_request)
+      .run();
+    return { ...row, health_checked_at: at, setup_pull_request: pullRequest };
+  };
+
+  /**
    * `row` with a health check at most `HEALTH_TTL_MS` old, for the kinds
    * that have one.
    */
   const checkHealth = async (row) => {
+    if (row.setup_pull_request) {
+      return checkSetup(row);
+    }
     const check = healthChecks[row.kind];
     const at = now();
     if (check === undefined || at - (row.health_checked_at ?? 0) < HEALTH_TTL_MS) {
@@ -497,12 +539,29 @@ const createRunners = ({
     };
   };
 
+  /** Open the pull request that adds the workflow of `config`: its URL. */
+  const openSetup = async (who, config) => {
+    try {
+      return await github.withToken(who.owner, (secret) =>
+        repositorySetup.openPullRequest({ config, secret })
+      );
+    } catch (error) {
+      onError?.(error);
+      throw new HttpError(
+        400,
+        `Could not open the pull request with the workflow: ${error instanceof Error ? error.message : String(error)}. Check that the app is installed on ${config.repository} and that you accepted its permissions, or commit the workflow yourself`,
+        { code: "setup_failed" }
+      );
+    }
+  };
+
   /**
    * The provider token columns of a runner from its `POST` or `PATCH` body:
    * sealed, or empty for one that uses its owner's GitHub connection
-   * (`connection: "app"`), checked against the runner's workflow.
+   * (`connection: "app"`), checked against the runner's workflow. With
+   * `setup`, a missing workflow gets a pull request: `setup_pull_request`.
    */
-  const connect = async (who, { id, kind, config, secret, connection }) => {
+  const connect = async (who, { id, kind, config, secret, connection, setup = false }) => {
     if (connection !== "app") {
       return { ...(await sealSecret({ id, kind, config, secret })), connection: "token" };
     }
@@ -512,13 +571,29 @@ const createRunners = ({
     try {
       await github.withToken(who.owner, (token) => verifiers.github?.({ config, secret: token }));
     } catch (error) {
+      if (setup && error?.status === 404) {
+        return { ...APP_SECRET, setup_pull_request: await openSetup(who, config) };
+      }
       throw new HttpError(
         400,
         `The GitHub connection can't start this runner: ${error instanceof Error ? error.message : String(error)}. Check that the app is installed on ${config.repository} and that the workflow is on its default branch`,
         { code: "token_refused" }
       );
     }
-    return { secret: null, secret_hint: null, secret_expires_at: null, connection: "app" };
+    return APP_SECRET;
+  };
+
+  /** Store a new runner's API token in its repository: `{ secretStored, error? }`. */
+  const storeToken = async (who, config, token) => {
+    try {
+      await github.withToken(who.owner, (secret) =>
+        repositorySetup.storeSecret({ config, secret, name: RUNNER_TOKEN_SECRET, value: token })
+      );
+      return { secretStored: true };
+    } catch (error) {
+      onError?.(error);
+      return { secretStored: false, error: error instanceof Error ? error.message : String(error) };
+    }
   };
 
   const createRunner = async (who, request) => {
@@ -536,8 +611,19 @@ const createRunners = ({
       throw new HttpError(400, `Keep the name under ${MAX_LABEL_LENGTH + 1} characters`);
     }
     const { config, secret } = await validators[kind](body, who);
+    const setup = body.setup === true;
+    if (setup && (body.connection !== "app" || repositorySetup === undefined)) {
+      throw new HttpError(400, "Only a github runner on the GitHub connection can be set up");
+    }
     const id = randomToken(9);
-    const sealed = await connect(who, { id, kind, config, secret, connection: body.connection });
+    const sealed = await connect(who, {
+      id,
+      kind,
+      config,
+      secret,
+      connection: body.connection,
+      setup,
+    });
     const issued =
       TOKEN_KINDS.includes(kind) && issueToken !== undefined
         ? await issueToken({ owner: who.owner, kind: "runner", label: `Runner: ${label}` })
@@ -545,7 +631,7 @@ const createRunners = ({
     const createdAt = now();
     await db
       .prepare(
-        "INSERT INTO runners (id, owner, kind, label, config, secret, secret_hint, secret_expires_at, connection, created_at, token_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        "INSERT INTO runners (id, owner, kind, label, config, secret, secret_hint, secret_expires_at, connection, setup_pull_request, created_at, token_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
       )
       .bind(
         id,
@@ -557,10 +643,13 @@ const createRunners = ({
         sealed.secret_hint,
         sealed.secret_expires_at,
         sealed.connection,
+        sealed.setup_pull_request ?? null,
         createdAt,
         issued?.id ?? null
       )
       .run();
+    const stored =
+      setup && issued !== undefined ? await storeToken(who, config, issued.token) : undefined;
     return json(
       {
         ...runnerSummary({
@@ -572,8 +661,9 @@ const createRunners = ({
           created_at: createdAt,
           token_id: issued?.id ?? null,
         }),
-        // Shown once: the runner's API token, for the CI secret.
-        ...(issued === undefined
+        ...(stored === undefined ? {} : { setup: stored }),
+        // Shown once, unless it is stored: the runner's API token, for the CI secret.
+        ...(issued === undefined || stored?.secretStored === true
           ? {}
           : {
               token: issued.token,
@@ -611,7 +701,7 @@ const createRunners = ({
     });
     await db
       .prepare(
-        "UPDATE runners SET secret = ?, secret_hint = ?, secret_expires_at = ?, connection = ?, secret_refused_at = NULL, health_checked_at = NULL, health_reason = NULL WHERE id = ? AND owner = ?"
+        "UPDATE runners SET secret = ?, secret_hint = ?, secret_expires_at = ?, connection = ?, secret_refused_at = NULL, health_checked_at = NULL, health_reason = NULL, setup_pull_request = NULL WHERE id = ? AND owner = ?"
       )
       .bind(
         sealed.secret,
@@ -624,7 +714,13 @@ const createRunners = ({
       .run();
     return json(
       runnerSummary(
-        { ...runner, ...sealed, secret_refused_at: null, health_reason: null },
+        {
+          ...runner,
+          ...sealed,
+          secret_refused_at: null,
+          health_reason: null,
+          setup_pull_request: null,
+        },
         await availabilityContext(who.owner)
       )
     );

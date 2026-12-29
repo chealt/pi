@@ -189,8 +189,24 @@ Only a session cookie reaches these routes. A runner added with
 connection, whose token is renewed when needed. `PATCH /v1/runners/:id`
 `{ connection: "app" }` switches an existing runner, which keeps its own API
 token. Without the connection, or once GitHub refuses it, such runners are
-unavailable until the user connects again. The workflow and its secrets are
-still set up by hand.
+unavailable until the user connects again.
+
+#### Setting up the repository
+
+`POST /v1/runners` with `connection: "app"` and `setup: true` also sets up the
+repository, as the user:
+
+- It stores the runner's API token as the `CHEALT_SYNC_TOKEN` Actions secret.
+  The answer then has `setup: { secretStored: true }` and no `token`. It never
+  replaces an existing secret, because another runner or workflow may use it.
+  When it can't store the token, the answer has the `token` and
+  `setup: { secretStored: false, error }`.
+- If the workflow isn't on the default branch, it opens a pull request that
+  adds it, from the branch `chealt/add-<workflow name>`. The runner has
+  `pullRequest`, its URL, and is unavailable until GitHub lists the workflow.
+  When it can't open one, it adds no runner (`400 setup_failed`).
+
+The user still adds the API key of their model provider.
 
 To set it up, once, [register a GitHub App](https://github.com/settings/apps/new)
 that any account can install, like the one for
@@ -198,8 +214,12 @@ that any account can install, like the one for
 
 - **Callback URL**: `<UI_ORIGIN>/auth/github/runners/callback`
 - **Setup URL**: `<UI_ORIGIN>/runners?connected=github`
-- **Repository permissions**: Actions: Read and write, and Metadata:
-  Read-only
+- **Repository permissions**: Actions, Contents, Pull requests, Secrets and
+  Workflows: Read and write, and Metadata: Read-only
+
+People who installed the app before a permission was added must accept it on
+GitHub. Until then, runners still start with Actions: Read and write, and only
+the setup of the repository fails.
 
 Then set `GITHUB_RUNNER_APP_CLIENT_ID` and `GITHUB_RUNNER_APP_SLUG` in
 `wrangler.jsonc`, and a client secret of the app with `wrangler secret put

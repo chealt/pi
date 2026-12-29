@@ -163,13 +163,18 @@ test.describe("runners", () => {
       await captureUi(page, testInfo, "a repository picked from the GitHub connection");
       await add.getByRole("button", { name: "Add runner" }).click();
       const added = page.getByRole("status").filter({ hasText: "Added “Docs CI”." });
-      await expect(added).toContainText("CHEALT_SYNC_TOKEN");
+      await expect(added).toContainText(
+        "Stored its token as the CHEALT_SYNC_TOKEN secret of chealt/docs."
+      );
+      await expect(added.getByText(/^chs_/)).toHaveCount(0);
+      await expect(
+        added.getByRole("link", { name: "the pull request that adds its workflow" })
+      ).toHaveAttribute("href", "https://github.com/chealt/docs/pull/7");
       const items = page.getByRole("list", { name: "Runners" }).getByRole("listitem");
       const docs = items.filter({ hasText: "Docs CI" });
       await expect(docs).toContainText("Uses your GitHub connection.");
-      await captureUi(page, testInfo, "a runner on the GitHub connection", {
-        mask: [added.getByText(/^chs_/)],
-      });
+      await expect(docs).toContainText("Merge the pull request that adds its workflow.");
+      await captureUi(page, testInfo, "a runner on the GitHub connection");
 
       // A runner with a pasted token moves over, keeping its own API token.
       await page.getByRole("button", { name: "Use GitHub connection for CI runner" }).click();
