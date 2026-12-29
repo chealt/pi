@@ -158,7 +158,9 @@ test.describe("runners", () => {
       const add = page.getByRole("form", { name: "Add a GitHub Actions runner" });
       await expect(add.getByLabel(/^Personal access token/)).toHaveCount(0);
       await add.getByRole("textbox", { name: "Name" }).fill("Docs CI");
-      await add.getByRole("textbox", { name: "Repository" }).fill("chealt/docs");
+      await add.getByRole("combobox", { name: "Repository" }).selectOption("chealt/docs");
+      await add.scrollIntoViewIfNeeded();
+      await captureUi(page, testInfo, "a repository picked from the GitHub connection");
       await add.getByRole("button", { name: "Add runner" }).click();
       const added = page.getByRole("status").filter({ hasText: "Added “Docs CI”." });
       await expect(added).toContainText("CHEALT_SYNC_TOKEN");

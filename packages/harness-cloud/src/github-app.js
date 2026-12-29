@@ -1,5 +1,7 @@
 const GITHUB_URL = "https://github.com";
 const GITHUB_API_URL = "https://api.github.com";
+/** GitHub's largest page. */
+const PER_PAGE = 100;
 
 /** OAuth errors that mean the grant itself is gone, not that a request failed. */
 const REFUSED = new Set(["bad_refresh_token", "bad_verification_code", "unauthorized_client"]);
@@ -53,6 +55,27 @@ const createGithubApp = ({
     };
   };
 
+  /** All of a paged list the token's user reaches: `field` of each page. */
+  const list = async (accessToken, path, field) => {
+    const found = [];
+    for (let page = 1; ; page += 1) {
+      const response = await fetchImpl(
+        `${GITHUB_API_URL}${path}?per_page=${PER_PAGE}&page=${page}`,
+        { headers: { ...headers, authorization: `Bearer ${accessToken}` } }
+      );
+      if (!response.ok) {
+        throw Object.assign(new Error(`GitHub answered ${response.status} for the ${field}`), {
+          refused: response.status === 401,
+        });
+      }
+      const items = (await response.json())[field] ?? [];
+      found.push(...items);
+      if (items.length < PER_PAGE) {
+        return found;
+      }
+    }
+  };
+
   return {
     /** Where people install the app, or change which repositories it reaches. */
     installUrl: `${githubUrl}/apps/${encodeURIComponent(slug)}/installations/new`,
@@ -81,6 +104,26 @@ const createGithubApp = ({
         throw new Error(`GitHub answered ${response.status} for the app's installations`);
       }
       return (await response.json()).total_count > 0;
+    },
+
+    /**
+     * The repositories the app is installed on that the user can write to,
+     * as `owner/name`: archived ones left out, the last pushed first.
+     */
+    repositories: async (accessToken) => {
+      const installations = await list(accessToken, "/user/installations", "installations");
+      const repositories = await Promise.all(
+        installations
+          .filter((installation) => !installation.suspended_at)
+          .map(({ id }) =>
+            list(accessToken, `/user/installations/${id}/repositories`, "repositories")
+          )
+      );
+      return repositories
+        .flat()
+        .filter(({ archived, permissions }) => !archived && permissions?.push === true)
+        .toSorted((a, b) => String(b.pushed_at ?? "").localeCompare(String(a.pushed_at ?? "")))
+        .map((repository) => repository.full_name);
     },
 
     revoke: async (accessToken) => {
