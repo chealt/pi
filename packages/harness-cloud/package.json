@@ -24,11 +24,11 @@
   "dependencies": {
     "@chealt/harness-store": "workspace:*",
     "@chealt/harness-sync": "workspace:*",
-    "@simplewebauthn/server": "^14.2.0"
+    "@simplewebauthn/server": "^14.2.1"
   },
   "devDependencies": {
     "@chealt/dev-config": "workspace:*",
-    "miniflare": "5.20261208.1",
-    "wrangler": "^4.173.1"
+    "miniflare": "5.20261217.1",
+    "wrangler": "^4.176.2"
   }
 }

@@ -117,7 +117,7 @@ jobs:
       # A rerun restores the SQLite transcript, so the durable harness repairs
       # an interrupted tool call and continues instead of starting over.
       - name: Restore durable harness state
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: |
             ~/.pi/agent/harness
@@ -182,7 +182,7 @@ jobs:
       - name: Save durable harness state
         if: always()
         continue-on-error: true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: |
             ~/.pi/agent/harness
