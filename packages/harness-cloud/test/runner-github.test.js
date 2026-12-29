@@ -185,6 +185,7 @@ describe("the repositories to add a runner for", () => {
               repository("other", { pushed_at: "2026-01-02T00:00:00Z" }),
               repository("archived", { archived: true }),
               repository("read-only", { permissions: { push: false } }),
+              repository("no-permissions", { permissions: undefined }),
             ],
           });
         }

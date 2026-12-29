@@ -112,8 +112,16 @@ const fakeGithub = () => {
     if (pathname === "/user/installations/1/repositories") {
       return Response.json({
         repositories: [
-          { full_name: "chealt/pi", pushed_at: "2026-01-04T08:00:00Z" },
-          { full_name: "chealt/docs", pushed_at: "2026-01-03T08:00:00Z" },
+          {
+            full_name: "chealt/pi",
+            pushed_at: "2026-01-04T08:00:00Z",
+            permissions: { push: true },
+          },
+          {
+            full_name: "chealt/docs",
+            pushed_at: "2026-01-03T08:00:00Z",
+            permissions: { push: true },
+          },
         ],
       });
     }

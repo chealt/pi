@@ -121,7 +121,7 @@ const createGithubApp = ({
       );
       return repositories
         .flat()
-        .filter(({ archived, permissions }) => !archived && permissions?.push !== false)
+        .filter(({ archived, permissions }) => !archived && permissions?.push === true)
         .toSorted((a, b) => String(b.pushed_at ?? "").localeCompare(String(a.pushed_at ?? "")))
         .map((repository) => repository.full_name);
     },
