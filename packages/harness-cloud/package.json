@@ -24,7 +24,9 @@
   "dependencies": {
     "@chealt/harness-store": "workspace:*",
     "@chealt/harness-sync": "workspace:*",
-    "@simplewebauthn/server": "^14.2.1"
+    "@noble/hashes": "2.5.1",
+    "@simplewebauthn/server": "^14.2.1",
+    "tweetnacl": "1.0.3"
   },
   "devDependencies": {
     "@chealt/dev-config": "workspace:*",

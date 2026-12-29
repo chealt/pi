@@ -118,8 +118,8 @@ const runnerSecret = "bunx wrangler secret put HARNESS_RUNNER_TOKEN --config wra
       <div class="stack" slot="github-actions">
         <h3 class="item-title">GitHub Actions</h3>
         <p>
-          Connect GitHub once, and add a short workflow that uses our public action. The connection
-          starts the workflow, so you don't need a personal access token.
+          Connect GitHub once, and let the app set up your repository with a short workflow that
+          uses our public action. You don't need a personal access token.
         </p>
         <ol class="steps step-list unstyled-list stack">
           <li class="step">
@@ -129,8 +129,9 @@ const runnerSecret = "bunx wrangler secret put HARNESS_RUNNER_TOKEN --config wra
             <p>
               On <a href="https://app.harness.chealt.com/runners">the Runners page</a>, click
               Connect GitHub. Authorize the Chealt Harness Runner app, and install it on the
-              repositories that you want to use. It can start workflows, but it can't read your
-              code.
+              repositories that you want to use. It starts the workflow, stores the runner's token
+              as a secret, and opens a pull request. For this it needs read and write access to
+              Actions, code, pull requests, secrets and workflows.
             </p>
           </li>
           <li class="step">
@@ -138,8 +139,10 @@ const runnerSecret = "bunx wrangler secret put HARNESS_RUNNER_TOKEN --config wra
               2
             </span>
             <p>
-              Commit the workflow below to the default branch, as
-              <code class="mono">.github/workflows/chealt-continue.yml</code>.
+              Under Add a GitHub Actions runner, enter a name, pick the repository, and click Add
+              runner. The app stores the token as the
+              <code class="mono">CHEALT_SYNC_TOKEN</code> Actions secret, or shows it with the
+              reason when it can't.
             </p>
           </li>
           <li class="step">
@@ -147,8 +150,7 @@ const runnerSecret = "bunx wrangler secret put HARNESS_RUNNER_TOKEN --config wra
               3
             </span>
             <p>
-              On the Runners page, under Add a GitHub Actions runner, enter a name, pick the
-              repository, and click Add runner. Copy the token that it shows. It is shown only once.
+              If the Runners page links to a pull request that adds the workflow below, merge it.
             </p>
           </li>
           <li class="step">
@@ -156,8 +158,8 @@ const runnerSecret = "bunx wrangler secret put HARNESS_RUNNER_TOKEN --config wra
               4
             </span>
             <p>
-              Store that token as the <code class="mono">CHEALT_SYNC_TOKEN</code> Actions secret,
-              and your model provider's key as another. Each command below asks for the value.
+              Store your model provider's API key as an Actions secret, for example
+              <code class="mono">ANTHROPIC_API_KEY</code>.
             </p>
           </li>
           <li class="step">
@@ -173,9 +175,14 @@ const runnerSecret = "bunx wrangler secret put HARNESS_RUNNER_TOKEN --config wra
         <Terminal name=".github/workflows/chealt-continue.yml" copy={workflow}>
           <pre class="screen mono pre-wrap"><code>{workflow}</code></pre>
         </Terminal>
-        <Terminal name="Store the secrets" copy={githubSecrets}>
+        <Terminal name="Store the secrets by hand" copy={githubSecrets}>
           <pre class="screen mono pre-wrap"><code>{githubSecrets}</code></pre>
         </Terminal>
+        <p>
+          To set up the repository by hand, commit the workflow above to the default branch first.
+          Then clear Set up the repository, add the runner, and copy the token that it shows once.
+          Each command in Store the secrets by hand asks for the value of a secret.
+        </p>
         <h4 class="item-title">The action</h4>
         <p>
           <a href="https://github.com/chealt/pi/tree/main/actions/continue">

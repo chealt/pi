@@ -129,6 +129,13 @@ const fakeGithub = () => {
   };
 };
 
+/** On the connection, chealt/docs has no workflow yet: its setup adds one. */
+const fakeVerify = async ({ config, secret }) => {
+  if (secret === "github-e2e" && config.repository === "chealt/docs") {
+    throw Object.assign(new Error("not found"), { status: 404 });
+  }
+};
+
 /**
  * Ada's harness-cloud at `now` (the fixture's clock), with her runners:
  * "Work laptop" online, "Home desktop" whose daemon stopped, "Build box"
@@ -157,6 +164,11 @@ const createE2eCloud = async ({ now, setNow, githubUrl, sessions = [] }) => {
       webauthn: fakeWebauthn(),
       sendEmail: async (message) => sent.push(message),
       fetch: fakeGithub(),
+      verifiers: { github: fakeVerify },
+      repositorySetup: {
+        openPullRequest: async ({ config }) => `https://github.com/${config.repository}/pull/7`,
+        storeSecret: async () => {},
+      },
       githubUrl,
     }
   );

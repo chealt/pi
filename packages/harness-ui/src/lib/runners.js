@@ -156,10 +156,11 @@ const CONFIG_FIELDS = Object.freeze({
 /**
  * A `POST /v1/runners` body from one of the page's add forms: its kind,
  * name, the kind's config fields (blank ones left out) and its token, or
- * `connection: "app"` for the user's GitHub connection.
+ * `connection: "app"` for the user's GitHub connection, with `setup: true`
+ * to let harness-cloud set up the repository.
  *
  * @param {FormData} form
- * @returns {{ kind: string, label: string, config: Record<string, string>, secret?: string, connection?: "app" }}
+ * @returns {{ kind: string, label: string, config: Record<string, string>, secret?: string, connection?: "app", setup?: true }}
  */
 const runnerFromForm = (form) => {
   const value = (name) => String(form.get(name) ?? "").trim();
@@ -170,7 +171,7 @@ const runnerFromForm = (form) => {
   );
   const access =
     value("connection") === "app" && value("secret") === ""
-      ? { connection: "app" }
+      ? { connection: "app", ...(value("setup") === "" ? {} : { setup: true }) }
       : { secret: value("secret") };
   return { kind, label: value("label"), config, ...access };
 };

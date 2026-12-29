@@ -24,7 +24,7 @@
     },
     "packages/harness": {
       "name": "@chealt/harness",
-      "version": "0.8.4",
+      "version": "0.8.5",
       "bin": {
         "chealt-harness": "src/cli.js",
       },
@@ -44,7 +44,7 @@
     },
     "packages/harness-cli": {
       "name": "@chealt/harness-cli",
-      "version": "1.35.0",
+      "version": "1.35.1",
       "bin": {
         "chealt-harness": "src/cli.js",
       },
@@ -72,7 +72,9 @@
       "dependencies": {
         "@chealt/harness-store": "workspace:*",
         "@chealt/harness-sync": "workspace:*",
+        "@noble/hashes": "2.5.1",
         "@simplewebauthn/server": "^14.2.1",
+        "tweetnacl": "1.0.3",
       },
       "devDependencies": {
         "@chealt/dev-config": "workspace:*",
@@ -82,7 +84,7 @@
     },
     "packages/harness-core": {
       "name": "@chealt/harness-core",
-      "version": "1.8.3",
+      "version": "1.8.4",
       "dependencies": {
         "@chealt/harness-store": "workspace:^",
         "@earendil-works/pi-coding-agent": "1.11.0",
@@ -99,7 +101,7 @@
     },
     "packages/harness-server": {
       "name": "@chealt/harness-server",
-      "version": "1.6.3",
+      "version": "1.6.4",
       "bin": {
         "chealt-harness-server": "src/cli.js",
       },
@@ -133,7 +135,7 @@
     },
     "packages/harness-store": {
       "name": "@chealt/harness-store",
-      "version": "1.5.2",
+      "version": "1.5.3",
       "devDependencies": {
         "@chealt/dev-config": "workspace:*",
         "@semantic-release/changelog": "^8.0.0",
@@ -162,7 +164,7 @@
     },
     "packages/harness-sync": {
       "name": "@chealt/harness-sync",
-      "version": "1.19.0",
+      "version": "1.19.1",
       "bin": {
         "chealt-harness-sync": "src/cli.js",
       },
@@ -210,7 +212,7 @@
     },
     "packages/harness-ui-components": {
       "name": "@chealt/harness-ui-components",
-      "version": "1.36.1",
+      "version": "1.36.2",
       "dependencies": {
         "highlight.js": "^11.13.0",
         "markdown-it": "^15.2.1",
@@ -649,6 +651,8 @@
     "@levischuck/tiny-cbor": ["@levischuck/tiny-cbor@0.2.13", "", {}, "sha512-cGi6gJbe8/gC11KLNeBSUlq6jyuPTO4xQWka+8xn3m3JROdW062nu/x156z/7N4TnhMMBKSNOOpNw7++prLr5Q=="],
 
     "@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.2.7", "", { "dependencies": { "@tybys/wasm-util": "^0.10.3" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3" } }, "sha512-zJccwplOAbgfZju95IUHazLnx9RAPtPN2YGJXI6UbrgeaR9QfPjGrQL6ERkSAtnVCA4Q+83ApGyaX5zdpCaKkQ=="],
+
+    "@noble/hashes": ["@noble/hashes@2.5.1", "", {}, "sha512-mhnBGOEFngMqupzVZ3fN0kiDrb5SMM9mXnG3FE4FlUSR+wRlaUr1P5GGvTc7aaiZfW5ZtDwPMILuy7IyNpIE4g=="],
 
     "@nodelib/fs.scandir": ["@nodelib/fs.scandir@2.1.5", "", { "dependencies": { "@nodelib/fs.stat": "2.0.5", "run-parallel": "^1.1.9" } }, "sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g=="],
 
@@ -1919,6 +1923,8 @@
     "tsyringe": ["tsyringe@4.10.0", "", { "dependencies": { "tslib": "^1.9.3" } }, "sha512-axr3IdNuVIxnaK5XGEUFTu3YmAQ6lllgrvqfEoR16g/HGnYY/6We4oWENtAnzK6/LpJ2ur9PAb80RBt7/U4ugw=="],
 
     "tunnel": ["tunnel@0.0.6", "", {}, "sha512-1h/Lnq9yajKY2PEbBadPXj3VxsDDu844OnaAo52UVmIzIvwwtBPIuNvkjuzBlTWpfJyUbG3ez0KSBibQkj4ojg=="],
+
+    "tweetnacl": ["tweetnacl@1.0.3", "", {}, "sha512-6rt+RN7aOi1nGMyC4Xa5DdYiukl2UWCbcJft7YhxReBGQD7OAM8Pbxw6YMo4r2diNEA8FEmu32YOn9rhaiE5yw=="],
 
     "type-fest": ["type-fest@5.10.0", "", { "dependencies": { "tagged-tag": "^1.0.0" } }, "sha512-NoSdpq/WEiAg5sjmBkmV/hfxv6HJH4NqPNrqjtSO5CwRmpsDfaf4begxW34KdJykH/l1yHtwBWQkCRdoXO8mPA=="],
 

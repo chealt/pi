@@ -8,7 +8,8 @@
  * and remove one (`DELETE /v1/runners/:id`); devices add themselves with
  * `chealt-harness daemon`. Where harness-cloud has a GitHub App for runners,
  * GitHub connects with one button (`/v1/runners/github/connect`) and its
- * runners need no token and pick from its repositories. The on-demand kinds
+ * runners need no token and pick from its repositories, which harness-cloud
+ * can set up (`setup`: the secret and the workflow). The on-demand kinds
  * show the workflow or pipeline their repository needs. The list follows
  * changes live (live-runners.js), from `?live`.
  */
@@ -46,9 +47,14 @@ type Runner = {
   connection?: "app" | "token";
   secretHint?: string;
   secretExpiresAt?: string;
+  pullRequest?: string;
 };
 
-type AddedRunner = Runner & { token?: string; tokenSecret?: string };
+type AddedRunner = Runner & {
+  token?: string;
+  tokenSecret?: string;
+  setup?: { secretStored: boolean; error?: string };
+};
 
 let notice: string | undefined;
 let added: AddedRunner | undefined;
@@ -227,6 +233,9 @@ const hasTemplate = (kind: string) => kind === "github" || kind === "bitbucket";
   {added !== undefined && (
     <section class="stack card" role="status">
       <p>Added “{added.label}”.</p>
+      {added.setup?.error !== undefined && (
+        <p>Could not store its token in the repository: {added.setup.error}.</p>
+      )}
       {added.token !== undefined && (
         <>
           <p>
@@ -237,7 +246,34 @@ const hasTemplate = (kind: string) => kind === "github" || kind === "bitbucket";
           <code class="mono pre-wrap">{added.token}</code>
         </>
       )}
-      {hasTemplate(added.kind) && (
+      {added.setup?.secretStored && (
+        <p>
+          Stored its token as the <code class="mono">CHEALT_SYNC_TOKEN</code> secret of{" "}
+          {added.config.repository}.
+        </p>
+      )}
+      {added.pullRequest !== undefined && (
+        <p>
+          Merge{" "}
+          <a class="underlined" href={added.pullRequest}>
+            the pull request that adds its workflow
+          </a>{" "}
+          to use the runner.
+        </p>
+      )}
+      {added.setup !== undefined && (
+        <p>
+          Add your model provider's API key, such as <code class="mono">ANTHROPIC_API_KEY</code>, in{" "}
+          <a
+            class="underlined"
+            href={`https://github.com/${added.config.repository}/settings/secrets/actions`}
+          >
+            the repository's Actions secrets
+          </a>
+          .
+        </p>
+      )}
+      {hasTemplate(added.kind) && added.setup === undefined && (
         <RunnerTemplate template={runnerTemplate(added.kind, added.config)} />
       )}
     </section>
@@ -285,7 +321,19 @@ const hasTemplate = (kind: string) => kind === "github" || kind === "bitbucket";
                   {presence !== undefined && <> {presence}.</>}
                   {token !== undefined && <> {token}.</>}
                 </p>
-                {runner.reason !== undefined && <p class="caption">{runner.reason}.</p>}
+                {runner.reason !== undefined && (
+                  <p class="caption">
+                    {runner.reason}.
+                    {runner.pullRequest !== undefined && (
+                      <>
+                        {" "}
+                        <a class="underlined" href={runner.pullRequest}>
+                          Open the pull request
+                        </a>
+                      </>
+                    )}
+                  </p>
+                )}
                 {runner.kind === "github" && runner.connection !== "app" && github.connected && (
                   <Form method="post">
                     <input type="hidden" name="action" value="replace-token" />
@@ -398,14 +446,23 @@ const hasTemplate = (kind: string) => kind === "github" || kind === "bitbucket";
             )}
             {form.kind === "github" && repositoriesNotice !== undefined && (
               <p class="caption">
-                {repositoriesNotice} <a href={github.installUrl}>Change repositories on GitHub</a>
+                {repositoriesNotice}{" "}
+                <a class="underlined" href={github.installUrl}>
+                  Change repositories on GitHub
+                </a>
               </p>
             )}
             {form.kind === "github" && github.connected ? (
               <>
                 <input type="hidden" name="connection" value="app" />
+                <label class="row">
+                  <input type="checkbox" name="setup" checked />
+                  Set up the repository
+                </label>
                 <p class="caption">
-                  Uses your GitHub connection. The workflow must be on the default branch.
+                  Uses your GitHub connection. The setup stores the runner's token as the{" "}
+                  <code class="mono">CHEALT_SYNC_TOKEN</code> secret. If the workflow is not on the
+                  default branch, it opens a pull request that adds it.
                 </p>
               </>
             ) : (
