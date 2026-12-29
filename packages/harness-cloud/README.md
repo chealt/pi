@@ -204,9 +204,9 @@ repository, as the user:
   When it can't store the token, the answer has the `token` and
   `setup: { secretStored: false, error }`.
 - If the workflow isn't on the default branch, it opens a pull request that
-  adds it, from the branch `chealt/add-<workflow name>`. The runner has
-  `pullRequest`, its URL, and is unavailable until GitHub lists the workflow.
-  When it can't open one, it adds no runner (`400 setup_failed`).
+  adds it, from the branch `chealt/add-<workflow name without .yml or .yaml>`.
+  The runner has `pullRequest`, its URL, and is unavailable until GitHub lists
+  the workflow. When it can't open one, it adds no runner (`400 setup_failed`).
 
 The user still adds the API key of their model provider.
 

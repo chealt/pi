@@ -9,8 +9,8 @@ const MISSING = "GitHub is not connected; connect it on the Runners page";
 /**
  * The GitHub connection that starts GitHub Actions runners (README:
  * Connecting GitHub for runners), for `createRunners`. It has a GitHub App of
- * its own, which may write Actions, so connecting an issue tracker never
- * grants that:
+ * its own, which may write Actions, repository contents, pull requests,
+ * secrets and workflows, so connecting an issue tracker never grants that:
  *
  * - `GET /v1/runners/github/connect`: `{ available, connected, lapsed,
  *   installUrl? }`.
