@@ -20,6 +20,7 @@ Read your diff and list every name that other documents can mention:
 - backfill versions, file names, package names and worker names
 - UI pages, controls, labels, buttons and form actions
 - workflow file names, triggers, jobs, path filters and secrets
+- each new item that belongs in an existing table, index or list
 
 Also list every changed rule that has no new name. These are easy to miss:
 
@@ -33,7 +34,10 @@ Also list every changed rule that has no new name. These are easy to miss:
 
 Search for each changed name and for the old wording and claims it replaces.
 Do not stop at identifiers: search for the prose that describes the old
-behaviour too. Check every hit, including the places that are easy to miss:
+behaviour too. Search also for the tables, lists and repeated claims around
+the changed area. A new route, permission or option is missing from a table
+or list even when that table or list does not contain the new name. Check
+every hit, including the places that are easy to miss:
 
 - `docs/`: `architecture.md`, `CI.md`, `DEVELOPMENT.md`,
   `TESTING_GUIDELINES.md` and the other guides
@@ -53,9 +57,12 @@ behaviour too. Check every hit, including the places that are easy to miss:
 Read each hit in context. Do not only add the new behaviour: remove or
 rewrite sentences, tables, examples and comments that are now false. A
 behaviour described in a package README and in the site docs needs updates in
-both places, and in every other place that repeats the same claim. When you
-find one stale claim, keep searching and update all of them in the same pass.
-Follow the style of the surrounding document.
+both places, and in every other place that repeats the same claim. This
+includes every copy of a permission list, option list, branch or path
+format, and condition or default. Make all copies agree with the code, and
+state each condition or format exactly. When you find one stale claim, keep
+searching and update all of them in the same pass. Follow the style of the
+surrounding document.
 
 ## 4. Check before pushing
 
