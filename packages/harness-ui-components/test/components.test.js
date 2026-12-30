@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { dashboard } from "../index.js";
 import Dashboard from "../src/components/Dashboard.astro";
 import IssueList from "../src/components/IssueList.astro";
@@ -20,6 +20,10 @@ import { render } from "./render.js";
 const parse = async (component, props) => parseHtml(await render(component, props));
 
 const visibleStatus = (root) => root.querySelector(".status-label > :not([hidden])").textContent;
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("Astro components", () => {
   test("show an assistant's text as Markdown and a user's as it is", async () => {
@@ -239,6 +243,8 @@ describe("Astro components", () => {
   });
 
   test("dashboard links each attention item and says how long it has been so", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-06-15T12:00:00Z"));
     const since = new Date(Date.now() - 2 * 3_600_000).toISOString();
     const html = await parse(Dashboard, {
       model: dashboard({

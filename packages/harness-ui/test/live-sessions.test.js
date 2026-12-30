@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, jest, test } from "bun:test";
 import { followSessions } from "../src/scripts/live-sessions.js";
 
 const fakeDocument = (visibilityState = "visible") => {
@@ -16,8 +16,13 @@ const fakeDocument = (visibilityState = "visible") => {
   };
 };
 
+afterEach(() => {
+  jest.useRealTimers();
+});
+
 describe("followSessions", () => {
   test("refreshes the lists on an interval and when the page shows again", async () => {
+    jest.useFakeTimers();
     const synced = [];
     const list = { sync: (items) => synced.push(items.map((item) => item.id)) };
     let calls = 0;
@@ -32,18 +37,18 @@ describe("followSessions", () => {
     };
     const doc = fakeDocument();
     const follow = followSessions({ lists: [list], client, doc, interval: 5 });
-    await Bun.sleep(20);
+    await jest.advanceTimersByTimeAsync(20);
     expect(calls).toBeGreaterThan(0);
     expect(synced[0]).toEqual(["new", "old"]);
 
     doc.show("hidden");
-    await Bun.sleep(5);
+    await jest.advanceTimersByTimeAsync(5);
     const hiddenCalls = calls;
-    await Bun.sleep(20);
+    await jest.advanceTimersByTimeAsync(20);
     expect(calls).toBe(hiddenCalls);
 
     doc.show("visible");
-    await Bun.sleep(0);
+    await jest.advanceTimersByTimeAsync(0);
     expect(calls).toBe(hiddenCalls + 1);
     follow.stop();
   });
@@ -262,6 +267,7 @@ describe("followSessions", () => {
   });
 
   test("re-lists on each streamed change instead of polling", async () => {
+    jest.useFakeTimers();
     let handlers;
     let closed = false;
     let calls = 0;
@@ -278,23 +284,24 @@ describe("followSessions", () => {
     const list = { sync: () => {} };
     const follow = followSessions({ lists: [list], client, doc: fakeDocument(), interval: 5 });
     handlers.onConnectionChange(true);
-    await Bun.sleep(0);
+    await jest.advanceTimersByTimeAsync(0);
     expect(calls).toBe(1); // catches up on connect
-    await Bun.sleep(25);
+    await jest.advanceTimersByTimeAsync(25);
     expect(calls).toBe(1); // no polling while streaming
 
     handlers.onSession({ id: "a" });
-    await Bun.sleep(0);
+    await jest.advanceTimersByTimeAsync(0);
     expect(calls).toBe(2);
 
     handlers.onConnectionChange(false);
-    await Bun.sleep(25);
+    await jest.advanceTimersByTimeAsync(25);
     expect(calls).toBeGreaterThan(2); // polls while reconnecting
     follow.stop();
     expect(closed).toBe(true);
   });
 
   test("keeps polling through repeated reconnect errors", async () => {
+    jest.useFakeTimers();
     let handlers;
     let calls = 0;
     const client = {
@@ -309,25 +316,26 @@ describe("followSessions", () => {
     };
     const follow = followSessions({ lists: [], client, doc: fakeDocument(), interval: 200 });
     handlers.onConnectionChange(true);
-    await Bun.sleep(0);
+    await jest.advanceTimersByTimeAsync(0);
     const connected = calls;
     handlers.onConnectionChange(false);
-    await Bun.sleep(20);
+    await jest.advanceTimersByTimeAsync(20);
     handlers.onConnectionChange(false);
-    await Bun.sleep(20);
+    await jest.advanceTimersByTimeAsync(20);
     handlers.onConnectionChange(false);
-    await Bun.sleep(20);
+    await jest.advanceTimersByTimeAsync(20);
     handlers.onConnectionChange(false);
-    await Bun.sleep(20);
+    await jest.advanceTimersByTimeAsync(20);
     handlers.onConnectionChange(false);
     // Reconnect errors arrive more often than the interval; they must not
     // restart the poll timer each time.
-    await Bun.sleep(170);
+    await jest.advanceTimersByTimeAsync(170);
     expect(calls).toBeGreaterThan(connected);
     follow.stop();
   });
 
   test("falls back to polling when the stream is unavailable", async () => {
+    jest.useFakeTimers();
     let calls = 0;
     const client = {
       listSessions: async () => {
@@ -340,23 +348,30 @@ describe("followSessions", () => {
       },
     };
     const follow = followSessions({ lists: [], client, doc: fakeDocument(), interval: 5 });
-    await Bun.sleep(25);
+    await jest.advanceTimersByTimeAsync(25);
     expect(calls).toBeGreaterThan(0);
     follow.stop();
   });
 
   test("lists again when a change arrives mid-request", async () => {
     let calls = 0;
+    let release;
     const client = {
-      listSessions: async () => {
+      listSessions: () => {
         calls += 1;
-        await Bun.sleep(5);
-        return [];
+        if (calls === 1) {
+          return new Promise((resolve) => {
+            release = () => resolve([]);
+          });
+        }
+        return Promise.resolve([]);
       },
     };
     const follow = followSessions({ lists: [], client, doc: fakeDocument(), interval: 1000 });
     const first = follow.refresh();
     follow.refresh();
+    expect(calls).toBe(1);
+    release();
     await first;
     expect(calls).toBe(2);
     follow.stop();

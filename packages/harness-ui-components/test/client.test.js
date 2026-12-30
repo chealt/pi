@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { createHarnessClient, HarnessApiError } from "../src/client.js";
 
 class FakeEventSource extends EventTarget {
@@ -18,6 +18,10 @@ class FakeEventSource extends EventTarget {
     this.closed = true;
   }
 }
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("harness client", () => {
   test("sends JSON requests with the token", async () => {
@@ -64,6 +68,7 @@ describe("harness client", () => {
   });
 
   test("reconnects the stream after the last entry", async () => {
+    vi.useFakeTimers();
     FakeEventSource.instances = [];
     const client = createHarnessClient({
       baseUrl: "http://h",
@@ -84,7 +89,7 @@ describe("harness client", () => {
     first.send("status", { running: true });
     first.onerror();
     expect(first.closed).toBe(true);
-    await new Promise((resolve) => setTimeout(resolve, 5));
+    await vi.advanceTimersByTimeAsync(0);
     const second = FakeEventSource.instances[1];
     expect(second.url).toBe("http://h/sessions/s/events?lastEventId=4&token=t");
     subscription.close();
@@ -108,6 +113,7 @@ describe("harness client", () => {
   };
 
   test("streams session list changes and reconnects", async () => {
+    vi.useFakeTimers();
     const seen = [];
     const subscription = sessionsClient().subscribeSessions({
       onSession: (item) => seen.push(["session", item.id]),
@@ -121,7 +127,7 @@ describe("harness client", () => {
     first.readyState = 2;
     first.onerror();
     expect(first.closed).toBe(true);
-    await new Promise((resolve) => setTimeout(resolve, 5));
+    await vi.advanceTimersByTimeAsync(0);
     const second = FakeEventSource.instances[1];
     expect(second.url).toBe("http://h/sessions/events?token=t");
     second.onopen();
@@ -138,12 +144,13 @@ describe("harness client", () => {
   });
 
   test("retries network errors before the stream opens", async () => {
+    vi.useFakeTimers();
     const seen = [];
     sessionsClient().subscribeSessions({ onUnavailable: () => seen.push("unavailable") });
     const first = FakeEventSource.instances[0];
     first.readyState = 0;
     first.onerror();
-    await new Promise((resolve) => setTimeout(resolve, 5));
+    await vi.advanceTimersByTimeAsync(0);
     expect(FakeEventSource.instances).toHaveLength(2);
     expect(seen).toEqual([]);
   });
@@ -157,7 +164,6 @@ describe("harness client", () => {
     const first = FakeEventSource.instances[0];
     first.readyState = 2;
     first.onerror();
-    await new Promise((resolve) => setTimeout(resolve, 5));
     expect(first.closed).toBe(true);
     expect(FakeEventSource.instances).toHaveLength(1);
     expect(seen).toEqual(["unavailable"]);

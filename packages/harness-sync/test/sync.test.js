@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, jest, test } from "bun:test";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -190,8 +190,13 @@ describe("pull", () => {
   });
 });
 
+afterEach(() => {
+  jest.useRealTimers();
+});
+
 describe("continuous sync", () => {
   test("pushes committed entries in the background, debounced", async () => {
+    jest.useFakeTimers();
     const { server, client, requests } = setup();
     const store = new ObservableSessionStore(new MemorySessionStore());
     const sync = startContinuousSync({ client, store, debounceMs: 10 });
@@ -199,7 +204,7 @@ describe("continuous sync", () => {
     store.append("s1", entry(0));
     store.append("s1", entry(1));
     expect(requests).toHaveLength(0);
-    await Bun.sleep(40);
+    await jest.advanceTimersByTimeAsync(40);
     expect(server.sessions.get("s1").entries).toEqual(log(2));
     expect(posts(requests)).toBe(1);
     store.append("s1", entry(2));
@@ -208,6 +213,7 @@ describe("continuous sync", () => {
   });
 
   test("retries with backoff while the server is down", async () => {
+    jest.useFakeTimers();
     let down = true;
     const { server, client } = setup({
       wrap: (handler) => async (request) =>
@@ -223,11 +229,11 @@ describe("continuous sync", () => {
       onError: (error) => errors.push(error),
     });
     store.write("s1", log(1));
-    await Bun.sleep(30);
+    await jest.advanceTimersByTimeAsync(30);
     expect(errors.length).toBeGreaterThan(0);
     expect(server.sessions.has("s1")).toBe(false);
     down = false;
-    await Bun.sleep(60);
+    await jest.advanceTimersByTimeAsync(60);
     expect(server.sessions.get("s1").entries).toEqual(log(1));
     await sync.stop();
   });

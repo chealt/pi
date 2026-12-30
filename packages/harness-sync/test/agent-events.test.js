@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, jest, test } from "bun:test";
 import { agentEventForSync, createAgentEventStreamer } from "../src/agent-events.js";
 import { createSyncClient } from "../src/client.js";
 import { createMemorySyncServer } from "../src/memory-server.js";
@@ -44,8 +44,13 @@ describe("agentEventForSync", () => {
   });
 });
 
+afterEach(() => {
+  jest.useRealTimers();
+});
+
 describe("createAgentEventStreamer", () => {
   test("batches events, one send at a time, in order", async () => {
+    jest.useFakeTimers();
     const batches = [];
     let release;
     const streamer = createAgentEventStreamer({
@@ -61,10 +66,10 @@ describe("createAgentEventStreamer", () => {
     });
     streamer.add(delta("a"));
     streamer.add(delta("b"));
-    await Bun.sleep(5);
+    await jest.advanceTimersByTimeAsync(5);
     streamer.add(delta("c"));
     streamer.add(delta("d"));
-    await Bun.sleep(5);
+    await jest.advanceTimersByTimeAsync(5);
     expect(batches).toEqual([["a", "b"]]);
     release();
     await streamer.flush();
