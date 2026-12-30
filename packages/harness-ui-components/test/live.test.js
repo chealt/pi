@@ -289,7 +289,9 @@ describe("connectSession", () => {
     const decrypt = {
       // The first entry takes longest: order must still hold.
       entry: async (sealed, sequence) => {
-        await firstEntry;
+        if (sequence === 1) {
+          await firstEntry;
+        }
         opened.push(sequence);
         return sealed.plain;
       },
