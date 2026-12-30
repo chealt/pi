@@ -286,10 +286,15 @@ describe("connectSession", () => {
     const firstEntry = new Promise((resolve) => {
       release = resolve;
     });
+    let started;
+    const firstStarted = new Promise((resolve) => {
+      started = resolve;
+    });
     const decrypt = {
       // The first entry takes longest: order must still hold.
       entry: async (sealed, sequence) => {
         if (sequence === 1) {
+          started();
           await firstEntry;
         }
         opened.push(sequence);
@@ -342,6 +347,8 @@ describe("connectSession", () => {
       },
       2
     );
+    // Let the first entry wait while the later decryptions finish.
+    await firstStarted;
     release();
     await queueDrained;
     expect(texts(root)).toEqual(["Hi", "Two", "Three"]);
