@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, jest, test } from "bun:test";
 import { followDashboard } from "../src/scripts/live-dashboard.js";
 
 const fakeDocument = (visibilityState = "visible") => {
@@ -35,52 +35,59 @@ const setup = ({ interval = 1_000_000, sessionDelay = 5, response } = {}) => {
   return { container, requests, doc, follow, handlers: () => handlers };
 };
 
+afterEach(() => {
+  jest.useRealTimers();
+});
+
 describe("followDashboard", () => {
   test("refreshes on an interval while visible, and when the page shows again", async () => {
+    jest.useFakeTimers();
     const { container, requests, doc, follow } = setup({ interval: 5 });
-    await Bun.sleep(20);
+    await jest.advanceTimersByTimeAsync(20);
     expect(requests.length).toBeGreaterThan(0);
     expect(requests[0]).toBe("/partials/dashboard");
     expect(container.innerHTML).toStartWith("render ");
 
     doc.show("hidden");
-    await Bun.sleep(5);
+    await jest.advanceTimersByTimeAsync(5);
     const hidden = requests.length;
-    await Bun.sleep(20);
+    await jest.advanceTimersByTimeAsync(20);
     expect(requests.length).toBe(hidden);
 
     doc.show("visible");
-    await Bun.sleep(0);
+    await jest.advanceTimersByTimeAsync(0);
     expect(requests.length).toBe(hidden + 1);
     follow.stop();
   });
 
   test("refreshes once for session changes in quick succession", async () => {
+    jest.useFakeTimers();
     const { requests, follow, handlers } = setup();
     handlers().onConnectionChange(true);
-    await Bun.sleep(15);
+    await jest.advanceTimersByTimeAsync(15);
     // The first connection: the page is already fresh.
     expect(requests).toHaveLength(0);
 
     handlers().onSession({});
     handlers().onSession({});
     handlers().onSession({});
-    await Bun.sleep(15);
+    await jest.advanceTimersByTimeAsync(15);
     expect(requests).toHaveLength(1);
 
     // A reconnect catches up.
     handlers().onConnectionChange(false);
     handlers().onConnectionChange(true);
-    await Bun.sleep(15);
+    await jest.advanceTimersByTimeAsync(15);
     expect(requests).toHaveLength(2);
     follow.stop();
   });
 
   test("catches up when the first connection fails before opening", async () => {
+    jest.useFakeTimers();
     const { requests, follow, handlers } = setup();
     handlers().onConnectionChange(false);
     handlers().onConnectionChange(true);
-    await Bun.sleep(15);
+    await jest.advanceTimersByTimeAsync(15);
     expect(requests).toHaveLength(1);
     follow.stop();
   });

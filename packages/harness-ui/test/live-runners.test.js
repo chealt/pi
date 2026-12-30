@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, jest, test } from "bun:test";
 import { followRunners, syncRunners } from "../src/scripts/live-runners.js";
 
 // Just enough of a DOM list for syncRunners: <li data-runner> items whose
@@ -104,8 +104,13 @@ const fakeDocument = (visibilityState = "visible") => {
   };
 };
 
+afterEach(() => {
+  jest.useRealTimers();
+});
+
 describe("followRunners", () => {
   test("refreshes on an interval while visible and as soon as it shows again", async () => {
+    jest.useFakeTimers();
     let loads = 0;
     const applied = [];
     const doc = fakeDocument();
@@ -118,17 +123,17 @@ describe("followRunners", () => {
       doc,
       interval: 5,
     });
-    await Bun.sleep(20);
+    await jest.advanceTimersByTimeAsync(20);
     expect(loads).toBeGreaterThan(0);
 
     doc.show("hidden");
-    await Bun.sleep(5);
+    await jest.advanceTimersByTimeAsync(5);
     const hidden = loads;
-    await Bun.sleep(20);
+    await jest.advanceTimersByTimeAsync(20);
     expect(loads).toBe(hidden);
 
     doc.show("visible");
-    await Bun.sleep(1);
+    await jest.advanceTimersByTimeAsync(1);
     expect(loads).toBe(hidden + 1);
     expect(applied.at(-1)).toBe(`render ${loads}`);
     follow.stop();

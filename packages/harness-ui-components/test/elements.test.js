@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import "./dom.js";
 import PromptInput from "../src/components/PromptInput.astro";
 import SessionList from "../src/components/SessionList.astro";
@@ -15,6 +15,10 @@ const mount = async (component, props, tag) => {
 };
 
 const visibleStatus = (root) => root.querySelector(".status-label > :not([hidden])").textContent;
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("custom elements", () => {
   test("enhance the server markup without replacing it", async () => {
@@ -66,6 +70,8 @@ describe("custom elements", () => {
   });
 
   test("session list shows how long ago each session started", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-06-15T12:00:00Z"));
     const ago = (hours) => new Date(Date.now() - hours * 3_600_000).toISOString();
     const element = await mount(
       SessionList,

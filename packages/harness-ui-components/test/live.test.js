@@ -282,22 +282,35 @@ describe("connectSession", () => {
     const root = await mountPage();
     const client = fakeClient();
     const opened = [];
+    let release;
+    const firstEntry = new Promise((resolve) => {
+      release = resolve;
+    });
     const decrypt = {
       // The first entry takes longest: order must still hold.
       entry: async (sealed, sequence) => {
-        await new Promise((resolve) => setTimeout(resolve, sequence === 1 ? 20 : 0));
+        await firstEntry;
         opened.push(sequence);
         return sealed.plain;
       },
       agent: async (sealed) => sealed.plain,
     };
     const errors = [];
+    let nextSession;
+    const queueDrained = new Promise((resolve) => {
+      nextSession = resolve;
+    });
     connectSession({
       root,
       client,
       sessionId: "s",
       decrypt,
       onError: (error) => errors.push(error.message),
+      onNextSession: (id) => {
+        if (id === "done") {
+          nextSession();
+        }
+      },
     });
     const { stream } = client;
     stream.onEntry({ type: "message", plain: entry({ role: "user", content: "Two" }) }, 1);
@@ -319,7 +332,16 @@ describe("connectSession", () => {
         throw new Error("bad key");
       },
     });
-    await new Promise((resolve) => setTimeout(resolve, 40));
+    // Queued after the rest, so its callback waits for them to finish.
+    stream.onEntry(
+      {
+        type: "custom",
+        plain: { type: "custom", customType: "harness-next-session", data: { sessionId: "done" } },
+      },
+      2
+    );
+    release();
+    await queueDrained;
     expect(texts(root)).toEqual(["Hi", "Two", "Three"]);
     expect(errors).toEqual(["bad key"]);
   });
