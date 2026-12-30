@@ -31,6 +31,6 @@
   "devDependencies": {
     "@chealt/dev-config": "workspace:*",
     "miniflare": "5.20261217.1",
-    "wrangler": "^4.176.2"
+    "wrangler": "^4.177.0"
   }
 }

@@ -22,7 +22,7 @@
     "prepare": "git config core.hooksPath .githooks || true"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.11",
+    "@biomejs/biome": "^2.6.12",
     "oxfmt": "^0.84.0",
     "oxlint": "^1.99.0",
     "rumdl": "^0.4.3"
@@ -33,7 +33,7 @@
     },
     "@signalapp/types": {
       "semver": "7.8.6",
-      "uuid": "13.0.2",
+      "uuid": "14.0.3",
       "zod": "4.6.7"
     },
     "css-select": {
