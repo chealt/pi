@@ -1,3 +1,14 @@
+# [@chealt/harness-cli-v1.35.3](https://github.com/chealt/pi/compare/harness-cli-v1.35.2...harness-cli-v1.35.3) (2026-12-31)
+
+### Bug Fixes
+
+* **security:** fix issues found by the security workflow ([#617](https://github.com/chealt/pi/issues/617)) ([c4af959](https://github.com/chealt/pi/commit/c4af9590b612b5e2e5aaf0ce54c1624975ed762b))
+
+
+### Dependencies
+
+* **@chealt/harness-sync:** 1.19.2 → 1.19.3
+
 # [@chealt/harness-cli-v1.35.2](https://github.com/chealt/pi/compare/harness-cli-v1.35.1...harness-cli-v1.35.2) (2026-12-30)
 
 
