@@ -84,6 +84,11 @@ describe("issue sources", () => {
     const put = (source, body) => call(`/v1/issue-sources/${source}`, { method: "PUT", body });
     expect((await put("linear", { config: {} })).body.error).toBe("Add the tracker's token");
     expect((await put("github", { config: { repositories: "pi" }, secret: "t" })).status).toBe(400);
+    for (const repositories of ["./pi", "chealt/..", "chealt/pi, ../other", "chealt/."]) {
+      expect((await put("github", { config: { repositories }, secret: "t" })).body.error).toBe(
+        "repositories must be owner/name, separated by commas"
+      );
+    }
     for (const baseUrl of ["http://x", "https://acme.atlassian.net extra", "https://a:b@x"]) {
       expect(
         (await put("jira", { config: { baseUrl, email: "a@b.c" }, secret: "t" })).body.error

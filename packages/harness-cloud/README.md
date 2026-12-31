@@ -93,9 +93,11 @@ listed as waiting, as the server can't read their metadata.
 
 A session continues on a **runner**: a `device` (`config: { tokenId }`, one
 of the user's device tokens), a `github` on-demand workflow (`config: {
-repository: "owner/name", workflow, ref? }`, with a fine-grained personal
-access token with Actions: Read and write as `secret`, or `connection:
-"app"` for the [GitHub connection](#connecting-github-for-runners)), a `bitbucket`
+repository: "owner/name", workflow, ref? }`, where `repository` has no `.`
+or `..` segments and `workflow` is a `.yml` or `.yaml` filename, with a
+fine-grained personal access token with Actions: Read and write as
+`secret`, or `connection: "app"` for the
+[GitHub connection](#connecting-github-for-runners)), a `bitbucket`
 custom pipeline (`config: { workspace, repository, pipeline, ref? }`, with
 a repository access token) or a self-hosted `cloudflare` Worker
 ([`harness-store-do`](../harness-store-do/README.md#run-as-a-runner),
@@ -261,10 +263,11 @@ unavailable` with the `reason`.
 
 A signed-in user saves their issue trackers here for harness-ui's `/issues`
 and dashboard: `PUT /v1/issue-sources/:source` `{ config, secret? }` for
-`github` (`config: { repositories: "owner/name, …" }`, a token that reads
-issues as `secret`), `linear` (`config: { team?, project? }`, an API key) or
-`jira` (`config: { baseUrl, email, project?, jql? }`, an API token). Without
-`secret`, the saved token stays. `GET /v1/issue-sources` lists them with
+`github` (`config: { repositories: "owner/name, …" }` without `.` or `..`
+segments, a token that reads issues as `secret`), `linear` (`config: { team?,
+project? }`, an API key) or `jira` (`config: { baseUrl, email, project?,
+jql? }`, an API token). Without `secret`, the saved token stays. `GET
+/v1/issue-sources` lists them with
 `hasSecret`, never the token, and `DELETE /v1/issue-sources/:source`
 disconnects one. Tokens are sealed like runner secrets (AES-GCM, keyed by
 `RUNNER_SECRET_KEY`, or `SESSION_SECRET`, and bound to the user and

@@ -69,8 +69,16 @@ pipelines:
             - npx --yes @chealt/harness-cli continue --job "$CHEALT_JOB_ID" --approve
 `;
 
+/** Valid GitHub Actions workflow filenames, without a directory. */
+const WORKFLOW_FILE = /^[\w.-]+\.ya?ml$/;
+
 /** Where a GitHub workflow goes: its configured filename under `.github/workflows`. */
-const githubWorkflowPath = (workflow = DEFAULT_WORKFLOW) => `.github/workflows/${workflow}`;
+const githubWorkflowPath = (workflow = DEFAULT_WORKFLOW) => {
+  if (!WORKFLOW_FILE.test(workflow)) {
+    throw new Error(`${workflow} is not a workflow filename, such as run.yml`);
+  }
+  return `.github/workflows/${workflow}`;
+};
 
 /**
  * The template for a `github` or `bitbucket` runner with this config, and

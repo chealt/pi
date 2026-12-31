@@ -221,7 +221,12 @@ const createRunners = ({
     github: async (body) => {
       const repository = text(body.config?.repository);
       const workflow = text(body.config?.workflow);
-      if (!/^[\w.-]+\/[\w.-]+$/.test(repository) || workflow === "") {
+      const parts = repository.split("/");
+      if (
+        parts.length !== 2 ||
+        parts.some((part) => part === "." || part === ".." || !/^[\w.-]+$/.test(part)) ||
+        !/^[\w.-]+\.ya?ml$/.test(workflow)
+      ) {
         throw new HttpError(400, "expected config { repository: owner/name, workflow, ref? }");
       }
       const ref = text(body.config?.ref);

@@ -112,6 +112,15 @@ describe("runners", () => {
     expect((await add({ ...githubRunner, kind: "gitlab" })).status).toBe(400);
     expect((await add({ ...githubRunner, secret: "" })).status).toBe(400);
     expect((await add({ ...githubRunner, config: { repository: "pi" } })).status).toBe(400);
+    for (const config of [
+      { repository: "./pi", workflow: "continue.yml" },
+      { repository: "chealt/..", workflow: "continue.yml" },
+      { repository: "chealt/pi", workflow: "../continue.yml" },
+      { repository: "chealt/pi", workflow: "ci/continue.yml" },
+      { repository: "chealt/pi", workflow: "continue" },
+    ]) {
+      expect((await add({ ...githubRunner, config })).status).toBe(400);
+    }
     expect(
       (await add({ kind: "cloudflare", label: "W", config: { url: "http://x" }, secret: "t" }))
         .status

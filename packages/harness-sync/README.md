@@ -89,7 +89,8 @@ per session in `agentEvents`.
 on-demand runner's repository needs, written by `chealt-harness runner add`
 and shown on the UI's Runners page: `runnerTemplate(kind, { workflow,
 pipeline })` returns `{ path, content }` for a `github` or `bitbucket`
-runner. The workflow uses the public
+runner. For `github`, `workflow` must be a `.yml` or `.yaml` filename without
+a directory. The workflow uses the public
 [`chealt/pi/actions/continue`](../../actions/continue/README.md) action.
 `githubWorkflow()`, `bitbucketPipeline(name)`, `GITHUB_WORKFLOW_PATH`,
 `BITBUCKET_PIPELINE_PATH`, `DEFAULT_WORKFLOW` and `DEFAULT_PIPELINE` are

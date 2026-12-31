@@ -59,7 +59,8 @@ interactive, print mode with a prompt.
   --root <dir,dir>    Offer every git clone up to 3 directories under each root
   runner              Manage the on-demand runners that continue sessions:
                       list them; add a GitHub Actions workflow (--repository
-                      owner/name, --workflow, default chealt-continue.yml)
+                      owner/name, --workflow <name>.yml or .yaml, default
+                      chealt-continue.yml)
                       or a Bitbucket custom pipeline (--workspace,
                       --repository, --pipeline, default chealt-continue),
                       on --ref or the default branch; or a self-hosted
