@@ -20,6 +20,9 @@ There are two kinds of tests:
 
 ## 🚨 Rules
 
+**✅ DO add or update a test when you add or change behaviour. For a bug or
+security fix, make the new test fail without the fix.**
+
 **✅ DO find elements by their accessible role, name, label or text.**
 
 **❌ NEVER use CSS selectors, XPath or test IDs to find elements in
@@ -259,6 +262,23 @@ data.
 
 Reading what a fake recorded (the requests it got, the entries in the
 store) is allowed: it checks what the code asked the service to do.
+
+## Fake Timers and Deferred Promises
+
+Use fake timers or deferred promises instead of fixed waits. Keep the
+property the test checks: a test that proves order must hold the first call
+until it starts and while the later calls finish.
+
+- Block only the call under test with a deferred promise. If you block every
+  call, the later calls cannot pass it, and the order check loses strength.
+- Wait until the blocked call has started (`await started`) before you
+  release it (`release()`). A promise that resolves before the call starts
+  does not make that call slow.
+- Wait for an event from the code under test to know all calls finished. Do
+  not wait a fixed time.
+
+When you add or change a deferred promise, break the behaviour for a moment
+to confirm the test fails.
 
 ## Running Tests
 
