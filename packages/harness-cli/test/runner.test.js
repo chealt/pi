@@ -206,6 +206,9 @@ describe("runner list, remove and template", () => {
     const run = (args, options) => runRunnerCommand({ args, options, cwd: tempDir() });
     expect(await run(["template", "github"])).toBe(githubWorkflow());
     expect(await run(["template", "bitbucket"], { pipeline: "ci" })).toBe(bitbucketPipeline("ci"));
+    await expect(run(["template", "github"], { workflow: "../evil.yml" })).rejects.toThrow(
+      "is not a workflow filename"
+    );
   });
 });
 
