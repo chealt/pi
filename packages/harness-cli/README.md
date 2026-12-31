@@ -261,7 +261,8 @@ the workflow. The [setup docs](https://harness.chealt.com/docs/runners#github-ac
 have the steps. The CLI adds a runner with a token instead:
 
 `chealt-harness runner add github` (`--repository owner/name`, `--workflow`,
-default `chealt-continue.yml`) or `chealt-harness runner add bitbucket`
+a `.yml` or `.yaml` filename without a directory, default
+`chealt-continue.yml`) or `chealt-harness runner add bitbucket`
 (`--workspace`, `--repository`, `--pipeline`, default `chealt-continue`)
 adds one, on `--ref` or the default branch, named `--label`. It asks for
 what is missing and for the provider token: a fine-grained GitHub token
