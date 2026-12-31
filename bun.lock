@@ -252,6 +252,9 @@
       },
     },
   },
+  "patchedDependencies": {
+    "npm@12.2.3": "patches/npm@12.2.3.patch",
+  },
   "overrides": {
     "@earendil-works/pi-coding-agent": {
       "semver": "7.8.6",

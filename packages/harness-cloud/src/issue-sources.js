@@ -78,6 +78,14 @@ const createIssueSources = ({
         pattern: /^[\w.-]+\/[\w.-]+(\s*,\s*[\w.-]+\/[\w.-]+)*$/,
         hint: "repositories must be owner/name, separated by commas",
       });
+      if (
+        repositories.split(",").some((entry) => {
+          const parts = entry.trim().split("/");
+          return parts.some((part) => part === "." || part === "..");
+        })
+      ) {
+        throw new HttpError(400, "repositories must be owner/name, separated by commas");
+      }
       return { repositories };
     },
     linear: (config) => {
