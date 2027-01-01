@@ -1,3 +1,5 @@
+# [@chealt/harness-sync-v1.19.4](https://github.com/chealt/pi/compare/harness-sync-v1.19.3...harness-sync-v1.19.4) (2027-01-01)
+
 # [@chealt/harness-sync-v1.19.3](https://github.com/chealt/pi/compare/harness-sync-v1.19.2...harness-sync-v1.19.3) (2026-12-31)
 
 ### Bug Fixes
