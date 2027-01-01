@@ -1,3 +1,11 @@
+# [@chealt/harness-v0.8.8](https://github.com/chealt/pi/compare/v0.8.7...v0.8.8) (2027-01-01)
+
+
+### Dependencies
+
+* **@chealt/harness-cli:** 1.35.3 → 1.35.4
+* **@chealt/harness-core:** 1.8.4 → 1.8.5
+
 # [@chealt/harness-v0.8.7](https://github.com/chealt/pi/compare/v0.8.6...v0.8.7) (2026-12-31)
 
 
