@@ -21,7 +21,7 @@ in this project once you trust it (pi asks on the first start here).
   github/gh-stack`), vendored from
   [github/gh-stack](https://github.com/github/gh-stack) v0.3.0 as is. Update
   it by copying the new version over it (`gh skill install github/gh-stack
-  gh-stack --agent claude-code --scope project` in a scratch repository),
+  gh-stack --agent codex --scope project` in a scratch repository),
   and bump the `--pin` in the issue agent and PR review workflows, which
   install the extension at the same version.
 
@@ -34,12 +34,10 @@ in this project once you trust it (pi asks on the first start here).
   cooldown. When every model is limited, it says so and stops. `/fallback`
   shows the chain and cooldowns, `/fallback reset` clears them.
 
-The chain is the repository's, all through [Radius](https://radius.earendil.com)
-(deepseek-v4.1-flash, then Opus 5.5, then GPT 6.2 Sol, then GLM-5.3, then
-Mistral Large 4, then Gemini 3.8 Flash): one gateway credential, no
-per-provider limits. Radius
-must be authenticated (`/login radius`, stored in `~/.pi/agent/auth.json`);
-the chain falls through Radius' routing for each model.
+The chain is the repository's: DeepSeek Flash directly from DeepSeek, then
+DeepSeek V4.1 Flash through [Radius](https://radius.earendil.com). Both
+providers must be authenticated (`/login deepseek` and `/login radius`, stored
+in `~/.pi/agent/auth.json`).
 `~/.pi/agent/model-fallback.json` overrides it field by field on your
 machine, e.g. to swap one link's provider. Credentials stay in
 `~/.pi/agent/auth.json`, never here.

@@ -10,7 +10,7 @@ const list = (value) =>
  * The deployable Worker (see `wrangler.jsonc`): sessions run on the model in
  * `HARNESS_MODEL`, with the tools in `HARNESS_TOOLS` (comma-separated; none
  * by default, as Workers have no shell and no persistent file system). API
- * keys come from the Worker's secrets (`ANTHROPIC_API_KEY`, …), which
+ * keys come from the Worker's secrets (`DEEPSEEK_API_KEY`, …), which
  * `nodejs_compat` exposes as `process.env`.
  */
 class Harness extends HarnessObject {

@@ -205,14 +205,14 @@ describe("runIssueAgent", () => {
       });
 
       await runIssueAgent({
-        issue: issue({ labels: ["model:radius/claude-opus-5-5"] }),
+        issue: issue({ labels: ["model:radius/gpt-6.2-sol"] }),
         repo: "chealt/pi",
         resultDirectory: directory,
         github,
         openHarness: harness.harness,
       });
 
-      expect(harness.options[0].modelId).toBe("radius/claude-opus-5-5");
+      expect(harness.options[0].modelId).toBe("radius/gpt-6.2-sol");
     });
   });
 

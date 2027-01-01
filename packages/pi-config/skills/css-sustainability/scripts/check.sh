@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the CSS sustainability check locally, as
 # .github/workflows/css-sustainability-check.yml does in CI.
-# Uses Radius credentials by default; override the model with CSS_CHECK_MODEL.
+# Uses DeepSeek credentials by default; override the model with CSS_CHECK_MODEL.
 # Usage (from the repository root): check.sh [base-ref, default origin/main]
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -42,7 +42,7 @@ fi
 } > "$tmp/prompt.md"
 bun packages/harness-cli/src/cli.js \
   --store "$tmp/harness" \
-  --model "${CSS_CHECK_MODEL:-radius/deepseek-v4.1-flash}" \
+  --model "${CSS_CHECK_MODEL:-deepseek/deepseek-flash}" \
   --thinking low \
   --tools read,grep,find,ls \
   --output "$tmp/report.md" \

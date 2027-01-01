@@ -37,9 +37,9 @@ describe("issue markers", () => {
 
 describe("model labels", () => {
   test("uses the model in a model: label", () => {
-    expect(modelFromLabels(["bug", "model:radius/claude-opus-5-5"])).toBe("radius/claude-opus-5-5");
-    expect(modelFromLabels([{ name: "model:radius/deepseek-v4.1-flash" }])).toBe(
-      "radius/deepseek-v4.1-flash"
+    expect(modelFromLabels(["bug", "model:radius/gpt-6.2-sol"])).toBe("radius/gpt-6.2-sol");
+    expect(modelFromLabels([{ name: "model:deepseek/deepseek-flash" }])).toBe(
+      "deepseek/deepseek-flash"
     );
   });
 

@@ -75,18 +75,20 @@ the restored blocked result, so the new run starts over instead of
 immediately re-blocking the issue.
 
 `model:` accepts anything the harness accepts: a model id such as
-`radius/deepseek-v4.1-flash`, or `provider/model` such as
-`radius/claude-opus-5-5`. Without the label the harness uses the
+`deepseek/deepseek-flash`, or `provider/model` such as
+`radius/gpt-6.2-sol`. Without the label the harness uses the
 repository's default model and thinking level. `ISSUE_AGENT_MODEL` and
 `ISSUE_AGENT_THINKING` override both for an operator.
 
 ## Setup
 
-The workflow is `.github/workflows/issue-agent.yml`. It needs one
-repository secret with pi credentials:
+The workflow is `.github/workflows/issue-agent.yml`. Set one or more of
+these repository secrets with pi credentials:
 
+- `DEEPSEEK_API_KEY` — written to `~/.pi/agent/auth.json` as the DeepSeek
+  API key, for the default `deepseek/deepseek-flash` model.
 - `RADIUS_API_KEY` — written to `~/.pi/agent/auth.json` as the Radius API
-  key, which is what the repository's `fallback/auto` model chain uses; or
+  key, for a model that uses Radius.
 - `PI_AUTH_JSON` — a complete `auth.json` object, for another provider.
 
 It also needs an `ISSUE_AGENT_TOKEN` secret, and fails before the agent

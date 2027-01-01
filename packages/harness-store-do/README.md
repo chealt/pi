@@ -53,7 +53,7 @@ Runners and jobs). To set one up:
    bunx wrangler deploy --config wrangler.runner.jsonc
    # A long random value you make up, e.g. from openssl rand -hex 32:
    bunx wrangler secret put HARNESS_TOKEN --config wrangler.runner.jsonc
-   bunx wrangler secret put ANTHROPIC_API_KEY --config wrangler.runner.jsonc
+   bunx wrangler secret put DEEPSEEK_API_KEY --config wrangler.runner.jsonc
    ```
 
    There is no one-click deploy: it needs this package on npm, which isn't
@@ -101,7 +101,7 @@ export class Harness extends HarnessObject {
   constructor(ctx, env) {
     super(ctx, env, async (env) => ({
       configDefaults: {
-        model: "anthropic/claude-sonnet-4-5",
+        model: "deepseek/deepseek-flash",
         tools: { allow: ["fetch_page"] },
       },
       harnessOptions: { customTools: [fetchPageTool] },
@@ -124,7 +124,7 @@ Deploys are automated in #22. By hand:
 wrangler secret put HARNESS_TOKEN
 wrangler secret put HARNESS_SYNC_TOKEN   # optional
 wrangler secret put HARNESS_RUNNER_TOKEN # optional: as a registered runner
-wrangler secret put ANTHROPIC_API_KEY    # or another provider's key
+wrangler secret put DEEPSEEK_API_KEY     # or another provider's key
 wrangler deploy
 ```
 

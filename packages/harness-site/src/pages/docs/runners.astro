@@ -24,14 +24,14 @@ const actionInputs = [
   },
 ];
 const githubSecrets =
-  "gh secret set CHEALT_SYNC_TOKEN --repo your-org/your-repo\ngh secret set ANTHROPIC_API_KEY --repo your-org/your-repo";
+  "gh secret set CHEALT_SYNC_TOKEN --repo your-org/your-repo\ngh secret set DEEPSEEK_API_KEY --repo your-org/your-repo";
 const bitbucket =
   "chealt-harness runner add bitbucket --workspace your-workspace --repository your-repo --write";
 const deploy = `git clone https://github.com/chealt/pi && cd pi && bun install
 cd packages/harness-store-do
 bunx wrangler deploy --config wrangler.runner.jsonc
 bunx wrangler secret put HARNESS_TOKEN --config wrangler.runner.jsonc
-bunx wrangler secret put ANTHROPIC_API_KEY --config wrangler.runner.jsonc`;
+bunx wrangler secret put DEEPSEEK_API_KEY --config wrangler.runner.jsonc`;
 const register = "chealt-harness runner add cloudflare --url https://your-worker.workers.dev";
 const runnerSecret = "bunx wrangler secret put HARNESS_RUNNER_TOKEN --config wrangler.runner.jsonc";
 ---
@@ -159,7 +159,7 @@ const runnerSecret = "bunx wrangler secret put HARNESS_RUNNER_TOKEN --config wra
             </span>
             <p>
               Store your model provider's API key as an Actions secret, for example
-              <code class="mono">ANTHROPIC_API_KEY</code>.
+              <code class="mono">DEEPSEEK_API_KEY</code>.
             </p>
           </li>
           <li class="step">
@@ -260,7 +260,7 @@ const runnerSecret = "bunx wrangler secret put HARNESS_RUNNER_TOKEN --config wra
             <p>
               Store the token it prints as the secured repository variable
               <code class="mono">CHEALT_SYNC_TOKEN</code>, and your model provider's key, such as
-              <code class="mono">ANTHROPIC_API_KEY</code>.
+              <code class="mono">DEEPSEEK_API_KEY</code>.
             </p>
           </li>
         </ol>

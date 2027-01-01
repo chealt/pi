@@ -97,7 +97,7 @@ whole rule you edit, not only your new lines.
    `bun run --cwd packages/harness-ui test:e2e`: axe catches WCAG contrast
    failures in both themes.
 
-2. Run the check locally, the same way CI does (uses Radius credentials in
+2. Run the check locally, the same way CI does (uses DeepSeek credentials in
    `~/.pi/agent/auth.json`; set `CSS_CHECK_MODEL` to use another model), from
    the repository root:
 

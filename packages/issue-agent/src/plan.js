@@ -103,7 +103,7 @@ const labelNames = (labels) =>
 
 /**
  * An issue can choose its model with a `model:<id>` label, e.g.
- * `model:radius/claude-opus-5-5`. Without one, the harness uses the
+ * `model:radius/gpt-6.2-sol`. Without one, the harness uses the
  * repository's default model and thinking level.
  */
 const modelFromLabels = (labels) => {
