@@ -35,10 +35,9 @@ in this project once you trust it (pi asks on the first start here).
   shows the chain and cooldowns, `/fallback reset` clears them.
 
 The chain is the repository's: DeepSeek Flash directly from DeepSeek, then
-through [Radius](https://radius.earendil.com) GPT 6.2 Sol, GLM-5.3, Mistral
-Large 4 and Gemini 3.8 Flash. Both providers must be authenticated (`/login
-deepseek` and `/login radius`, stored in `~/.pi/agent/auth.json`); the chain
-falls through Radius' routing for each model.
+DeepSeek V4.1 Flash through [Radius](https://radius.earendil.com). Both
+providers must be authenticated (`/login deepseek` and `/login radius`, stored
+in `~/.pi/agent/auth.json`).
 `~/.pi/agent/model-fallback.json` overrides it field by field on your
 machine, e.g. to swap one link's provider. Credentials stay in
 `~/.pi/agent/auth.json`, never here.

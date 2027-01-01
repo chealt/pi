@@ -1,7 +1,7 @@
 {
   "provider": "fallback",
   "id": "auto",
-  "name": "DeepSeek Flash → Radius: GPT 6.2 Sol → GLM 5.3 → Mistral Large 4 → Gemini 3.8 Flash",
+  "name": "DeepSeek Flash → Radius: DeepSeek V4.1 Flash",
   "chain": [
     {
       "provider": "deepseek",
@@ -9,23 +9,7 @@
     },
     {
       "provider": "radius",
-      "model": "gpt-6.2-sol",
-      "thinkingLevel": "low"
-    },
-    {
-      "provider": "radius",
-      "model": "glm-5.3",
-      "thinkingLevel": "low"
-    },
-    {
-      "provider": "radius",
-      "model": "mistral-large-4",
-      "thinkingLevel": "low"
-    },
-    {
-      "provider": "radius",
-      "model": "gemini-3.8-flash",
-      "thinkingLevel": "low"
+      "model": "radius/deepseek-v4.1-flash"
     }
   ],
   "cooldownMinutes": 30
