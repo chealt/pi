@@ -11,7 +11,7 @@ import {
 describe("validateHarnessConfig", () => {
   test("accepts a full config", () => {
     const config = {
-      model: "anthropic/claude",
+      model: "deepseek/deepseek-flash",
       thinking: "xhigh",
       tools: { allow: ["read"], deny: ["bash"] },
     };

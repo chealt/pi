@@ -27,7 +27,7 @@ const userMessage = (text) => ({
 const assistantMessage = (content, stopReason = "toolUse") => ({
   role: "assistant",
   content,
-  api: "anthropic-messages",
+  api: "openai-completions",
   provider: "faux",
   model: "faux-1",
   usage,

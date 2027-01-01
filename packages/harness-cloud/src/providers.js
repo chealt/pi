@@ -29,7 +29,7 @@ const PULL_REQUEST_BODY = `This workflow continues chealt-harness sessions in th
 
 Before you use the runner:
 
-1. Add the API key of your model provider as an Actions secret, for example \`ANTHROPIC_API_KEY\`.
+1. Add the API key of your model provider as an Actions secret, for example \`DEEPSEEK_API_KEY\`.
 2. Merge this pull request.
 
 The setup guide is at https://harness.chealt.com/docs/runners.

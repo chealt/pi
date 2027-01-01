@@ -87,7 +87,7 @@ const setupSteps = (runner, { templatePath, wroteTemplate } = {}) => {
         ]),
     runner.kind === "cloudflare"
       ? "The Worker also needs its HARNESS_CLOUD_URL and your model provider's API key (see the harness-store-do README)."
-      : "Also add your model provider's API key (such as ANTHROPIC_API_KEY) there.",
+      : "Also add your model provider's API key (such as DEEPSEEK_API_KEY) there.",
     templatePath === undefined
       ? ""
       : wroteTemplate

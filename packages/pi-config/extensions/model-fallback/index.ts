@@ -8,7 +8,7 @@
  * without credentials for one of the providers:
  *   {
  *     "provider": "fallback", "id": "auto", "name": "…",
- *     "chain": [{ "provider": "anthropic", "model": "claude-opus-5-5" }, …],
+ *     "chain": [{ "provider": "deepseek", "model": "deepseek-flash" }, …],
  *     "cooldownMinutes": 30
  *   }
  *

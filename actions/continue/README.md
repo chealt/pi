@@ -51,7 +51,7 @@ jobs:
           job-id: ${{ inputs.job_id }}
           sync-token: ${{ secrets.CHEALT_SYNC_TOKEN }}
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
 ```
 
 You never enter a job id. When you continue a session in the app, the cloud
@@ -71,7 +71,7 @@ tell how to add a runner without the app.
 | `node-version` | `24`     | The Node.js version to install, or an empty string for the job's own |
 
 Give your model provider's API key in the step's `env`, by the name that pi
-reads, such as `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`.
+reads, such as `DEEPSEEK_API_KEY` or `OPENAI_API_KEY`.
 
 ## Security
 

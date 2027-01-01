@@ -18,7 +18,7 @@
     { "binding": "HARNESS_CLOUD", "service": "chealt-harness-cloud" },
   ],
   "vars": {
-    // provider/model, e.g. "anthropic/claude-sonnet-4-5".
+    // provider/model, e.g. "deepseek/deepseek-flash".
     "HARNESS_MODEL": "",
     // Tools sessions may use, comma-separated. Empty: none.
     "HARNESS_TOOLS": "",

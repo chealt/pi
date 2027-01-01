@@ -44,7 +44,7 @@ jobs:
           sync-token: \${{ secrets.CHEALT_SYNC_TOKEN }}
           sync-url: \${{ vars.CHEALT_SYNC_URL }}
         env:
-          ANTHROPIC_API_KEY: \${{ secrets.ANTHROPIC_API_KEY }}
+          DEEPSEEK_API_KEY: \${{ secrets.DEEPSEEK_API_KEY }}
           OPENAI_API_KEY: \${{ secrets.OPENAI_API_KEY }}
 `;
 
@@ -54,7 +54,7 @@ const bitbucketPipeline = (
 ) => `# Continues chealt-harness sessions on demand: the chealt cloud runs this
 # custom pipeline with a job id. Set up with \`chealt-harness runner add
 # bitbucket\`. Secured repository variables: CHEALT_SYNC_TOKEN (the runner's
-# token) and your model provider's API key, such as ANTHROPIC_API_KEY;
+# token) and your model provider's API key, such as DEEPSEEK_API_KEY;
 # optionally CHEALT_SYNC_URL, for a self-hosted cloud.
 pipelines:
   custom:

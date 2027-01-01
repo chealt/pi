@@ -97,7 +97,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/stub"
           cat > "$RUNNER_TEMP/stub/npx" <<'EOF'
           #!/bin/sh
-          echo "$* token=$CHEALT_SYNC_TOKEN url=$CHEALT_SYNC_URL key=$ANTHROPIC_API_KEY" > "$RUNNER_TEMP/npx-call"
+          echo "$* token=$CHEALT_SYNC_TOKEN url=$CHEALT_SYNC_URL key=$DEEPSEEK_API_KEY" > "$RUNNER_TEMP/npx-call"
           EOF
           chmod +x "$RUNNER_TEMP/stub/npx"
           echo "$RUNNER_TEMP/stub" >> "$GITHUB_PATH"
@@ -113,7 +113,7 @@ jobs:
           version: 1.2.3
           node-version: ""
         env:
-          ANTHROPIC_API_KEY: test-key
+          DEEPSEEK_API_KEY: test-key
 
       - name: Check the call of the continue action
         if: ${{ !cancelled() && steps.action.outcome == 'success' }}

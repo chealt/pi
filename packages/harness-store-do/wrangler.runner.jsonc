@@ -14,7 +14,7 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Harness"] }],
   "vars": {
     "HARNESS_CLOUD_URL": "https://chealt-harness-cloud.chealt.workers.dev",
-    // provider/model, e.g. "anthropic/claude-sonnet-4-5".
+    // provider/model, e.g. "deepseek/deepseek-flash".
     "HARNESS_MODEL": "",
     "HARNESS_TOOLS": "",
   },

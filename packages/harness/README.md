@@ -129,7 +129,7 @@ style:
 
 ```json
 {
-  "model": "anthropic/claude-sonnet-4-5",
+  "model": "deepseek/deepseek-flash",
   "thinking": "medium",
   "tools": { "allow": ["read", "grep", "bash"], "deny": ["bash"] },
   "simplifiedEnglish": true
