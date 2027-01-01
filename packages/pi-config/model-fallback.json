@@ -1,11 +1,11 @@
 {
   "provider": "fallback",
   "id": "auto",
-  "name": "Radius: Cheap → GPT 6.2 Sol → GLM 5.3 → Mistral Large 4 → Gemini 3.8 Flash",
+  "name": "DeepSeek Flash → Radius: GPT 6.2 Sol → GLM 5.3 → Mistral Large 4 → Gemini 3.8 Flash",
   "chain": [
     {
-      "provider": "radius",
-      "model": "radius/deepseek-v4.1-flash"
+      "provider": "deepseek",
+      "model": "deepseek-flash"
     },
     {
       "provider": "radius",
