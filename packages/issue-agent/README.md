@@ -82,11 +82,13 @@ repository's default model and thinking level. `ISSUE_AGENT_MODEL` and
 
 ## Setup
 
-The workflow is `.github/workflows/issue-agent.yml`. It needs one
-repository secret with pi credentials:
+The workflow is `.github/workflows/issue-agent.yml`. Set one or more of
+these repository secrets with pi credentials:
 
+- `DEEPSEEK_API_KEY` — written to `~/.pi/agent/auth.json` as the DeepSeek
+  API key, for the default `deepseek/deepseek-flash` model.
 - `RADIUS_API_KEY` — written to `~/.pi/agent/auth.json` as the Radius API
-  key, which is what the repository's `fallback/auto` model chain uses; or
+  key, for a model that uses Radius.
 - `PI_AUTH_JSON` — a complete `auth.json` object, for another provider.
 
 It also needs an `ISSUE_AGENT_TOKEN` secret, and fails before the agent

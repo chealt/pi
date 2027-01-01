@@ -106,7 +106,7 @@ jobs:
             printf '\n```\n'
           } > "$RUNNER_TEMP/prompt.md"
 
-      # The model through Radius, with the organization's key; only tools
+      # The DeepSeek model, with the organization's key; only tools
       # that read (no bash: the diff is in the prompt), and without
       # --approve, so nothing of the repository's own pi setup (.pi) runs.
       # The session is stored for this run only, and pushed to the cloud
