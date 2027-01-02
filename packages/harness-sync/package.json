@@ -47,7 +47,7 @@
   },
   "dependencies": {
     "@chealt/harness-store": "workspace:^",
-    "@earendil-works/pi-coding-agent": "1.11.0",
+    "@earendil-works/pi-coding-agent": "1.12.0",
     "@signalapp/libsignal-client": "^0.110.0"
   },
   "devDependencies": {
