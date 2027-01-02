@@ -93,9 +93,11 @@ these repository secrets with pi credentials:
   key, for a model that uses Radius.
 - `PI_AUTH_JSON` — a complete `auth.json` object, for another provider.
 
-It also needs an `ISSUE_AGENT_TOKEN` secret, and fails before the agent
-starts when it is missing: a fine-grained PAT with contents, issues,
-pull-requests and workflows write, scoped to the repository. The
+It also needs an `ISSUE_AGENT_TOKEN` secret: a fine-grained PAT with
+contents, issues, pull-requests and workflows write, scoped to the
+repository. The deliver job fails before the agent starts when it is
+missing. The close-parents job uses the token only to identify the
+account that wrote the split comments, and fails when it is missing. The
 workflow's `GITHUB_TOKEN` is not a substitute. It cannot be granted
 `workflows`, so once the agent edits `.github/workflows/*` GitHub rejects
 the push with `refusing to allow a GitHub App to create or update
