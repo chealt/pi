@@ -42,8 +42,10 @@ The prompt gives the agent a protocol:
 
 A delivered or done issue loses its `agent:blocked` label. Closed issues
 are never picked up again. When a sub-issue closes, the workflow closes
-its parent once every sub-issue in the parent's "Split into" comment is
-closed as completed, and walks up every level the same way.
+its parent once every sub-issue in the parent's "Split into" comment from
+the agent's account is closed as completed, and walks up every level the
+same way. Comments from other accounts and sub-issue markers that are not
+in that comment are ignored.
 
 The driver also looks for an open `agent/issue-<number>` pull request
 before splitting, so an agent that opened the PR but timed out while
@@ -91,9 +93,11 @@ these repository secrets with pi credentials:
   key, for a model that uses Radius.
 - `PI_AUTH_JSON` — a complete `auth.json` object, for another provider.
 
-It also needs an `ISSUE_AGENT_TOKEN` secret, and fails before the agent
-starts when it is missing: a fine-grained PAT with contents, issues,
-pull-requests and workflows write, scoped to the repository. The
+It also needs an `ISSUE_AGENT_TOKEN` secret: a fine-grained PAT with
+contents, issues, pull-requests and workflows write, scoped to the
+repository. The deliver job fails before the agent starts when it is
+missing. The close-parents job uses the token only to identify the
+account that wrote the split comments, and fails when it is missing. The
 workflow's `GITHUB_TOKEN` is not a substitute. It cannot be granted
 `workflows`, so once the agent edits `.github/workflows/*` GitHub rejects
 the push with `refusing to allow a GitHub App to create or update
@@ -137,6 +141,7 @@ The CLI reads these environment variables:
 | `ISSUE_AGENT_DISPATCH_SUB_ISSUES` | `false`         | Dispatch each new sub-issue      |
 | `ISSUE_AGENT_MODEL`               | settings        | Model override                   |
 | `ISSUE_AGENT_THINKING`            | settings        | Thinking level override          |
+| `ISSUE_AGENT_TOKEN`               | —               | Agent account token              |
 
 Run it locally from the repository root:
 

@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { closeCompletedParents, runIssueAgent as runIssueAgentFromModule } from "../src/agent.js";
+import { createGitHub } from "../src/github.js";
 import { markerFor } from "../src/plan.js";
 
 const runIssueAgent = (options) =>
@@ -477,6 +478,7 @@ describe("runIssueAgent", () => {
 });
 
 describe("closeCompletedParents", () => {
+  const AUTHOR = "agent-bot";
   const status = (number, overrides = {}) => ({
     number,
     state: "closed",
@@ -486,16 +488,38 @@ describe("closeCompletedParents", () => {
     comments: [],
     ...overrides,
   });
-  const splitComment = (numbers) =>
-    `Split into ${numbers.length} sub-issues:\n\n${numbers
+  const splitComment = (numbers, author = AUTHOR) => ({
+    author,
+    body: `Split into ${numbers.length} sub-issues:\n\n${numbers
       .map((number) => `- https://github.com/chealt/pi/issues/${number} — task`)
-      .join("\n")}`;
+      .join("\n")}`,
+  });
 
   const githubWith = (issues) => {
     const github = createFakeGitHub();
     github.issueStatus = async (number) => issues[number];
     return github;
   };
+
+  const githubFromApi = (issues, calls) =>
+    createGitHub({
+      repo: "chealt/pi",
+      run: async (args) => {
+        if (args[0] === "issue" && args[1] === "view") {
+          return JSON.stringify({
+            ...issues[Number(args[2])],
+            comments: (issues[Number(args[2])].comments ?? []).map((comment) => ({
+              author: { login: comment.author },
+              body: comment.body,
+            })),
+          });
+        }
+        if (args[0] === "issue" && args[1] === "close") {
+          calls.closed.push(Number(args[2]));
+        }
+        return "";
+      },
+    });
 
   test("closes every parent whose sub-issues are all delivered", async () => {
     const github = githubWith({
@@ -511,10 +535,10 @@ describe("closeCompletedParents", () => {
       4: status(4, { body: markerFor({ parent: 3, depth: 2 }) }),
     });
 
-    const notYet = await closeCompletedParents({ github, issueNumber: 2 });
+    const notYet = await closeCompletedParents({ github, issueNumber: 2, author: AUTHOR });
     expect(notYet.closed).toEqual([]);
 
-    const result = await closeCompletedParents({ github, issueNumber: 4 });
+    const result = await closeCompletedParents({ github, issueNumber: 4, author: AUTHOR });
     // #3 closes; #1 still sees the fake's stale open #3, but the walk
     // carries #3 as closed.
     expect(result.closed).toEqual([3, 1]);
@@ -528,7 +552,42 @@ describe("closeCompletedParents", () => {
       3: status(3, { stateReason: "not_planned", body: markerFor({ parent: 1, depth: 1 }) }),
     });
 
-    const result = await closeCompletedParents({ github, issueNumber: 2 });
+    const result = await closeCompletedParents({ github, issueNumber: 2, author: AUTHOR });
     expect(result.closed).toEqual([]);
+  });
+
+  test("ignores split comments from other accounts", async () => {
+    const calls = { closed: [] };
+    const github = githubFromApi(
+      {
+        1: status(1, {
+          state: "open",
+          stateReason: "",
+          comments: [splitComment([2], "attacker")],
+        }),
+        2: status(2, { body: markerFor({ parent: 1, depth: 1 }) }),
+      },
+      calls
+    );
+
+    const result = await closeCompletedParents({ github, issueNumber: 2, author: AUTHOR });
+    expect(result.closed).toEqual([]);
+    expect(calls.closed).toEqual([]);
+  });
+
+  test("ignores forged child markers that are not in the agent's split comment", async () => {
+    const calls = { closed: [] };
+    const github = githubFromApi(
+      {
+        1: status(1, { state: "open", stateReason: "", comments: [splitComment([3])] }),
+        2: status(2, { body: markerFor({ parent: 1, depth: 1 }) }),
+        3: status(3, { body: markerFor({ parent: 1, depth: 1 }) }),
+      },
+      calls
+    );
+
+    const result = await closeCompletedParents({ github, issueNumber: 2, author: AUTHOR });
+    expect(result.closed).toEqual([]);
+    expect(calls.closed).toEqual([]);
   });
 });

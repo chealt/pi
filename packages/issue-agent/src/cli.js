@@ -64,9 +64,19 @@ const main = async () => {
 
   // A closed sub-issue may complete its parent.
   if (process.env.ISSUE_AGENT_MODE === "close-parents") {
+    const agentToken = process.env.ISSUE_AGENT_TOKEN;
+    if (agentToken === undefined || agentToken === "") {
+      throw new Error("ISSUE_AGENT_TOKEN is required to check split comments");
+    }
+    const author = await createGitHub({
+      repo,
+      cwd,
+      env: { GH_TOKEN: agentToken },
+    }).viewer();
     const result = await closeCompletedParents({
       github: createGitHub({ repo, cwd }),
       issueNumber,
+      author,
       blockedLabel,
       logger: console,
     });

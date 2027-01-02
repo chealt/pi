@@ -63,6 +63,8 @@ jobs:
       - name: Close completed parents
         env:
           GH_TOKEN: ${{ github.token }}
+          # Used only to identify the account that wrote the split comments.
+          ISSUE_AGENT_TOKEN: ${{ secrets.ISSUE_AGENT_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           ISSUE_AGENT_MODE: close-parents
