@@ -48,7 +48,8 @@ the change.
 Read the guidance that covers what you touch before writing it:
 `docs/CSS_GUIDELINES.md` and the `css-sustainability` skill for CSS,
 `docs/TESTING_GUIDELINES.md` for tests, and the `package-exports` skill for
-package exports.
+package exports. Keep the pull request description in step with the branch
+when a push changes behaviour, defaults, examples or a model chain.
 
 ## Delivering an issue
 

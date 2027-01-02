@@ -1,6 +1,6 @@
 ---
 name: documentation-sweep
-description: Update every document a change makes stale before pushing. Use whenever you change behaviour, configuration, routes, environment variables, exports, CLI options or help, workflows, or UI controls and pages.
+description: Update every document a change makes stale before pushing. Use whenever you change behaviour, configuration, routes, environment variables, exports, CLI options or help, workflows, UI controls and pages, or the pull request description.
 ---
 
 # Documentation sweep
@@ -14,7 +14,7 @@ all stale claims before you push.
 Read your diff and list every name that other documents can mention:
 
 - HTTP routes, methods, request fields, response fields and status codes
-- configuration keys, environment variables and defaults
+- configuration keys, environment variables, secrets and defaults
 - CLI commands, options, help text and tool descriptions
 - exported functions, classes, constants and package entry points
 - backfill versions, file names, package names and worker names
@@ -51,6 +51,7 @@ every hit, including the places that are easy to miss:
 - CLI help text, tool descriptions, code comments and JSDoc, including
   parameters, return values and module header comments
 - workflow comments and the prompts in `.github/*.md`
+- the pull request description, including its summary bullets, examples and checks
 
 ## 3. Update every stale claim
 
@@ -63,6 +64,16 @@ format, and condition or default. Make all copies agree with the code, and
 state each condition or format exactly. When you find one stale claim, keep
 searching and update all of them in the same pass. Follow the style of the
 surrounding document.
+
+When a change adds, removes, requires or reads an environment variable or
+secret, update every setup section and every environment variable table that
+lists it. Also update every workflow comment that describes it. Check that
+the default model, provider and purpose agree in every copy.
+
+Keep the pull request description in step with the branch. When a later
+commit changes behaviour, a default, an example or a model chain, update the
+description with `gh pr edit` before you push. A stale description causes a
+review round.
 
 ## 4. Check before pushing
 
