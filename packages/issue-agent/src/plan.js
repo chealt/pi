@@ -203,13 +203,20 @@ const buildWarningPrompt = () =>
   'You are almost out of time. Stop editing now. If you have a deliverable pull request, write the result file. Otherwise write the plan with decision "split" and 2-6 sub-issues. Do not start new work.';
 
 /** Issue numbers listed in the driver's "Split into" comments on a parent issue. */
-const subIssueNumbers = (comments) => {
+const subIssueNumbers = (comments, author) => {
   const numbers = new Set();
+  if (typeof author !== "string" || author === "") {
+    return [];
+  }
   for (const comment of comments ?? []) {
-    if (typeof comment !== "string" || !comment.startsWith("Split into ")) {
+    if (
+      typeof comment?.body !== "string" ||
+      comment.author !== author ||
+      !comment.body.startsWith("Split into ")
+    ) {
       continue;
     }
-    for (const match of comment.matchAll(/\/issues\/(\d+)/g)) {
+    for (const match of comment.body.matchAll(/\/issues\/(\d+)/g)) {
       numbers.add(Number(match[1]));
     }
   }

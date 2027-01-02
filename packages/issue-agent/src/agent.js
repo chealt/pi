@@ -77,6 +77,7 @@ const completeIssue = async ({ github, issue, pr, reason, blockedLabel }) => {
 const closeCompletedParents = async ({
   github,
   issueNumber,
+  author,
   blockedLabel = "agent:blocked",
   logger = { log: () => {} },
   maxLevels = 10,
@@ -95,8 +96,8 @@ const closeCompletedParents = async ({
     if (parent.state === "closed") {
       break;
     }
-    const children = subIssueNumbers(parent.comments);
-    if (children.length === 0) {
+    const children = subIssueNumbers(parent.comments, author);
+    if (children.length === 0 || !children.includes(current.number)) {
       break;
     }
     const statuses = await Promise.all(

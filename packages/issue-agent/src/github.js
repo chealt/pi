@@ -86,7 +86,10 @@ const createGitHub = ({ repo, run = defaultRun, cwd, env } = {}) => {
       stateReason: String(issue.stateReason ?? "").toLowerCase(),
       body: issue.body ?? "",
       labels: (issue.labels ?? []).map((label) => label.name ?? label),
-      comments: (issue.comments ?? []).map((comment) => comment.body ?? ""),
+      comments: (issue.comments ?? []).map((comment) => ({
+        author: comment.author?.login ?? "",
+        body: comment.body ?? "",
+      })),
     };
   };
 
@@ -124,6 +127,15 @@ const createGitHub = ({ repo, run = defaultRun, cwd, env } = {}) => {
     return Array.isArray(pullRequests) ? pullRequests[0] : undefined;
   };
 
+  /** The login of the account `GH_TOKEN` belongs to. */
+  const viewer = async () => {
+    const login = JSON.parse(await gh(["api", "user"]))?.login;
+    if (typeof login !== "string" || login === "") {
+      throw new Error("gh api user returned no login");
+    }
+    return login;
+  };
+
   const viewIssue = async (number) => {
     const stdout = await gh([
       "issue",
@@ -157,6 +169,7 @@ const createGitHub = ({ repo, run = defaultRun, cwd, env } = {}) => {
     issueStatus,
     removeLabel,
     viewIssue,
+    viewer,
   };
 };
 

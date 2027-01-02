@@ -42,8 +42,10 @@ The prompt gives the agent a protocol:
 
 A delivered or done issue loses its `agent:blocked` label. Closed issues
 are never picked up again. When a sub-issue closes, the workflow closes
-its parent once every sub-issue in the parent's "Split into" comment is
-closed as completed, and walks up every level the same way.
+its parent once every sub-issue in the parent's "Split into" comment from
+the agent's account is closed as completed, and walks up every level the
+same way. Comments from other accounts and sub-issue markers that are not
+in that comment are ignored.
 
 The driver also looks for an open `agent/issue-<number>` pull request
 before splitting, so an agent that opened the PR but timed out while
