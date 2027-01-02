@@ -141,6 +141,7 @@ The CLI reads these environment variables:
 | `ISSUE_AGENT_DISPATCH_SUB_ISSUES` | `false`         | Dispatch each new sub-issue      |
 | `ISSUE_AGENT_MODEL`               | settings        | Model override                   |
 | `ISSUE_AGENT_THINKING`            | settings        | Thinking level override          |
+| `ISSUE_AGENT_TOKEN`               | —               | Agent account token              |
 
 Run it locally from the repository root:
 
